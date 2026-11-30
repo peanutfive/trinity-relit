@@ -24,7 +24,7 @@ function session() {
 async function inside() {
   const play=session(),g=play.game;
   await g.transitionChapter({to:'wabe',roomCandidates:['south_bog']});
-  for(const cmd of ['move log','take splinter','w','n','n','in'])await g.processInput(cmd);
+  for(const cmd of ['move log','take splinter','w','n','n','n'])await g.processInput(cmd);
   assert.equal(g.state.room,'ossuary');
   return play;
 }
@@ -74,12 +74,12 @@ test('从瀑布上崖入纳骨堂，观察骸骨不会发现钥匙，翻找使�
   assert.equal(visibleKey(ground.game)[0].id,'ug:item:key_barrow');
   await ground.use('look under the bones',/Further sifting/,1);
   await ground.use('take skeleton key',/take the skeleton key/,1);
-  await ground.game.processInput('out');
+  await ground.game.processInput('s');
   assert.equal(ground.game.state.room,'barrow');
   await ground.game.processInput('put key in hole');
-  assert.equal(ground.game.state.itemAt('key_barrow'),'inventory');
+  assert.equal(ground.game.state.itemAt('key_barrow'),'barrow_keyhole');
   assert.equal(ground.game.state.hasFlag('barrow_door_unlocked'),false);
-  assert.ok(!getHotspots(ground.game.state).some(o=>o.actions.some(a=>a.command==='put key in hole')));
+  assert.equal(ground.game.state.hasFlag('barrow_open_slope'),false);
 });
 
 test('手满可以在原处腾出手再取；明确取骨头也是搜索，不会把骨骸带走',async()=>{
@@ -111,7 +111,7 @@ test('旧档中已经可见、拿走、收好或销毁的钥匙维持原物位�
     const s=run.game.state;
     assert.equal(s.itemAt('key_barrow')??null,expected);
     assert.equal(s.score,copy.state.score);
-    if(!visited){await run.game.processInput('n');await run.game.processInput('in');}
+    if(!visited){await run.game.processInput('n');await run.game.processInput('n');}
     await run.use('search bones',visited?/Further sifting/:/catches your eye/,1);
     assert.equal(ossuaryKeyView(s).inFingers,!visited);
     if(!visited)await run.use('take key',/gently pry/,1,1);

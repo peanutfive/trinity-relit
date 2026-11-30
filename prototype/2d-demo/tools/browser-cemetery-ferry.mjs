@@ -274,9 +274,6 @@ async function reachCemetery() {
 }
 
 async function reachRiver() {
-  await pointerAction('cemetery:crypt',[240,62],'n','barrow');
-  await record('barrow-current');
-  await travel('s','cemetery');
   const steps = (await state()).objects.find(object=>object.id==='cemetery:steps');
   await pointerAction(steps.id,[steps.x,steps.y],'s','waterfall');
   await travel('e','south_bog');

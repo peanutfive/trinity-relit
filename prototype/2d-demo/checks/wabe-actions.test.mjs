@@ -59,20 +59,24 @@ test('统一目录保留序章，未制作章节与房间不暴露可执行传�
 });
 
 test('Wabe已制作房间目录只读，所有专用事件可由合法命令访问，in只接实际入口', async () => {
-  const { engine } = createGame();
-  await engine.activateChapter('wabe');
-  engine.state.chapter = 'wabe';
-  const parser = engine.parser;
   const covered = new Set();
   const scenarios = [...WABE_SLICE_ROOMS.map(room=>({room})),{room:'south_bog',movedLog:true},{room:'vertex',mount:true}];
   for (const {room,mount,movedLog} of scenarios) {
+    const {engine}=createGame();
+    await engine.activateChapter('wabe');
+    engine.state.chapter='wabe';
+    const parser=engine.parser;
     engine.state.room = room;
     if(movedLog)await engine.processInput('move log');
     if(mount) {
       engine.state.take('gnomon');
       await installCarriedGnomon(engine);
     }
-    if(room==='barrow')engine.state.placeItem('key_barrow','inventory');
+    if(room==='barrow'){
+      engine.state.take('splinter');
+      engine.moveTo('cemetery',true);
+      await engine.processInput('n');
+    }
     const before = engine.state.serialize();
     const objects = getHotspots(engine.state);
     assert.deepEqual(engine.state.serialize(), before);
@@ -137,7 +141,7 @@ test('真实序章后走完全部已制作Wabe房间、转环七次、拾取放�
   }
   assert.equal(state.sundialSymbol, initial);
   await choose(g, 'd'); assert.equal(state.room, 'bottom_of_stairs');
-  for(const cmd of ['w','w','search waterfall','w','out','n','n','in','out','s','s','e','e']) await command(g,cmd);
+  for(const cmd of ['w','w','search waterfall','w','out','n','n','n','search bones','take key','s','put key in hole','turn key','d','e','e','e']) await command(g,cmd);
   await command(g, 'e'); assert.equal(state.room,'the_bend');
   await command(g, 'e'); assert.equal(state.room,'moor');
   for(const c of ['nw','e','d','u','nw','e','w','se','s'])await command(g,c);
@@ -148,7 +152,7 @@ test('真实序章后走完全部已制作Wabe房间、转环七次、拾取放�
   for(const c of ['n','n','n','se','ne','e','e','w','w','sw','se','s','w','w'])await command(g,c);
   assert.equal(state.room,'forest_clearing');
   assert.ok(WABE_SLICE_ROOMS.every(room => state.visited.has(room)));
-  assert.equal(state.score, 16);
+  assert.equal(state.score, 18);
   await choose(g, 'drop splinter');
   const save = JSON.parse(JSON.stringify(g.engine.serialize()));
   const resumed = createGame();

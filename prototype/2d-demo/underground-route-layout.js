@@ -1,3 +1,4 @@
+import {barrowView} from './barrow-story.js';
 import {OSSUARY_TOADSTOOL_ART} from './ossuary-toadstool-art.js';
 import { CEMETERY_SCENE_ART } from './cemetery-assets.js';
 // Delivered paintings were inspected before tracing these foot-level floors.
@@ -22,12 +23,13 @@ export const UG_ROUTE_LAYOUT={
       [[232,146],[230,174],[213,171],[193,159],[172,153],[150,148],[124,140],[103,135],[107,122],[136,126],[158,134],[183,139],[202,136],[215,140]]],
     blockedPolygons:[[[150,126],[170,130],[205,123],[209,132],[186,141],[153,138]]],
     obstacles:[],occluders:[],exitAnchors:{n:[243,85],in:[243,85],s:[249,275]},exitApproaches:{n:[.4,-1],in:[.4,-1],s:[-.5,1]},hiddenExitDirs:['in','d'],interactionExitDirs:['n']},
-  barrow:{chapter:'wabe',objectId:353,image:'./assets/barrow-v1.png',spawn:[240,211],
+  barrow:{chapter:'wabe',objectId:353,image:'./assets/barrow-v2.webp',spawn:[240,211],
     walkablePolygons:[[[226,92],[257,92],[272,109],[313,130],[352,156],[363,188],[327,214],[298,237],[281,288],[199,288],[191,246],[161,221],[125,195],[119,167],[160,134],[209,111]]],
-    blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{s:[240,275],out:[240,275],in:[240,103]},exitApproaches:{s:[0,1],out:[0,1],in:[0,-1]},hiddenExitDirs:['out'],interactionExitDirs:['in']},
+    blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{s:[240,275],out:[240,275],n:[240,103],in:[240,103],d:[250,214]},exitApproaches:{s:[0,1],out:[0,1],n:[0,-1],d:[0,-1]},hiddenExitDirs:['in','out','d'],omitSelfExitDirs:['s'],interactionExitDirs:['n','d'],
+    sourceArrivals:{cemetery:{x:242,y:232,face:'up',entrance:'s'},ossuary:{x:241,y:123,face:'down',entrance:'n'}}},
   ossuary:{chapter:'wabe',objectId:522,image:'./assets/ossuary-v2.png',preloadArt:[OSSUARY_TOADSTOOL_ART],spawn:[244,185],
     walkablePolygons:[strip([[240,288],[238,235],[240,195],[235,157],[292,123],[350,130],[375,133]],35),[[109,151],[151,140],[189,129],[224,135],[252,157],[251,192],[201,191],[162,180],[124,173]]],
-    blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{out:[240,275],in:[350,130]},exitApproaches:{out:[0,1],in:[1,0]},interactionExitDirs:['in'],omitSelfExitDirs:['in'],sourceArrivals:{underground_3:{x:315,y:127,face:'left',entrance:'in'}}},
+    blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{s:[240,275],out:[240,275],in:[350,130]},exitApproaches:{s:[0,1],out:[0,1],in:[1,0]},hiddenExitDirs:['out'],interactionExitDirs:['in'],omitSelfExitDirs:['in'],sourceArrivals:{barrow:{x:239,y:245,face:'up',entrance:'s'},underground_3:{x:315,y:127,face:'left',entrance:'in'}}},
   underground_1:{mapLabel:'地下·裂隙',chapter:'underground',objectId:30,image:'./assets/ug-entry-v2.webp',spawn:[88,164],
     walkablePolygons:[[[38,146],[65,140],[102,149],[167,147],[247,148],[314,148],[396,147],[467,130],[480,159],[469,180],[391,183],[310,181],[235,181],[168,178],[90,179],[36,171]]],
     blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{e:[464,145],out:[464,145]},exitApproaches:{e:[1,-.3],out:[1,-.3]},hiddenExitDirs:['out','in','w']},
@@ -41,3 +43,10 @@ export const UG_ROUTE_LAYOUT={
     hiddenExitDirs:['out','in'],omitSelfExitDirs:['e'],sourceArrivals:{ossuary:{x:403,y:148,face:'left',entrance:'e'}}},
 };
 for(const scene of Object.values(UG_ROUTE_LAYOUT))scene.pathResolution=.5;
+
+export function barrowObstacles(state){
+  const view=barrowView(state),bodies=[];
+  if(view.gateClosed)bodies.push({x:186,y:263,w:108,h:25});
+  if(view.slopeOpen)bodies.push({x:192,y:144,w:94,h:45});
+  return bodies;
+}

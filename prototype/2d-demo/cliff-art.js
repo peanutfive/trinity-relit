@@ -1,5 +1,6 @@
 // The raw RGBA atlas is preserved; these measured source rectangles are sampled
 // directly by Canvas. Flight/heat affect presentation only, never game turns.
+import {cemeteryShroudAtlas} from './cemetery-art.js';
 import {paintCharacter} from './character.js';
 const sheet=new Image();sheet.src=new URL('./assets/cliff-props-v1.png',import.meta.url).href;
 export const CLIFF_PROP_REGIONS=Object.freeze({
@@ -13,7 +14,7 @@ function stamp(c,key,x,y,width,height,flip=false){
 export function renderCliffSprite(c,o,state,time=0){
   if(!o.kind?.startsWith('cliff_'))return false;
   if(o.kind==='cliff_traveller'){
-    const v=o.visualOptions||{};paintCharacter(c,o.x,o.y,'#bca071',v.facing||'up',(v.distance||0)/6,false,{moving:v.walking,blend:v.walking?1:0,action:'idle'});return true;
+    const v=o.visualOptions||{};paintCharacter(c,o.x,o.y,'#bca071',v.facing||'up',(v.distance||0)/6,false,{moving:v.walking,blend:v.walking?1:0,sceneScale:v.sceneScale,costumeAtlas:state.itemLoc?.shroud==='worn'?cemeteryShroudAtlas():null,action:'idle'});return true;
   }
   if(o.kind==='cliff_hive'){
     const p=o.visualOptions?.drawAt||{x:340,y:91};

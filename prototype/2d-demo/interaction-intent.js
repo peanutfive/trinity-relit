@@ -75,9 +75,11 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
     const traverse = seen && (find('enter door') || find('s'));
     return traverse || find('examine ') || find('look');
   }
-  if(object.kind==='ug_barrow_door'){
-    return seen?find('in'):find('examine ');
-  }
+  if(object.kind==='ug_barrow_door')return seen?find('open door'):find('examine ');
+  if(object.kind==='ug_hole')return (heldItem==='key_barrow' && find('put key')) || (seen && find('take key')) || find('examine ');
+  if(object.kind==='barrow_fitted_key')return seen ? find('turn key') : find('examine ');
+  if(object.kind==='barrow_slope')return seen ? 'd' : find('examine ');
+  if(object.kind==='ossuary_opening')return (heldItem && find('put '+heldItem+' in opening')) || (seen ? 's' : find('examine '));
   if(heldItem){
     if(object.kind==='japan_girl') {
       if(state.room==='playground'&&heldItem==='umbrella')return find('give umbrella');

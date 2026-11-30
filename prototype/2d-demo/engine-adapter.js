@@ -1,3 +1,4 @@
+import {advanceBarrow,barrowDirection,barrowView,BARROW_ENDING,freeBarrowAction,initializeBarrow,parseBarrowCommand,restoreBarrow} from './barrow-story.js';
 import {parseWaterfallObservation,freeWaterfallObservation} from './waterfall-discovery.js';
 import {parseFallsSteps,freeFallsDirection} from './waterfall-stairs.js';
 import {initializeOssuaryKey,restoreOssuaryKey,parseOssuaryBones,freeMissingSkeletonKey,handleSkeletonKey} from './ossuary-key.js';
@@ -45,6 +46,8 @@ class ExplorationParser extends Parser {
   }
   parse(input){
     const text=input.trim().toLowerCase();
+    const passage=parseBarrowCommand(this.currentRoom(),text);
+    if(passage)return passage;
     const bones=parseOssuaryBones(this.currentRoom(),text);
     if(bones)return bones;
     const stairs=parseFallsSteps(this.currentRoom(),text);
@@ -96,6 +99,11 @@ class ExplorationEngine extends GameEngine {
   }
 
   describeRoom() {
+    if(this.state.room==='barrow' && barrowView(this.state).dark && !this.state.hasFlag('barrow_gate_falling')){
+      this.ui.location('Darkness','黑暗');
+      this.print("It's too dark to see.\n\n四下漆黑，什么也看不见。");
+      return;
+    }
     if (this.state.room==='top_of_arbor' && !arborLight(this.state)) {
       this.ui.location('Darkness','黑暗');
       this.print(unlitArbor);
@@ -114,6 +122,7 @@ class ExplorationEngine extends GameEngine {
     if(this.state.chapter==='underground')initializeUndergroundItems(this.state);
     restoreBogLog(this.state,save.state);
     restoreOssuaryKey(this.state,save.state);
+    restoreBarrow(this.state);
     restoreGardenMoves(this.state);
     restorePaperback(this.state,save.state);
     restoreVertexInstallation(this.state,save.state);
@@ -127,6 +136,9 @@ class ExplorationEngine extends GameEngine {
     const state = this.state;
     this._shadowTurnStart=state.turns;
     this._birdDoorOpenAtStart=birdAtOpenDoor(state);
+    this._barrowWasDark=state.room==='barrow'?barrowView(state).dark:null;
+    const passage=freeBarrowAction(state,command);
+    if(passage){this.print(passage);return true;}
     const missingKey=freeMissingSkeletonKey(state,command);
     if(missingKey){this.print(missingKey);return true;}
     const water = freeFallsDirection(state.room,command?.dir) || freeWaterfallObservation(state,command);
@@ -234,6 +246,10 @@ class ExplorationEngine extends GameEngine {
   }
 
   _handleMetaCmd(command) {
+    if(command==='wait' && this.state.room==='barrow' && barrowView(this.state).dark){
+      this.print('Time passes.\n\n时间流逝。');
+      return true;
+    }
     if(command==='wait'){
       const projected=projectedWaitMoves(this.state);
       const lamp=lanternWaitMoves(this.state);
@@ -252,13 +268,14 @@ class ExplorationEngine extends GameEngine {
     const awaitingRanchEnding=this.state.chapter==='ranch' && this.state.hasFlag('ranch_snake_bitten');
     const inArbor=this.state.chapter==='wabe' && ['arboretum','north_arbor','south_arbor','top_of_arbor','trellises'].includes(this.state.room);
     const lampRoute=this.state.itemAt('lantern') && this.state.itemAt('lantern')!=='destroyed';
-    const localFreeChecks=['ossuary','waterfall','underground_3','cemetery','cottage'].includes(this.state.room);
+    const localFreeChecks=['barrow','ossuary','waterfall','underground_3','cemetery','cottage'].includes(this.state.room);
     if(this.state.chapter==='prologue' || ((birdRoute || awaitingRanchEnding || inArbor || lampRoute || localFreeChecks)
       && ['i','inventory','score','物品','背包','分数'].includes(input.toLowerCase()))) this.state.turns--;
     return super._handleMeta(input);
   }
 
   async _handleDirection(dir) {
+    if(barrowDirection(this.state,this,dir))return true;
     if(this.state.room==='orbit_satellite' && dir==='out' && this.state.has('axe') && !(await this.activateChapter('wabe')))return false;
     if(this.state.room==='waterfall' && dir==='in' && waterfallDoorView(this.state).open && this.state.has('soap_bubble')){
       if(!(await this.activateChapter('orbit')))return false;
@@ -301,6 +318,8 @@ class ExplorationEngine extends GameEngine {
     advanceFerry(this.state,this);
     advanceRoadrunner(this.state,this,islandWasOpen);
     burnLantern(this.state,this,Math.max(0,this.state.turns-this._shadowTurnStart));
+    advanceBarrow(this.state,this,this._barrowWasDark);
+    if(this.state.dead && this.state.hasFlag(BARROW_ENDING))this.state.turns=this._shadowTurnStart;
     // The original ends inside this room's turn handler, before posting the
     // pending move. Keep normal living turns and unrelated endings intact.
     const pendingRanchEnding=ranchCollapseDue(this.state);
@@ -333,6 +352,7 @@ export function createPrologueSession({ ui, onAutosave } = {}) {
   restoreLantern(engine.state);
   initializeBogLog(engine.state);
   initializeOssuaryKey(engine.state);
+  initializeBarrow(engine.state);
   initializeVertexInstallation(engine.state);
   initializeRoadrunner(engine.state);
   return engine;

@@ -98,3 +98,11 @@ test('the open tree umbrella uses its canopy and handle shape rather than the fo
     assert.equal(pointerTarget([umbrella], point), umbrella);
   assert.equal(pointerTarget([umbrella], { x: 350, y: 118 }), undefined);
 });
+
+test('触摸插入的钥匙或紧邻的墙孔时，先选择手指正下方的物件',()=>{
+  const object=(id,x,priority)=>({id,x,y:120,radius:17,actions:[{command:'examine '+id}],
+    pointerShape:{kind:'ellipse',x,y:71,rx:5,ry:5,priority}});
+  const hole=object('hole',277,3),key=object('key',285,4);
+  for(const target of [hole,key])
+    assert.equal(pointerTarget([key,hole],{x:target.x,y:71},{padding:10}),target);
+});

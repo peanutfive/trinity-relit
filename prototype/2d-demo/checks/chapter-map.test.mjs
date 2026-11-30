@@ -149,3 +149,18 @@ test('完整序章十一地点的名称卡片不重叠，密集有向道路仍�
     assert.ok(Math.abs(a.x-b.x)>=160||Math.abs(a.y-b.y)>=54,`${a.id}/${b.id}的地点名称卡片重叠`);
   }
 });
+
+test('走过滑坡才在地图留下单向记录，合拢后不显示为可返回的门',()=>{
+  const state=new GameState();
+  state.chapter='wabe';state.room='ice_cavern';
+  state.visited=new Set(['ice_cavern','barrow']);
+  const route=()=>buildChapterMap({state,scenes:SCENES}).edges.filter(e=>
+    (e.from==='barrow'&&e.to==='ice_cavern')||(e.from==='ice_cavern'&&e.to==='barrow'));
+  assert.equal(route().length,0);
+  state.setFlag('barrow_used_slope');
+  const [edge]=route();
+  assert.equal(route().length,1);
+  assert.equal(edge.direction,'d');assert.equal(edge.closedLabel,'滑坡已合拢');
+  state.setFlag('barrow_open_slope');
+  assert.equal(route()[0].closed,undefined);
+});

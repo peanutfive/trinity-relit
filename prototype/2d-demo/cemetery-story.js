@@ -1,3 +1,4 @@
+import {withBarrowCavern,withBarrowPassage,withCemeteryPassage,withOssuaryPassage} from './barrow-story.js';
 import {withWaterfallDiscovery,withWaterfallCavern,withCliffWall} from './waterfall-discovery.js';
 import {withFallsSteps,withCottageDoors} from './waterfall-stairs.js';
 import {withOssuaryBones} from './ossuary-key.js';
@@ -186,14 +187,14 @@ export function withCemeteryItems(rooms) {
   return Object.fromEntries(Object.entries(rooms).map(([id,room])=>[id,{...room,events:[...(room.events||[]),...portableEvents]}]));
 }
 
-export const ROOMS = withCemeteryItems({...withArborRooms(WABE), under_cliff:withCliffWall(WABE.under_cliff), ice_cavern:withWaterfallCavern(WABE.ice_cavern),
+export const ROOMS = withCemeteryItems({...withArborRooms(WABE), under_cliff:withCliffWall(WABE.under_cliff), ice_cavern:withBarrowCavern(withWaterfallCavern(WABE.ice_cavern)),
   waterfall:withFallsSteps(withWaterfallDiscovery(withWaterfallDoor(WABE.waterfall)),'waterfall'), cottage:withCottageDoors(WABE.cottage),
-  ossuary:withOssuaryBones(withOssuaryDoor(WABE.ossuary)),
-  barrow:{...WABE.barrow,events:WABE.barrow.events.filter(event=>event.id!=='insert_key_barrow')},
-  south_bog:withBogLog(WABE.south_bog), vertex:withVertexShadow(WABE.vertex), moor:withVertexMoor(WABE.moor), the_river:withFerryShore(WABE.the_river), cemetery:withFallsSteps({
+  ossuary:withOssuaryPassage(withOssuaryBones(withOssuaryDoor(WABE.ossuary))),
+  barrow:withBarrowPassage(WABE.barrow),
+  south_bog:withBogLog(WABE.south_bog), vertex:withVertexShadow(WABE.vertex), moor:withVertexMoor(WABE.moor), the_river:withFerryShore(WABE.the_river), cemetery:withCemeteryPassage(withFallsSteps({
   ...WABE.cemetery,
   desc() {
     return 'Gloomy statues lie toppled among the tombstones, their broken limbs and heads scattered like the carnage of a ghastly battle.\n\n阴沉的雕像倒在墓碑之间，断裂的手足和头颅散落一地，仿佛刚经历了一场惨烈的战斗。';
   },
   events:[...cryptEvents,...WABE.cemetery.events],
-},'cemetery')});
+},'cemetery'))});

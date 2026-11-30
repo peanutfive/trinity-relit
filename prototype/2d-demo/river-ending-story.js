@@ -1,3 +1,4 @@
+import {BARROW_ENDING,barrowEndingIntro} from './barrow-story.js';
 import {prologueEndingTransition} from './prologue-ending-story.js';
 
 // These endings use the original terminal River, separate from the
@@ -57,6 +58,8 @@ export function riverEndingResult(before, after) {
     && hasFlag(before,bitten) && hasFlag(after,RANCH_RIVER_ENDING) && rooms.has(after.room)) {
     transition={cause:'ranch',intro:sceneIntro(after.room)};
   }
+  if (!transition && before.chapter==='wabe' && after.chapter==='wabe' && ['barrow','ossuary'].includes(before.room)
+    && hasFlag(after,BARROW_ENDING)) transition={cause:'barrow',intro:barrowEndingIntro};
   if (!transition) return null;
   const score = after.score, turns = transition.cause==='ranch' ? before.turns : after.turns;
   const maxScore = 100, rank = rankFor(score);

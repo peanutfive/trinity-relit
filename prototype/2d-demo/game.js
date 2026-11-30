@@ -38,6 +38,9 @@ import { animateVertexMount, renderWabeSprite, resetWabeArt, wabeArtStatus } fro
 import { heroArtStatus } from './character.js';
 import {prologueClock} from '../js/prologue-time.js';
 import {renderJapanSprite,japanArtStatus} from './japan-art.js';
+import {beginBarrowArrival,drawBarrowObject,drawBarrowLight} from './barrow-art.js';
+import {barrowObstacles} from './underground-route-layout.js';
+import {barrowView} from './barrow-story.js';
 import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundArtStatus} from './underground-art.js';
 import {renderCliffSprite,cliffArtStatus} from './cliff-art.js';
 import { createPrologueSession } from './engine-adapter.js';
@@ -76,7 +79,7 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
   }
   if(object.kind==='cemetery_tomb'){drawCemeteryTomb(ctx,tombArtView(state));return true;}
   if(renderCemeteryItem(ctx,object))return true;
-  return drawRanchProp(ctx,object)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock)||renderStorySprite(ctx,object,state,time);
+  return drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock)||renderStorySprite(ctx,object,state,time);
 });
 const cryptInspection = createCryptInspection($('#crypt-inspection'), input => {
   if (!busy && !paused && !pages.length) command(input);
@@ -424,6 +427,7 @@ async function command(input, actions = [], observedId = null) {
       await ensureSceneArt(destination.room,destination);
       engine.state = destination;
       previousScene = before;
+      beginBarrowArrival(destination,before.room);
     }
     if (!['sand_bar','islet'].includes(destination.room) && !ferryView(destination).onboard) ferryDeparture=null;
     if(['inventory','pocket','worn'].includes(before.itemLoc.lemming)&&engine.state.inRoom('lemming'))observedObjects.add('tundra:item:lemming');
@@ -702,6 +706,7 @@ function bodyObstacles(){return objects().filter(o=>['woman','umbrella_woman','b
 function navigationScene(){
   const scene=scenes[engine.state.room];
   const bodies=bodyObstacles();
+  if(engine.state.room==='barrow')bodies.push(...barrowObstacles(engine.state));
   for(const door of ranchDoors(scene)){
     const doorBody=ranchDoorOpen(engine.state,door)?door.openObstacles:door.closedObstacles;
     if(doorBody)bodies.push(...doorBody);
@@ -965,6 +970,7 @@ function render() {
     }});
   }
   actors.sort((a, b) => a.y - b.y).forEach(actor => {actor.draw();drawOcclusion(ctx,renderRoom,actor.y,renderState);});
+  if(renderRoom==='barrow')drawBarrowLight(ctx,renderState,renderObjects,player);
   if(renderRoom==='closet')drawClosetLight(ctx,renderState,player,renderObjects);
   if(renderRoom==='underwater'){
     const lantern=reservoirLanternLit(renderState);
@@ -1346,6 +1352,7 @@ for (const button of document.querySelectorAll('[data-key]')) {
 }
 
 window.render_game_to_text = () => JSON.stringify({
+  barrow:engine.state.room==='barrow'?barrowView(engine.state):null,
   ending:ending.snapshot(),
   arborLight: engine.state.room==='top_of_arbor' ? arborLight(engine.state) : null,
   art: artStatus(), backgrounds:requestedSceneArt(), isletSprites:isletArtStatus(), tundraSprites:tundraArtStatus(), pacificSprites:pacificArtStatus(), pacific:engine.state.chapter==='pacific'?pacificControlState(engine.state):null, completionSprites:completionArtStatus(), completionBoy:engine.state.room==='promontory'?completionBoyMotion(preferences.video.effects?clock:0):null, arborOrbitSprites:arborOrbitArtStatus(), sprites: spriteArtStatus(), noticeArt:noticeArtStatus(), heroArt:heroArtStatus(), wabeSprites:wabeArtStatus(), japanSprites:japanArtStatus(), cliffSprites:cliffArtStatus(), undergroundSprites:undergroundArtStatus(), map: chapterMap.getState(), mode: ending.open ? 'ending' : chapterMap.isOpen() ? 'map' : paused ? 'paused' : !started ? 'title' : pages.length ? 'dialogue' : !$('#quest').hidden ? 'hint' : cryptInspection.open ? 'inspect' : 'exploring',

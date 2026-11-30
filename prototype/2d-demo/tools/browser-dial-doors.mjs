@@ -173,7 +173,7 @@ async function reach(site){
   if(site==='waterfall')return waterfall;
   await touchPassage('waterfall:steps','n','cemetery');
   await touchPassage('cemetery:crypt','n','barrow');
-  return touchPassage('barrow:door','in','ossuary');
+  return touchPassage('barrow:north','n','ossuary');
 }
 
 function assertGate(s,site,open){
@@ -302,7 +302,7 @@ async function closeAwayFromDoor(){
 async function replay(site,symbol,moving,windowCheck=false){
   name=[site,symbol,moving?'moving':'fixed'].join('-');
   actions=[];
-  const configured=await startProjection(symbol,moving);
+  const configured=await startProjection(symbol,moving,site==='ossuary');
   const atGate=await reach(site);
   const arrival=await dial();
   const correctSymbol=site==='ossuary'?3:2;
@@ -353,7 +353,7 @@ async function legacyReturn(){
 
 async function exportOssuaryCheckpoint(){
   name='ossuary-unsearched';
-  await startProjection(2,false);
+  await startProjection(2,false,true);
   const arrived=await reach('ossuary');
   assert.ok(!arrived.inventory.includes('key_barrow'));
   assert.ok(!arrived.observed.includes('ossuary:bones'));

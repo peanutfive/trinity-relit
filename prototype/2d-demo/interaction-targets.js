@@ -34,6 +34,12 @@ export function nearbyTarget(objects, player) {
 }
 
 export function pointerTarget(objects, point, { padding = 0 } = {}) {
+  if (padding > 0) {
+    // Touch tolerance helps on bare ground between props. A finger already
+    // on the artwork should select that prop, even beside a high-priority one.
+    const direct = pointerTarget(objects, point);
+    if (direct) return direct;
+  }
   const hits = [];
   let nearLeaf, nearestEdge = Infinity;
   for (const object of objects.filter(isInteractive)) {

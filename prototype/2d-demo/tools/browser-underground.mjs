@@ -87,6 +87,8 @@ async function finishRoute(before,dir,to){
   // The return has a painted arrival even though the door disappears on entry.
   assert.equal(s.navigation.arrival.entrance,'in');
   assert.deepEqual([s.player.x,s.player.y],[315,127]);
+ } else if((before.room==='barrow'&&to==='ice_cavern')||(before.room==='cemetery'&&to==='barrow')){
+  assert.ok(!s.exits.some(exit=>!exit.locked&&exit.target===before.room));
  } else assert.equal(s.navigation.arrival?.matched,true);
  receipts.push({from:before.room,target:to,dir,arrival:s.navigation.arrival,turn:s.turns,lines});
  return s;
@@ -111,6 +113,25 @@ async function followPassage(id,dir,to){
   ({s:before}=await drain());
  }
  throw Error('实体通道未能抵达 '+to);
+}
+
+async function escapeFromOssuary(){
+ if((await state()).heldItem)await page.locator('#clear-hand').click();
+ for(const [id,action,scoreDelta] of [
+  ['ossuary:bones','examine bones',0],['ossuary:bones','search bones',0],
+  ['ossuary:skeleton-key','examine key',0],['ossuary:skeleton-key','take key',1],
+ ]){
+  if(action==='examine bones'&&(await state()).observed.includes(id))continue;
+  await playedCommand(action,async()=>clickProp(getProp(await state(),id)),{scoreDelta});
+ }
+ await followPassage('ossuary:opening','s','barrow');
+ await hold('骸骨钥匙');
+ await playedCommand('put key in hole',async()=>clickProp(getProp(await state(),'barrow:keyhole')));
+ await playedCommand('examine key',async()=>clickProp(getProp(await state(),'barrow:fitted-key')));
+ await playedCommand('turn key',async()=>clickProp(getProp(await state(),'barrow:fitted-key')),{scoreDelta:1});
+ const cavern=await followPassage('barrow:slope','d','ice_cavern');
+ const exit=getProp(cavern,'ice_cavern:exit');
+ return followPassage(exit.id,exit.actions[0].command,'waterfall');
 }
 
 async function playedCommand(command,trigger,{scoreDelta=0,source='pointer'}={}){
@@ -272,7 +293,7 @@ async function lanternPlaythrough(){
  await followPassage('waterfall:steps','n','cemetery');
  await shot('cemetery-approach');
  await followPassage('cemetery:crypt','n','barrow');
- await followPassage('barrow:door','in','ossuary');
+ await followPassage('barrow:north','n','ossuary');
  const inner=await followPassage('ossuary:mushroom','in','underground_3');
  assert.equal(inner.navigation.arrival?.entrance,'e');
  assert.ok(Math.hypot(inner.player.x-404,inner.player.y-144)<=15);
@@ -312,20 +333,23 @@ async function lanternPlaythrough(){
  await go('e','underground_3');
  await exitViaWhiteDoor(true);
  await checkSpentMushroom('spent-mushroom-after-carrying-lantern');
- await go('out','barrow');
- await go('s','cemetery');
- await followPassage('cemetery:steps','s','waterfall');
+ await hold('灯笼');
+ await toggleLantern(false,'held-item');
+ const escaped=await escapeFromOssuary();
  await go('e','south_bog');
  await go('e','bottom_of_stairs');
  await go('s','trellises');
  await go('se','arborvitaes_n');
  await go('w','arboretum');
  await dropItem('木片','splinter');
+ await hold('灯笼');
+ await toggleLantern(true,'held-item');
+ await page.locator('#clear-hand').click();
  await go('n','north_arbor');
  const top=await go('u','top_of_arbor');
  assert.equal(top.inventory.includes('splinter'),false);
  assert.equal(top.arborLight,'lantern');
- assert.equal(top.score,picked.score);
+ assert.equal(top.score,escaped.score);
  const lit=await canvasBrightness();
  assert.ok(lit>8,'灯笼应实际照亮顶部画布');
  await shot('lantern-alone-lights-arbor');
@@ -350,7 +374,7 @@ async function lanternPlaythrough(){
  await reloadCurrent('lantern-on-floor-after-reload');
  const retaken=await takeGroundLantern();
  assert.equal(retaken.arborLight,'lantern');
- assert.equal(retaken.score,picked.score);
+ assert.equal(retaken.score,escaped.score);
  await shot('arbor-lantern-retaken');
  await exitEmptyHanded(entry);
  const legacy=await playLegacyWest();
@@ -407,7 +431,7 @@ async function olderRegression(){
  await go('sw','bottom_of_stairs');await go('w','south_bog');await go('w','waterfall');
  await followPassage('waterfall:steps','n','cemetery');await shot('cemetery');
  await move(244,244);await move(260,203);await move(224,161);await move(242,140);await move(244,110);await face('w');await F('n');await drain();assert.equal((await state()).room,'barrow');await shot('barrow');
- await move(240,137);await face('w');await F('examine door');await drain();await F('in');await drain();assert.equal((await state()).room,'ossuary');await shot('ossuary');
+ await followPassage('barrow:north','n','ossuary');await shot('ossuary');
  await move(152,157);await face('a');await F('examine bones');await drain();
  await move(323,135);await face('d');await F('look');await drain();await F('in');await closeText();
  let s=await state();assert.equal(s.room,'underground_3');assert.equal(s.narrative.currentEvent,'cliff_passage');
@@ -431,8 +455,7 @@ async function olderRegression(){
  await travel('underground_1',[[82,164],[44,145]],['a','w']);await travel('underground_2',[[250,164],[390,165],[444,150]],['d']);assert.equal((await state()).dead,false);const lamp=(await state()).objects.find(o=>o.itemId==='lantern');await move(lamp.x-20,lamp.y);await face('d');await F('take lantern');await drain();
  await go('e','underground_3');await hold('灯笼');await exitViaWhiteDoor(true);
  assert.equal((await state()).heldItem,'lantern');await page.click('#clear-hand');await shot('ossuary-return');
- await travel('barrow',[[240,195],[238,235],[240,252]],['s']);await travel('cemetery',[[240,245]],['s']);
- await followPassage('cemetery:steps','s','waterfall');await shot('waterfall-return');
+ await escapeFromOssuary();await shot('waterfall-return');
  await page.keyboard.press('m');assert.equal((await state()).map.chapter,'wabe');await shot('wabe-grave-map');await page.keyboard.press('m');
  return {F:true,normalRAF:true,restore:true,light:true,map:true};
 }

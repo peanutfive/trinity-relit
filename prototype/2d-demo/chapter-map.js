@@ -120,6 +120,8 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
     let exits;
     try{exits=typeof room?.exits==='function'?room.exits(view):room?.exits||{};}
     catch{warnings.push({room:id,reason:'exits-unavailable'});continue;}
+    if(id==='barrow' && !exits.d && view.hasFlag('barrow_used_slope'))
+      exits={...exits,d:{rememberedTo:'ice_cavern',closedLabel:'滑坡已合拢'}};
     for(const direction of DIRECTION_ORDER){
       if ((id==='north_arbor'||id==='south_arbor') && (direction==='in'||direction==='out')) continue;
       const exit=exits?.[direction],closed=typeof exit?.rememberedTo==='string';
@@ -131,7 +133,7 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
         : id==='cemetery' && to==='waterfall' ? 'd' : null;
       if(direction===stairAlias)continue;
       const label=stairAlias ? DIRECTIONS[direction]+' / '+DIRECTIONS[stairAlias] : DIRECTIONS[direction];
-      const doorState=closed?{closed:true}:{};
+      const doorState=closed?{closed:true,...(exit.closedLabel?{closedLabel:exit.closedLabel}:{})}:{};
       const edge={id:`${id}:${direction}:${to}`,from:id,to,direction,label,...doorState};
       edges.push(edge);byId.get(id).exits.push({direction,label:edge.label,to,cn:byId.get(to).cn,name:byId.get(to).name,...doorState});
     }
@@ -212,7 +214,7 @@ export function createChapterMapView({host,document:providedDocument,onClose=()=
     if(node.exits.length){
       // Orbit movement and the reservoir steps use several commands for one passage.
       const groups=groupPassages(model.chapter)?Object.values(node.exits.reduce((all,exit)=>{(all[exit.to]??=[]).push(exit);return all;},{})):node.exits.map(exit=>[exit]);
-      for(const group of groups){const item=el('span',`${group.length>=8?'漂行':group.map(exit=>exit.label).join(' / ')} · ${group[0].cn}${group.every(exit=>exit.closed)?'（门已关）':''}`);if(group.length>1)item.title=group.map(exit=>exit.label).join(' / ');summary.append(item);}
+      for(const group of groups){const item=el('span',`${group.length>=8?'漂行':group.map(exit=>exit.label).join(' / ')} · ${group[0].cn}${group.every(exit=>exit.closed)?'（'+(group[0].closedLabel||'门已关')+'）':''}`);if(group.length>1)item.title=group.map(exit=>exit.label).join(' / ');summary.append(item);}
     }
     else summary.append(el('span','沿途探索后，路线会逐渐记下。'));
     detail.append(summary);

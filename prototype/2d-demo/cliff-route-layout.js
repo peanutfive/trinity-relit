@@ -39,7 +39,7 @@ export const CLIFF_ROUTE_LAYOUT={
     exitAnchors:{e:[464,152],se:[455,272],s:[235,275],sw:[24,273],w:[16,157],in:[237,105]},
     exitApproaches:{e:[1,0],se:[1,.65],s:[0,1],sw:[-1,.65],w:[-1,0],in:[0,-1]},
     interactionExitDirs:['in'],showUnmadeExits:true},
-  ice_cavern:{chapter:'wabe',objectId:449,northAtBottom:true,hiddenExitDirs:['e'],sourceArrivals:{waterfall:{x:73,y:150,face:'right',entrance:'out'}},image:'./assets/ice-cavern-v1.png',spawn:[134,187],
+  ice_cavern:{chapter:'wabe',objectId:449,northAtBottom:true,hiddenExitDirs:['e'],sourceArrivals:{barrow:{x:283,y:216,face:'left',entrance:'d'},waterfall:{x:73,y:150,face:'right',entrance:'out'}},image:'./assets/ice-cavern-v1.png',spawn:[134,187],
     walkablePolygons:[[[89,169],[142,149],[197,130],[293,130],[365,148],[410,183],[401,233],[333,259],[225,264],[154,245],[110,216]],
       strip([[35,119],[64,145],[95,168],[134,187]],30)],
     blockedPolygons:[],obstacles:[],
