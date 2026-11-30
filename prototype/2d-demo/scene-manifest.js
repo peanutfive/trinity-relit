@@ -222,6 +222,7 @@ for(const [id,layout] of Object.entries({...CLIFF_ROUTE_LAYOUT,...UG_ROUTE_LAYOU
   terrain:{status:'art-ground-trace-v2',sourceImage:layout.image},
   footprint:{rx:6,ry:3},objects:[],exits:[],
 };
+SCENES.ice_cavern.preloadArt=['./assets/ice-cavern-icicle-v1.webp'];
 SCENES.barrow.background.variant={flag:'barrow_open_slope',image:'./assets/barrow-chute-v1.webp'};
 SCENES.barrow.preloadArt=[SCENES.barrow.background.variant.image,'./assets/barrow-gate-v1.webp','./assets/barrow-wight-v1.webp','./assets/ossuary-key-v1.webp'];
 SCENES.south_bog.background.variant = {

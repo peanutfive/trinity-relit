@@ -93,3 +93,19 @@ test('M将已发现的冰穴标在瀑布西侧，存读档不移动已知地图�
  const cliff=nodes.find(n=>n.id==='under_cliff'),ice=nodes.find(n=>n.id==='ice_cavern'),pit=nodes.find(n=>n.id==='crater');
  const falls=nodes.find(n=>n.id==='waterfall');assert.ok(ice.x<falls.x && Math.hypot(falls.x-ice.x,falls.y-ice.y)<150);assert.ok(pit.x>cliff.x&&pit.y<330);
 });
+
+test('落下的冰锥应在洞顶冰簇的下方，取冰和捡回抛出的工具各有脚点',async()=>{
+  const {FALLEN_ICE,recordIceLanding,positionIceItem}=await import('../icicle-layout.js');
+  const {GameState}=await import('../../js/engine.js');
+  const {SCENES}=await import('../scene-manifest.js');
+  const {isBlocked}=await import('../world.js');
+  const scene=SCENES.ice_cavern,state=new GameState();
+  state.room='ice_cavern';state.setFlag('ice_cluster_dislodged');
+  const before={itemLoc:{spade:'inventory'},flags:[],visual:{player:{x:252,y:145},hotspots:[]}};
+  state.placeItem('spade',state.room);state.placeItem('icicle',state.room);
+  recordIceLanding(before,state,scene,{verb:'throw',tool:'spade'});
+  const ice=positionIceItem(state,{itemId:'icicle'}),spade=positionIceItem(state,{itemId:'spade'});
+  assert.deepEqual([ice.x,ice.y],[FALLEN_ICE.x,FALLEN_ICE.y]);
+  assert.ok(Math.hypot(spade.x-ice.x,spade.y-ice.y)>18);
+  for(const p of [ice,spade])assert.equal(isBlocked(scene,p.x,p.y),false);
+});

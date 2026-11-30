@@ -38,6 +38,11 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='ranch_sink'||object.kind==='ranch_pipes')return seen?find('take ')||find('examine '):find('examine ');
   if(object.kind==='ranch_view')return find('look at ');
   if(object.kind==='waterfall_spray')return actions[0].command;
+  if(object.kind==='cliff_icicles'){
+    const strike=heldItem==='umbrella'?find('hit icicles with umbrella'):heldItem && find('throw '+heldItem+' at icicles');
+    return strike || find('examine ');
+  }
+  if(object.itemId==='icicle')return seen ? find('take ') : find('examine ');
   if(object.kind==='cliff_stone_steps')return seen ? actions[1].command : find('examine ');
   if(object.kind==='ug_bones')return seen ? 'search bones' : 'examine bones';
   if(object.itemId==='key_barrow' && !object.visualOptions?.onShelf)return seen ? find('take ') : find('examine ');

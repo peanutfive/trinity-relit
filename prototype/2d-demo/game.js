@@ -40,6 +40,9 @@ import {prologueClock} from '../js/prologue-time.js';
 import {renderJapanSprite,japanArtStatus} from './japan-art.js';
 import {beginBarrowArrival,drawBarrowObject,drawBarrowLight} from './barrow-art.js';
 import {barrowObstacles} from './underground-route-layout.js';
+import {recordIceLanding} from './icicle-layout.js';
+import {beginIceStrike,drawIceItem,drawCeilingIce,drawIceStrike} from './icicle-art.js';
+import {icicleView,icicleAction} from './icicle-story.js';
 import {barrowView} from './barrow-story.js';
 import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundArtStatus} from './underground-art.js';
 import {renderCliffSprite,cliffArtStatus} from './cliff-art.js';
@@ -79,7 +82,7 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
   }
   if(object.kind==='cemetery_tomb'){drawCemeteryTomb(ctx,tombArtView(state));return true;}
   if(renderCemeteryItem(ctx,object))return true;
-  return drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock)||renderStorySprite(ctx,object,state,time);
+  return drawIceItem(ctx,object,state,time)||drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock)||renderStorySprite(ctx,object,state,time);
 });
 const cryptInspection = createCryptInspection($('#crypt-inspection'), input => {
   if (!busy && !paused && !pages.length) command(input);
@@ -391,6 +394,7 @@ async function command(input, actions = [], observedId = null) {
   lastCommand=input;
   busy = true;
   const before = gameSnapshot();
+  const iceAction=before.room==='ice_cavern'?icicleAction(engine.state,engine.parser.parse(input)):null;
   const boarding = before.room==='the_river' && !ferryView(before).onboard
     && (input==='enter dory' || input==='in');
   const departure = boarding
@@ -404,6 +408,9 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    if(!moved && (destination.room==='ice_cavern'||before.itemLoc.icicle!==destination.itemAt('icicle')))
+      recordIceLanding(before,destination,navigationScene(),iceAction);
+    beginIceStrike(before,destination,clock,iceAction);
     if(destination.room==='the_river' && ferryView(destination).onboard && !ferryView(before).onboard) {
       if (departure) ferryDeparture = departure;
       boatSelection='oarsman';
@@ -928,6 +935,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='ice_cavern')drawCeilingIce(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='closet')drawClosetThreshold(ctx,renderState,scenes[renderRoom]);
   drawUndergroundAtmosphere(ctx,renderRoom,renderState,player,preferences.video.effects?clock:0,renderObjects);
   const inPram=engine.state.hasFlag('in_pram');
@@ -970,6 +978,7 @@ function render() {
     }});
   }
   actors.sort((a, b) => a.y - b.y).forEach(actor => {actor.draw();drawOcclusion(ctx,renderRoom,actor.y,renderState);});
+  if(renderRoom==='ice_cavern')drawIceStrike(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='barrow')drawBarrowLight(ctx,renderState,renderObjects,player);
   if(renderRoom==='closet')drawClosetLight(ctx,renderState,player,renderObjects);
   if(renderRoom==='underwater'){
@@ -1352,6 +1361,7 @@ for (const button of document.querySelectorAll('[data-key]')) {
 }
 
 window.render_game_to_text = () => JSON.stringify({
+  icicle:icicleView(engine.state),
   barrow:engine.state.room==='barrow'?barrowView(engine.state):null,
   ending:ending.snapshot(),
   arborLight: engine.state.room==='top_of_arbor' ? arborLight(engine.state) : null,

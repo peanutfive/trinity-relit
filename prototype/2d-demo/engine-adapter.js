@@ -1,3 +1,4 @@
+import {advanceIcicle,freeIcicleAction,icicleAction,icicleWaitMoves,parseIcicleCommand,performIcicleAction,restoreIcicle} from './icicle-story.js';
 import {advanceBarrow,barrowDirection,barrowView,BARROW_ENDING,freeBarrowAction,initializeBarrow,parseBarrowCommand,restoreBarrow} from './barrow-story.js';
 import {parseWaterfallObservation,freeWaterfallObservation} from './waterfall-discovery.js';
 import {parseFallsSteps,freeFallsDirection} from './waterfall-stairs.js';
@@ -46,6 +47,8 @@ class ExplorationParser extends Parser {
   }
   parse(input){
     const text=input.trim().toLowerCase();
+    const ice=parseIcicleCommand(this.currentRoom(),text);
+    if(ice)return ice;
     const passage=parseBarrowCommand(this.currentRoom(),text);
     if(passage)return passage;
     const bones=parseOssuaryBones(this.currentRoom(),text);
@@ -123,6 +126,7 @@ class ExplorationEngine extends GameEngine {
     restoreBogLog(this.state,save.state);
     restoreOssuaryKey(this.state,save.state);
     restoreBarrow(this.state);
+    restoreIcicle(this.state);
     restoreGardenMoves(this.state);
     restorePaperback(this.state,save.state);
     restoreVertexInstallation(this.state,save.state);
@@ -139,6 +143,8 @@ class ExplorationEngine extends GameEngine {
     this._barrowWasDark=state.room==='barrow'?barrowView(state).dark:null;
     const passage=freeBarrowAction(state,command);
     if(passage){this.print(passage);return true;}
+    const ice=freeIcicleAction(state,icicleAction(state,command));
+    if(ice){this.print(ice);return true;}
     const missingKey=freeMissingSkeletonKey(state,command);
     if(missingKey){this.print(missingKey);return true;}
     const water = freeFallsDirection(state.room,command?.dir) || freeWaterfallObservation(state,command);
@@ -224,6 +230,8 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    const ice=icicleAction(this.state,command);
+    if(ice)return performIcicleAction(this.state,this,ice);
     if(handleSkeletonKey(this.state,this,command))return true;
     const lamp=lanternAction(this.state,command);
     if(lamp)return handleLantern(this.state,this,lamp);
@@ -255,9 +263,15 @@ class ExplorationEngine extends GameEngine {
       const lamp=lanternWaitMoves(this.state);
       let moves=projected ?? lamp;
       if(projected!==null && this.state.hasFlag('lantern_on') && this.state.room!=='waterfall')moves=Math.min(moves,lamp);
+      if(!this.currentRoom().onWait && roadrunnerWait(this.state))moves++;
+      const ice=icicleWaitMoves(this.state);
+      if(ice!==null){
+        const quietWabe=this.state.chapter==='wabe' && !this.currentRoom().onWait
+          && !['barrow','the_river'].includes(this.state.room) && projected===null;
+        moves=Math.min(quietWabe ? 4 : moves,ice);
+      }
       this.state.turns+=moves-1;
     }
-    if(command==='wait' && !this.currentRoom().onWait && roadrunnerWait(this.state)) this.state.turns++;
     return super._handleMetaCmd(command);
   }
 
@@ -268,8 +282,9 @@ class ExplorationEngine extends GameEngine {
     const awaitingRanchEnding=this.state.chapter==='ranch' && this.state.hasFlag('ranch_snake_bitten');
     const inArbor=this.state.chapter==='wabe' && ['arboretum','north_arbor','south_arbor','top_of_arbor','trellises'].includes(this.state.room);
     const lampRoute=this.state.itemAt('lantern') && this.state.itemAt('lantern')!=='destroyed';
-    const localFreeChecks=['barrow','ossuary','waterfall','underground_3','cemetery','cottage'].includes(this.state.room);
-    if(this.state.chapter==='prologue' || ((birdRoute || awaitingRanchEnding || inArbor || lampRoute || localFreeChecks)
+    const localFreeChecks=['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage'].includes(this.state.room);
+    const trackingIce=this.state.itemAt('icicle') && this.state.itemAt('icicle')!=='destroyed';
+    if(this.state.chapter==='prologue' || ((birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || localFreeChecks)
       && ['i','inventory','score','物品','背包','分数'].includes(input.toLowerCase()))) this.state.turns--;
     return super._handleMeta(input);
   }
@@ -323,6 +338,7 @@ class ExplorationEngine extends GameEngine {
     // The original ends inside this room's turn handler, before posting the
     // pending move. Keep normal living turns and unrelated endings intact.
     const pendingRanchEnding=ranchCollapseDue(this.state);
+    if(!this.state.dead && !pendingRanchEnding)advanceIcicle(this.state,this,Math.max(0,this.state.turns-this._shadowTurnStart));
     super._postTurn();
     if(pendingRanchEnding && this.state.dead) {
       this.state.setFlag(RANCH_RIVER_ENDING);

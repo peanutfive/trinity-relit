@@ -1,3 +1,4 @@
+import {withIcicleCluster} from './icicle-story.js';
 import {withBarrowCavern,withBarrowPassage,withCemeteryPassage,withOssuaryPassage} from './barrow-story.js';
 import {withWaterfallDiscovery,withWaterfallCavern,withCliffWall} from './waterfall-discovery.js';
 import {withFallsSteps,withCottageDoors} from './waterfall-stairs.js';
@@ -187,7 +188,7 @@ export function withCemeteryItems(rooms) {
   return Object.fromEntries(Object.entries(rooms).map(([id,room])=>[id,{...room,events:[...(room.events||[]),...portableEvents]}]));
 }
 
-export const ROOMS = withCemeteryItems({...withArborRooms(WABE), under_cliff:withCliffWall(WABE.under_cliff), ice_cavern:withBarrowCavern(withWaterfallCavern(WABE.ice_cavern)),
+export const ROOMS = withCemeteryItems({...withArborRooms(WABE), under_cliff:withCliffWall(WABE.under_cliff), ice_cavern:withIcicleCluster(withBarrowCavern(withWaterfallCavern(WABE.ice_cavern))),
   waterfall:withFallsSteps(withWaterfallDiscovery(withWaterfallDoor(WABE.waterfall)),'waterfall'), cottage:withCottageDoors(WABE.cottage),
   ossuary:withOssuaryPassage(withOssuaryBones(withOssuaryDoor(WABE.ossuary))),
   barrow:withBarrowPassage(WABE.barrow),

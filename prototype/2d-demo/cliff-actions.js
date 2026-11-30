@@ -11,8 +11,10 @@ export function getCliffHotspots(state){
         radius:42,pointerShape:{kind:'ellipse',x:368,y:96,rx:19,ry:14,priority:2}}),
     ];
     case 'ice_cavern':return [
-      prop('ice_cavern:icicles',P.icicles,'冰锥','cliff_icicles','examine_icicles',[action('观察冰锥','examine icicles')],{
-        radius:52,baked:true,pointerShape:{kind:'polygon',points:[[215,30],[315,30],[315,109],[215,109]],priority:1}}),
+      prop('ice_cavern:icicles',P.icicles,'冰锥','cliff_icicles','examine_icicles',[action('观察冰锥','examine icicles'),
+        ...(state.itemLoc?.umbrella==='inventory'?[action('用伞拨动','hit icicles with umbrella')]:[]),
+        ...['spade','gnomon','splinter'].filter(id=>state.itemLoc?.[id]==='inventory').map(id=>action('抛向洞顶',`throw ${id} at icicles`))],{
+        radius:20,baked:true,pointerShape:{kind:'polygon',points:[[215,30],[315,30],[315,109],[215,109]],priority:1}}),
       prop('ice_cavern:exit',P.iceExit,'洞外的光','passage',undefined,[action('返回洞外','out')],{
         radius:30,baked:true,pointerShape:{kind:'ellipse',x:47,y:103,rx:22,ry:30,priority:1}}),
     ];
