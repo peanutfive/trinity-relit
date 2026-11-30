@@ -1,3 +1,4 @@
+import {cageAction,cageContents,freeCageAction,handleCageAction,parseCageCommand,restoreCage} from './cottage-cage.js';
 import {freeCottageAction,parseCottageCommand} from './cottage-doors.js';
 import {advanceIcicle,freeIcicleAction,icicleAction,icicleWaitMoves,parseIcicleCommand,performIcicleAction,restoreIcicle} from './icicle-story.js';
 import {advanceBarrow,barrowDirection,barrowView,BARROW_ENDING,freeBarrowAction,initializeBarrow,parseBarrowCommand,restoreBarrow} from './barrow-story.js';
@@ -48,6 +49,8 @@ class ExplorationParser extends Parser {
   }
   parse(input){
     const text=input.trim().toLowerCase();
+    const cage=parseCageCommand(text);
+    if(cage)return cage;
     const cottage=parseCottageCommand(this.currentRoom(),text);
     if(cottage)return cottage;
     const ice=parseIcicleCommand(this.currentRoom(),text);
@@ -120,6 +123,7 @@ class ExplorationEngine extends GameEngine {
 
   async deserialize(save) {
     await super.deserialize(save);
+    restoreCage(this.state,save.state);
     restoreLantern(this.state);
     // Before this flag existed, escaping orbit was the only action that
     // destroyed the bubble. A player still in orbit keeps their return route.
@@ -144,6 +148,8 @@ class ExplorationEngine extends GameEngine {
     this._shadowTurnStart=state.turns;
     this._birdDoorOpenAtStart=birdAtOpenDoor(state);
     this._barrowWasDark=state.room==='barrow'?barrowView(state).dark:null;
+    const missingCage=freeCageAction(state,cageAction(state,command));
+    if(missingCage){this.print(missingCage);return true;}
     const cottage=freeCottageAction(state,command);
     if(cottage){this.print(cottage);return true;}
     const passage=freeBarrowAction(state,command);
@@ -235,6 +241,8 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    const cage=cageAction(this.state,command);
+    if(cage)return handleCageAction(this.state,this,cage);
     const ice=icicleAction(this.state,command);
     if(ice)return performIcicleAction(this.state,this,ice);
     if(handleSkeletonKey(this.state,this,command))return true;
@@ -280,6 +288,14 @@ class ExplorationEngine extends GameEngine {
     return super._handleMetaCmd(command);
   }
 
+  _showInventory() {
+    super._showInventory();
+    if (this.state.has('cage')) {
+      const contents = cageContents(this.state);
+      if (contents) this.print(contents);
+    }
+  }
+
   _handleMeta(input) {
     // The shared text entry point precharges raw meta commands. On the
     // recorded bird route, checking one's score or pockets costs no move.
@@ -289,7 +305,7 @@ class ExplorationEngine extends GameEngine {
     const lampRoute=this.state.itemAt('lantern') && this.state.itemAt('lantern')!=='destroyed';
     const localFreeChecks=['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden'].includes(this.state.room);
     const trackingIce=this.state.itemAt('icicle') && this.state.itemAt('icicle')!=='destroyed';
-    if(this.state.chapter==='prologue' || ((birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || localFreeChecks)
+    if(this.state.chapter==='prologue' || ((birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || this.state.has('cage') || localFreeChecks)
       && ['i','inventory','score','物品','背包','分数'].includes(input.toLowerCase()))) this.state.turns--;
     return super._handleMeta(input);
   }
@@ -370,6 +386,7 @@ export function createPrologueSession({ ui, onAutosave } = {}) {
     },
   });
   engine.registerTimerHandlers(TIMERS);
+  restoreCage(engine.state);
   restoreLantern(engine.state);
   initializeBogLog(engine.state);
   initializeOssuaryKey(engine.state);

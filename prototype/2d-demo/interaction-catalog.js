@@ -4,6 +4,8 @@ import { carriedItemActions } from './loose-items.js';
 import { positionLooseRuby } from './roadrunner-layout.js';
 import {positionIceItem} from './icicle-layout.js';
 import {positionDroppedSkeletonKey} from './ossuary-key-layout.js';
+import {cageDoorControl,placeCageHotspots} from './cottage-cage-layout.js';
+import {cageView} from './cottage-cage.js';
 import {getOrbitHotspots,getOrbitInventoryActions} from './orbit-actions.js';
 import {getPacificHotspots,getPacificInventoryActions} from './pacific-actions.js';
 import {getPacificPassages} from './pacific-passages.js';
@@ -29,13 +31,18 @@ export function getHotspots(state,options={}) {
       :state.chapter==='desert'?[...getIsletHotspots(state,options).map(o=>positionDesertBook(state,o)),...shackRouteHotspots(state)]
       :state.chapter==='islet'?getIsletHotspots(state)
       :state.chapter==='prologue'?getPrologueHotspots(state):[];
-  return applyTerrainHotspotAdjustments(state.room,objects).map(object=>{
+  return applyTerrainHotspotAdjustments(state.room,placeCageHotspots(state,objects)).map(object=>{
     if(object.itemId==='key_barrow')return positionDroppedSkeletonKey(state,object);
     return positionIceItem(state,positionLooseRuby(state,positionBookmark(state,object)));
   });
 }
 
 export function getInventoryActions(id, state) {
+  if(id==='cage' && state.has('cage')){
+    const cage=cageView(state);
+    if(!cage.lemming)return [{label:'查看鸟笼',command:'examine cage'},
+      {label:'查看笼内',command:'look in cage'},cageDoorControl(cage),{label:'放下',command:'drop cage'}];
+  }
   if (state.chapter === 'wabe') return getWabeInventoryActions(id, state);
   if(state.chapter==='underground')return getUndergroundInventoryActions(id,state);
   if (state.chapter === 'japan') return getJapanInventoryActions(id, state);

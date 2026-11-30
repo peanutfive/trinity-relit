@@ -111,13 +111,13 @@ test('裂缝发现只保存2D观察知识，F观察后才揭示同一旅鼠，�
   assert.equal(engine.state.score,before.score);assert.equal(engine.state.has('cage'),false);
 });
 
-test('原章没有合法取笼流程，未持笼不会凭put命令赠笼、笼中鼠或分数',async()=>{
+test('未去小屋拿笼时，冻原不会凭put命令赠笼、笼中鼠或分数',async()=>{
   const game=await cliff(),{engine}=game;await command(game,'take lemming');
   const before=snapshot(engine).state;
-  assert.equal(engine.state.itemAt('cage'),undefined);
+  assert.equal(engine.state.itemAt('cage'),'cottage');
   assert.deepEqual(getInventoryActions('cage',engine.state),[]);
   await engine.processInput('put lemming in cage');
-  assert.equal(engine.state.itemAt('cage'),undefined);assert.ok(engine.state.has('lemming'));
+  assert.equal(engine.state.itemAt('cage'),'cottage');assert.ok(engine.state.has('lemming'));
   assert.equal(engine.state.hasFlag('cage_has_lemming'),false);
   assert.equal(engine.state.score,before.score);
   await commands(game,['s','d','sw','out','in']);
@@ -125,12 +125,12 @@ test('原章没有合法取笼流程，未持笼不会凭put命令赠笼、笼�
   assert.equal(getHotspots(engine.state).some(object=>object.itemId==='cage'),false);
 });
 
-test('预置持笼状态仅作现有条件单元检查：两处入笼分支共用一次得分，非合法取笼通关',async()=>{
+test('以前持有空笼的存档继续在冻原使用它，两处入笼分支共用一次得分',async()=>{
   for(const room of ['cliff_edge','tundra_1']){
     const game=await cliff(),{engine}=game;await command(game,'take lemming');
     if(room==='tundra_1')await commands(game,['s','d','sw']);
-    // Explicit unit fixture: no game action or visual catalog grants this cage.
-    const fixture=engine.serialize();fixture.state.itemLoc.cage='inventory';await engine.deserialize(fixture);
+    // Pre-T71 saves did not track the cage door or the magpie.
+    const fixture=engine.serialize();fixture.state.itemLoc.cage='inventory';fixture.state.flags=fixture.state.flags.filter(f=>f!=='cottage_cage_rules');await engine.deserialize(fixture);
     const score=engine.state.score;await command(game,'put lemming in cage');
     assert.equal(engine.state.itemAt('lemming'),'cage');assert.ok(engine.state.hasFlag('cage_has_lemming'));
     assert.equal(engine.state.score,score+1);assert.ok(engine.state.hasFlag('scored_lemming_tundra'));

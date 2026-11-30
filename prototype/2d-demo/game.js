@@ -45,6 +45,8 @@ import {beginIceStrike,drawIceItem,drawCeilingIce,drawIceStrike} from './icicle-
 import {icicleView,icicleAction} from './icicle-story.js';
 import {cottageDoorView} from './cottage-doors.js';
 import {closedCottageBodies,visibleCottagePanels,doorImage as cottagePanelImage} from './cottage-door-layout.js';
+import {cageView,cageAction,parseCageCommand} from './cottage-cage.js';
+import {beginCageFlight,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
 import {barrowView} from './barrow-story.js';
 import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundArtStatus} from './underground-art.js';
 import {renderCliffSprite,cliffArtStatus} from './cliff-art.js';
@@ -84,7 +86,7 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
   }
   if(object.kind==='cemetery_tomb'){drawCemeteryTomb(ctx,tombArtView(state));return true;}
   if(renderCemeteryItem(ctx,object))return true;
-  return drawIceItem(ctx,object,state,time)||drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock)||renderStorySprite(ctx,object,state,time);
+  return drawCageObject(ctx,object,state,time,preferences.video.effects,propImage)||drawIceItem(ctx,object,state,time)||drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock)||renderStorySprite(ctx,object,state,time);
 });
 const cryptInspection = createCryptInspection($('#crypt-inspection'), input => {
   if (!busy && !paused && !pages.length) command(input);
@@ -204,6 +206,7 @@ function reset() {
   director = createNarrativeDirector();
   resetWabeArt();
   resetBookmarkMotion();
+  resetCageFlight();
   cryptInspection.hide();
   discovery = createDiscovery(); observedObjects = new Set(); heldItem = null;
   previousScene = null;
@@ -318,6 +321,7 @@ function paintDialog() {
   const last = pageIndex === pages.length - 1;
   if (last) for (const action of dialogActions) {
     const button = document.createElement('button');
+    if(action.id)button.id=action.id;
     button.textContent = action.label;
     button.onclick = action.run;
     $('#choices').append(button);
@@ -397,6 +401,7 @@ async function command(input, actions = [], observedId = null) {
   busy = true;
   const before = gameSnapshot();
   const iceAction=before.room==='ice_cavern'?icicleAction(engine.state,engine.parser.parse(input)):null;
+  const cageOpening=/^(open |打开)/.test(input) && cageAction(engine.state,parseCageCommand(input)||engine.parser.parse(input))==='open';
   const boarding = before.room==='the_river' && !ferryView(before).onboard
     && (input==='enter dory' || input==='in');
   const departure = boarding
@@ -421,6 +426,8 @@ async function command(input, actions = [], observedId = null) {
     if(!moved && destination.chapter==='ranch')rememberIndoorDrops(before,destination,navigationScene());
     if(!moved && before.itemLoc.key_barrow!==destination.itemAt('key_barrow'))
       rememberSkeletonKeyDrop(before,destination,navigationScene());
+    if(!moved && before.itemLoc.cage!==destination.itemAt('cage'))rememberCageDrop(before,destination,navigationScene());
+    if(cageOpening && preferences.video.effects)beginCageFlight(before,destination,clock);
     if(!moved && destination.chapter==='desert')rememberDesertBookDrop(before,destination,navigationScene());
     if(!moved && ['ranch','desert','islet'].includes(destination.chapter) && before.itemLoc.ruby!==destination.itemAt('ruby'))
       rememberRubyDrop(before,destination,navigationScene());
@@ -491,6 +498,8 @@ async function command(input, actions = [], observedId = null) {
       output=riverEndingLead(output,conclusion);
     }
     if (output.length) {
+      if(/^(?:examine (?:cage|birdcage|magpie)|look in cage)$/.test(input))
+        actions=[...actions,...cageControls(destination)];
       const text=output.join('\n\n');
       if(waitForArrivalBeat()) climbArrivalText={text,actions};
       else show(text,actions);
@@ -560,6 +569,7 @@ async function restoreProgress(input) {
     $('#title-save-message').textContent = '';
     started = true; director = createNarrativeDirector(); portrait = null; resetWabeArt();
     resetBookmarkMotion();
+    resetCageFlight();
     ferryDeparture=restored.save.ferryDeparture || null;
     climbArrivalText=null;
     boatSelection='oarsman';
@@ -651,6 +661,20 @@ function useHeldItem() {
   if(input&&!paused&&!busy)command(input);
 }
 
+function cageControls(state,inventoryPanel=false){
+  const view=cageView(state);
+  if(view.lemming||!(view.held||view.here))return [];
+  const prefix=inventoryPanel?'inventory-cage-':'cage-';
+  const door=cageDoorControl(view);
+  const controls=[{id:prefix+'door',...door},
+    {id:prefix+(inventoryPanel?'look':'look-in'),label:'查看笼内',command:'look in cage'}];
+  if(view.magpie&&!inventoryPanel)controls.push({id:'cage-magpie',label:'观察喜鹊',command:'examine magpie'});
+  return controls.map(({id,label,command:input})=>({id,label,run:()=>{
+    if(inventoryPanel)closeDialog();
+    command(input);
+  }}));
+}
+
 function inventory() {
   if (!started || busy || paused) return;
   if (inventoryOpen) { closeDialog(); return; }
@@ -694,6 +718,11 @@ function inventory() {
     button.id=cover?'inventory-book-cover':'inventory-bookmark';
     button.textContent=cover?(open?'合上书':'翻开书'):'夹回书里';
     button.onclick=()=>{closeDialog();command(cover?(open?'close book':'open book'):'put slip in book');};
+    $('#choices').append(button);
+  }
+  if(heldItem==='cage'&&engine.state.has('cage'))for(const control of cageControls(engine.state,true)){
+    const button=document.createElement('button');
+    button.id=control.id;button.textContent=control.label;button.onclick=control.run;
     $('#choices').append(button);
   }
   if(heldItem&&engine.state.has(heldItem)&&!ITEMS[heldItem]?.fixed&&!(heldItem==='soap_bubble'&&engine.state.chapter==='orbit')){
@@ -938,6 +967,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  drawCageWall(ctx,renderRoom,propImage);
   for(const panel of visibleCottagePanels(renderRoom,renderState)){
     const image=propImage(cottagePanelImage(panel));
     if(image)ctx.drawImage(image,...panel.bounds);
@@ -981,10 +1011,12 @@ function render() {
       if(renderRoom.startsWith('underground_')&&engine.state.has('lantern')){
         renderUndergroundSprite(ctx,{kind:'lantern',x:player.x+7,y:player.y-9},renderState,clock);
       }
+      if(heldItem==='cage')drawHeldCage(ctx,renderState,player,clock,preferences.video.effects,propImage);
       ctx.restore();
     }});
   }
   actors.sort((a, b) => a.y - b.y).forEach(actor => {actor.draw();drawOcclusion(ctx,renderRoom,actor.y,renderState);});
+  if(preferences.video.effects)drawCageFlight(ctx,renderRoom,clock,propImage);
   if(renderRoom==='ice_cavern')drawIceStrike(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='barrow')drawBarrowLight(ctx,renderState,renderObjects,player);
   if(renderRoom==='closet')drawClosetLight(ctx,renderState,player,renderObjects);
@@ -1369,6 +1401,8 @@ for (const button of document.querySelectorAll('[data-key]')) {
 
 window.render_game_to_text = () => JSON.stringify({
   cottageDoors:cottageDoorView(engine.state),
+  cottageCage:cageView(engine.state),
+  cageFlight:preferences.video.effects?cageFlightView(engine.state.room,clock):null,
   icicle:icicleView(engine.state),
   barrow:engine.state.room==='barrow'?barrowView(engine.state):null,
   ending:ending.snapshot(),

@@ -1,0 +1,3 @@
+Registered cottage wall edit: remove the small hanging cage immediately right of the parchment chart. Replace only that patch with the existing dark stone wall and timber; preserve the camera, lighting and all other fixtures. Local crop at logical (302,10), width 36, height 51.
+
+Transparent original prop atlas. Paint a naturalistic late-afternoon miniature, with warm side lighting and no lettering. Four equal cells: a closed brown-and-yellow willow cage containing a long-tailed black-and-white European magpie; the same closed cage empty; the same empty cage with the little wicker door swung left; a single magpie in leftward flight. Match the domed basket, hanging ring, low square latch and transparent margins across all three cage poses.

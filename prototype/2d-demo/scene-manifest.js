@@ -226,6 +226,8 @@ for(const [id,layout] of Object.entries({...CLIFF_ROUTE_LAYOUT,...UG_ROUTE_LAYOU
 };
 for(const room of ['bluff','cottage','herb_garden'])
   SCENES[room].preloadArt=cottagePanels(room).map(doorImage);
+SCENES.cottage.preloadArt.push(...['cage-wall','cage-full','cage-open','cage-closed','magpie-flight']
+  .map(name=>'./assets/cottage-'+name+'-v1.webp'));
 SCENES.ice_cavern.preloadArt=['./assets/ice-cavern-icicle-v1.webp'];
 SCENES.barrow.background.variant={flag:'barrow_open_slope',image:'./assets/barrow-chute-v1.webp'};
 SCENES.barrow.preloadArt=[SCENES.barrow.background.variant.image,'./assets/barrow-gate-v1.webp','./assets/barrow-wight-v1.webp','./assets/ossuary-key-v1.webp'];
