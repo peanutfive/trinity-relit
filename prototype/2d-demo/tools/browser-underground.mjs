@@ -414,7 +414,9 @@ async function playLegacyWest(){
 async function olderRegression(){
  const e=createPrologueSession();e.moveTo(e.state.room);for(const c of road)await e.processInput(c);await fitGnomonFixture(e);await lockProjectionFixture(e,'third');for(const c of ['d','ne','e','nw'])await e.processInput(c);assert.equal(e.state.room,'bluff');
  await importSave(makeVisualSave(e,{room:e.state.room,x:240,y:180,face:'right'}));await shot('bluff');
- await click(440,136);await page.waitForTimeout(2900);await page.keyboard.down('d');await page.waitForTimeout(800);await page.keyboard.up('d');await drain();assert.equal((await state()).room,'cottage');await shot('cottage');
+ await playedCommand('examine front door',async()=>clickProp(getProp(await state(),'bluff:front-door')));
+ await playedCommand('open front door',async()=>clickProp(getProp(await state(),'bluff:front-door')));
+ await followPassage('bluff:front-threshold','enter front door','cottage');await shot('cottage');
  await page.evaluate(()=>{window.requestAnimationFrame=()=>0;});await page.waitForTimeout(40);
  await move(193,129);await page.keyboard.down('d');await tick(650);await page.keyboard.up('d');await face('a');await F('examine map');await drain();await move(320,142);await face('w');await F('examine birdcage');await drain();await move(240,194);await face('w');await F('examine cauldron');await drain();
  await move(287,210);await face('d');await F('examine soap bubble');await drain();await F('take soap bubble');await drain();assert.ok((await state()).inventory.includes('soap_bubble'));assert.ok(!(await state()).objects.some(o=>o.itemId==='soap_bubble'));await shot('cottage-bubble-taken');
@@ -427,7 +429,7 @@ async function olderRegression(){
  assert.equal(southWall.turns,atCottage.turns);
  assert.ok(southWall.player.y<244);
  await shot('cottage-south-wall');
- await go('w','bluff');await go('se','craters_edge');await go('w','under_cliff');
+ await followPassage('cottage:front-threshold','enter front door','bluff');await go('se','craters_edge');await go('w','under_cliff');
  await go('sw','bottom_of_stairs');await go('w','south_bog');await go('w','waterfall');
  await followPassage('waterfall:steps','n','cemetery');await shot('cemetery');
  await move(244,244);await move(260,203);await move(224,161);await move(242,140);await move(244,110);await face('w');await F('n');await drain();assert.equal((await state()).room,'barrow');await shot('barrow');

@@ -29,12 +29,12 @@ await run(['e','take ball','nw','unscrew gnomon','take gnomon','n','take paper b
 await fitGnomonFixture(e);
 for(let i=0;e.state.sundialSymbol!==5 && i<7;i++)await run(['turn ring']);
 assert.equal(e.state.sundialSymbol,5);
-await run(['d','ne','e','nw','e','e']);assert.equal(e.state.room,'herb_garden');
-await run(['in','n','n','e','e','s','s','w','n','u','n','s','d','sw']);
+await run(['d','ne','e','nw','open front door','e','open back door','e']);assert.equal(e.state.room,'herb_garden');
+await run(['enter white door','n','n','e','e','s','s','w','n','u','n','s','d','sw']);
 assert.equal(Object.keys(fixtures).filter(id=>SCENES[id].chapter==='tundra').length,11);
 try{
  await page.goto(process.env.DEMO_URL||'http://127.0.0.1:8080/2d-demo/?reviewRoutes=1');await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).art==='loaded');await page.click('#start');await drain();
- await importSave(fixtures.herb_garden);await hit(365,120,'look');await hit(365,120,'in','tundra_1');assert.equal((await state()).navigation.arrival.matched,true);
+ await importSave(fixtures.herb_garden);await hit(365,120,'look');await hit(365,120,'enter white door','tundra_1');assert.equal((await state()).navigation.arrival.matched,true);
  for(const room of Object.keys(ROOMS)){await importSave(fixtures[room]);await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).tundraSprites==='loaded');await shot(room);}
  await page.waitForTimeout(500);await shot('normal-raf');
  await page.evaluate(()=>{window.requestAnimationFrame=()=>0;});await page.waitForTimeout(25);

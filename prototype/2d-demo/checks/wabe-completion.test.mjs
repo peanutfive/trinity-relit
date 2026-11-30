@@ -76,7 +76,7 @@ async function brink() {
 
 async function garden() {
   const game = await brink();
-  await run(game, ['ne', 'e', 'e']);
+  await run(game, ['ne', 'open front door', 'enter front door', 'open back door', 'enter back door']);
   assert.equal(game.engine.state.room, 'herb_garden');
   return game;
 }
@@ -104,7 +104,7 @@ test('合法序章拿木片后走完四房与全部旧邻接，返程不改物�
     await run(game, [reverse]);
     assert.equal(engine.state.room, from);
   }
-  await run(game, ['nw', 's', 'n', 'se', 'ne', 'e', 'e', 'w', 'e', 'w', 'w', 'sw', 'se', 's']);
+  await run(game, ['nw', 's', 'n', 'se', 'ne', 'open front door', 'enter front door', 'open back door', 'enter back door', 'w', 'e', 'w', 'w', 'sw', 'se', 's']);
   assert.equal(engine.state.room, 'the_river');
   for (const [from, direction, to, reverse] of CONNECTIONS.slice(8)) {
     assert.equal(engine.state.room, from);
@@ -124,7 +124,12 @@ test('合法序章拿木片后走完四房与全部旧邻接，返程不改物�
 });
 
 test('二十二条双向来源入口按真实返回口落地，清出出口传感区并可走回房内', async () => {
-  const {engine} = await brink(), before = snapshot(engine);
+  const {engine} = await brink();
+  await engine.processInput('ne');
+  await engine.processInput('open front door');
+  await engine.processInput('enter front door');
+  await engine.processInput('open back door');
+  const before = snapshot(engine);
   for (const [from, direction, to, reverse] of CONNECTIONS) {
     for (const [source, dir, target, returnDir] of [[from, direction, to, reverse], [to, reverse, from, direction]]) {
       const exits = sceneExits(source, engine.state, engine.rooms);
@@ -206,7 +211,8 @@ test('药草遵循当前章：蒜先观察再取放并保留同一物品，百�
   assert.equal(dropped[0].id, garlic.id, '认知与续玩使用稳定物品ID');
   const thyme = byCommand(engine, 'examine thyme');
   assert.equal(thyme.itemId, 'thyme');
-  assert.ok(thyme.actions.every(action => action.command !== 'take thyme'));
+  assert.equal(resolveInteraction(engine.state, thyme), 'examine thyme');
+  assert.equal(resolveInteraction(engine.state, thyme, {observed: new Set([thyme.id])}), 'take thyme');
   await run(game, ['examine herbs', 'examine thyme', 'take thyme']);
   assert.equal(engine.state.itemAt('thyme'), 'herb_garden');
   assert.equal(engine.state.has('thyme'), false);
@@ -224,7 +230,7 @@ test('交付画中的毒菌、药床和巨人鞋沿与命中及占位一致，�
   assert.notEqual(pointerTarget(getHotspots(engine.state), {x:260, y:71})?.id, mushroom.id);
   await run(game, ['nw']);
   assert.equal(isBlocked(SCENES.promontory, 240, 174), true, '巨人右鞋的落地范围不可穿过');
-  await run(game, ['se', 'ne', 'e', 'e']);
+  await run(game, ['se', 'ne', 'open front door', 'enter front door', 'open back door', 'enter back door']);
   const herbs = byCommand(engine, 'examine herbs'), thyme = byCommand(engine, 'examine thyme');
   assert.equal(pointerTarget(getHotspots(engine.state), {x:177, y:126})?.id, herbs.id);
   assert.equal(pointerTarget(getHotspots(engine.state), {x:300, y:166})?.id, thyme.id);
@@ -260,7 +266,7 @@ test('M地图只揭示已走四房和真实道路，不泄露未制作章节或�
   const game = await meadow(), {engine} = game;
   const first = buildChapterMap({state: engine.state, rooms: engine.rooms, scenes: SCENES});
   assert.ok(ROOMS_ADDED.every(id => !first.nodes.some(node => node.id === id)));
-  await run(game, ['n', 'ne', 'move log', 'take splinter', 'n', 'n', 'se', 'ne', 'e', 'e', 'w', 'w', 'sw', 'se', 's']);
+  await run(game, ['n', 'ne', 'move log', 'take splinter', 'n', 'n', 'se', 'ne', 'open front door', 'enter front door', 'open back door', 'enter back door', 'w', 'w', 'sw', 'se', 's']);
   const before = snapshot(engine);
   for (let count = 0; count < 3; count++) {
     const map = buildChapterMap({state: engine.state, rooms: engine.rooms, scenes: SCENES});
@@ -285,7 +291,7 @@ test('M地图只揭示已走四房和真实道路，不泄露未制作章节或�
 test('四房独立续玩保留真实物品和观察记录，不重演进场、丢入口或自动拾物', async () => {
   const game = await brink(), {engine} = game;
   for (const [route, room] of [[[], 'chasms_brink'], [['nw'], 'promontory'],
-    [['se', 'ne', 'e', 'e'], 'herb_garden'], [['w', 'w', 'sw', 'se', 's'], 'the_river']]) {
+    [['se', 'ne', 'open front door', 'enter front door', 'open back door', 'enter back door'], 'herb_garden'], [['w', 'w', 'sw', 'se', 's'], 'the_river']]) {
     await run(game, route);
     assert.equal(engine.state.room, room);
     if (room === 'herb_garden') await run(game, ['take garlic']);

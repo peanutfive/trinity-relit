@@ -73,6 +73,8 @@ test('原有小屋存档仍从前后两门往返，南方不再通往墓地',asy
   assert.deepEqual(Object.keys(game.currentRoom().exits(game.state)).sort(),['e','w']);
   await step('s','cottage',0,/no exit that way/);
   await step('out','cottage',0,/Which way do you want to go out/);
+  await step('open front door','cottage',1,/open the front door/);
+  await step('open back door','cottage',1,/open the back door/);
   for(const [cmd,room] of [['e','herb_garden'],['w','cottage'],['w','bluff'],['e','cottage']]){
     await step(cmd,room,1,/\S/);
   }

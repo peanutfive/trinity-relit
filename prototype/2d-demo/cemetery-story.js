@@ -1,7 +1,7 @@
 import {withIcicleCluster} from './icicle-story.js';
 import {withBarrowCavern,withBarrowPassage,withCemeteryPassage,withOssuaryPassage} from './barrow-story.js';
 import {withWaterfallDiscovery,withWaterfallCavern,withCliffWall} from './waterfall-discovery.js';
-import {withFallsSteps,withCottageDoors} from './waterfall-stairs.js';
+import {withFallsSteps} from './waterfall-stairs.js';
 import {withOssuaryBones} from './ossuary-key.js';
 import {withBogLog} from './bog-log-story.js';
 import { ROOMS as WABE } from '../js/data/wabe.js';
@@ -9,6 +9,7 @@ import {withOssuaryDoor} from './underground-story.js';
 import {withWaterfallDoor} from './projected-doors.js';
 import { withVertexShadow, withVertexMoor } from './vertex-story.js';
 import { withFerryShore } from './ferry-shore.js';
+import {withCottageRooms} from './cottage-doors.js';
 import { withArborRooms } from './arbor-story.js';
 import { CORPSE, MOUTH, CRYPT_OPEN, CRYPT_INSPECTED, MOUTH_INSPECTED, cemeteryItemLocation, cemeteryView } from './cemetery-state.js';
 
@@ -188,8 +189,8 @@ export function withCemeteryItems(rooms) {
   return Object.fromEntries(Object.entries(rooms).map(([id,room])=>[id,{...room,events:[...(room.events||[]),...portableEvents]}]));
 }
 
-export const ROOMS = withCemeteryItems({...withArborRooms(WABE), under_cliff:withCliffWall(WABE.under_cliff), ice_cavern:withIcicleCluster(withBarrowCavern(withWaterfallCavern(WABE.ice_cavern))),
-  waterfall:withFallsSteps(withWaterfallDiscovery(withWaterfallDoor(WABE.waterfall)),'waterfall'), cottage:withCottageDoors(WABE.cottage),
+export const ROOMS = withCemeteryItems({...withCottageRooms(withArborRooms(WABE)), under_cliff:withCliffWall(WABE.under_cliff), ice_cavern:withIcicleCluster(withBarrowCavern(withWaterfallCavern(WABE.ice_cavern))),
+  waterfall:withFallsSteps(withWaterfallDiscovery(withWaterfallDoor(WABE.waterfall)),'waterfall'),
   ossuary:withOssuaryPassage(withOssuaryBones(withOssuaryDoor(WABE.ossuary))),
   barrow:withBarrowPassage(WABE.barrow),
   south_bog:withBogLog(WABE.south_bog), vertex:withVertexShadow(WABE.vertex), moor:withVertexMoor(WABE.moor), the_river:withFerryShore(WABE.the_river), cemetery:withCemeteryPassage(withFallsSteps({

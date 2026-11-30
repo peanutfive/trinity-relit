@@ -9,14 +9,14 @@ const strip=(points,width)=>{
   });return [...left,...right.reverse()];
 };
 export const UG_ROUTE_LAYOUT={
-  bluff:{chapter:'wabe',objectId:213,image:'./assets/bluff-v1.png',spawn:[240,180],
-    walkablePolygons:[strip([[30,288],[102,224],[181,189],[240,180],[340,168],[420,145],[480,132]],33),strip([[240,180],[342,211],[444,288]],35)],
-    blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{se:[431,275],sw:[45,275],e:[464,132],in:[464,132]},exitApproaches:{se:[1,.8],sw:[-1,.8],e:[1,-.3],in:[1,-.3]},hiddenExitDirs:['in'],showUnmadeExits:true},
+  bluff:{chapter:'wabe',objectId:213,image:'./assets/bluff-v2.webp',spawn:[240,170],
+    walkablePolygons:[strip([[23,288],[48,259],[76,225],[103,196],[152,176],[214,159],[257,165],[310,166],[350,154],[389,144],[416,135],[419,127]],34),strip([[240,170],[285,174],[320,174],[349,177],[369,193],[382,222],[404,250],[431,275],[446,288]],33)],
+    blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{se:[431,275],sw:[45,275],e:[416,135],in:[416,135]},exitApproaches:{se:[1,.8],sw:[-1,.8],e:[1,-.3],in:[1,-.3]},hiddenExitDirs:['in'],omitSelfExitDirs:['e','w'],exitRadii:{e:10},sourceArrivals:{cottage:{x:389,y:148,face:'left',entrance:'e',matchTarget:true}},showUnmadeExits:true},
   cottage:{chapter:'wabe',objectId:327,image:'./assets/cottage-v2.webp',spawn:[241,221],
     walkablePolygons:[[[15,128],[85,126],[143,122],[202,116],[283,116],[310,128],[415,128],[465,129],[480,157],[467,179],[421,194],[382,238],[296,244],[190,244],[103,242],[81,208],[13,170]],strip([[0,135],[50,147],[160,186],[300,188],[430,153],[480,135]],30)],
     blockedPolygons:[],obstacles:[{x:207,y:146,w:66,h:29}],
     occluders:[{depthY:173,points:[[204,136],[211,109],[228,102],[252,102],[270,111],[277,144],[268,162],[249,172],[224,173],[205,158]]}],
-    exitAnchors:{w:[16,135],out:[16,135],e:[464,135]},exitApproaches:{w:[-1,-.2],out:[-1,-.2],e:[1,-.2]},hiddenExitDirs:['out'],showUnmadeExits:true},
+    exitAnchors:{w:[16,135],out:[16,135],e:[464,135]},exitApproaches:{w:[-1,-.2],out:[-1,-.2],e:[1,-.2]},hiddenExitDirs:['out'],omitSelfExitDirs:['e','w'],exitRadii:{e:10,w:10},sourceArrivals:{bluff:{x:60,y:150,face:'right',entrance:'w',matchTarget:true},herb_garden:{x:422,y:150,face:'left',entrance:'e',matchTarget:true}},showUnmadeExits:true},
   cemetery:{chapter:'wabe',objectId:414,image:'./assets/cemetery-v2.webp',preloadArt:CEMETERY_SCENE_ART,spawn:[260,219],sourceArrivals:{waterfall:{x:251,y:240,face:'up',entrance:'s'}},
     walkablePolygons:[[[193,288],[197,256],[205,231],[228,205],[212,181],[195,164],[215,143],[224,123],[221,104],[228,77],
         [260,77],[262,103],[278,123],[267,145],[260,161],[292,181],[302,202],[281,231],[275,257],[300,288]],

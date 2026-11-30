@@ -78,7 +78,7 @@ test('日本游乐场取得的铲经过土冢滑坡到冰穴，投铲后铲和�
   await t.go([...early,'move log','take splinter','e','u']);
   await installCarriedGnomon(t.game);
   for(let n=0;n<7 && s.sundialSymbol!==1;n++)await t.go(['turn ring']);
-  await t.go(['d','e','e','in','wait','give umbrella to girl','e','take spade','give paper to girl','w','ride bird','n','nw','sw','sw','w','n','n','n','search bones','take key','s','put key in hole','turn key','d']);
+  await t.go(['d','e','e','in','wait','give umbrella to girl','e','take spade','give paper to girl','w','ride bird','n','ne','se','sw','w','n','n','n','search bones','take key','s','put key in hole','turn key','d']);
   assert.equal(s.room,'ice_cavern');
   await t.step('hit icicles with spade',/spade isn't long enough/);
   assert.equal(s.carrying('spade'),true);

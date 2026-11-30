@@ -43,6 +43,8 @@ import {barrowObstacles} from './underground-route-layout.js';
 import {recordIceLanding} from './icicle-layout.js';
 import {beginIceStrike,drawIceItem,drawCeilingIce,drawIceStrike} from './icicle-art.js';
 import {icicleView,icicleAction} from './icicle-story.js';
+import {cottageDoorView} from './cottage-doors.js';
+import {closedCottageBodies,visibleCottagePanels,doorImage as cottagePanelImage} from './cottage-door-layout.js';
 import {barrowView} from './barrow-story.js';
 import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundArtStatus} from './underground-art.js';
 import {renderCliffSprite,cliffArtStatus} from './cliff-art.js';
@@ -713,6 +715,7 @@ function bodyObstacles(){return objects().filter(o=>['woman','umbrella_woman','b
 function navigationScene(){
   const scene=scenes[engine.state.room];
   const bodies=bodyObstacles();
+  bodies.push(...closedCottageBodies(engine.state.room,engine.state));
   if(engine.state.room==='barrow')bodies.push(...barrowObstacles(engine.state));
   for(const door of ranchDoors(scene)){
     const doorBody=ranchDoorOpen(engine.state,door)?door.openObstacles:door.closedObstacles;
@@ -732,7 +735,7 @@ async function transition(exit) {
   if (busy) return;
   const target = exit.target;
   if (!scenes[target]) return;
-  await command(exit.dir);
+  await command(exit.command||exit.dir);
   if (engine.state.room === target) {
     stopMovement();
     motion.blend = 0;
@@ -789,7 +792,7 @@ function update(dt) {
     else if(walkTarget){const target=pendingObject();walkTarget=null;if(target&&withinReach(player,target))interactWith(target);}
     else if(walkExit){
       const exit=exits().find(candidate=>candidate.dir===walkExit);walkExit=null;
-      if(exit&&exitDistance(exit,player)<exit.radius){command(exit.dir);return;}
+      if(exit&&exitDistance(exit,player)<exit.radius){command(exit.command||exit.dir);return;}
     }
   }
   const oldX = player.x, oldY = player.y;
@@ -935,6 +938,10 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  for(const panel of visibleCottagePanels(renderRoom,renderState)){
+    const image=propImage(cottagePanelImage(panel));
+    if(image)ctx.drawImage(image,...panel.bounds);
+  }
   if(renderRoom==='ice_cavern')drawCeilingIce(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='closet')drawClosetThreshold(ctx,renderState,scenes[renderRoom]);
   drawUndergroundAtmosphere(ctx,renderRoom,renderState,player,preferences.video.effects?clock:0,renderObjects);
@@ -1055,7 +1062,7 @@ canvas.addEventListener('pointerdown',event=>{
     if(target)interactWith(target);
     return;
   }
-  const touchedDoor=target?.kind==='ranch_outside_door'||target?.id.endsWith(':opening');
+  const touchedDoor=['ranch_outside_door','cottage_door','cottage_threshold'].includes(target?.kind)||target?.id.endsWith(':opening');
   const labelExit=touchedDoor?null:pointedExitLabel(point);
   // A ferry's shore point is for approaching its hull. Clicking the sand walks there.
   const layout=scenes[engine.state.room];
@@ -1361,6 +1368,7 @@ for (const button of document.querySelectorAll('[data-key]')) {
 }
 
 window.render_game_to_text = () => JSON.stringify({
+  cottageDoors:cottageDoorView(engine.state),
   icicle:icicleView(engine.state),
   barrow:engine.state.room==='barrow'?barrowView(engine.state):null,
   ending:ending.snapshot(),

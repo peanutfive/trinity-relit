@@ -36,11 +36,11 @@ async function garden(symbol=5){
   await commands(game,[...PROLOGUE,'e','u']);
   for(let i=0;engine.state.sundialSymbol!==symbol&&i<7;i++)await command(game,'turn ring');
   assert.equal(engine.state.sundialSymbol,symbol);
-  await commands(game,['d','ne','e','nw','e','e']);
+  await commands(game,['d','ne','e',engine.state.flipped?'ne':'nw','open front door', 'enter front door', 'open back door', 'enter back door']);
   assert.equal(engine.state.room,'herb_garden');return game;
 }
 async function tundra(){
-  const game=await garden();await command(game,'in');
+  const game=await garden();await command(game,'enter white door');
   assert.equal(game.engine.state.chapter,'tundra');assert.equal(game.engine.state.room,'tundra_1');return game;
 }
 async function cliff(){const game=await tundra();await commands(game,['ne','u','n']);assert.equal(game.engine.state.room,'cliff_edge');return game;}
@@ -62,7 +62,7 @@ test('合法序章拨天秤座后走完冻原十一房和真实返程，不赠�
   await commands(game,['s','d','sw','out']);
   assert.equal(engine.state.chapter,'wabe');assert.equal(engine.state.room,'herb_garden');
   assert.ok(engine.state.hasFlag('wabe_to_tundra_used'));
-  await command(game,'in');
+  await command(game,'enter white door');
   assert.equal(engine.state.itemAt('lemming'),'cliff_edge');assert.equal(engine.state.timer,null);
 });
 
@@ -74,14 +74,14 @@ test('菌门先观察再F进门，错误符号保持关闭，门口查询不执�
       const gate=objects.find(object=>object.kind==='tundra_gate');assert.ok(gate);
       assert.equal(resolveInteraction(engine.state,gate,{heldItem:'gnomon',observed}),'look');
       observed.add(gate.id);
-      assert.equal(resolveInteraction(engine.state,gate,{heldItem:'gnomon',observed}),'in');
+      assert.equal(resolveInteraction(engine.state,gate,{heldItem:'gnomon',observed}),'enter white door');
       assert.ok(sceneExits('herb_garden',engine.state,engine.rooms).some(exit=>exit.dir==='in'&&exit.target==='tundra_1'&&exit.interactionOnly));
     }else{
-      assert.ok(objects.every(object=>object.actions.every(action=>action.command!=='in')));
+      assert.ok(objects.every(object=>object.actions.every(action=>action.command!=='enter white door')));
       assert.equal(sceneExits('herb_garden',engine.state,engine.rooms).some(exit=>exit.target==='tundra_1'),false);
     }
     assert.deepEqual(snapshot(engine),before);
-    await command(game,'in');
+    await command(game,'enter white door');
     assert.equal(engine.state.room,symbol===5?'tundra_1':'herb_garden');
   }
 });

@@ -6,6 +6,7 @@ import {createPrologueSession} from '../engine-adapter.js';
 import {makeVisualSave,VISUAL_SAVE_KEY} from '../save.js';
 import {SCENES} from '../scene-manifest.js';
 import {COMPLETION_POINTS as P} from '../wabe-completion-points.js';
+import {pointerCenter} from './browser-islet-route.mjs';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const out=process.env.QA_OUTPUT||'/private/tmp/trinity-wabe-completion-browser';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],receipts=[];
@@ -25,19 +26,20 @@ const road=['e','take ball','nw','unscrew gnomon','take gnomon','n','take paper 
 const e=createPrologueSession(),fixtures={};e.moveTo(e.state.room);
 function capture(){if(SCENES[e.state.room]){const room=e.state.room,[x,y]=SCENES[room].spawn;fixtures[room]=makeVisualSave(e,{room,x,y,face:'up'});}}
 async function run(commands){for(const c of commands){await e.processInput(c);assert.equal(e.state.dead,false,c);capture();}}
-await run(road);await run(['se','ne','sw','e','w','se','nw','sw','ne','w','e','nw','s','n','se','ne','e','e','w','w','sw','se','s','w','e','nw','se','n','nw','ne','e','e']);
+await run(road);await run(['se','ne','sw','e','w','se','nw','sw','ne','w','e','nw','s','n','se','ne','e','e','w','w','sw','se','s','w','e','nw','se','n','nw','ne']);
+assert.equal(e.state.room,'bluff');
+await run(['open front door','e','open back door','e']);
 const routes={
  chasms_brink:[['bluff',[[350,159],[390,105],[418,44]],['w']],['under_cliff',[[360,165],[438,152]],['d']],['the_bend',[[300,185],[340,210],[390,246],[404,254]],['d','s']],['south_bog',[[175,187],[133,211],[80,248],[65,256]],['a','s']],['north_bog',[[100,155],[39,150]],['a']],['promontory',[[128,141],[86,103],[52,40]],['w']]],
  promontory:[['north_bog',[[258,220],[234,251]],['s']],['chasms_brink',[[370,214],[427,247]],['d','s']]],
- herb_garden:[['cottage',[[180,192],[114,180],[60,160],[40,160]],['a']]],
  the_river:[['the_bend',[[244,143],[267,103],[275,63],[273,37]],['w']],['trellises',[[212,156],[120,146],[40,146]],['a']],['bottom_of_stairs',[[212,155],[155,132],[119,106],[81,65],[53,30]],['a','w']]],
  // Independent samples from adjoining, previously delivered paintings.
- bluff:[['chasms_brink',[[181,189],[102,224],[67,254]],['a','s']]],
+ bluff:[['chasms_brink',[[152,176],[103,196],[76,225],[48,259]],['a','s']],
+   ['craters_edge',[[320,174],[349,177],[369,193],[382,222],[404,250]],['d','s']]],
  under_cliff:[['chasms_brink',[[124,171],[42,160]],['a']]],
  the_bend:[['chasms_brink',[[119,77],[65,27]],['a','w']],['the_river',[[255,220],[245,253]],['s']]],
  south_bog:[['chasms_brink',[[302,116],[363,70],[400,30]],['d','w']]],
  north_bog:[['chasms_brink',[[360,140],[440,125]],['d']],['promontory',[[235,82],[231,39]],['w']]],
- cottage:[['herb_garden',[[300,188],[382,174],[430,153],[442,144]],['d']]],
  trellises:[['the_river',[[360,146],[440,146]],['d']]],
  bottom_of_stairs:[['the_river',[[335,196],[403,221],[440,233]],['d']]],
 };
@@ -47,6 +49,14 @@ try{
  const opaque=await page.evaluate(async()=>{const{renderCompletionSprite}=await import('/2d-demo/wabe-completion-art.js');const canvas=document.createElement('canvas');canvas.width=480;canvas.height=288;const c=canvas.getContext('2d');return[2.1,3.38,5.68,6.98,9.88].map(time=>{c.clearRect(0,0,480,288);renderCompletionSprite(c,{kind:'completion_boy',x:185,y:176,visualOptions:{drawAt:{x:185,y:176}}},{chapter:'wabe'},time);return{time,alpha:c.getImageData(185,131,1,1).data[3]};});});assert.ok(opaque.every(sample=>sample.alpha>=250),`巨人动作过渡身体不能半透明: ${JSON.stringify(opaque)}`);
  await page.evaluate(()=>{window.requestAnimationFrame=()=>0;});await page.waitForTimeout(25);
  for(const [room,tests]of Object.entries(routes))for(const [target,points,keys]of tests){await importSave(fixtures[room]);await travel(target,points,keys);}
+ for(const [from,target] of [['herb_garden','cottage'],['cottage','herb_garden']]){
+  await importSave(fixtures[from]);
+  const opening=(await state()).objects.find(object=>object.id===`${from}:back-threshold`);
+  assert.ok(opening);
+  await inspectAt(...pointerCenter(opening),'enter back door');await drain();
+  const s=await state();assert.equal(s.room,target);
+  receipts.push({from,target,arrival:s.navigation.arrival,input:'back threshold'});
+ }
  for(const room of ['chasms_brink','promontory','herb_garden','the_river']){await importSave(fixtures[room]);await shot(room);}
  await importSave(fixtures.chasms_brink);await inspectAt(276,29,'examine toadstool');await shot('visible-toadstool-hit');await drain();
  await importSave(fixtures.promontory);await move(P.boy.x,P.boy.y);await face('a');await F('examine boy');await shot('giant-inspect');await drain();

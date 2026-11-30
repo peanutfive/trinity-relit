@@ -1,4 +1,5 @@
 import {ITEMS} from '../js/data/items.js';
+import {cottageHotspots} from './cottage-door-layout.js';
 import {ferryView} from './ferry-state.js';
 import {COMPLETION_POINTS as P, COMPLETION_LOOSE_ANCHORS} from './wabe-completion-points.js';
 
@@ -17,7 +18,7 @@ const prop = (id, point, label, kind, actions, extra = {}) => ({
 // visual bubbles never become inventory items, commands, flags or ferry travel.
 export function getCompletionHotspots(state) {
   if (!supported.has(state.room)) return [];
-  const objects = [];
+  const objects = cottageHotspots(state);
   if (state.room === 'chasms_brink') objects.push(
     prop('chasms_brink:oak', P.oak, '橡树', 'completion_oak',
       [action('观察橡树', 'examine oak')],
@@ -56,7 +57,7 @@ export function getCompletionHotspots(state) {
   }
   if (state.room === 'herb_garden') objects.push(
     prop('herb_garden:herbs', P.herbs, '药草', 'completion_herbs',
-      [action('观察药草', 'examine herbs')],
+      [action('观察药草', 'examine herbs'),action('采药草','take herbs')],
       {baked:true,eventId:'examine_herbs',pointerShape:{kind:'polygons',priority:1,polygons:[
         [[145,67],[171,64],[185,69],[195,63],[225,65],[231,78],[224,101],[140,100]],
         [[248,68],[275,68],[293,77],[318,75],[328,85],[323,110],[241,107]],
@@ -67,7 +68,7 @@ export function getCompletionHotspots(state) {
         [[289,156],[309,155],[336,162],[341,183],[279,182]],
       ]}}),
     prop('herb_garden:mushroom', P.mushroom, '毒菌', state.sundialSymbol===5?'tundra_gate':'completion_mushroom',
-      [action('观察此处', 'look'),...(state.sundialSymbol===5?[action('进入','in')]:[])],
+      [action('观察此处', 'look'),...(state.sundialSymbol===5?[action('进入','enter white door')]:[])],
       {depthY:drawPoint(P.mushroom).y,visualOptions:{drawAt:drawPoint(P.mushroom)},pointerShape:ellipse(365,120,29,38)}),
   );
   if (state.room === 'the_river') objects.push(prop(
@@ -84,7 +85,7 @@ export function getCompletionHotspots(state) {
       x:baseX+(index%3-1)*11,y:baseY+Math.floor(index/3)*8,
     };
     const actions = [action('查看', `examine ${noun}`)];
-    if (!item.fixed) actions.push(action('拿取', `take ${noun}`));
+    if (thyme || !item.fixed) actions.push(action('拿取', `take ${noun}`));
     objects.push(prop(`completion:item:${id}`,point,item.cn,
       thyme ? 'completion_thyme' : id,actions,{
         itemId:id,baked:thyme,

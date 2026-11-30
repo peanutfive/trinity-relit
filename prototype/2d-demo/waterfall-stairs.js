@@ -27,8 +27,6 @@ export function parseFallsSteps(room, input) {
 export function freeFallsDirection(room, dir) {
   if ((room==='waterfall' && dir==='d') || (room==='cemetery' && dir==='u'))
     return "You can't go that way.\n\n你不能往那个方向走。";
-  if (room==='cottage' && dir==='s')return "There's no exit that way.\n\n那个方向没有出口。";
-  if (room==='cottage' && dir==='out')return '[Which way do you want to go out?]\n\n[你想往哪个方向出去？]';
   return null;
 }
 
@@ -51,11 +49,4 @@ export function withFallsSteps(room,id) {
       ...room.events,
     ],
   };
-}
-
-export function withCottageDoors(room) {
-  return {...room,exits(s){
-    const {e,w}=room.exits(s);
-    return {e,w};
-  }};
 }

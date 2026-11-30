@@ -1,3 +1,4 @@
+import {freeCottageAction,parseCottageCommand} from './cottage-doors.js';
 import {advanceIcicle,freeIcicleAction,icicleAction,icicleWaitMoves,parseIcicleCommand,performIcicleAction,restoreIcicle} from './icicle-story.js';
 import {advanceBarrow,barrowDirection,barrowView,BARROW_ENDING,freeBarrowAction,initializeBarrow,parseBarrowCommand,restoreBarrow} from './barrow-story.js';
 import {parseWaterfallObservation,freeWaterfallObservation} from './waterfall-discovery.js';
@@ -47,6 +48,8 @@ class ExplorationParser extends Parser {
   }
   parse(input){
     const text=input.trim().toLowerCase();
+    const cottage=parseCottageCommand(this.currentRoom(),text);
+    if(cottage)return cottage;
     const ice=parseIcicleCommand(this.currentRoom(),text);
     if(ice)return ice;
     const passage=parseBarrowCommand(this.currentRoom(),text);
@@ -141,6 +144,8 @@ class ExplorationEngine extends GameEngine {
     this._shadowTurnStart=state.turns;
     this._birdDoorOpenAtStart=birdAtOpenDoor(state);
     this._barrowWasDark=state.room==='barrow'?barrowView(state).dark:null;
+    const cottage=freeCottageAction(state,command);
+    if(cottage){this.print(cottage);return true;}
     const passage=freeBarrowAction(state,command);
     if(passage){this.print(passage);return true;}
     const ice=freeIcicleAction(state,icicleAction(state,command));
@@ -282,7 +287,7 @@ class ExplorationEngine extends GameEngine {
     const awaitingRanchEnding=this.state.chapter==='ranch' && this.state.hasFlag('ranch_snake_bitten');
     const inArbor=this.state.chapter==='wabe' && ['arboretum','north_arbor','south_arbor','top_of_arbor','trellises'].includes(this.state.room);
     const lampRoute=this.state.itemAt('lantern') && this.state.itemAt('lantern')!=='destroyed';
-    const localFreeChecks=['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage'].includes(this.state.room);
+    const localFreeChecks=['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden'].includes(this.state.room);
     const trackingIce=this.state.itemAt('icicle') && this.state.itemAt('icicle')!=='destroyed';
     if(this.state.chapter==='prologue' || ((birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || localFreeChecks)
       && ['i','inventory','score','物品','背包','分数'].includes(input.toLowerCase()))) this.state.turns--;

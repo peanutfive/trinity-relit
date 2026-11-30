@@ -4,6 +4,7 @@ import {ITEMS} from '../js/data/items.js';
 import {cemeteryView} from './cemetery-state.js';
 import {UG_POINTS as P} from './underground-points.js';
 import {CEMETERY_STEPS} from './waterfall-stair-points.js';
+import {cottageHotspots} from './cottage-door-layout.js';
 import {barrowView} from './barrow-story.js';
 import {ossuaryKeyView} from './ossuary-key.js';
 export const UG_WABE_ROOMS=Object.freeze(['bluff','cottage','cemetery','barrow','ossuary']);
@@ -14,7 +15,7 @@ const prop=(id,p,label,kind,actions,extra={})=>({id,...p,label,kind,radius:38,ac
 const ellipse=(x,y,rx,ry)=>({kind:'ellipse',x,y,rx,ry,priority:1});
 export function getUndergroundHotspots(s){
   if(!supported.has(s.room))return [];
-  const objects=[];
+  const objects=cottageHotspots(s);
   if(s.room==='cottage')objects.push(
     prop('cottage:map',P.map,'墙上地图','ug_map',[a('观察地图','examine map')],{baked:true,eventId:'examine_map',radius:48,pointerShape:ellipse(242,49,30,28)}),
     prop('cottage:cauldron',P.cauldron,'大锅','ug_cauldron',[a('观察大锅','examine cauldron')],{baked:true,eventId:'examine_cauldron',pointerShape:ellipse(239,140,34,33)}),

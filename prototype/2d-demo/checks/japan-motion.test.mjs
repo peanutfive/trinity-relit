@@ -77,7 +77,7 @@ test('跨章白门从对应门口内侧入场，方向别名不生成第二扇�
  assert.equal(s.room,'vertex');
  for(let i=0;s.sundialSymbol!==5&&i<7;i++)await e.processInput('turn ring');
  assert.equal(s.sundialSymbol,5);
- for(const c of ['d','ne','e','nw','e','e'])await e.processInput(c);
+ for(const c of ['d','ne','e',s.flipped?'ne':'nw','open front door', 'enter front door', 'open back door', 'enter back door'])await e.processInput(c);
  assert.equal(s.room,'herb_garden');assert.equal(s.dead,false);
  const before=s.serialize();
  assert.deepEqual(sceneBoundaries('herb_garden',s,e.rooms),[]);

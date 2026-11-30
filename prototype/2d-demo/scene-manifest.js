@@ -1,3 +1,4 @@
+import {cottagePanels,doorImage,paintedCottageDirection} from './cottage-door-layout.js';
 import {BOG_LOG_INTERIOR,initializeBogLog} from './bog-log-story.js';
 import { RANCH_KITCHEN_LAYOUT } from './ranch-kitchen-layout.js';
 import { RANCH_CLOSET_LAYOUT } from './ranch-closet-layout.js';
@@ -194,12 +195,13 @@ export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
   return Object.entries(exits).flatMap(([dir,value])=>{
     const target=typeof value==='string'?value:value?.to;
     if(target===roomId&&SCENES[roomId].omitSelfExitDirs?.includes(dir)||!anchors[dir]||!SCENES[target]||SCENES[roomId].hiddenExitDirs?.includes(dir))return [];
-    const [x,y]=SCENES[roomId].exitAnchors?.[dir]||anchors[dir];
+    const artDir=paintedCottageDirection(roomId,dir,target);
+    const [x,y]=SCENES[roomId].exitAnchors?.[artDir]||anchors[dir];
     const locked=typeof value==='object'&&value.when?!value.when(state):false;
-    const approach=SCENES[roomId].exitApproaches?.[dir];
-    const span=SCENES[roomId].exitSpans?.[dir];
+    const approach=SCENES[roomId].exitApproaches?.[artDir];
+    const span=SCENES[roomId].exitSpans?.[artDir];
     const place = SCENES[target].chapter === 'desert' ? desertLabels[target] : null;
-    return [{dir,x,y,target,radius:SCENES[roomId].exitRadii?.[dir]??17,label:SCENES[roomId].exitLabels?.[dir]||`${labels[dir]} · ${place||rooms[target]?.cn||SCENES[target].label}`,locked,spawn:SCENES[target].spawn,interactionOnly:!!SCENES[roomId].interactionExitDirs?.includes(dir),...(approach?{approach:[...approach]}:{}),...(span?{span}:{})}];
+    return [{dir,x,y,target,...(roomId==='herb_garden' && dir==='in'?{command:'enter white door'}:{}),radius:SCENES[roomId].exitRadii?.[artDir]??17,label:SCENES[roomId].exitLabels?.[artDir]||`${labels[dir]} · ${place||rooms[target]?.cn||SCENES[target].label}`,locked,spawn:SCENES[target].spawn,interactionOnly:!!SCENES[roomId].interactionExitDirs?.includes(artDir),...(approach?{approach:[...approach]}:{}),...(span?{span}:{})}];
   });
 }
 // Production boundaries remain visible roads, rather than fake traversable
@@ -222,6 +224,8 @@ for(const [id,layout] of Object.entries({...CLIFF_ROUTE_LAYOUT,...UG_ROUTE_LAYOU
   terrain:{status:'art-ground-trace-v2',sourceImage:layout.image},
   footprint:{rx:6,ry:3},objects:[],exits:[],
 };
+for(const room of ['bluff','cottage','herb_garden'])
+  SCENES[room].preloadArt=cottagePanels(room).map(doorImage);
 SCENES.ice_cavern.preloadArt=['./assets/ice-cavern-icicle-v1.webp'];
 SCENES.barrow.background.variant={flag:'barrow_open_slope',image:'./assets/barrow-chute-v1.webp'};
 SCENES.barrow.preloadArt=[SCENES.barrow.background.variant.image,'./assets/barrow-gate-v1.webp','./assets/barrow-wight-v1.webp','./assets/ossuary-key-v1.webp'];

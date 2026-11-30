@@ -17,10 +17,11 @@ function atDistance(path,distance){
 // rectangular grid. For one-way links choose the incoming visual edge only;
 // this never creates a return exit or changes the original map.
 export function roomArrival(scene,{fromRoom,direction,exits=[]}={}){
+  if(fromRoom==='herb_garden' && direction==='enter white door')direction='in';
   const landingPoint = scene.sourceArrivals?.[fromRoom];
   if (landingPoint && !isBlocked(scene, landingPoint.x, landingPoint.y)) {
-    const matched = exits.some(exit => exit.target === fromRoom && exit.dir === landingPoint.entrance);
-    return { ...landingPoint, fromRoom, matched };
+    const exit=exits.find(e=>e.target===fromRoom && (landingPoint.matchTarget || e.dir===landingPoint.entrance));
+    return { ...landingPoint, entrance:exit?.dir??landingPoint.entrance, fromRoom, matched:Boolean(exit) };
   }
   if(!opposite[direction])return null; // Narrative transport keeps its authored landing.
   const returns=exits.filter(exit=>exit.target===fromRoom);

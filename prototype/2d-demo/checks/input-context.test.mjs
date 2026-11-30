@@ -128,7 +128,7 @@ test('轨道持斧F使用泡膜、指向白门F通行；查询不破泡、不改
   const engine = await stairs();
   await run(engine, ['s', 'se', 'w', 'n', 'u', 'take axe', 'n', 'd', 'e', 'nw', 'n', 'u']);
   await lockPortalShadow(engine, 'second');
-  await run(engine, ['d', 'ne', 'e', 'nw', 'e', 'take soap bubble', 'w', 'se', 'sw', 'w', 'w', 'w', 'in']);
+  await run(engine, ['d', 'ne', 'e', engine.state.flipped?'ne':'nw', 'open front door', 'enter front door', 'take soap bubble', 'enter front door', engine.state.flipped?'sw':'se', 'sw', 'w', 'w', 'w', 'in']);
   assert.equal(engine.state.room, 'orbit_satellite');
   assert.ok(engine.state.has('axe'));
   assert.ok(engine.state.has('soap_bubble'));
