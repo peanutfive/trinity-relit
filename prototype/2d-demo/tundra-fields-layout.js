@@ -18,8 +18,8 @@ export const TUNDRA_FIELDS_LAYOUT={
     exitAnchors:{n:[225,16],ne:[430,16],e:[464,135],se:[464,258],s:[235,274]},exitApproaches:{n:[0,-1],ne:[1,-.6],e:[1,0],se:[1,.4],s:[0,1]}},
   tundra_4:{objectId:254,spawn:[245,155],
     walkablePolygons:floor([[130,120],[195,98],[250,110],[300,130],[335,150],[300,180],[270,198],[220,190],[170,175]],[
-      [[[0,123],[70,128],[150,140],[210,155]],46],[[[0,270],[60,242],[112,205],[170,180],[230,160]],46],[[[300,288],[280,225],[275,194],[245,155]],50]]),
-    exitAnchors:{w:[16,124],sw:[16,263],s:[296,274]},exitApproaches:{w:[-1,0],sw:[-1,.5],s:[.25,1]}},
+      [[[0,123],[70,128],[150,140],[210,155]],46],[[[0,270],[60,242],[112,205],[170,180],[230,160]],46],[[[300,288],[280,225],[275,194],[245,155]],50],[[[245,155],[234,122],[239,93],[245,82],[268,65],[280,53]],29]]),
+    exitAnchors:{ne:[270,63],w:[16,124],sw:[16,263],s:[296,274]},exitApproaches:{ne:[.4,-1],w:[-1,0],sw:[-1,.5],s:[.25,1]}},
   tundra_5:{objectId:320,spawn:[245,155],
     walkablePolygons:floor([[140,115],[200,94],[250,85],[310,113],[345,140],[310,180],[260,202],[205,193],[155,167]],[
       [[[0,122],[75,132],[150,145],[230,155]],46],[[[480,117],[405,130],[335,142],[260,155]],46],[[[480,278],[415,249],[355,217],[300,187],[255,160]],48],[[[242,288],[242,240],[240,200],[245,155]],50],[[[0,278],[65,244],[120,211],[180,182],[230,160]],48]]),
@@ -37,4 +37,4 @@ export const TUNDRA_FIELDS_LAYOUT={
       [[[235,0],[235,70],[240,120],[245,160]],46],[[[435,0],[405,55],[350,110],[290,140],[245,160]],46],[[[40,0],[75,60],[125,105],[190,140],[245,160]],44],[[[0,145],[80,145],[160,155],[245,165]],46],[[[480,145],[405,145],[330,155],[245,165]],46]]),
     exitAnchors:{n:[235,16],ne:[426,16],nw:[49,16],w:[16,145],e:[464,145]},exitApproaches:{n:[0,-1],ne:[.5,-1],nw:[-.5,-1],w:[-1,0],e:[1,0]}},
 };
-for(const [id,scene]of Object.entries(TUNDRA_FIELDS_LAYOUT))Object.assign(scene,{chapter:'tundra',image:`./assets/tundra-field-${id.slice(-1)}-v1.png`,footprint:{rx:6,ry:3},pathResolution:.25,blockedPolygons:scene.blockedPolygons||[],obstacles:scene.obstacles||[],occluders:scene.occluders||[]});
+for(const [id,scene]of Object.entries(TUNDRA_FIELDS_LAYOUT))Object.assign(scene,{chapter:'tundra',image:id==='tundra_4'?'./assets/tundra-northeast-pass-v1.webp':`./assets/tundra-field-${id.slice(-1)}-v1.png`,footprint:{rx:6,ry:3},pathResolution:.25,blockedPolygons:scene.blockedPolygons||[],obstacles:scene.obstacles||[],occluders:scene.occluders||[]});

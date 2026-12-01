@@ -9,13 +9,14 @@ import {isBlocked,findPath} from '../world.js';
 import {buildChapterMap} from '../chapter-map.js';
 import {illustratedMapNodes,MAP_SIZE} from '../map-geography.js';
 import {makeVisualSave,restoreVisualSave} from '../save.js';
-import {ROOMS} from '../../js/data/tundra.js';
+import {ROOMS} from '../tundra-story.js';
+import {lockPortalShadow} from './vertex-install-fixture.mjs';
 
 // Real commands follow the current adaptation. In particular these receipts
 // do not manufacture the original countdown, guards, escape rules or cage.
 const PROLOGUE=['e','take ball','nw','unscrew gnomon','take gnomon','n','take paper bird','open paper bird','w','buy crumbs','feed birds','take ruby','n','push pram','push pram','wait','throw ball at tree','take umbrella','push pram','open pram','enter pram','open umbrella','take paper bird','take gnomon','enter water','enter door'];
 const IDS=Object.keys(ROOMS);
-const TOUR=['n','n','e','e','s','s','w','w','ne','u','n'];
+const TOUR=['d','sw','n','n','e','e','s','s','w','w','ne','ne','ne'];
 const snapshot=engine=>{const {version,state}=engine.serialize();return JSON.parse(JSON.stringify({version,state}));};
 
 function session(){
@@ -34,16 +35,16 @@ async function commands(game,inputs){for(const input of inputs)await command(gam
 async function garden(symbol=5){
   const game=session(),{engine}=game;engine.moveTo(engine.state.room);
   await commands(game,[...PROLOGUE,'e','u']);
-  for(let i=0;engine.state.sundialSymbol!==symbol&&i<7;i++)await command(game,'turn ring');
+  await lockPortalShadow(engine,['first','second','third','fourth','fifth','sixth','seventh'][symbol-1]);
   assert.equal(engine.state.sundialSymbol,symbol);
   await commands(game,['d','ne','e',engine.state.flipped?'ne':'nw','open front door', 'enter front door', 'open back door', 'enter back door']);
   assert.equal(engine.state.room,'herb_garden');return game;
 }
 async function tundra(){
   const game=await garden();await command(game,'enter white door');
-  assert.equal(game.engine.state.chapter,'tundra');assert.equal(game.engine.state.room,'tundra_1');return game;
+  assert.equal(game.engine.state.chapter,'tundra');assert.equal(game.engine.state.room,'platform');return game;
 }
-async function cliff(){const game=await tundra();await commands(game,['ne','u','n']);assert.equal(game.engine.state.room,'cliff_edge');return game;}
+async function cliff(){const game=await tundra();await commands(game,['d','ne','ne']);assert.equal(game.engine.state.room,'cliff_edge');return game;}
 const ofKind=(engine,kind,observed=new Set())=>{
   const object=getHotspots(engine.state,{observed}).find(value=>value.kind===kind);
   assert.ok(object,`${engine.state.room}: ${kind}`);return object;
@@ -59,7 +60,7 @@ test('合法序章拨天秤座后走完冻原十一房和真实返程，不赠�
   assert.ok(IDS.every(id=>engine.state.visited.has(id)));
   assert.equal(engine.state.score,initial.score);assert.equal(engine.state.sundialSymbol,5);
   assert.deepEqual(engine.state.itemLoc,initial.itemLoc);
-  await commands(game,['s','d','sw','out']);
+  await commands(game,['sw','sw','u','enter white door']);
   assert.equal(engine.state.chapter,'wabe');assert.equal(engine.state.room,'herb_garden');
   assert.ok(engine.state.hasFlag('wabe_to_tundra_used'));
   await command(game,'enter white door');
@@ -72,17 +73,17 @@ test('菌门先观察再F进门，错误符号保持关闭，门口查询不执�
     const objects=getHotspots(engine.state,{observed});
     if(symbol===5){
       const gate=objects.find(object=>object.kind==='tundra_gate');assert.ok(gate);
-      assert.equal(resolveInteraction(engine.state,gate,{heldItem:'gnomon',observed}),'look');
+      assert.equal(resolveInteraction(engine.state,gate,{heldItem:'gnomon',observed}),'examine white door');
       observed.add(gate.id);
       assert.equal(resolveInteraction(engine.state,gate,{heldItem:'gnomon',observed}),'enter white door');
-      assert.ok(sceneExits('herb_garden',engine.state,engine.rooms).some(exit=>exit.dir==='in'&&exit.target==='tundra_1'&&exit.interactionOnly));
+      assert.ok(sceneExits('herb_garden',engine.state,engine.rooms).some(exit=>exit.dir==='in'&&exit.target==='platform'&&exit.interactionOnly));
     }else{
       assert.ok(objects.every(object=>object.actions.every(action=>action.command!=='enter white door')));
-      assert.equal(sceneExits('herb_garden',engine.state,engine.rooms).some(exit=>exit.target==='tundra_1'),false);
+      assert.equal(sceneExits('herb_garden',engine.state,engine.rooms).some(exit=>exit.target==='platform'),false);
     }
     assert.deepEqual(snapshot(engine),before);
     await command(game,'enter white door');
-    assert.equal(engine.state.room,symbol===5?'tundra_1':'herb_garden');
+    assert.equal(engine.state.room,symbol===5?'platform':'herb_garden');
   }
 });
 
@@ -120,7 +121,7 @@ test('未去小屋拿笼时，冻原不会凭put命令赠笼、笼中鼠或分�
   assert.equal(engine.state.itemAt('cage'),'cottage');assert.ok(engine.state.has('lemming'));
   assert.equal(engine.state.hasFlag('cage_has_lemming'),false);
   assert.equal(engine.state.score,before.score);
-  await commands(game,['s','d','sw','out','in']);
+  await commands(game,['sw','sw','u','enter white door','enter white door']);
   assert.ok(engine.state.has('lemming'),'再入章不重置唯一鼠的位置');
   assert.equal(getHotspots(engine.state).some(object=>object.itemId==='cage'),false);
 });
@@ -128,7 +129,7 @@ test('未去小屋拿笼时，冻原不会凭put命令赠笼、笼中鼠或分�
 test('以前持有空笼的存档继续在冻原使用它，两处入笼分支共用一次得分',async()=>{
   for(const room of ['cliff_edge','tundra_1']){
     const game=await cliff(),{engine}=game;await command(game,'take lemming');
-    if(room==='tundra_1')await commands(game,['s','d','sw']);
+    if(room==='tundra_1')await commands(game,['sw','sw','sw']);
     // Pre-T71 saves did not track the cage door or the magpie.
     const fixture=engine.serialize();fixture.state.itemLoc.cage='inventory';fixture.state.flags=fixture.state.flags.filter(f=>f!=='cottage_cage_rules');await engine.deserialize(fixture);
     const score=engine.state.score;await command(game,'put lemming in cage');
@@ -139,10 +140,10 @@ test('以前持有空笼的存档继续在冻原使用它，两处入笼分支�
   }
 });
 
-test('十一房M地图与物品/通行查询只读，稳定节点不泄露未知地点或补原版山口/计时器',async()=>{
+test('十一房M地图与物品/通行查询只读，稳定节点不泄露未知地点，实走东北山口',async()=>{
   const game=await tundra(),{engine}=game;
   const first=buildChapterMap({state:engine.state,rooms:engine.rooms,scenes:SCENES});
-  assert.deepEqual(first.nodes.map(node=>node.id),['tundra_1']);
+  assert.deepEqual(first.nodes.map(node=>node.id),['platform']);
   await commands(game,TOUR);const before=snapshot(engine),observed=new Set(['cliff_edge:fissure']);
   for(let i=0;i<3;i++){
     const model=buildChapterMap({state:engine.state,rooms:engine.rooms,scenes:SCENES});
@@ -153,7 +154,7 @@ test('十一房M地图与物品/通行查询只读，稳定节点不泄露未知
     sceneExits(engine.state.room,engine.state,engine.rooms);sceneBoundaries(engine.state.room,engine.state,engine.rooms);
     assert.deepEqual(snapshot(engine),before);
   }
-  assert.equal(engine.state.timer,null);assert.equal(ROOMS.tundra_4.exits().ne,undefined,'不在表现层补造原版缺失山口');
+  assert.equal(engine.state.timer,null);assert.equal(ROOMS.tundra_4.exits(engine.state).ne,'cliff_edge','东北山口通往崖边');
 });
 
 test('十一房独立续玩保留未发现/发现旅鼠与携带状态，不重放onEnter或复制物品',async()=>{
@@ -194,10 +195,11 @@ test('全部实际出口/来源按完整足底连续可达；门梯需F，不从
       assert.equal(isBlocked(SCENES[exit.target],arrival.x,arrival.y),false);
       assert.ok(findPath(SCENES[exit.target],arrival,SCENES[exit.target].spawn).length);
       assert.ok(returns.every(route=>Math.hypot(arrival.x-route.x,arrival.y-route.y)>=route.radius+8),`${id}.${exit.dir}退离所有传感口`);
-      if(['u','d','out'].includes(exit.dir)||id==='platform'&&exit.dir==='n'){
+      if(['u','d','out'].includes(exit.dir)||id==='platform'&&exit.dir==='s'){
         assert.equal(exit.interactionOnly,true,`${id}.${exit.dir}必须F确认`);
-        const passage=getHotspots(view).find(object=>object.kind==='passage'&&object.actions.some(action=>action.command===exit.dir));
-        assert.ok(passage);assert.equal(resolveInteraction(view,passage,{heldItem:'gnomon'}),exit.dir);
+        const step=id==='platform'&&exit.dir==='s'?'enter white door':exit.dir;
+        const passage=getHotspots(view).find(object=>object.kind==='passage'&&object.actions.some(action=>action.command===step));
+        assert.ok(passage);assert.equal(resolveInteraction(view,passage,{heldItem:'gnomon'}),step);
       }
       checked++;
     }

@@ -1,5 +1,5 @@
 import {resolveInteraction} from './interaction-intent.js';
-const navigation=/^(?:n|ne|e|se|s|sw|w|nw|u|d|in|out|enter door|enter water|enter dory|exit dory)$/;
+const navigation=/^(?:n|ne|e|se|s|sw|w|nw|u|d|in|out|enter (?:white |front |back )?door|enter water|enter dory|exit dory)$/;
 function physicalHint(command,target){
   if(command==='move log')return '试着搬动';
   if(command==='put ruby on box')return '放在箱盖上';

@@ -60,7 +60,7 @@ export function illustratedMapNodes(model){
   return model.nodes.map(node=>{
     const entry=positions[node.id];
     return {...node,x:entry?.[0]??node.x/(model.width||960)*MAP_SIZE.width,
-      y:entry?.[1]??node.y/(model.height||570)*MAP_SIZE.height,icon:entry?.[2]||'place'};
+      y:entry?.[1]??node.y/(model.height||570)*MAP_SIZE.height,icon:node.icon||entry?.[2]||'place'};
   });
 }
 
@@ -89,7 +89,8 @@ export function chartConnection(edge,nodes,chapter,edges=[]){
   const pair=[from.id,to.id].sort().join('|');
   const ranchLane=chapter==='ranch' && ranchGroundPairs.has(pair) && reverse.length>0;
   const road=ranchLane || chartedGround&&!from.unknownVisual&&!to.unknownVisual&&v&&align(from,to,edge.direction)&&reverse.length>0&&reverse.every(other=>align(to,from,other.direction));
-  const vertical=chapter==='wabe' && pair==='cemetery|waterfall'
+  const vertical=chapter==='tundra' && pair==='platform|under_platform'
+    || chapter==='wabe' && pair==='cemetery|waterfall'
     || chapter==='ranch' && (pair==='edge_reservoir|south_reservoir'||pair==='hallway|icehouse')
     || chapter==='desert' && (pair==='tower_landing|tower_platform'||pair==='base_of_tower|tower_landing');
   const stairs=vertical && reverse.length>0 && !from.unknownVisual && !to.unknownVisual;

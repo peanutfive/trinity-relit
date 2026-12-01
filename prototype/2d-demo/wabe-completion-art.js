@@ -6,6 +6,7 @@ const image = file => {
 };
 const boy = image('./assets/wabe-giant-boy-v2.png');
 const props = image('./assets/wabe-completion-props-v1.png');
+const plainCap=image('./assets/herbs-toadstool-plain-v1.webp');
 const clove = image('./assets/wabe-garlic-clove-v1.png');
 const ready = sheet => Boolean(sheet?.complete && sheet.naturalWidth);
 export const COMPLETION_BOY_SCALE = 130 / 450;
@@ -145,7 +146,19 @@ export function renderCompletionSprite(c,object,state,time=0) {
     shadow(c,p.x,p.y,21,3,.17); return stamp(c,'dish',p.x,p.y,47);
   }
   if (['completion_mushroom','tundra_gate'].includes(object.kind)) {
-    shadow(c,p.x,p.y,20,4,.15); return stamp(c,'mushroom',p.x,p.y,77);
+    shadow(c,p.x,p.y,20,4,.15);
+    if(v.gone && ready(plainCap)){
+      c.drawImage(plainCap,p.x-38.5,p.y-70,77,70);
+      return true;
+    }
+    if(!stamp(c,'mushroom',p.x,p.y,77))return false;
+    // The arched opening is five world pixels across at the base of the stem.
+    c.save();c.translate(p.x+3.4,p.y-11);
+    c.beginPath();c.moveTo(-2.3,0);c.lineTo(-2.3,-10);
+    c.quadraticCurveTo(0,-18,2.3,-10);c.lineTo(2.3,0);c.closePath();
+    c.fillStyle=v.open?'#283237':'#e2d6b9';c.fill();c.clip();
+    c.fillStyle=v.open?'#dfd7bf':'#9d845f';c.fillRect(v.open?1.3:-1.8,-15,.55,15);
+    c.fillStyle='#8e7859';c.fillRect(.9,-5,.6,1);c.restore();return true;
   }
   if (object.kind === 'garlic') {
     if (!ready(clove)) return false;

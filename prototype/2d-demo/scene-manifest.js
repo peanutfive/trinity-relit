@@ -22,7 +22,7 @@ import {ROOMS as RANCH_ROOMS} from './ranch-story.js';
 import { ISLET_ROOMS } from './ferry-islet.js';
 import { DESERT_ROOMS } from './shack-story.js';
 import { ISLET_OPEN_ART, ISLET_NEAR_ART, SHACK_CLOSED_ART } from './shack-route-art.js';
-import {ROOMS as TUNDRA_ROOMS} from '../js/data/tundra.js';
+import {ROOMS as TUNDRA_ROOMS} from './tundra-story.js';
 import {ROOMS as PACIFIC_ROOMS} from '../js/data/pacific.js';
 import { ROOMS as PROLOGUE_ROOMS } from '../js/data/prologue.js';
 import { ROOMS as WABE_ROOMS } from './cemetery-story.js';
@@ -228,6 +228,7 @@ for(const room of ['bluff','cottage','herb_garden'])
   SCENES[room].preloadArt=cottagePanels(room).map(doorImage);
 SCENES.cottage.preloadArt.push(...['cage-wall','cage-full','cage-open','cage-closed','magpie-flight']
   .map(name=>'./assets/cottage-'+name+'-v1.webp'));
+SCENES.platform.preloadArt=['./assets/tundra-platform-open-v1.webp','./assets/tundra-platform-wall-v1.webp'];
 SCENES.ice_cavern.preloadArt=['./assets/ice-cavern-icicle-v1.webp'];
 SCENES.barrow.background.variant={flag:'barrow_open_slope',image:'./assets/barrow-chute-v1.webp'};
 SCENES.barrow.preloadArt=[SCENES.barrow.background.variant.image,'./assets/barrow-gate-v1.webp','./assets/barrow-wight-v1.webp','./assets/ossuary-key-v1.webp'];

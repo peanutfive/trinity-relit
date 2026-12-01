@@ -5,7 +5,7 @@ import { ROOMS as WABE_ROOMS } from './cemetery-story.js';
 import { ROOMS as JAPAN_ROOMS } from '../js/data/japan.js';
 import { ROOMS as ORBIT_ROOMS } from '../js/data/orbit.js';
 import { ROOMS as PACIFIC_ROOMS } from '../js/data/pacific.js';
-import { ROOMS as TUNDRA_ROOMS } from '../js/data/tundra.js';
+import { ROOMS as TUNDRA_ROOMS } from './tundra-story.js';
 import { ISLET_ROOMS } from './ferry-islet.js';
 import { ROOMS as RANCH_ROOMS } from './ranch-story.js';
 import { DESERT_ROOMS } from './shack-story.js';
@@ -111,7 +111,9 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
   const ids=[...discovered].filter(id=>owners[id]===selected).sort(compare),known=new Set(ids),edges=[],warnings=[];
   const nodes=ids.map(id=>{
     const room=definitions[id],visual=own(scenes,id);
-    return {id,chapter:selected,cn:visual?(scenes[id].mapLabel||room?.cn||scenes[id].label||'未知地点'):'未知地点',
+    const gateIcon = selected==='tundra' && !roomView(raw,id).hasFlag('tundra_legacy_ground')
+      ? {platform:'gate',tundra_1:'place'}[id] : null;
+    return {id,chapter:selected,...(gateIcon?{icon:gateIcon}:{}),cn:visual?(scenes[id].mapLabel||room?.cn||scenes[id].label||'未知地点'):'未知地点',
       name:visual&&typeof room?.name==='string'?room.name:'',current:id===raw.room,visual,unknownVisual:!visual,exits:[]};
   });
   const byId=new Map(nodes.map(node=>[node.id,node]));

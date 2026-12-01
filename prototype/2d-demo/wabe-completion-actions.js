@@ -1,4 +1,5 @@
 import {ITEMS} from '../js/data/items.js';
+import {tundraDoorView} from './tundra-story.js';
 import {cottageHotspots} from './cottage-door-layout.js';
 import {ferryView} from './ferry-state.js';
 import {COMPLETION_POINTS as P, COMPLETION_LOOSE_ANCHORS} from './wabe-completion-points.js';
@@ -67,9 +68,9 @@ export function getCompletionHotspots(state) {
         [[231,153],[249,151],[268,159],[263,178],[218,175]],
         [[289,156],[309,155],[336,162],[341,183],[279,182]],
       ]}}),
-    prop('herb_garden:mushroom', P.mushroom, '毒菌', state.sundialSymbol===5?'tundra_gate':'completion_mushroom',
-      [action('观察此处', 'look'),...(state.sundialSymbol===5?[action('进入','enter white door')]:[])],
-      {depthY:drawPoint(P.mushroom).y,visualOptions:{drawAt:drawPoint(P.mushroom)},pointerShape:ellipse(365,120,29,38)}),
+    prop('herb_garden:mushroom', P.mushroom, '毒菌', tundraDoorView(state).open?'tundra_gate':'completion_mushroom',
+      [action('观察',tundraDoorView(state).gone?'look':'examine white door'),...(tundraDoorView(state).open?[action('进入','enter white door')]:[])],
+      {depthY:drawPoint(P.mushroom).y,visualOptions:{drawAt:drawPoint(P.mushroom),...tundraDoorView(state)},pointerShape:ellipse(365,120,29,38)}),
   );
   if (state.room === 'the_river') objects.push(prop(
     'the_river:water', P.river, '河流', 'completion_river',

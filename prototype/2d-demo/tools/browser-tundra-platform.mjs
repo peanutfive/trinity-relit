@@ -1,0 +1,333 @@
+// Start from an actual exploration export. --record-legacy makes an old ground
+// save by playing the pre-platform build normally, for the compatibility case.
+import assert from 'node:assert/strict';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { VISUAL_SAVE_KEY } from '../save.js';
+import { pointerCenter, setIslandDial } from './browser-islet-route.mjs';
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const evidence = fileURLToPath(new URL('../../../artifacts/agent-team/evidence/', import.meta.url));
+const source = process.env.PLAYED_STRAIGHT_SAVE || join(evidence,'t60-vertex-regression','hd2d-export.json');
+const legacy = process.env.LEGACY_TUNDRA_SAVE || join(evidence,'t72-tundra-platform-legacy','tundra-ground-played.json');
+const output = process.env.QA_OUTPUT || join(tmpdir(),'trinity-tundra-platform');
+const url = process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
+const recordLegacy = process.argv.includes('--record-legacy');
+const mushroom = 'herb_garden:mushroom';
+const passageDoor = 'platform:passage:s';
+const reports = [], errors = [];
+await mkdir(output, {recursive:true});
+const browser = await chromium.launch({headless:true});
+
+async function replay({name, file, touch, symbol, movingPhase}) {
+  const original = JSON.parse(await readFile(file,'utf8')).engine.state;
+  const page = await browser.newPage(touch ? {viewport:{width:390,height:844},hasTouch:true,isMobile:true} : {viewport:{width:1440,height:900}});
+  page.on('pageerror',error=>errors.push(error.message));
+  page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text());});
+  page.on('response',res=>{if(res.status()>=400)errors.push(res.status()+' '+res.url());});
+  const records = [];
+  reports.push({name,file,originalRoom:original.room,originalTurns:original.turns,records});
+  const state = ()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()));
+  const tick = ms=>page.evaluate(ms=>window.advanceTime(ms),ms);
+  const object = (s,id)=>s.objects.find(item=>item.id===id);
+  const press = locator=>touch?locator.tap():locator.click();
+  const shot = label=>page.screenshot({path:join(output,name+'-'+label+'.png')});
+
+  async function until(predicate,label) {
+    for(let frame=0;frame<180;frame++){
+      const s=await state();
+      if(predicate(s))return s;
+      await tick(70);
+    }
+    const s=await state();
+    throw Error(label+' · '+s.room+' '+s.mode+' '+s.lastCommand+' '+JSON.stringify(s.player));
+  }
+
+  async function drain() {
+    const text=[];
+    for(let i=0;i<100;i++){
+      const s=await until(s=>!s.processing,'等待行动');
+      if(s.mode==='dialogue'){
+        text.push(s.dialogue.text);
+        await press(page.locator('#next'));
+      }else if(s.narrative.busy) await tick(100);
+      else return {s,text};
+    }
+    throw Error('对话仍未结束');
+  }
+
+  async function click([x,y]) {
+    const box=await page.locator('canvas').boundingBox();
+    const point=[box.x+x*box.width/480,box.y+y*box.height/288];
+    if(touch)await page.touchscreen.tap(...point);else await page.mouse.click(...point);
+  }
+
+  async function tap(id) {
+    const prop=object(await state(),id);
+    assert.ok(prop,'缺少可见实物 '+id);
+    await click(prop.pointerShape?pointerCenter(prop):[prop.x,prop.y-5]);
+  }
+
+  async function act(expected,input,{to,turns=1,score=0,mayInspect=false,matched=true}={}) {
+    const before=await state();
+    await input();
+    await until(s=>!s.processing&&(s.room!==before.room||s.turns>before.turns||s.mode==='dialogue'),'执行 '+expected);
+    const {s,text}=await drain();
+    assert.match(s.lastCommand,expected instanceof RegExp?expected:new RegExp('^'+expected+'$'));
+    const inspecting=mayInspect && /^(look|examine )/.test(s.lastCommand);
+    assert.equal(s.room,inspecting?before.room:to??before.room,s.lastCommand);
+    if(turns!==null)assert.equal(s.turns,before.turns+turns,s.lastCommand);
+    assert.equal(s.score,before.score+score,s.lastCommand);
+    if(to&&!inspecting) {
+      assert.equal(s.navigation.arrival?.fromRoom,before.room,s.lastCommand);
+      assert.equal(s.navigation.arrival?.matched,matched,s.lastCommand);
+    }
+    records.push({from:before.room,to:s.room,command:s.lastCommand,delta:s.turns-before.turns,score:s.score,player:s.player,arrival:s.navigation.arrival,door:s.tundraDoor,text});
+    return {s,text};
+  }
+
+  async function walkTo(point) {
+    const before=await state();
+    await click(point);
+    const s=await until(s=>!s.navigation.path.length&&!s.processing,'走到 '+point.join(','));
+    assert.equal(s.room,before.room);
+    assert.ok(Math.hypot(s.player.x-point[0],s.player.y-point[1])<10,JSON.stringify(s.player));
+  }
+
+  async function route(dir,to,{points=[],keys,turns=1}={}) {
+    const before=await state();
+    const exit=before.exits.find(candidate=>candidate.dir===dir&&candidate.target===to&&!candidate.locked);
+    assert.ok(exit,before.room+' '+dir+' → '+to);
+    await tick(550);
+    if(!keys)return act(dir,()=>click([exit.x,exit.y]),{to,turns});
+    for(const point of points)await walkTo(point);
+    return act(dir,async()=>{
+      for(const key of keys)await page.keyboard.down(key);
+      try{await until(s=>s.room!==before.room||s.processing,'走过 '+dir+' 门槛');}
+      finally{for(const key of keys)await page.keyboard.up(key);}
+    },{to,turns});
+  }
+
+  async function face(key) {
+    await page.keyboard.down(key);
+    await tick(18);
+    await page.keyboard.up(key);
+  }
+
+  async function ladder(dir, to) {
+    const id=(await state()).room+':passage:'+dir;
+    if(touch)return act(dir,()=>tap(id),{to});
+    await walkTo(dir==='d'?[203,186]:[345,176]);
+    await face(dir==='d'?'a':'w');
+    return act(dir,()=>page.keyboard.press('f'),{to});
+  }
+
+  async function through(id, expected, to, turns=1) {
+    const r=await act(new RegExp('^(look|examine .+|'+expected+')$'),()=>tap(id),{to,mayInspect:true,turns:null});
+    if(r.s.lastCommand!==expected) {
+      return act(expected,()=>tap(id),{to,turns});
+    }
+    assert.equal(r.s.room,to);
+    return r;
+  }
+
+  async function crossHouse(side,to) {
+    const room=(await state()).room;
+    const id=room+':'+side+'-door';
+    if(!(await state()).cottageDoors[side+'Open']){
+      const {s}=await act(new RegExp('^(examine|open) '+side+' door$'),()=>tap(id));
+      if(s.lastCommand.startsWith('examine'))await act('open '+side+' door',()=>tap(id));
+    }
+    return act(/^(enter (front|back) door|e|w)$/,()=>tap(room+':'+side+'-threshold'),{to});
+  }
+
+  async function reload(label) {
+    const before=await state();
+    await page.reload();
+    await press(page.locator('#continue-save'));
+    await until(s=>s.room===before.room&&!s.processing&&s.mode!=='title','续玩 '+label);
+    const {s}=await drain();
+    assert.equal(s.turns,before.turns);
+    assert.equal(s.score,before.score);
+    assert.deepEqual(s.inventory,before.inventory);
+    assert.deepEqual(s.tundraDoor,before.tundraDoor);
+    assert.deepEqual(s.cottageCage,before.cottageCage);
+    records.push({reload:label,room:s.room,door:s.tundraDoor,player:s.player,turn:s.turns});
+    return s;
+  }
+
+  function verifyCage(s) {
+    assert.equal(s.inventory.filter(id=>id==='cage').length,1);
+    assert.equal(s.cottageCage.held,true);
+    assert.equal(s.cottageCage.magpie,false);
+    assert.equal(s.cottageCage.open,true);
+    assert.ok(!s.objects.some(item=>item.itemId==='cage'));
+  }
+
+  try {
+    await page.goto(url);
+    await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).art==='loaded');
+    await press(page.locator('#start'));await drain();
+    await page.keyboard.press('Escape');
+    await press(page.getByRole('tab',{name:'探索进度'}));
+    await page.locator('#save-file').setInputFiles(file);
+    await until(s=>s.room===original.room&&s.mode!=='paused'&&!s.processing,'导入正常存档');
+    let s=(await drain()).s;
+    assert.equal(s.turns,original.turns);
+    assert.equal(s.score,original.score);
+    if(name==='legacy-ground') {
+      assert.equal(s.room,'tundra_1');
+      assert.equal(s.tundraDoor.legacyGround,true);
+      assert.ok(s.inventory.includes('umbrella'));
+      verifyCage(s);
+      await reload('old-ground');
+      ({s}=await act('out',()=>tap('tundra_1:passage:out'),{to:'herb_garden',turns:null}));
+      verifyCage(s);
+      await shot('old-return-herbs');
+      return;
+    }
+    assert.equal(s.room,'bottom_of_stairs');
+    assert.equal(s.flipped,false);
+    await through('bottom_of_stairs:stairs','u','vertex');
+    await setIslandDial({state,tap:(point,command)=>act(command,()=>click(point))},symbol);
+    if(movingPhase)await act('pull lever',()=>tap('vertex:lever'));
+    await shot('fixed-dial');
+    await through('vertex:stairs','d','bottom_of_stairs');
+    await route('ne','under_cliff');
+    await route('e','craters_edge');
+    await route('nw','bluff');
+    await crossHouse('front','cottage');
+    await act('examine cage',()=>tap('cottage:cage'));
+    ({s}=await act('take cage',()=>tap('cottage:cage'),{score:1}));
+    assert.equal(s.cottageCage.held,true);
+    assert.equal(s.cottageCage.magpie,true);
+    await crossHouse('back','herb_garden');
+    const cageButton = page.locator('#inventory-cage-door');
+    await page.keyboard.press('i');
+    await press(page.getByRole('button',{name:'鸟笼',exact:true}));
+    if(!await cageButton.isVisible())await page.keyboard.press('i');
+    ({s}=await act('open cage',()=>press(cageButton)));
+    verifyCage(s);
+    if(recordLegacy){
+      await act('look',()=>tap(mushroom));
+      ({s}=await act('enter white door',()=>tap(mushroom),{to:'tundra_1'}));
+      verifyCage(s);
+      const save=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),VISUAL_SAVE_KEY);
+      assert.equal(save.engine.state.room,'tundra_1');
+      await writeFile(join(output,'tundra-ground-played.json'),JSON.stringify(save,null,2));
+      await shot('old-ground');
+      return;
+    }
+    if(movingPhase){
+      const theGate=()=>tap(mushroom);
+      if(!s.observed.includes(mushroom)) await act(/^(look|examine white door)$/,theGate);
+      const shadowTick=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).engine.state.counters.vertex_shadow_tick,VISUAL_SAVE_KEY);
+      const target=8*13+movingPhase;
+      for(let i=0;i<169&&await shadowTick()!==target;i++){
+        await act('wait',()=>page.keyboard.press('r'),{turns:null});
+      }
+      s=await state();
+      assert.equal(await shadowTick(),target);
+      assert.equal(s.tundraDoor.open,true);
+      ({s}=await act('enter white door',theGate,{to:'platform',matched:movingPhase===5}));
+      assert.equal(s.tundraDoor.insideOpen,movingPhase===5);
+      if(movingPhase===5){
+        verifyCage(s);
+        await shot('open-first-beat');
+        ({s}=await act('wait',()=>page.keyboard.press('r')));
+      }
+      assert.equal(s.tundraDoor.gone,true);
+      assert.ok(!object(s,passageDoor));
+      verifyCage(s);
+      await shot('platform-door-faded');
+      await reload('moving-door-gone');
+      return;
+    }
+    if(symbol===4){
+      assert.equal(s.tundraDoor.open,false);
+      await shot('closed-garden-door');
+      for(let i=0;i<2;i++){
+        ({s}=await act(/^(look|examine .+|enter white door)$/,()=>tap(mushroom),{turns:null}));
+        assert.equal(s.tundraDoor.open,false);
+      }
+      verifyCage(s);
+      return;
+    }
+    assert.equal(s.tundraDoor.open,true);
+    await shot('open-garden-door');
+    const gate=await act(/^(look|examine .+)$/,()=>tap(mushroom),{turns:null});
+    assert.equal(gate.s.tundraDoor.open,true);
+    ({s}=await act('enter white door',touch?()=>tap(mushroom):()=>page.keyboard.press('f'),{to:'platform'}));
+    verifyCage(s);
+    assert.equal(s.tundraDoor.insideOpen,true);
+    assert.equal(s.tundraDoor.legacyGround,false);
+    await shot('platform-gate-open');
+    await reload('open-platform-gate');
+
+    // A tap beyond the north railing cannot be routed to the cliff.
+    const railTurns=(await state()).turns;
+    await click([365,72]);
+    await tick(1400);
+    assert.equal((await state()).room,'platform');
+    assert.equal((await state()).turns,railTurns);
+    assert.ok(!(await state()).exits.some(exit=>exit.dir==='n'&&exit.target==='cliff_edge'));
+    records.push({blocked:'north railing',room:'platform',turns:railTurns});
+
+    ({s}=await ladder('d','under_platform'));
+    verifyCage(s);
+    await shot('under-platform');
+    await route('ne','tundra_4',touch?{}:{points:[[270,137],[281,95],[299,54],[307,38]],keys:['w']});
+    await shot('riverbed');
+    await route('ne','cliff_edge',touch?{}:{points:[[234,123],[238,110]],keys:['w','d']});
+    await shot('cliff-edge');
+    await route('sw','tundra_4');
+    await route('sw','under_platform');
+    ({s}=await ladder('u','platform'));
+    assert.equal(s.tundraDoor.insideOpen,true);
+    verifyCage(s);
+    await page.keyboard.press('m');
+    assert.equal((await state()).mode,'map');
+    assert.ok((await state()).map.nodes>=4);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await shot('chapter-map');
+    await page.keyboard.press('m');
+    ({s}=await act('enter white door',()=>tap(passageDoor),{to:'herb_garden',matched:false}));
+    assert.equal(s.navigation.arrival.entrance,'in');
+    assert.deepEqual([s.player.x,s.player.y],[342,202]);
+    assert.equal(s.tundraDoor.gone,true);
+    assert.equal(s.tundraDoor.open,false);
+    verifyCage(s);
+    await shot('returned-door-gone');
+    await reload('returned-garden');
+    assert.equal((await state()).tundraDoor.gone,true);
+    await act(/^(look|examine .+|enter white door)$/,()=>tap(mushroom),{turns:null});
+    assert.equal((await state()).room,'herb_garden');
+    assert.equal((await state()).tundraDoor.gone,true);
+    assert.equal((await state()).score,original.score+1);
+  }catch(error){
+    await shot('failure').catch(()=>{});
+    records.push({failure:error.message,state:await state().catch(()=>null)});
+    throw error;
+  }finally{await page.close();}
+}
+
+try{
+  if(recordLegacy){
+    await replay({name:'record-legacy',file:source,touch:false,symbol:5});
+  }else{
+    await replay({name:'closed-wrong-symbol',file:source,touch:false,symbol:4});
+    await replay({name:'desktop-platform',file:source,touch:false,symbol:5});
+    await replay({name:'touch-platform',file:source,touch:true,symbol:5});
+    await replay({name:'legacy-ground',file:legacy,touch:false});
+    await replay({name:'moving-first-beat',file:source,touch:false,symbol:4,movingPhase:5});
+    await replay({name:'moving-last-beat',file:source,touch:false,symbol:4,movingPhase:6});
+  }
+  assert.deepEqual(errors,[]);
+  await writeFile(join(output,'result.json'),JSON.stringify({pass:true,reports,errors},null,2));
+  console.log('PASS '+reports.map(r=>r.name+' '+r.records.length).join(' / '));
+}catch(error){
+  await writeFile(join(output,'failure.json'),JSON.stringify({message:error.message,reports,errors},null,2));
+  throw error;
+}finally{await browser.close();}

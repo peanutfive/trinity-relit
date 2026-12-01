@@ -43,7 +43,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='cottage_cage')return (seen && find('take '))||find('examine ');
   if(object.kind==='cottage_cage_door')return find('open ')||find('close ');
   if(object.kind==='completion_herbs'||object.kind==='completion_thyme')return (seen && find('take '))||find('examine ');
-  if(object.id==='herb_garden:mushroom')return (seen && find('enter white door'))||find('look');
+  if(object.id==='herb_garden:mushroom')return (seen && find('enter white door'))||find('examine ')||find('look');
   if(object.kind==='cliff_icicles'){
     const strike=heldItem==='umbrella'?find('hit icicles with umbrella'):heldItem && find('throw '+heldItem+' at icicles');
     return strike || find('examine ');
@@ -76,7 +76,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.id==='vertex:fixed-gnomon')return (seen && find('unscrew gnomon')) || find('examine shadow') || find('examine gnomon');
   if(object.kind==='islet_shadow')return find('examine shadow');
   if(object.kind==='ring' && state.room==='vertex')return seen ? find('turn ') : find('examine ');
-  if(object.kind==='passage')return actions.find(a=>['n','ne','e','se','s','sw','w','nw','in','out','u','d'].includes(a.command))?.command||null;
+  if(object.kind==='passage')return actions.find(a=>['n','ne','e','se','s','sw','w','nw','in','out','u','d','enter white door'].includes(a.command))?.command||null;
   if(object.kind==='japan_children')return find('wait');
   if(object.kind==='stairs')return find('u')||find('d')||find('look');
   // At the lake's last instant the open doorway is still a usable exit.

@@ -1,11 +1,11 @@
-import { fitGnomonFixture } from './browser-vertex-gnomon.mjs';
+import { fitGnomonFixture, lockProjectionFixture } from './browser-vertex-gnomon.mjs';
 // Legal engine fixtures enter through the normal save UI. No page state edits.
 import assert from 'node:assert/strict';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {createPrologueSession} from '../engine-adapter.js';
 import {makeVisualSave,VISUAL_SAVE_KEY} from '../save.js';
 import {SCENES} from '../scene-manifest.js';
-import {ROOMS} from '../../js/data/tundra.js';
+import {ROOMS} from '../tundra-story.js';
 import {ROAD_SAMPLES,F_APPROACH} from './tundra-road-samples.mjs';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const out=process.env.QA_OUTPUT||'/private/tmp/trinity-t26-browser';await mkdir(out,{recursive:true});
@@ -27,14 +27,18 @@ function capture(){if(SCENES[e.state.room]){const room=e.state.room,[x,y]=SCENES
 async function run(commands){for(const c of commands){await e.processInput(c);assert.equal(e.state.dead,false,c);capture();}}
 await run(['e','take ball','nw','unscrew gnomon','take gnomon','n','take paper bird','open paper bird','w','buy crumbs','feed birds','take ruby','n','push pram','push pram','wait','throw ball at tree','take umbrella','push pram','open pram','enter pram','open umbrella','take paper bird','take gnomon','enter water','enter door','e','u']);
 await fitGnomonFixture(e);
-for(let i=0;e.state.sundialSymbol!==5 && i<7;i++)await run(['turn ring']);
+await lockProjectionFixture(e,'fifth');
 assert.equal(e.state.sundialSymbol,5);
 await run(['d','ne','e','nw','open front door','e','open back door','e']);assert.equal(e.state.room,'herb_garden');
-await run(['enter white door','n','n','e','e','s','s','w','n','u','n','s','d','sw']);
+await run(['enter white door','d','sw','n','n','e','e','s','s','w','n','ne','ne','sw','sw','u']);
 assert.equal(Object.keys(fixtures).filter(id=>SCENES[id].chapter==='tundra').length,11);
+const currentRoads={
+ tundra_4:{ne:[[[234,123],[238,110]],['w','d']]},
+ cliff_edge:{sw:[[[235,225],[235,250]],['s']]},
+};
 try{
  await page.goto(process.env.DEMO_URL||'http://127.0.0.1:8080/2d-demo/?reviewRoutes=1');await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).art==='loaded');await page.click('#start');await drain();
- await importSave(fixtures.herb_garden);await hit(365,120,'look');await hit(365,120,'enter white door','tundra_1');assert.equal((await state()).navigation.arrival.matched,true);
+ await importSave(fixtures.herb_garden);await hit(365,120,'examine white door');await hit(365,120,'enter white door','platform');assert.equal((await state()).navigation.arrival.matched,true);
  for(const room of Object.keys(ROOMS)){await importSave(fixtures[room]);await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).tundraSprites==='loaded');await shot(room);}
  await page.waitForTimeout(500);await shot('normal-raf');
  await page.evaluate(()=>{window.requestAnimationFrame=()=>0;});await page.waitForTimeout(25);
@@ -50,19 +54,23 @@ try{
     await F(exit.dir);await page.waitForFunction(to=>JSON.parse(window.render_game_to_text()).room===to,exit.target);await drain();
     receipts.push({from,target:exit.target,kind:'F-passage',command:exit.dir,arrival:(await state()).navigation.arrival});
    }else{
-    const sample=ROAD_SAMPLES[room]?.[exit.dir];assert.ok(sample,`${room}.${exit.dir} needs an independent painting sample`);
+    const sample=currentRoads[room]?.[exit.dir]||ROAD_SAMPLES[room]?.[exit.dir];assert.ok(sample,`${room}.${exit.dir} needs an independent painting sample`);
     await road(exit.target,...sample);
    }
    assert.equal((await state()).room,exit.target);
   }
  }
- assert.equal(receipts.length,45,'all new current room directions exercised');
+ assert.equal(receipts.length,44,'all ordinary room directions exercised');
  await importSave(fixtures.cliff_edge);const hidden=(await state()).objects.find(o=>o.itemId==='lemming');assert.ok(hidden&&hidden.visual===false);assert.ok(!(await state()).dialogue?.text.includes('旅鼠'));await shot('before-fissure');
  const fissure=(await state()).objects.find(o=>o.kind==='tundra_fissure');await move(fissure.x,fissure.y);await F('examine fissure');await drain();const mouse=(await state()).objects.find(o=>o.itemId==='lemming');assert.equal(mouse.visual,true);await shot('mouse-discovered');
  await move(mouse.x,mouse.y+12);await face('w');await F('examine lemming');await drain();await F('take lemming');await drain();assert.ok((await state()).inventory.includes('lemming'));assert.ok(!(await state()).objects.some(o=>o.itemId==='lemming'));await shot('mouse-taken');
  await page.keyboard.press('i');await page.getByRole('button',{name:'旅鼠',exact:true}).click();await page.keyboard.press('i');await page.click('#inventory-drop');await drain();assert.equal((await state()).objects.filter(o=>o.itemId==='lemming'&&o.visual!==false).length,1);await shot('mouse-dropped');
  const turns=(await state()).turns;await page.keyboard.press('m');assert.equal((await state()).map.nodes,11);await tick(60000);assert.equal((await state()).turns,turns);await shot('chapter-map');await page.setViewportSize({width:844,height:390});await shot('phone-map');assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await page.keyboard.press('m');await shot('phone-game');await page.setViewportSize({width:1440,height:900});
  const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),VISUAL_SAVE_KEY);await page.reload();await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).art==='loaded');await page.click('#continue-save');await drain();assert.equal((await state()).room,saved.engine.state.room);assert.equal((await state()).turns,saved.engine.state.turns);assert.equal((await state()).objects.filter(o=>o.itemId==='lemming'&&o.visual!==false).length,1);await shot('restored-cliff');
- await importSave(fixtures.tundra_1);await page.keyboard.press('i');await page.getByRole('button',{name:'雨伞',exact:true}).click();await page.keyboard.press('i');await move(135,216);await face('a');await F('out');await drain();assert.equal((await state()).room,'herb_garden');assert.equal((await state()).navigation.arrival.entrance,'in');await shot('returned-herbs-held');
+ await importSave(fixtures.platform);await page.keyboard.press('i');await page.getByRole('button',{name:'雨伞',exact:true}).click();await page.keyboard.press('i');await hit(147,105,'enter white door','herb_garden');assert.equal((await state()).navigation.arrival.entrance,'in');assert.ok((await state()).tundraDoor.gone);await shot('returned-herbs-held');
+ if(process.env.LEGACY_TUNDRA_SAVE){
+  await importSave(JSON.parse(await readFile(process.env.LEGACY_TUNDRA_SAVE,'utf8')));assert.equal((await state()).room,'tundra_1');assert.ok((await state()).tundraDoor.legacyGround);
+  await move(135,216);await face('a');await F('out');await drain();assert.equal((await state()).room,'herb_garden');assert.equal((await state()).navigation.arrival.entrance,'in');await shot('legacy-returned-herbs');
+ }
  assert.deepEqual(errors,[]);await writeFile(`${out}/result.json`,JSON.stringify({pass:true,receipts,discovery:true,stableMouse:true,map:true,restore:true,heldPassage:true,errors},null,2));console.log(`PASS Tundra: ${receipts.length} actual keyboard/F exits, discovery, mouse, map/phone/restore and held return; no errors`);
 }catch(error){await shot('failure').catch(()=>{});await writeFile(`${out}/failure.json`,JSON.stringify({message:error.message,state:await state().catch(()=>null),receipts,errors},null,2));throw error;}finally{await browser.close();}

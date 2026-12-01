@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {lockPortalShadow} from './vertex-install-fixture.mjs';
 import {createJapanMotion,sampleJapanMotion} from '../japan-motion.js';
 import {SCENES,sceneExits,sceneBoundaries} from '../scene-manifest.js';
 import {isBlocked,isSegmentWalkable,findPath,leavingBoundaryExit} from '../world.js';
@@ -75,13 +76,13 @@ test('跨章白门从对应门口内侧入场，方向别名不生成第二扇�
  assert.equal(back.entrance,'in');assert.ok(back.x<P.gate.x-25);assert.ok(findPath(SCENES.moor,back,SCENES.moor.spawn).length);
  for(const c of ['w','w','u'])await e.processInput(c);
  assert.equal(s.room,'vertex');
- for(let i=0;s.sundialSymbol!==5&&i<7;i++)await e.processInput('turn ring');
+ await lockPortalShadow(e,'fifth');
  assert.equal(s.sundialSymbol,5);
  for(const c of ['d','ne','e',s.flipped?'ne':'nw','open front door', 'enter front door', 'open back door', 'enter back door'])await e.processInput(c);
  assert.equal(s.room,'herb_garden');assert.equal(s.dead,false);
  const before=s.serialize();
  assert.deepEqual(sceneBoundaries('herb_garden',s,e.rooms),[]);
- assert.equal(sceneExits('herb_garden',s,e.rooms).find(x=>x.dir==='in')?.target,'tundra_1');
+ assert.equal(sceneExits('herb_garden',s,e.rooms).find(x=>x.dir==='in')?.target,'platform');
  assert.deepEqual(s.serialize(),before);
 });
 test('日本章M地图使用独立山丘底稿，首次只标已到地点、不显示谜题物品',async()=>{

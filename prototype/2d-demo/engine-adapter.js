@@ -1,3 +1,4 @@
+import {fadeTundraDoor,freeTundraAction,parseTundraPassage,restoreTundraRoute,tundraCrossingChapter,tundraDoorView} from './tundra-door.js';
 import {cageAction,cageContents,freeCageAction,handleCageAction,parseCageCommand,restoreCage} from './cottage-cage.js';
 import {freeCottageAction,parseCottageCommand} from './cottage-doors.js';
 import {advanceIcicle,freeIcicleAction,icicleAction,icicleWaitMoves,parseIcicleCommand,performIcicleAction,restoreIcicle} from './icicle-story.js';
@@ -33,7 +34,7 @@ const VISUAL_CHAPTER_LOADERS = Object.freeze({
   underground: () => import('./underground-story.js'),
   orbit: () => import('../js/data/orbit.js'),
   pacific: () => import('../js/data/pacific.js'),
-  tundra: () => import('../js/data/tundra.js'),
+  tundra: () => import('./tundra-story.js'),
   islet: async () => {
     const [islet, cemetery] = await Promise.all([import('./ferry-islet.js'),import('./cemetery-story.js')]);
     return {ROOMS:cemetery.withCemeteryItems(islet.ISLET_ROOMS)};
@@ -51,6 +52,8 @@ class ExplorationParser extends Parser {
     const text=input.trim().toLowerCase();
     const cage=parseCageCommand(text);
     if(cage)return cage;
+    const travel=parseTundraPassage(this.currentRoom(),text);
+    if(travel)return travel;
     const cottage=parseCottageCommand(this.currentRoom(),text);
     if(cottage)return cottage;
     const ice=parseIcicleCommand(this.currentRoom(),text);
@@ -123,6 +126,7 @@ class ExplorationEngine extends GameEngine {
 
   async deserialize(save) {
     await super.deserialize(save);
+    restoreTundraRoute(this.state);
     restoreCage(this.state,save.state);
     restoreLantern(this.state);
     // Before this flag existed, escaping orbit was the only action that
@@ -148,6 +152,12 @@ class ExplorationEngine extends GameEngine {
     this._shadowTurnStart=state.turns;
     this._birdDoorOpenAtStart=birdAtOpenDoor(state);
     this._barrowWasDark=state.room==='barrow'?barrowView(state).dark:null;
+    if (state.room==='herb_garden' && (command?.dir==='in' || (command?.verb==='enter' && ['door','门'].includes(command.noun))) && tundraDoorView(state).gone) {
+      command={type:'direction', dir:state.flipped?'e':'w'};
+    }
+    const tundra=freeTundraAction(state,command);
+    if (tundra?.text) {this.print(tundra.text);return true;}
+    if (tundra?.dir) {await this._handleDirection(tundra.dir);this._autosave();return true;}
     const missingCage=freeCageAction(state,cageAction(state,command));
     if(missingCage){this.print(missingCage);return true;}
     const cottage=freeCottageAction(state,command);
@@ -305,12 +315,16 @@ class ExplorationEngine extends GameEngine {
     const lampRoute=this.state.itemAt('lantern') && this.state.itemAt('lantern')!=='destroyed';
     const localFreeChecks=['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden'].includes(this.state.room);
     const trackingIce=this.state.itemAt('icicle') && this.state.itemAt('icicle')!=='destroyed';
-    if(this.state.chapter==='prologue' || ((birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || this.state.has('cage') || localFreeChecks)
+    if(this.state.chapter==='prologue' || ((this.state.chapter==='tundra' || birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || this.state.has('cage') || localFreeChecks)
       && ['i','inventory','score','物品','背包','分数'].includes(input.toLowerCase()))) this.state.turns--;
     return super._handleMeta(input);
   }
 
   async _handleDirection(dir) {
+    if (this.state.room==='herb_garden' || this.state.room==='platform') {
+      const chapter=tundraCrossingChapter(this.state,dir);
+      if (chapter && !(await this.activateChapter(chapter))) return false;
+    }
     if(barrowDirection(this.state,this,dir))return true;
     if(this.state.room==='orbit_satellite' && dir==='out' && this.state.has('axe') && !(await this.activateChapter('wabe')))return false;
     if(this.state.room==='waterfall' && dir==='in' && waterfallDoorView(this.state).open && this.state.has('soap_bubble')){
@@ -349,6 +363,7 @@ class ExplorationEngine extends GameEngine {
     const islandWasOpen=this._birdDoorOpenAtStart || birdAtOpenDoor(this.state);
     const before=vertexShadowView(this.state), moves=Math.max(1,this.state.turns-this._shadowTurnStart);
     advanceShadow(this.state,moves);
+    fadeTundraDoor(this.state,this,before,moves);
     fadeUndergroundDoor(this.state,this,before,moves);
     reportProjectedMotion(this.state,this,before,moves);
     advanceFerry(this.state,this);

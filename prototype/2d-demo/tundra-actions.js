@@ -1,4 +1,4 @@
-import {ROOMS} from '../js/data/tundra.js';
+import {ROOMS} from './tundra-story.js';
 import {ITEMS} from '../js/data/items.js';
 import {TUNDRA_LAYOUT} from './tundra-layout.js';
 import {TUNDRA_POINTS as P} from './tundra-landmarks-layout.js';
@@ -14,10 +14,10 @@ export function getTundraHotspots(state,{observed=new Set()}={}){
   for(const direction of layout.interactionExitDirs||[]){
     if(layout.hiddenExitDirs?.includes(direction))continue;
     const value=exits[direction],target=typeof value==='string'?value:value?.to,anchor=layout.exitAnchors?.[direction];
-    if(!target||!anchor||typeof value?.when==='function'&&!value.when(state))continue;
+    if(!target||target===state.room||!anchor||typeof value?.when==='function'&&!value.when(state))continue;
     const visual=layout.passageVisuals?.[direction]||{};
     objects.push({id:`${state.room}:passage:${direction}`,kind:'passage',baked:true,x:anchor[0],y:anchor[1],radius:30,
-      label:visual.label||({u:'上行',d:'下行',out:'返回'}[direction]||'通行'),actions:[a('通行',direction)],
+      label:visual.label||({u:'上行',d:'下行',out:'返回'}[direction]||'通行'),actions:[a('通行',state.room==='platform'&&direction==='s'?'enter white door':direction)],
       pointerShape:visual.pointerShape||ellipse(anchor[0],anchor[1]-12,10,17),...visual});
   }
   const seenFissure=observed.has('cliff_edge:fissure');

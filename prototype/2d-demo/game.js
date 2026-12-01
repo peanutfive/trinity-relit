@@ -43,6 +43,7 @@ import {barrowObstacles} from './underground-route-layout.js';
 import {recordIceLanding} from './icicle-layout.js';
 import {beginIceStrike,drawIceItem,drawCeilingIce,drawIceStrike} from './icicle-art.js';
 import {icicleView,icicleAction} from './icicle-story.js';
+import {tundraDoorView} from './tundra-story.js';
 import {cottageDoorView} from './cottage-doors.js';
 import {closedCottageBodies,visibleCottagePanels,doorImage as cottagePanelImage} from './cottage-door-layout.js';
 import {cageView,cageAction,parseCageCommand} from './cottage-cage.js';
@@ -967,6 +968,13 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='platform'){
+    const door=tundraDoorView(renderState);
+    if(!door.legacyGround && !door.insideClosed){
+      const panel=propImage(door.insideOpen?'./assets/tundra-platform-open-v1.webp':'./assets/tundra-platform-wall-v1.webp');
+      if(panel)ctx.drawImage(panel,118,60,61,90);
+    }
+  }
   drawCageWall(ctx,renderRoom,propImage);
   for(const panel of visibleCottagePanels(renderRoom,renderState)){
     const image=propImage(cottagePanelImage(panel));
@@ -1400,7 +1408,7 @@ for (const button of document.querySelectorAll('[data-key]')) {
 }
 
 window.render_game_to_text = () => JSON.stringify({
-  cottageDoors:cottageDoorView(engine.state),
+  cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   cottageCage:cageView(engine.state),
   cageFlight:preferences.video.effects?cageFlightView(engine.state.room,clock):null,
   icicle:icicleView(engine.state),

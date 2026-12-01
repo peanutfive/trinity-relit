@@ -5,6 +5,13 @@ import {projectedDoorView, vertexShadowView} from './islet-shadow.js';
 const motion = new WeakMap();
 
 function shadowTip(room, state) {
+  if (room === 'herb_garden') {
+    const {sector,phase,centered,leverUp}=vertexShadowView(state);
+    if(sector!==8)return null;
+    const travel=centered?0:phase<5?phase-5:phase-6;
+    return {x:368+travel*10,y:145+travel*5,tailX:108,tailY:137,
+      phase,leverUp,aligned:centered};
+  }
   if (room !== 'waterfall' && room !== 'ossuary') return null;
   const view = projectedDoorView(state, room);
   if (!view.near && !view.aligned) return null;

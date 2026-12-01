@@ -1,14 +1,14 @@
 // The room description, door and F target all read the same shadow clock.
-import {projectedDoorView, vertexShadowView, waterfallDoorView} from './islet-shadow.js';
+import {projectedDoorSector, projectedDoorView, vertexShadowView, waterfallDoorView} from './islet-shadow.js';
 
 const names=['door','white door','mushroom door','白门','门','蘑菇门'];
 const shadows=['shadow','shadow tip','影子','影尖'];
 const missing="You can't see any at the moment.\n\n此刻你看不到那道影子。";
 const gone='The white door you saw here before is gone now.\n\n你先前在这里见过的白门已经消失了。';
 const closed='The white door is closed.\n\n白门关着。';
-const targetSector = room => room==='waterfall'?2:4;
 
 function direction(state,room,leaving=false) {
+  if(room==='herb_garden')return state.flipped?['southwestward','向西南']:['southeastward','向东南'];
   if(room==='waterfall' && !leaving)return ['northward','向北'];
   if(room==='ossuary' && leaving)return state.flipped?['westward','向西']:['eastward','向东'];
   return state.flipped?['northwestward','向西北']:['northeastward','向东北'];
@@ -16,7 +16,7 @@ function direction(state,room,leaving=false) {
 
 export function projectedShadowText(state,room,full=false) {
   const {sector,phase,centered,leverUp}=vertexShadowView(state);
-  if(sector!==targetSector(room))return full?'':missing;
+  if(sector!==projectedDoorSector(room))return full?'':missing;
   const {gone}=projectedDoorView(state,room);
   const [dir,cnDir]=direction(state,room);
   let en,cn;
@@ -77,8 +77,8 @@ export function withWaterfallDoor(room) {
 
 export function freeProjectedAction(state,command) {
   const room=state.room;
-  if(room!=='ossuary' && room!=='waterfall')return null;
-  if(command?.verb==='examine' && shadows.includes(command.noun) && vertexShadowView(state).sector!==targetSector(room))return missing;
+  if(projectedDoorSector(room)===undefined)return null;
+  if(command?.verb==='examine' && shadows.includes(command.noun) && vertexShadowView(state).sector!==projectedDoorSector(room))return missing;
   if(room!=='waterfall')return null;
   const view=waterfallDoorView(state);
   if(view.gone && command?.dir==='in')return '[Which way do you want to go in?]\n\n[你想往哪个方向进去？]';
@@ -91,16 +91,18 @@ export function freeProjectedAction(state,command) {
 // remaining wait, including the approach and the moment it goes out of view.
 export function projectedWaitMoves(state) {
   const room=state.room;
-  if(!['ossuary','waterfall','underground_3'].includes(room))return null;
+  if(projectedDoorSector(room)===undefined && !['underground_3','platform'].includes(room))return null;
   const {sector,phase,leverUp}=vertexShadowView(state);
   if(!leverUp)return 4;
   if(room==='underground_3' && !state.hasFlag('underground_projected_entry'))return null;
   for(let n=1;n<=4;n++){
     const tick=(sector*13+phase+n)%169;
-    if(room==='underground_3'){
+    if(room==='platform'){
+      if(tick===projectedDoorSector('herb_garden')*13+7 && state.hasFlag('tundra_platform_entry') && !state.hasFlag('herb_door_spent') && !state.hasFlag('tundra_door_closed_away'))return n;
+    } else if(room==='underground_3'){
       if(tick===4*13+7 && !state.hasFlag('ossuary_door_spent') && !state.hasFlag('ossuary_door_closed_away'))return n;
     } else {
-      const local=targetSector(room)*13;
+      const local=projectedDoorSector(room)*13;
       if([0,5,6,7,11,13].includes(tick-local))return n;
     }
   }
@@ -109,8 +111,9 @@ export function projectedWaitMoves(state) {
 
 export function reportProjectedMotion(state,eng,before,moves) {
   const room=state.room;
-  if(!before.leverUp || !['ossuary','waterfall'].includes(room))return;
-  const local=targetSector(room)*13, view=projectedDoorView(state,room);
+  if(!before.leverUp || projectedDoorSector(room)===undefined)return;
+  if(room==='herb_garden' && state.hasFlag('tundra_legacy_ground'))return;
+  const local=projectedDoorSector(room)*13, view=projectedDoorView(state,room);
   for(let n=1;n<=moves;n++) {
     const tick=(before.sector*13+before.phase+n)%169;
     if(tick<local || tick>local+13)continue;

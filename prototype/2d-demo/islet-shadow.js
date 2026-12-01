@@ -66,9 +66,12 @@ export function vertexShadowView(state) {
 }
 
 const projectedSites = {
+  herb_garden:{sector:8,spent:'herb_door_spent'},
   waterfall:{sector:2,spent:'waterfall_door_spent'},
   ossuary:{sector:4,spent:'ossuary_door_spent'},
 };
+
+export function projectedDoorSector(room) { return projectedSites[room]?.sector; }
 
 export function projectedDoorView(state,room) {
   const site=projectedSites[room];

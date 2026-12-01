@@ -1,7 +1,8 @@
+import {projectedShadowText} from './projected-doors.js';
+import {gardenGate,gardenAfterReturn,tundraDoorView,tundraWhiteDoorEvents} from './tundra-door.js';
 const flags={front:'cottage_front_open',back:'cottage_back_open'};
 const names={front:'前门',back:'后门'};
 const doorNouns={front:['front door','cottage front door','前门'],back:['back door','garden door','cottage back door','后门','园门']};
-const fungus=['white door','mushroom door','菌门','白门'];
 const places=['bluff','cottage','herb_garden'];
 const bil=(en,cn)=>en+'\n\n'+cn;
 const tallFence=bil('The tall fence blocks your path.','高高的围篱挡住了你的去路。');
@@ -103,14 +104,17 @@ function bluffDescription(s){
   return bil(`A spectacular crop of toadstools extends far and wide across the valley below. Narrow trails curve southeast and southwest, away from the edge of the bluff. To the ${flipped?'west':'east'} stands a little cottage, nestled in a shady copse. The front door is ${frontOpen?'open':'closed'}.`,
   `脚下的山谷里长满了壮观的毒菌。两条窄路分别向东南和西南蜿蜒而去，远离崖边。${flipped?'西':'东'}边的树阴里藏着一间小屋，前门${frontOpen?'开':'关'}着。`);
 }
-function gardenDescription(s,room){
+function gardenDescription(s){
   const {flipped,backOpen}=cottageDoorView(s),state=backOpen?'open':'closed';
-  const gate=room.exits(s).in,whiteOpen=!!gate && (!gate.when || gate.when(s));
+  const door=tundraDoorView(s);
+  const enDoor=door.gone?'':door.open?' The white door in its stem is wide open.':' The white door in its stem is closed.';
+  const cnDoor=door.gone?'':door.open?'菌柄上的白门敞开着。':'菌柄上的白门关着。';
   // The original garden description hard-codes west even after reflection.
   // In that orientation use its ordinary door observation instead.
   const back=flipped?`It looks as if the back door is ${state}.`:`The only exit is the ${state} back door of the cottage, leading west.`;
-  return bil(`A tall fence protects the neat rows of herbs from predators. ${back} Another giant toadstool has taken root in a patch of thyme. The white door in its stem is ${whiteOpen?'wide open':'closed'}. A pile of refuse lies in the corner.`,
-    `高高的围篱护着排列整齐的药草。${flipped?'小屋的后门':'西面通向小屋的后门'}${backOpen?'开':'关'}着。又一株巨菌扎根在百里香圃中。菌柄上的白门${whiteOpen?'敞开':'关着'}。角落里堆着杂物。`);
+  const [enShadow='',cnShadow=''] = door.legacyGround?[]:projectedShadowText(s,'herb_garden',true).split('\n\n');
+  return bil(`A tall fence protects the neat rows of herbs from predators. ${back} Another giant toadstool has taken root in a patch of thyme.${enDoor}${enShadow?' '+enShadow:''} A pile of refuse lies in the corner.`,
+    `高高的围篱护着排列整齐的药草。${flipped?'小屋的后门':'西面通向小屋的后门'}${backOpen?'开':'关'}着。又一株巨菌扎根在百里香圃中。${cnDoor}${cnShadow}角落里堆着杂物。`);
 }
 const herbs=['herbs','herb','草药','药草'],thyme=['thyme','百里香'];
 function swapReflected(room, left, right) {
@@ -140,10 +144,20 @@ export function withCottageRooms(rooms){
       {id:'inside_examine_cottage',match:{verb:['examine'],noun:['cottage','小屋']},text:cottageDescription},
       {id:'already_in_cottage',match:{verb:['enter'],noun:['cottage','小屋']},text:bil("You're already in the cottage.",'你已经在小屋里了。')},
       ...cottage.events]},
-    herb_garden:{...garden,desc:s=>gardenDescription(s,garden),exits(s){const v=cottageDoorView(s);
-      return {[v.gardenBack]:exit(s,'herb_garden','back','cottage'),in:garden.exits(s).in};
+    herb_garden:{...garden,desc:gardenDescription,onEnter:gardenAfterReturn,exits(s){const v=cottageDoorView(s);
+      return {[v.gardenBack]:exit(s,'herb_garden','back','cottage'),in:gardenGate(s)};
     },events:[...actions('herb_garden','back'),
-      {id:'garden_enter_fungus',match:{verb:['enter'],noun:fungus},text:'',async act(s,eng){await eng._handleDirection('in');}},
+      ...tundraWhiteDoorEvents('herb_garden'),
+      {id:'garden_shadow',match:{verb:['examine'],noun:['shadow','shadow tip','影子','影尖']},text:s=>projectedShadowText(s,'herb_garden')},
+      {id:'garden_look_at_toadstool',match:{verb:['examine'],noun:['toadstool','stem','mushroom','毒菌','菌柄','蘑菇']},
+        text(s){
+          const door=tundraDoorView(s);
+          const en='The toadstool must be at least twelve feet from base to crown.';
+          const cn='这株毒菌从根部到菌盖，少说也有十二英尺高。';
+          if(door.gone)return bil(en,cn);
+          return door.open?bil(en+' An open white door is set into its fleshy stem.',cn+'肥厚的菌柄中嵌着一扇敞开的白门。')
+            :bil(en+' A closed white door is set into its fleshy stem.',cn+'肥厚的菌柄中嵌着一扇紧闭的白门。');
+        }},
       {id:'examine_thyme',match:{verb:['examine'],noun:thyme},text:bil('The patch of thyme must have looked nice before the toadstool ruined it.','巨菌毁掉这片百里香以前，这里想必很好看。')},
       {id:'take_thyme',match:{verb:['take'],noun:thyme},text:bil("Better not. There isn't much thyme left.",'还是算了。百里香所剩无几。')},
       {id:'take_herbs',match:{verb:['take'],noun:herbs},text:bil("It would be a shame to disturb the rows of herbs. They're so nice and symmetrical.",'这些药草栽得整齐对称，弄乱它们实在可惜。')},

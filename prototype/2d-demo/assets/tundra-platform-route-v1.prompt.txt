@@ -1,0 +1,3 @@
+Registered edits of the original 2D plates. Keep the tundra platform and ladder fixed. Swing the small white door inward and reveal the herb garden beyond the sill. For the vanished state restore the weathered steel plate and rivets behind the door. Crop only logical (118,60,61,90) for both overlays.
+
+On tundra field four, continue the dry riverbed through a narrow eroded notch in the northern ridge. Keep the other trails registered. On the garden mushroom, remove the little door from the stem and replace it with continuous fibrous tissue and moss for the returned garden. Preserve its speckled cap and root silhouette.
