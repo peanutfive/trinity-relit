@@ -39,7 +39,9 @@ export const VISUAL_PRESENCE_RULES=Object.freeze([
   rule('bog-log','south_bog','log','A splintered log lies rotting in the mist at your feet.','一根裂开的圆木在你脚下的雾气中腐烂着。'),
   {...rule('shelter-spade','shelter','spade','A spade is here.','这里有一把铲子。'),sentence:true},
   rule('shelter-girl','shelter','japan_girl','The girl is here with the umbrella.','女孩在这里，拿着那把雨伞。'),
-  rule('crater-hot-metal','crater','cliff_metal','A lump of hot metal lies here.','一块灼热的金属块躺在这里。'),
+  rule('crater-hot-metal','crater','cliff_metal','A glowing lump of metal lies half-buried at your feet.','脚边半埋着一块烧得发亮的金属。'),
+  rule('crater-embedded-cold','crater','cliff_metal','A dark lump of metal lies half-buried at your feet.','脚边半埋着一块黑色金属。'),
+  rule('crater-loose-metal','crater','cliff_metal',"There's a lump of metal here.",'这里落着一块金属。'),
   {...rule('cliff-hive-presence','under_cliff','cliff_hive','A swarm of bees has staked out this formation for itself by building an enormous hive under the arch.','一群蜜蜂在拱形岩壁下筑起了巨大的蜂巢，将这处岩层据为己有。'),sentence:true},
 ]);
 // Existing chapter wording that discloses a puzzle action, rather than an

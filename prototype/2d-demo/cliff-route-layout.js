@@ -14,6 +14,10 @@ export const CLIFF_POINTS=Object.freeze({
   cave:{x:237,y:115},icicles:{x:252,y:145},iceExit:{x:48,y:136},
   rim:{x:283,y:202},descent:{x:326,y:151},ascent:{x:67,y:45},metal:{x:286,y:220},
 });
+export function craterSlopeAlias(room,target,direction){
+  return (room==='craters_edge' && target==='crater' && direction!=='d')
+    || (room==='crater' && target==='craters_edge' && direction!=='u');
+}
 export const CLIFF_ROUTE_LAYOUT={
   bottom_of_stairs:{chapter:'wabe',objectId:575,image:'./assets/bottom-of-stairs-v2.png',spawn:[237,217],
     walkablePolygons:[strip([[0,175],[130,176],[237,181],[350,180],[480,177]],34),
@@ -57,7 +61,7 @@ export const CLIFF_ROUTE_LAYOUT={
   crater:{chapter:'wabe',objectId:145,image:'./assets/crater-v1.png',spawn:[184,214],
     walkablePolygons:[[[150,147],[204,141],[258,140],[318,157],[370,179],[386,214],[358,250],[284,267],[201,264],[144,239],[124,200]],
       strip([[178,230],[132,192],[110,151],[99,112],[102,85],[75,49],[54,18]],30)],
-    blockedPolygons:[],obstacles:[{x:278,y:215,w:17,h:8}],
+    blockedPolygons:[],obstacles:[],
     occluders:[{depthY:273,points:[[0,231],[44,224],[78,238],[128,261],[171,288],[0,288]]}],
     exitAnchors:{u:[57,25]},exitApproaches:{u:[-.5,-1]},interactionExitDirs:['u']},
 };

@@ -4,6 +4,7 @@ import { ROOMS as PROLOGUE_ROOMS } from '../js/data/prologue.js';
 import { ROOMS as WABE_ROOMS } from './cemetery-story.js';
 import { ROOMS as JAPAN_ROOMS } from '../js/data/japan.js';
 import { ROOMS as ORBIT_ROOMS } from './orbit-story.js';
+import {craterSlopeAlias} from './cliff-route-layout.js';
 import { ROOMS as PACIFIC_ROOMS } from '../js/data/pacific.js';
 import { ROOMS as TUNDRA_ROOMS } from './tundra-story.js';
 import { ISLET_ROOMS } from './ferry-islet.js';
@@ -128,6 +129,7 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
       if ((id==='north_arbor'||id==='south_arbor') && (direction==='in'||direction==='out')) continue;
       const exit=exits?.[direction],closed=typeof exit?.rememberedTo==='string';
       const to=closed?exit.rememberedTo:typeof exit==='string'?exit:exit?.to;
+      if(craterSlopeAlias(id,to,direction))continue;
       if(typeof to!=='string'||!known.has(to)||owners[to]!==selected)continue;
       try{if(!closed && (exit?.when===false || typeof exit?.when==='function'&&!exit.when(view)))continue;}
       catch{warnings.push({room:id,reason:'condition-unavailable'});continue;}

@@ -77,10 +77,10 @@ test('洞口及缓坡短演出使用可走地面，完成/跳过只改变呈现�
   assert.equal(createNarrativeDirector().getState(e.state).currentEvent,null);
  }
 });
-test('可见金属提示仅在进场删除；主动观察/烫伤、蜂巢声音与磁力感受保留',async()=>{
+test('可见金属只在进场省略点名，烟味与蜂巢声音仍可感知',async()=>{
  const e=await garden();for(const c of ['ne','e','d'])await e.processInput(c);
- const text=ROOMS.crater.desc(e.state),objects=getHotspots(e.state),shown=filterVisualPresence(text,{room:'crater',objects,source:'room'});
- assert.ok(shown.removed.includes('crater-hot-metal'));assert.ok(!shown.text.includes('lies here'));assert.ok(shown.text.includes('magnetic attraction'));
+ const text=e.rooms.crater.desc(e.state),objects=getHotspots(e.state),shown=filterVisualPresence(text,{room:'crater',objects,source:'room'});
+ assert.ok(shown.removed.includes('crater-hot-metal'));assert.ok(!shown.text.includes('half-buried'));assert.ok(shown.text.includes('acrid'));
  assert.equal(filterVisualPresence(text,{room:'crater',objects,source:'event'}).text,text);
  assert.equal(objects.filter(o=>o.itemId==='lump').length,1);
  assert.ok(objects.find(o=>o.itemId==='lump').actions.every(a=>!a.command.startsWith('take ')));

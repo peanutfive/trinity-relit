@@ -42,6 +42,8 @@ test('every marked removal still matches actual chapter wording and an actual vi
   if(r.id==='ball-on-ground')e.state.placeItem('ball','lancaster_gate');
   if(r.id==='underwater-lantern-phrase')e.state.placeItem('splinter','underwater');
   if(r.id==='loose-gnomon')e.state.setFlag('gnomon_unscrewed');
+  if(['crater-embedded-cold','crater-loose-metal'].includes(r.id))e.state.setFlag('crater_metal_cooled');
+  if(r.id==='crater-loose-metal')e.state.setFlag('crater_metal_taken');
   const original=e.rooms[e.state.room].desc(e.state),objects=getHotspots(e.state);
   for(const paragraph of r.paragraphs)assert.ok(original.includes(paragraph),`${r.id}: chapter wording changed`);
   assert.ok(filterVisualPresence(original,{room:e.state.room,objects,source:'room'}).removed.includes(r.id),`${r.id}: visible target missing`);

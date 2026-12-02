@@ -32,7 +32,7 @@ import { ROOMS as JAPAN_ROOMS } from '../js/data/japan.js';
 import { JAPAN_ROUTE_LAYOUT } from './japan-route-layout.js';
 import {ROOMS as UNDERGROUND_ROOMS} from './underground-story.js';
 import {UG_ROUTE_LAYOUT} from './underground-route-layout.js';
-import { CLIFF_ROUTE_LAYOUT } from './cliff-route-layout.js';
+import { CLIFF_ROUTE_LAYOUT,craterSlopeAlias } from './cliff-route-layout.js';
 import { GameState } from '../js/engine.js';
 import { ITEMS } from './exploration-items.js';
 import { getHotspots } from './interaction-catalog.js';
@@ -196,6 +196,9 @@ export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
   const exits=typeof room?.exits==='function'?room.exits(state):room?.exits||{};
   return Object.entries(exits).flatMap(([dir,value])=>{
     const target=typeof value==='string'?value:value?.to;
+    // The horizon direction, IN/OUT and the vertical command can all use
+    // this same slope. Only its foot-level approach belongs on the painting.
+    if(craterSlopeAlias(roomId,target,dir))return [];
     if(target===roomId&&SCENES[roomId].omitSelfExitDirs?.includes(dir)||!anchors[dir]||!SCENES[target]||SCENES[roomId].hiddenExitDirs?.includes(dir))return [];
     const artDir=paintedCottageDirection(roomId,dir,target);
     const [x,y]=SCENES[roomId].exitAnchors?.[artDir]||anchors[dir];

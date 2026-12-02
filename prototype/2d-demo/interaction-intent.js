@@ -6,6 +6,10 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(!object)return null;
   const actions=object.actions||[],find=prefix=>actions.find(a=>a.command.startsWith(prefix))?.command;
   const seen=observed.has(object.id);
+  if(object.kind==='cliff_metal'){
+    if(heldItem==='icicle' && find('put icicle'))return find('put icicle');
+    return find('take lump') || (seen && find('touch lump')) || find('examine lump');
+  }
   if(object.kind==='mushroom_gate' && object.visualOptions?.gone)return find('examine ');
   if(object.id==='south_bog:log')return seen?find('move log'):find('examine log');
   if(object.kind==='companion_bird')return heldItem==='binoculars'?'look at roadrunner through binoculars':'examine roadrunner';

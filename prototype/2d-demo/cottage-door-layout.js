@@ -43,7 +43,7 @@ export function cottageHotspots(state){
 const paintedRoads={
   bluff:{cottage:'e',chasms_brink:'sw',craters_edge:'se'},cottage:{bluff:'w',herb_garden:'e'},
   herb_garden:{cottage:'w'},chasms_brink:{bluff:'ne',promontory:'nw'},
-  craters_edge:{bluff:'nw'},promontory:{chasms_brink:'se'},
+  craters_edge:{bluff:'nw',under_cliff:'w'},promontory:{chasms_brink:'se'},
 };
 export function paintedCottageDirection(room,dir,target){
   return dir==='in'||dir==='out'?dir:paintedRoads[room]?.[target]||dir;

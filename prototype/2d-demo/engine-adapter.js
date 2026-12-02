@@ -1,3 +1,4 @@
+import {freeCraterMetal,handleCraterMetal,parseCraterMetal,reportCraterMagnet,restoreCraterMetal} from './crater-metal.js';
 import {advanceOrbit,freeOrbitAction,orbitView,restoreOrbit,waterfallOrbitExit} from './orbit-story.js';
 import {advanceGiantFilm,giantFilmView,handleDishAction,parseDishCommand} from './promontory-film.js';
 import {restoreGarlic,parseCauldronCommand,garlicAction,unavailableGarlic,handleGarlic} from './cottage-cauldron.js';
@@ -70,6 +71,8 @@ class ExplorationParser extends Parser {
     if(travel)return travel;
     const cottage=parseCottageCommand(this.currentRoom(),text);
     if(cottage)return cottage;
+    const metal=parseCraterMetal(this.currentRoom(),text);
+    if(metal)return metal;
     const ice=parseIcicleCommand(this.currentRoom(),text);
     if(ice)return ice;
     const passage=parseBarrowCommand(this.currentRoom(),text);
@@ -173,6 +176,7 @@ class ExplorationEngine extends GameEngine {
     restoreOssuaryKey(this.state,save.state);
     restoreBarrow(this.state);
     restoreIcicle(this.state);
+    restoreCraterMetal(this.state);
     restoreGardenMoves(this.state);
     restorePaperback(this.state,save.state);
     restoreVertexInstallation(this.state,save.state);
@@ -187,6 +191,8 @@ class ExplorationEngine extends GameEngine {
     const state = this.state;
     this._shadowTurnStart=state.turns;
     this._lemmingBeforeMove=lemmingBeforeMove(state);
+    const metalRefusal=freeCraterMetal(state,command,this.currentRoom());
+    if(metalRefusal){this.print(metalRefusal);return true;}
     const orbitRefusal=freeOrbitAction(state,command);
     if(orbitRefusal){this.print(orbitRefusal);return true;}
     if(state.room==='waterfall' && command.dir==='in' && waterfallDoorView(state).open && waterfallOrbitExit(state).to==='orbit_space'){
@@ -304,6 +310,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleCraterMetal(this.state,this,command))return true;
     if(handleDishAction(this.state,this,command))return true;
     if(this.state.room==='cottage' && command.verb==='cottage_tome')return handleTome(this,command.noun);
     const garlic=garlicAction(this.state,command);
@@ -416,7 +423,10 @@ class ExplorationEngine extends GameEngine {
       return true;
     }
     const flipped=this.state.flipped, carried=this.state.has('gnomon');
+    const descendingWithIce=this.state.room==='vertex' && dir==='d' && this.state.has('icicle');
     const moved=await super._handleDirection(dir);
+    // The drawn descent crosses both original flights in a single move.
+    if(descendingWithIce && this.state.room==='bottom_of_stairs')advanceIcicle(this.state,this,1);
     recordVertexMirrorCrossing(this.state,flipped,carried);
     return moved;
   }
@@ -434,6 +444,7 @@ class ExplorationEngine extends GameEngine {
     advanceRoadrunner(this.state,this,islandWasOpen);
     burnLantern(this.state,this,Math.max(0,this.state.turns-this._shadowTurnStart));
     advanceBarrow(this.state,this,this._barrowWasDark);
+    reportCraterMagnet(this.state,this);
     advanceGiantFilm(this.state,this);
     advanceOrbit(this.state,this);
     if(this.state.dead && (this.state.hasFlag(BARROW_ENDING) || this.state.hasFlag('orbit_terminal_river')))this.state.turns=this._shadowTurnStart;
@@ -469,6 +480,7 @@ export function createPrologueSession({ ui, onAutosave } = {}) {
   engine.registerTimerHandlers(TIMERS);
   restoreGarlic(engine.state);
   restoreOrbit(engine.state);
+  restoreCraterMetal(engine.state);
   restoreCage(engine.state);
   restoreLemming(engine.state);
   restoreLantern(engine.state);

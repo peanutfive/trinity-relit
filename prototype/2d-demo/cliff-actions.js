@@ -1,7 +1,30 @@
 import {CLIFF_POINTS as P} from './cliff-route-layout.js';
+import {craterMetalView} from './crater-metal.js';
+import {nearbyDrop} from './ranch-floor-items.js';
 const action=(label,command)=>({label,command});
 const prop=(id,point,label,kind,eventId,actions,extra={})=>({id,...point,label,kind,eventId,actions,radius:37,...extra});
 export const CLIFF_ROOMS=Object.freeze(['under_cliff','ice_cavern','craters_edge','crater']);
+export function rememberMetalDrop(before,state,scene){
+  if(!state.inRoom('lump') || !['inventory','pocket','worn'].includes(before.itemLoc.lump))return;
+  const occupied=before.visual.hotspots.filter(object=>object.itemId && state.inRoom(object.itemId));
+  const point=nearbyDrop(before.visual.player,scene,occupied) || before.visual.player;
+  state.setCnt('lump_floor_x',Math.round(point.x));
+  state.setCnt('lump_floor_y',Math.round(point.y));
+}
+
+export function placedMetal(state,object){
+  const metal=craterMetalView(state);
+  const loose=metal.taken && state.counters?.lump_floor_x;
+  const x=loose?state.counters.lump_floor_x:object.x, y=loose?state.counters.lump_floor_y:object.y;
+  const actions=[action('观察金属块','examine lump')];
+  if(metal.cooled)actions.push(action('拿起','take lump'));
+  else {
+    actions.push(action('触摸','touch lump'));
+    if(state.itemLoc.icicle==='inventory')actions.push(action('用冰锥触碰','put icicle on lump'));
+  }
+  return {...object,x,y,kind:'cliff_metal',actions,visualOptions:{cooled:metal.cooled,embedded:metal.embedded},
+    baked:false,pointerShape:{kind:'ellipse',x,y:y-5,rx:11,ry:7,priority:2}};
+}
 export function getCliffHotspots(state){
   switch(state.room){
     case 'under_cliff':return [
@@ -28,7 +51,7 @@ export function getCliffHotspots(state){
       prop('crater:ascent',P.ascent,'通往坑沿的缓坡','passage',undefined,[action('爬回坑沿','u')],{
         radius:30,baked:true,pointerShape:{kind:'ellipse',x:64,y:40,rx:17,ry:18,priority:1}}),
       ...(state.inRoom('lump')?[prop('crater:metal',P.metal,'金属块','cliff_metal','examine_lump',
-        [action('碰触金属块','examine lump')],{itemId:'lump',pointerShape:{kind:'ellipse',x:P.metal.x,y:P.metal.y-5,rx:10,ry:6,priority:2}})]:[]),
+        [action('观察金属块','examine lump')],{itemId:'lump'})]:[]),
     ];
     default:return [];
   }

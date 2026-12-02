@@ -30,6 +30,8 @@ import {shackRouteCharacterScale} from './shack-route-layout.js';
 import {renderTundraSprite,tundraArtStatus} from './tundra-art.js';
 import {renderArborOrbitSprite,renderOrbitPlayer,renderTravelFilm,arborOrbitArtStatus} from './arbor-orbit-art.js';
 import {giantFilmView} from './promontory-film.js';
+import {craterMetalView} from './crater-metal.js';
+import {rememberMetalDrop} from './cliff-actions.js';
 import {orbitView} from './orbit-story.js';
 import {COMPLETION_POINTS} from './wabe-completion-points.js';
 import {filterVisualPresence} from './visual-text-policy.js';
@@ -57,7 +59,7 @@ import {drawCottageTome} from './cottage-tome-layout.js';
 import {beginCageFlight,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,lemmingCageControl,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
 import {barrowView} from './barrow-story.js';
 import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundArtStatus} from './underground-art.js';
-import {renderCliffSprite,cliffArtStatus} from './cliff-art.js';
+import {renderCliffSprite,cliffArtStatus,drawMetalCoolingSteam,METAL_COOLING_SECONDS} from './cliff-art.js';
 import { createPrologueSession } from './engine-adapter.js';
 import { GameState } from '../js/engine.js';
 import { getHotspots } from './interaction-catalog.js';
@@ -165,6 +167,7 @@ let dialogActions = [];
 let inventoryOpen = false;
 let clock = 0;
 let cauldronPourTime = -Infinity;
+let metalCoolingTime = -Infinity;
 let paused = false;
 let captureBinding = null;
 const preferences = loadPreferences();
@@ -224,6 +227,7 @@ function reset() {
   resetBookmarkMotion();
   resetCageFlight();
   cauldronPourTime = -Infinity;
+  metalCoolingTime = -Infinity;
   cryptInspection.hide();
   discovery = createDiscovery(); observedObjects = new Set(); heldItem = null;
   previousScene = null;
@@ -440,6 +444,8 @@ async function command(input, actions = [], observedId = null) {
     if(moved && orbitView(destination).modern)orbitArrivalTime=clock;
     if(before.room==='cottage' && !garlicView(before).offered && garlicView(destination).offered)
       cauldronPourTime=clock;
+    if(before.room==='crater' && !craterMetalView(before).cooled && craterMetalView(destination).cooled)
+      metalCoolingTime=clock;
     if(!moved && (destination.room==='ice_cavern'||before.itemLoc.icicle!==destination.itemAt('icicle')))
       recordIceLanding(before,destination,navigationScene(),iceAction);
     beginIceStrike(before,destination,clock,iceAction);
@@ -452,6 +458,7 @@ async function command(input, actions = [], observedId = null) {
     if(!moved && before.itemLoc.key_barrow!==destination.itemAt('key_barrow'))
       rememberSkeletonKeyDrop(before,destination,navigationScene());
     if(!moved && before.itemLoc.garlic!==destination.itemAt('garlic'))rememberGarlicDrop(before,destination,navigationScene());
+    if(!moved && before.itemLoc.lump!==destination.itemAt('lump'))rememberMetalDrop(before,destination,navigationScene());
     if(!moved && before.itemLoc.cage!==destination.itemAt('cage'))rememberCageDrop(before,destination,navigationScene());
     if(cageOpening && preferences.video.effects)beginCageFlight(before,destination,clock);
     if(!moved && destination.chapter==='desert')rememberDesertBookDrop(before,destination,navigationScene());
@@ -604,6 +611,7 @@ async function restoreProgress(input) {
     resetBookmarkMotion();
     resetCageFlight();
     cauldronPourTime = -Infinity;
+    metalCoolingTime = -Infinity;
     ferryDeparture=restored.save.ferryDeparture || null;
     climbArrivalText=null;
     boatSelection='oarsman';
@@ -794,6 +802,7 @@ function bodyObstacles(){return objects().filter(o=>['woman','umbrella_woman','b
 function navigationScene(){
   const scene=scenes[engine.state.room];
   const bodies=bodyObstacles();
+  if(engine.state.room==='crater' && craterMetalView(engine.state).embedded)bodies.push({x:278,y:215,w:17,h:8});
   bodies.push(...closedCottageBodies(engine.state.room,engine.state));
   if(engine.state.room==='barrow')bodies.push(...barrowObstacles(engine.state));
   for(const door of ranchDoors(scene)){
@@ -1045,6 +1054,10 @@ function render() {
   }
   if(renderRoom==='base_of_tower')actors.push({y:TOWER_BOX.y,draw:()=>drawTowerBox(ctx,propImage)});
   for(const object of story.groundActors||[])actors.push({y:object.depthY??object.y,draw:()=>drawStoryProp(ctx,object,renderState,clock)});
+  if(renderRoom==='crater' && preferences.video.effects && clock-metalCoolingTime<METAL_COOLING_SECONDS){
+    const metal=renderObjects.find(object=>object.itemId==='lump');
+    if(metal)actors.push({y:metal.y+.1,draw:()=>drawMetalCoolingSteam(ctx,metal.x,metal.y,clock-metalCoolingTime)});
+  }
   if (!story.hidePlayer&&!inPram) {
     actors.push({y:player.y,draw:()=>{
       const time=preferences.video.effects?clock:0;
@@ -1476,6 +1489,8 @@ for (const button of document.querySelectorAll('[data-key]')) {
 }
 
 window.render_game_to_text = () => JSON.stringify({
+  craterMetal:craterMetalView(engine.state),
+  craterSteam:engine.state.room==='crater' && preferences.video.effects && clock-metalCoolingTime<METAL_COOLING_SECONDS,
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   gardenGarlic:garlicView(engine.state),
