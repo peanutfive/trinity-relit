@@ -67,8 +67,6 @@ export function cageAction(s, cmd) {
   if (cmd.type === 'compound') {
     if (cmd.verb !== 'put') return null;
     if (cageNames.includes(cmd.noun) && ['pocket','口袋'].includes(cmd.noun2)) return 'pocket';
-    if (['cliff_edge','tundra_1'].includes(s.room) && ['lemming','旅鼠'].includes(cmd.noun) &&
-        cageNames.includes(cmd.noun2) && s.has('cage') && s.has('lemming') && !cageView(s).open) return 'closed_to_lemming';
     return null;
   }
   if (cmd.type !== 'simple') return null;
@@ -106,7 +104,6 @@ export async function handleCageAction(s, eng, action) {
       eng.print(view.open ? bil("The magpie won't let you near.", '喜鹊不让你靠近。')
         : bil("You can't reach into the birdcage. It's closed.", '笼门关着，你的手伸不进去。'));
       break;
-    case 'closed_to_lemming': eng.print(bil("You'd have to open the birdcage to do that.", '你得先把鸟笼打开。')); break;
     case 'pocket': eng.print(bil('The birdcage is too big to fit in your pocket.', '鸟笼太大，塞不进口袋。')); break;
     case 'take':
       if (s.carrying('cage')) { eng.print(bil("You're already holding the birdcage.", '你已经拿着鸟笼了。')); break; }

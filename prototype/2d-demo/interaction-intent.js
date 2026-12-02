@@ -40,7 +40,9 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='waterfall_spray')return actions[0].command;
   if(object.kind==='cottage_threshold')return find('enter ');
   if(object.kind==='cottage_door')return find('close ') || (seen && find('open ')) || find('examine ');
-  if(object.kind==='cottage_cage')return (seen && find('take '))||find('examine ');
+  if(object.kind==='tundra_fissure')return actions[0]?.command;
+  if(object.kind==='tundra_lemming' && object.visual!==false)return find('take ');
+  if(object.kind==='cottage_cage')return find('put lemming ')||find('close cage')||(seen && find('take '))||find('examine ');
   if(object.kind==='cottage_cage_door')return find('open ')||find('close ');
   if(object.kind==='completion_herbs'||object.kind==='completion_thyme')return (seen && find('take '))||find('examine ');
   if(object.id==='herb_garden:mushroom')return (seen && find('enter white door'))||find('examine ')||find('look');

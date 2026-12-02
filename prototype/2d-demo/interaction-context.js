@@ -1,4 +1,5 @@
 import {resolveInteraction} from './interaction-intent.js';
+import {lemmingCageControl} from './cottage-cage-layout.js';
 const navigation=/^(?:n|ne|e|se|s|sw|w|nw|u|d|in|out|enter (?:white |front |back )?door|enter water|enter dory|exit dory)$/;
 function physicalHint(command,target){
   if(command==='move log')return '试着搬动';
@@ -6,6 +7,8 @@ function physicalHint(command,target){
   if(command==='look at roadrunner through binoculars')return '举起望远镜';
   if(command==='put slip in book')return '夹入书中';
   if(command==='take slip')return '拾起书签';
+  if(command==='take lemming')return '伸手轻拿';
+  if(command==='put lemming in cage')return '放进鸟笼';
   if(command==='take cage')return '拿起鸟笼';
   if(command==='open cage')return '打开鸟笼';
   if(command==='close cage')return '关上鸟笼';
@@ -26,6 +29,8 @@ function physicalHint(command,target){
 // A selected prop must never relabel a passage as a puzzle-item combination.
 export function keyboardInteraction(state,target,{heldItem=null,observed=new Set()}={}){
   const passage=['passage','mushroom_gate','pacific_gate','tundra_gate','islet_gate','islet_ferry','japan_door','stairs','door','water_edge'].includes(target?.kind);
+  const inHand=state.has?.('cage')&&lemmingCageControl(state);
+  if(inHand&&!passage)return {type:'self',command:inHand.command,hint:inHand.label};
   const self=state.room==='orbit_satellite'&&heldItem==='axe'&&!passage;
   const command=target && resolveInteraction(state,target,{heldItem,observed});
   if(heldItem==='lantern' && state.has('lantern') && !passage && !command)return {type:'self',hint:'拨动灯的开关'};

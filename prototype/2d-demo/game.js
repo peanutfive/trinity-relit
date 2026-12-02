@@ -47,7 +47,7 @@ import {tundraDoorView} from './tundra-story.js';
 import {cottageDoorView} from './cottage-doors.js';
 import {closedCottageBodies,visibleCottagePanels,doorImage as cottagePanelImage} from './cottage-door-layout.js';
 import {cageView,cageAction,parseCageCommand} from './cottage-cage.js';
-import {beginCageFlight,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
+import {beginCageFlight,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,lemmingCageControl,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
 import {barrowView} from './barrow-story.js';
 import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundArtStatus} from './underground-art.js';
 import {renderCliffSprite,cliffArtStatus} from './cliff-art.js';
@@ -628,7 +628,7 @@ function interact() {
   const object = nearby();
   const decision=keyboardInteraction(engine.state,object,{heldItem,observed:observedObjects});
   if(!decision)return;
-  if(decision.type==='self'){useHeldItem();return;}
+  if(decision.type==='self'){if(decision.command)command(decision.command);else useHeldItem();return;}
   interactWith(decision.target);
 }
 
@@ -664,11 +664,13 @@ function useHeldItem() {
 
 function cageControls(state,inventoryPanel=false){
   const view=cageView(state);
-  if(view.lemming||!(view.held||view.here))return [];
+  if(!(view.held||view.here))return [];
   const prefix=inventoryPanel?'inventory-cage-':'cage-';
   const door=cageDoorControl(view);
   const controls=[{id:prefix+'door',...door},
     {id:prefix+(inventoryPanel?'look':'look-in'),label:'查看笼内',command:'look in cage'}];
+  const handling=lemmingCageControl(state,view);
+  if(handling?.command==='put lemming in cage')controls.unshift({id:prefix+'insert',...handling});
   if(view.magpie&&!inventoryPanel)controls.push({id:'cage-magpie',label:'观察喜鹊',command:'examine magpie'});
   return controls.map(({id,label,command:input})=>({id,label,run:()=>{
     if(inventoryPanel)closeDialog();
@@ -721,7 +723,7 @@ function inventory() {
     button.onclick=()=>{closeDialog();command(cover?(open?'close book':'open book'):'put slip in book');};
     $('#choices').append(button);
   }
-  if(heldItem==='cage'&&engine.state.has('cage'))for(const control of cageControls(engine.state,true)){
+  if((heldItem==='cage'||heldItem==='lemming'||lemmingCageControl(engine.state))&&engine.state.has('cage'))for(const control of cageControls(engine.state,true)){
     const button=document.createElement('button');
     button.id=control.id;button.textContent=control.label;button.onclick=control.run;
     $('#choices').append(button);

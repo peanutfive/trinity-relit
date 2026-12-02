@@ -1,3 +1,4 @@
+import {advanceLemming,freeLemmingAction,handleLemming,lemmingAction,lemmingBeforeMove,parseLemming,restoreLemming} from './lemming-story.js';
 import {fadeTundraDoor,freeTundraAction,parseTundraPassage,restoreTundraRoute,tundraCrossingChapter,tundraDoorView} from './tundra-door.js';
 import {cageAction,cageContents,freeCageAction,handleCageAction,parseCageCommand,restoreCage} from './cottage-cage.js';
 import {freeCottageAction,parseCottageCommand} from './cottage-doors.js';
@@ -50,6 +51,8 @@ class ExplorationParser extends Parser {
   }
   parse(input){
     const text=input.trim().toLowerCase();
+    const mouse=parseLemming(this.currentRoom(),text);
+    if(mouse)return mouse;
     const cage=parseCageCommand(text);
     if(cage)return cage;
     const travel=parseTundraPassage(this.currentRoom(),text);
@@ -128,6 +131,7 @@ class ExplorationEngine extends GameEngine {
     await super.deserialize(save);
     restoreTundraRoute(this.state);
     restoreCage(this.state,save.state);
+    restoreLemming(this.state);
     restoreLantern(this.state);
     // Before this flag existed, escaping orbit was the only action that
     // destroyed the bubble. A player still in orbit keeps their return route.
@@ -150,6 +154,9 @@ class ExplorationEngine extends GameEngine {
   async _runCommandTurn(command) {
     const state = this.state;
     this._shadowTurnStart=state.turns;
+    this._lemmingBeforeMove=lemmingBeforeMove(state);
+    const missingMouse=freeLemmingAction(state,lemmingAction(state,command),command);
+    if(missingMouse){this.print(missingMouse);return true;}
     this._birdDoorOpenAtStart=birdAtOpenDoor(state);
     this._barrowWasDark=state.room==='barrow'?barrowView(state).dark:null;
     if (state.room==='herb_garden' && (command?.dir==='in' || (command?.verb==='enter' && ['door','门'].includes(command.noun))) && tundraDoorView(state).gone) {
@@ -251,6 +258,8 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    const mouse=lemmingAction(this.state,command);
+    if(mouse)return handleLemming(this.state,this,mouse);
     const cage=cageAction(this.state,command);
     if(cage)return handleCageAction(this.state,this,cage);
     const ice=icicleAction(this.state,command);
@@ -277,7 +286,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   _handleMetaCmd(command) {
-    if(command==='wait' && this.state.room==='barrow' && barrowView(this.state).dark){
+    if(command==='wait' && (['hand','openCage'].includes(this._lemmingBeforeMove) || (this.state.room==='barrow' && barrowView(this.state).dark))){
       this.print('Time passes.\n\n时间流逝。');
       return true;
     }
@@ -366,6 +375,7 @@ class ExplorationEngine extends GameEngine {
     fadeTundraDoor(this.state,this,before,moves);
     fadeUndergroundDoor(this.state,this,before,moves);
     reportProjectedMotion(this.state,this,before,moves);
+    advanceLemming(this.state,this,this._lemmingBeforeMove);
     advanceFerry(this.state,this);
     advanceRoadrunner(this.state,this,islandWasOpen);
     burnLantern(this.state,this,Math.max(0,this.state.turns-this._shadowTurnStart));
@@ -402,6 +412,7 @@ export function createPrologueSession({ ui, onAutosave } = {}) {
   });
   engine.registerTimerHandlers(TIMERS);
   restoreCage(engine.state);
+  restoreLemming(engine.state);
   restoreLantern(engine.state);
   initializeBogLog(engine.state);
   initializeOssuaryKey(engine.state);

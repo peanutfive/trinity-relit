@@ -4,7 +4,7 @@ import {buildChapterMap} from '../chapter-map.js';
 import {illustratedMapNodes,chartConnection} from '../map-geography.js';
 import {terrainMarkup} from '../chapter-map-art.js';
 import {SCENES} from '../scene-manifest.js';
-import {ROOMS} from '../../js/data/tundra.js';
+import {ROOMS} from '../tundra-story.js';
 import {filterVisualPresence} from '../visual-text-policy.js';
 import {GameState} from '../../js/engine.js';
 

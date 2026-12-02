@@ -173,6 +173,10 @@ export async function restoreVisualSave(engine, input, options = {}) {
   if (options.prepareRoom) await options.prepareRoom(prepared.save.visual.room, prepared.save.engine.state);
   await engine.deserialize(prepared.save.engine);
   restorePrologueTime(engine.state);
+  const old=prepared.save.engine.state;
+  if(!old.flags?.includes('tundra_lemming_rules') && old.itemLoc?.lemming==='cliff_edge' &&
+      prepared.save.visual.knowledge?.observed?.includes('cliff_edge:fissure'))
+    engine.state.setFlag('tundra_lemming_identified');
   return { ...prepared, visual: { ...prepared.save.visual } };
 }
 

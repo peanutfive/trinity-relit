@@ -87,7 +87,7 @@ test('菌门先观察再F进门，错误符号保持关闭，门口查询不执�
   }
 });
 
-test('裂缝发现只保存2D观察知识，F观察后才揭示同一旅鼠，再观察拿取并可放下',async()=>{
+test('裂缝观察才揭示个体，拿起再放下会挣脱且不再出现',async()=>{
   const game=await cliff(),{engine}=game,observed=new Set(),before=snapshot(engine).state;
   const fissure=ofKind(engine,'tundra_fissure',observed);
   assert.equal(visibleMouse(engine,observed),undefined);
@@ -96,24 +96,24 @@ test('裂缝发现只保存2D观察知识，F观察后才揭示同一旅鼠，�
   assert.deepEqual(snapshot(engine).state,before,'观察目录不应移动物品或自动生成认知');
   await command(game,'examine fissure');observed.add(fissure.id);
   assert.equal(engine.state.itemAt('lemming'),'cliff_edge');
-  assert.deepEqual([...engine.state.flags],before.flags,'裂缝观察不补写原章发现旗标');
+  assert.equal(engine.state.hasFlag('tundra_lemming_identified'),true);
   const mouse=visibleMouse(engine,observed);assert.ok(mouse);
   assert.equal(mouse.id,'tundra:item:lemming');
   assert.equal(ofKind(engine,'tundra_fissure',observed).pointerOnly,true,'发现鼠后F不被固定岩缝抢走');
-  assert.equal(resolveInteraction(engine.state,mouse,{observed}),'examine lemming');
+  assert.equal(resolveInteraction(engine.state,mouse,{observed}),'take lemming');
   await command(game,'examine lemming');observed.add(mouse.id);
   assert.equal(resolveInteraction(engine.state,visibleMouse(engine,observed),{observed}),'take lemming');
   await command(game,'take lemming');
   assert.ok(engine.state.has('lemming'));assert.equal(visibleMouse(engine,observed),undefined);
   assert.ok(getInventoryActions('lemming',engine.state).some(action=>action.command==='drop lemming'));
   await command(game,'drop lemming');
-  assert.equal(visibleMouse(engine,observed)?.id,mouse.id);
-  assert.equal(getHotspots(engine.state,{observed}).filter(object=>object.itemId==='lemming').length,1);
+  assert.equal(visibleMouse(engine,observed),undefined);
+  assert.equal(getHotspots(engine.state,{observed}).filter(object=>object.itemId==='lemming').length,0);
   assert.equal(engine.state.score,before.score);assert.equal(engine.state.has('cage'),false);
 });
 
 test('未去小屋拿笼时，冻原不会凭put命令赠笼、笼中鼠或分数',async()=>{
-  const game=await cliff(),{engine}=game;await command(game,'take lemming');
+  const game=await cliff(),{engine}=game;await commands(game,['examine fissure','take lemming']);
   const before=snapshot(engine).state;
   assert.equal(engine.state.itemAt('cage'),'cottage');
   assert.deepEqual(getInventoryActions('cage',engine.state),[]);
@@ -122,16 +122,16 @@ test('未去小屋拿笼时，冻原不会凭put命令赠笼、笼中鼠或分�
   assert.equal(engine.state.hasFlag('cage_has_lemming'),false);
   assert.equal(engine.state.score,before.score);
   await commands(game,['sw','sw','u','enter white door','enter white door']);
-  assert.ok(engine.state.has('lemming'),'再入章不重置唯一鼠的位置');
+  assert.equal(engine.state.itemAt('lemming'),'destroyed','在河床挣脱，回到药草园后依然离去');
   assert.equal(getHotspots(engine.state).some(object=>object.itemId==='cage'),false);
 });
 
 test('以前持有空笼的存档继续在冻原使用它，两处入笼分支共用一次得分',async()=>{
   for(const room of ['cliff_edge','tundra_1']){
-    const game=await cliff(),{engine}=game;await command(game,'take lemming');
+    const game=await cliff(),{engine}=game;await commands(game,['examine fissure','take lemming']);
     if(room==='tundra_1')await commands(game,['sw','sw','sw']);
     // Pre-T71 saves did not track the cage door or the magpie.
-    const fixture=engine.serialize();fixture.state.itemLoc.cage='inventory';fixture.state.flags=fixture.state.flags.filter(f=>f!=='cottage_cage_rules');await engine.deserialize(fixture);
+    const fixture=engine.serialize();fixture.state.itemLoc.cage='inventory';fixture.state.itemLoc.lemming='inventory';fixture.state.flags=fixture.state.flags.filter(f=>!['cottage_cage_rules','tundra_lemming_rules','tundra_lemming_in_grip'].includes(f));await engine.deserialize(fixture);
     const score=engine.state.score;await command(game,'put lemming in cage');
     assert.equal(engine.state.itemAt('lemming'),'cage');assert.ok(engine.state.hasFlag('cage_has_lemming'));
     assert.equal(engine.state.score,score+1);assert.ok(engine.state.hasFlag('scored_lemming_tundra'));
@@ -161,7 +161,7 @@ test('十一房独立续玩保留未发现/发现旅鼠与携带状态，不重�
   const game=await tundra(),{engine}=game;
   const captures=[];function capture(observed=[]){const room=engine.state.room,[x,y]=SCENES[room].spawn;captures.push(makeVisualSave(engine,{room,x,y,face:'up',knowledge:{observed,paper:{observed:[],identified:[]}}}));}
   capture();for(const input of TOUR){await command(game,input);capture();}
-  capture(['cliff_edge:fissure']);await command(game,'take lemming');capture(['cliff_edge:fissure','tundra:item:lemming']);
+  await command(game,'examine fissure');capture(['cliff_edge:fissure']);await command(game,'take lemming');capture(['cliff_edge:fissure','tundra:item:lemming']);
   for(const packet of captures){
     const fresh=session();let autosaves=0;fresh.engine.onAutosave=()=>autosaves++;
     const restored=await restoreVisualSave(fresh.engine,JSON.stringify(packet));

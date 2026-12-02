@@ -6,9 +6,8 @@ export const TUNDRA_ROOMS=Object.freeze(Object.keys(ROOMS));
 const a=(label,command)=>({label,command});
 const ellipse=(x,y,rx,ry,priority=1)=>({kind:'ellipse',x,y,rx,ry,priority});
 
-// Read-only projection. Discovery lives in the existing 2D knowledge save;
-// seeing the fissure never changes ownership, chapter flags or animal rules.
-export function getTundraHotspots(state,{observed=new Set()}={}){
+// The same discovery flag governs both the picture and command handling.
+export function getTundraHotspots(state){
   const layout=TUNDRA_LAYOUT[state.room],room=ROOMS[state.room];if(!layout||!room)return [];
   const objects=[],exits=room.exits(state);
   for(const direction of layout.interactionExitDirs||[]){
@@ -20,10 +19,9 @@ export function getTundraHotspots(state,{observed=new Set()}={}){
       label:visual.label||({u:'上行',d:'下行',out:'返回'}[direction]||'通行'),actions:[a('通行',state.room==='platform'&&direction==='s'?'enter white door':direction)],
       pointerShape:visual.pointerShape||ellipse(anchor[0],anchor[1]-12,10,17),...visual});
   }
-  const seenFissure=observed.has('cliff_edge:fissure');
+  const seenFissure=state.hasFlag('tundra_lemming_identified');
   if(state.room==='cliff_edge')objects.push({id:'cliff_edge:fissure',kind:'tundra_fissure',label:'岩缝',baked:true,
-    ...P.fissure,radius:35,actions:[a('观察裂缝',state.inRoom('lemming')?'examine fissure':'look')],
-    ...(state.inRoom('lemming')?{eventId:'look_in_fissure'}:{}),
+    ...P.fissure,radius:35,actions:[a('观察裂缝','examine fissure')],
     pointerOnly:seenFissure&&state.inRoom('lemming'),pointerShape:P.fissure.pointerShape||ellipse(P.fissure.x,P.fissure.y-5,16,9)});
   const [bx,by]=layout.looseAnchor||layout.spawn;
   state.roomItems().filter(id=>ITEMS[id]).forEach((id,index)=>{
@@ -32,7 +30,7 @@ export function getTundraHotspots(state,{observed=new Set()}={}){
     const point=nativeMouse?P.lemming:{x:bx+(index%3-1)*9,y:by+Math.floor(index/3)*7};
     const drawAt=point.drawAt||point;
     objects.push({id:`tundra:item:${id}`,kind:id==='lemming'?'tundra_lemming':id,label:item.cn,...point,radius:30,itemId:id,
-      depthY:drawAt.y,visualOptions:{drawAt},visual:!nativeMouse||seenFissure||observed.has(`tundra:item:${id}`),
+      depthY:drawAt.y,visualOptions:{drawAt},visual:!nativeMouse||seenFissure,
       pointerShape:ellipse(drawAt.x,drawAt.y-3,id==='lemming'?7:6,5,3),
       actions:[a('查看',`examine ${noun}`),...(!item.fixed?[a('拿取',`take ${noun}`)]:[])]});
   });

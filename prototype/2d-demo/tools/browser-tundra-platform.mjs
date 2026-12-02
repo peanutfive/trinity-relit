@@ -12,16 +12,22 @@ const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright')
 const evidence = fileURLToPath(new URL('../../../artifacts/agent-team/evidence/', import.meta.url));
 const source = process.env.PLAYED_STRAIGHT_SAVE || join(evidence,'t60-vertex-regression','hd2d-export.json');
 const legacy = process.env.LEGACY_TUNDRA_SAVE || join(evidence,'t72-tundra-platform-legacy','tundra-ground-played.json');
+const oldCaged = process.env.LEGACY_CAGED_SAVE || join(evidence,'t73-cage-legacy','old-caged-played.json');
 const output = process.env.QA_OUTPUT || join(tmpdir(),'trinity-tundra-platform');
 const url = process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
 const recordLegacy = process.argv.includes('--record-legacy');
+const lemmingRoutes = process.argv.includes('--lemming');
 const mushroom = 'herb_garden:mushroom';
 const passageDoor = 'platform:passage:s';
+const fissureId = 'cliff_edge:fissure';
+const mouseId = 'tundra:item:lemming';
+const cageId = 'cottage:cage';
+const latchId = 'cottage:cage-door';
 const reports = [], errors = [];
 await mkdir(output, {recursive:true});
 const browser = await chromium.launch({headless:true});
 
-async function replay({name, file, touch, symbol, movingPhase}) {
+async function replay({name, file, touch, symbol, movingPhase, lemming}) {
   const original = JSON.parse(await readFile(file,'utf8')).engine.state;
   const page = await browser.newPage(touch ? {viewport:{width:390,height:844},hasTouch:true,isMobile:true} : {viewport:{width:1440,height:900}});
   page.on('pageerror',error=>errors.push(error.message));
@@ -34,6 +40,7 @@ async function replay({name, file, touch, symbol, movingPhase}) {
   const object = (s,id)=>s.objects.find(item=>item.id===id);
   const press = locator=>touch?locator.tap():locator.click();
   const shot = label=>page.screenshot({path:join(output,name+'-'+label+'.png')});
+  const saveState = ()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).engine.state,VISUAL_SAVE_KEY);
 
   async function until(predicate,label) {
     for(let frame=0;frame<180;frame++){
@@ -84,7 +91,8 @@ async function replay({name, file, touch, symbol, movingPhase}) {
       assert.equal(s.navigation.arrival?.fromRoom,before.room,s.lastCommand);
       assert.equal(s.navigation.arrival?.matched,matched,s.lastCommand);
     }
-    records.push({from:before.room,to:s.room,command:s.lastCommand,delta:s.turns-before.turns,score:s.score,player:s.player,arrival:s.navigation.arrival,door:s.tundraDoor,text});
+    const lemmingLocation=lemming?(await saveState()).itemLoc.lemming:undefined;
+    records.push({from:before.room,to:s.room,command:s.lastCommand,delta:s.turns-before.turns,score:s.score,player:s.player,arrival:s.navigation.arrival,door:s.tundraDoor,lemmingLocation,cage:s.cottageCage,text});
     return {s,text};
   }
 
@@ -145,6 +153,7 @@ async function replay({name, file, touch, symbol, movingPhase}) {
 
   async function reload(label) {
     const before=await state();
+    const saved=lemming?await saveState():null;
     await page.reload();
     await press(page.locator('#continue-save'));
     await until(s=>s.room===before.room&&!s.processing&&s.mode!=='title','续玩 '+label);
@@ -154,7 +163,9 @@ async function replay({name, file, touch, symbol, movingPhase}) {
     assert.deepEqual(s.inventory,before.inventory);
     assert.deepEqual(s.tundraDoor,before.tundraDoor);
     assert.deepEqual(s.cottageCage,before.cottageCage);
-    records.push({reload:label,room:s.room,door:s.tundraDoor,player:s.player,turn:s.turns});
+    const lemmingLocation=lemming?(await saveState()).itemLoc.lemming:undefined;
+    if(saved)assert.equal(lemmingLocation,saved.itemLoc.lemming);
+    records.push({reload:label,room:s.room,door:s.tundraDoor,player:s.player,turn:s.turns,lemmingLocation,cage:s.cottageCage});
     return s;
   }
 
@@ -164,6 +175,121 @@ async function replay({name, file, touch, symbol, movingPhase}) {
     assert.equal(s.cottageCage.magpie,false);
     assert.equal(s.cottageCage.open,true);
     assert.ok(!s.objects.some(item=>item.itemId==='cage'));
+  }
+
+  async function openBag() {
+    if(!touch){await page.keyboard.press('i');return;}
+    const box=await page.locator('canvas').boundingBox();
+    const input=await page.context().newCDPSession(page);
+    try {
+      await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+        {x:box.x+24,y:box.y+box.height-20,id:0},{x:box.x+64,y:box.y+box.height-20,id:1},
+      ]});
+      await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    } finally {await input.detach();}
+    await page.locator('#menu-bag').tap();
+  }
+
+  async function bagControl(id) {
+    if((await state()).heldItem!=='cage'){
+      await openBag();
+      await press(page.getByRole('button',{name:'鸟笼',exact:true}));
+    }
+    await openBag();
+    await press(page.locator(id));
+  }
+
+  async function secureLemming(s, held) {
+    assert.equal(s.cottageCage.lemming,true);
+    assert.equal(s.cottageCage.open,false);
+    assert.equal(s.cottageCage.held,held);
+    assert.ok(!object(s,mouseId));
+    assert.ok(!s.inventory.includes('lemming'));
+    assert.equal((await saveState()).itemLoc.lemming,'cage');
+  }
+
+  async function returnWithLemming(s) {
+    await secureLemming(s,true);
+    await route('sw','tundra_4');
+    await route('sw','under_platform');
+    await ladder('u','platform');
+    const {s:inGarden}=await act('enter white door',()=>tap(passageDoor),{to:'herb_garden',matched:false});
+    assert.equal(inGarden.tundraDoor.gone,true);
+    await secureLemming(inGarden,true);
+    await shot('garden-return');
+    await secureLemming(await reload('garden-secured'),true);
+  }
+
+  async function checkLemming() {
+    let s=await state();
+    assert.equal(s.room,'cliff_edge');
+    assert.equal((await saveState()).itemLoc.lemming,'cliff_edge');
+    assert.ok(!object(s,mouseId)||object(s,mouseId).visual===false);
+    await shot('hidden-in-fissure');
+    if(lemming==='ground'){
+      await walkTo([279,184]);
+      ({s}=await act('drop cage',()=>bagControl('#inventory-drop')));
+      assert.equal(s.cottageCage.here,true);
+      assert.equal(s.cottageCage.open,true);
+      assert.ok(object(s,cageId));
+    }
+    const fissure=object(s,fissureId);
+    assert.ok(fissure);
+    const fromKeyboard=async()=>{
+      await walkTo([fissure.x,fissure.y+12]);
+      await face('w');
+      await page.keyboard.press('f');
+    };
+    ({s}=await act('examine fissure',touch?()=>tap(fissureId):fromKeyboard));
+    assert.ok(object(s,mouseId) && object(s,mouseId).visual!==false);
+    await shot('fissure-identified');
+    await reload('identified');
+    ({s}=await act('take lemming',touch?()=>tap(mouseId):()=>page.keyboard.press('f')));
+    assert.equal(s.inventory.filter(id=>id==='lemming').length,1);
+    assert.ok(!object(s,mouseId));
+    await shot('held-one-turn');
+    await reload('held-one-turn');
+
+    if(lemming==='lose-held'){
+      await route('sw','tundra_4');
+      await route('ne','cliff_edge');
+    }else{
+      if(lemming==='ground'){
+        const before=await state();
+        await openBag();
+        await press(page.getByRole('button',{name:'旅鼠',exact:true}));
+        assert.equal((await state()).turns,before.turns);
+      }
+      ({s}=await act('put lemming in cage',lemming==='ground'?()=>tap(cageId):()=>bagControl('#inventory-cage-insert'),{score:1}));
+      assert.equal((await saveState()).itemLoc.lemming,'cage');
+      assert.equal(s.cottageCage.open,true);
+      await shot('unsecured-in-open-cage');
+      await reload('open-cage-one-turn');
+      if(lemming==='lose-open'){
+        await act('look in cage',()=>bagControl('#inventory-cage-look'));
+      }else{
+        ({s}=await act('close cage',lemming==='ground'?()=>tap(latchId):()=>bagControl('#inventory-cage-door')));
+        await secureLemming(s,lemming!=='ground');
+        await shot('secured-in-cage');
+        await reload('secure');
+        if(lemming==='ground'){
+          if(!(await state()).observed.includes(cageId))await act('examine cage',()=>tap(cageId));
+          ({s}=await act('take cage',()=>tap(cageId)));
+        }
+        await returnWithLemming(s);
+        return;
+      }
+    }
+    s=await state();
+    assert.equal(s.cottageCage.lemming,false);
+    assert.equal((await saveState()).itemLoc.lemming,'destroyed');
+    assert.ok(!object(s,mouseId));
+    await shot('escaped');
+    await reload('does-not-respawn');
+    const empty=await act('examine fissure',()=>tap(fissureId));
+    assert.match(empty.text.join(' '),/空|没什么特别|什么也没有|没有.*旅鼠/);
+    assert.ok(!object(empty.s,mouseId));
+    assert.equal((await saveState()).itemLoc.lemming,'destroyed');
   }
 
   try {
@@ -177,6 +303,16 @@ async function replay({name, file, touch, symbol, movingPhase}) {
     let s=(await drain()).s;
     assert.equal(s.turns,original.turns);
     assert.equal(s.score,original.score);
+    if(lemming==='old-caged'){
+      assert.equal(original.room,'cliff_edge');
+      assert.equal(original.itemLoc.lemming,'cage');
+      assert.ok(original.flags.includes('cottage_cage_open'));
+      assert.ok(!original.flags.includes('tundra_lemming_rules'));
+      await secureLemming(s,true);
+      await reload('migrated-cage');
+      await returnWithLemming(s);
+      return;
+    }
     if(name==='legacy-ground') {
       assert.equal(s.room,'tundra_1');
       assert.equal(s.tundraDoor.legacyGround,true);
@@ -204,11 +340,7 @@ async function replay({name, file, touch, symbol, movingPhase}) {
     assert.equal(s.cottageCage.held,true);
     assert.equal(s.cottageCage.magpie,true);
     await crossHouse('back','herb_garden');
-    const cageButton = page.locator('#inventory-cage-door');
-    await page.keyboard.press('i');
-    await press(page.getByRole('button',{name:'鸟笼',exact:true}));
-    if(!await cageButton.isVisible())await page.keyboard.press('i');
-    ({s}=await act('open cage',()=>press(cageButton)));
+    ({s}=await act('open cage',()=>bagControl('#inventory-cage-door')));
     verifyCage(s);
     if(recordLegacy){
       await act('look',()=>tap(mushroom));
@@ -282,6 +414,7 @@ async function replay({name, file, touch, symbol, movingPhase}) {
     await shot('riverbed');
     await route('ne','cliff_edge',touch?{}:{points:[[234,123],[238,110]],keys:['w','d']});
     await shot('cliff-edge');
+    if(lemming){await checkLemming();return;}
     await route('sw','tundra_4');
     await route('sw','under_platform');
     ({s}=await ladder('u','platform'));
@@ -316,6 +449,12 @@ async function replay({name, file, touch, symbol, movingPhase}) {
 try{
   if(recordLegacy){
     await replay({name:'record-legacy',file:source,touch:false,symbol:5});
+  }else if(lemmingRoutes){
+    await replay({name:'desktop-carry',file:source,touch:false,symbol:5,lemming:'held'});
+    await replay({name:'touch-ground',file:source,touch:true,symbol:5,lemming:'ground'});
+    await replay({name:'escape-from-hand',file:source,touch:false,symbol:5,lemming:'lose-held'});
+    await replay({name:'escape-from-open-cage',file:source,touch:false,symbol:5,lemming:'lose-open'});
+    await replay({name:'legacy-caged',file:oldCaged,touch:false,lemming:'old-caged'});
   }else{
     await replay({name:'closed-wrong-symbol',file:source,touch:false,symbol:4});
     await replay({name:'desktop-platform',file:source,touch:false,symbol:5});

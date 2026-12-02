@@ -8,7 +8,8 @@ const CAGE_DOOR_ID='cottage:cage-door';
 const wall={x:302,y:10,width:36,height:51};
 const sources={wall:'./assets/cottage-cage-wall-v1.webp',full:'./assets/cottage-cage-full-v1.webp',
   closed:'./assets/cottage-cage-closed-v1.webp',open:'./assets/cottage-cage-open-v1.webp',
-  flight:'./assets/cottage-magpie-flight-v1.webp'};
+  lemmingClosed:'./assets/cottage-cage-lemming-closed-v1.webp',
+  lemmingOpen:'./assets/cottage-cage-lemming-open-v1.webp',flight:'./assets/cottage-magpie-flight-v1.webp'};
 const action=(label,command)=>({label,command});
 const ellipse=(x,y,rx,ry,priority)=>({kind:'ellipse',x,y,rx,ry,priority});
 const floorKey=room=>'cottage_cage_floor_'+room;
@@ -17,9 +18,16 @@ export function cageDoorControl(view){
   return view.open?action('关上鸟笼','close cage'):action('打开鸟笼','open cage');
 }
 
+export function lemmingCageControl(state,view=cageView(state)){
+  if(!view.open)return null;
+  if(view.lemming)return cageDoorControl(view);
+  if(state.has('lemming')&&!view.magpie)return action('放进鸟笼','put lemming in cage');
+  return null;
+}
+
 export function rememberCageDrop(before,state,scene){
   const previous=cageView(before),current=cageView(state);
-  if(before.room!==state.room || !previous.held || !current.here || current.lemming)return;
+  if(before.room!==state.room || !previous.held || !current.here)return;
   const occupied=before.visual.hotspots.filter(object=>object.itemId && state.inRoom(object.itemId));
   const point=nearbyDrop(before.visual.player,scene,occupied)||before.visual.player;
   state.setCnt(floorKey(state.room)+'_x',Math.round(point.x));
@@ -28,8 +36,8 @@ export function rememberCageDrop(before,state,scene){
 
 export function placeCageHotspots(state,objects){
   const view=cageView(state);
-  const other=objects.filter(object=>object.id!==CAGE_ID && (object.itemId!=='cage'||view.lemming||!view.here));
-  if(!view.here||view.lemming)return other;
+  const other=objects.filter(object=>object.id!==CAGE_ID && (object.itemId!=='cage'||!view.here));
+  if(!view.here)return other;
   const former=objects.find(object=>object.itemId==='cage');
   const x=view.originalSpot?321:(state.cnt(floorKey(state.room)+'_x')||former?.x||240);
   const y=view.originalSpot?119:(state.cnt(floorKey(state.room)+'_y')||former?.y||185);
@@ -39,7 +47,7 @@ export function placeCageHotspots(state,objects){
     id:CAGE_ID,kind:'cottage_cage',itemId:'cage',label:'鸟笼',x,y,depthY:y,radius:28,
     visualOptions:{art,onWall:view.originalSpot},
     pointerShape:ellipse(x-4,artCenter+2,9,view.originalSpot?15:9,4),
-    actions:[action('查看鸟笼','examine cage'),action('拿起鸟笼','take cage')],
+    actions:[lemmingCageControl(state,view),action('查看鸟笼','examine cage'),action('拿起鸟笼','take cage')].filter(Boolean),
   },{
     id:CAGE_DOOR_ID,kind:'cottage_cage_door',label:'笼门',x,y,radius:28,baked:true,pointerOnly:true,
     pointerShape:ellipse(x+7,artCenter+3,4,view.originalSpot?8:5,5),
@@ -98,7 +106,9 @@ export function drawCageWall(ctx,room,loadImage){
 function drawCage(ctx,state,art,time,effects,loadImage,onFloor){
   const view=cageView(state);
   const birdFlying=effects && activeFlight(state.room,time);
-  const asset=birdFlying||view.open?sources.open:view.magpie?sources.full:sources.closed;
+  let asset=view.magpie?sources.full:sources.closed;
+  if(birdFlying || view.open)asset=sources.open;
+  if(view.lemming)asset=view.open?sources.lemmingOpen:sources.lemmingClosed;
   const image=loadImage(asset);
   if(!image)return;
   if(onFloor){
@@ -120,7 +130,7 @@ export function drawCageObject(ctx,object,state,time,effects,loadImage){
 
 export function drawHeldCage(ctx,state,player,time,effects,loadImage){
   const view=cageView(state);
-  if(view.held&&!view.lemming)drawCage(ctx,state,handBox(player),time,effects,loadImage,false);
+  if(view.held)drawCage(ctx,state,handBox(player),time,effects,loadImage,false);
 }
 
 function flightPoint(active,t){

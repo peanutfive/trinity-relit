@@ -36,7 +36,6 @@ test('every marked removal still matches actual chapter wording and an actual vi
     if(r.id==='underground-glowing-lantern')e.state.setFlag('lantern_on');
   }
   if(r.id==='bog-exposed-splinter')await e.processInput('move log');
-  if(r.id==='tundra-hidden-mouse-presence')e.state.placeItem('lemming','cliff_edge');
   if(r.id==='ruby-at-feet'){e.state.setFlag('ruby_visible');e.state.placeItem('ruby','broad_walk');}
   if(r.id==='parked-pram')e.state.setFlag('pram_at_walk');
   if(r.id==='umbrella-in-tree'){e.state.setFlag('umbrella_woman_done');e.state.placeItem('umbrella','lancaster_gate_tree');}
