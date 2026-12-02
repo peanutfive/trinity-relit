@@ -192,12 +192,14 @@ test('橡树、深渊和河岸主动观察可达既有事件，关闭条件下�
   assert.deepEqual(sceneExits('the_river', engine.state, engine.rooms).map(exit => exit.dir).sort(), ['n', 'nw', 'w']);
 });
 
-test('药草遵循当前章：蒜先观察再取放并保留同一物品，百里香保持不可取', async () => {
+test('药草园翻出蒜后可取放同一物品，百里香保持不可取', async () => {
   const game = await garden(), {engine} = game;
   const before = snapshot(engine).state, observed = new Set();
+  assert.equal(getHotspots(engine.state).some(object => object.itemId === 'garlic'), false);
+  await run(game, ['examine refuse', 'search refuse']);
   const garlic = byCommand(engine, 'take garlic');
   assert.equal(garlic.itemId, 'garlic');
-  assert.equal(resolveInteraction(engine.state, garlic, {observed}), 'examine garlic');
+  assert.equal(resolveInteraction(engine.state, garlic, {observed}), 'take garlic');
   await run(game, ['examine garlic']);
   observed.add(garlic.id);
   assert.equal(resolveInteraction(engine.state, garlic, {observed}), 'take garlic');
@@ -216,7 +218,7 @@ test('药草遵循当前章：蒜先观察再取放并保留同一物品，百�
   await run(game, ['examine herbs', 'examine thyme', 'take thyme']);
   assert.equal(engine.state.itemAt('thyme'), 'herb_garden');
   assert.equal(engine.state.has('thyme'), false);
-  assert.equal(engine.state.score, before.score);
+  assert.equal(engine.state.score, before.score+1);
   assert.equal(engine.state.sundialSymbol, before.sundialSymbol);
   assert.equal(engine.state.itemAt('garlic'), 'herb_garden');
 });
@@ -294,7 +296,7 @@ test('四房独立续玩保留真实物品和观察记录，不重演进场、�
     [['se', 'ne', 'open front door', 'enter front door', 'open back door', 'enter back door'], 'herb_garden'], [['w', 'w', 'sw', 'se', 's'], 'the_river']]) {
     await run(game, route);
     assert.equal(engine.state.room, room);
-    if (room === 'herb_garden') await run(game, ['take garlic']);
+    if (room === 'herb_garden') await run(game, ['search refuse','take garlic']);
     const observed = getHotspots(engine.state).map(object => object.id);
     const [x, y] = SCENES[room].spawn;
     const packet = makeVisualSave(engine, {room, x, y, face: 'up',

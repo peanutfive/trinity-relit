@@ -47,6 +47,8 @@ import {tundraDoorView} from './tundra-story.js';
 import {cottageDoorView} from './cottage-doors.js';
 import {closedCottageBodies,visibleCottagePanels,doorImage as cottagePanelImage} from './cottage-door-layout.js';
 import {cageView,cageAction,parseCageCommand} from './cottage-cage.js';
+import {drawCauldronSurface,rememberGarlicDrop} from './cottage-cauldron-layout.js';
+import {garlicView} from './cottage-cauldron.js';
 import {tomeView} from './cottage-tome.js';
 import {drawCottageTome} from './cottage-tome-layout.js';
 import {beginCageFlight,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,lemmingCageControl,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
@@ -153,6 +155,7 @@ let dialogSource = '';
 let dialogActions = [];
 let inventoryOpen = false;
 let clock = 0;
+let cauldronPourTime = -Infinity;
 let paused = false;
 let captureBinding = null;
 const preferences = loadPreferences();
@@ -211,6 +214,7 @@ function reset() {
   resetWabeArt();
   resetBookmarkMotion();
   resetCageFlight();
+  cauldronPourTime = -Infinity;
   cryptInspection.hide();
   discovery = createDiscovery(); observedObjects = new Set(); heldItem = null;
   previousScene = null;
@@ -424,6 +428,8 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    if(before.room==='cottage' && !garlicView(before).offered && garlicView(destination).offered)
+      cauldronPourTime=clock;
     if(!moved && (destination.room==='ice_cavern'||before.itemLoc.icicle!==destination.itemAt('icicle')))
       recordIceLanding(before,destination,navigationScene(),iceAction);
     beginIceStrike(before,destination,clock,iceAction);
@@ -435,6 +441,7 @@ async function command(input, actions = [], observedId = null) {
     if(!moved && destination.chapter==='ranch')rememberIndoorDrops(before,destination,navigationScene());
     if(!moved && before.itemLoc.key_barrow!==destination.itemAt('key_barrow'))
       rememberSkeletonKeyDrop(before,destination,navigationScene());
+    if(!moved && before.itemLoc.garlic!==destination.itemAt('garlic'))rememberGarlicDrop(before,destination,navigationScene());
     if(!moved && before.itemLoc.cage!==destination.itemAt('cage'))rememberCageDrop(before,destination,navigationScene());
     if(cageOpening && preferences.video.effects)beginCageFlight(before,destination,clock);
     if(!moved && destination.chapter==='desert')rememberDesertBookDrop(before,destination,navigationScene());
@@ -579,6 +586,7 @@ async function restoreProgress(input) {
     started = true; director = createNarrativeDirector(); portrait = null; resetWabeArt();
     resetBookmarkMotion();
     resetCageFlight();
+    cauldronPourTime = -Infinity;
     ferryDeparture=restored.save.ferryDeparture || null;
     climbArrivalText=null;
     boatSelection='oarsman';
@@ -655,6 +663,10 @@ function interactWith(object) {
   const actions=[];
   if(object.itemId==='lantern' && input==='examine lantern'){
     actions.push({label:'拨动开关',run:()=>command(lanternSwitchCommand(engine.state))});
+  }
+  if(object.kind==='ug_cauldron'||object.kind==='cauldron_rim'){
+    if(input==='examine cauldron'||input==='look in cauldron')
+      actions.push({id:'inspect-steam',label:'观察蒸汽',run:()=>command('examine steam')});
   }
   if(object.kind==='cottage_tome' || object.kind==='cottage_tome_leaf'){
     actions.push({id:'tome-leaf',label:'翻一页',run:()=>command('turn page')});
@@ -1000,6 +1012,11 @@ function render() {
   drawUndergroundAtmosphere(ctx,renderRoom,renderState,player,preferences.video.effects?clock:0,renderObjects);
   const inPram=engine.state.hasFlag('in_pram');
   const actors = renderObjects.filter(object => !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
+  if(renderRoom==='cottage'){
+    const time=preferences.video.effects?clock:0;
+    const surge=preferences.video.effects?Math.max(0,1-(clock-cauldronPourTime)/1.15):0;
+    actors.push({y:173,draw:()=>drawCauldronSurface(ctx,time,surge)});
+  }
   if(renderRoom==='arboretum') {
     const {x,y} = ARBOR_POINTS.crystal;
     actors.push({y, draw:()=>drawArborCrystal(ctx,x,y,propImage,renderState.flipped)});
@@ -1424,6 +1441,8 @@ for (const button of document.querySelectorAll('[data-key]')) {
 
 window.render_game_to_text = () => JSON.stringify({
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
+  gardenGarlic:garlicView(engine.state),
+  cauldronSteam:engine.state.room==='cottage' && preferences.video.effects && clock-cauldronPourTime<1.15?'surge':'idle',
   cottageCage:cageView(engine.state),cottageTome:tomeView(engine.state),
   cageFlight:preferences.video.effects?cageFlightView(engine.state.room,clock):null,
   icicle:icicleView(engine.state),

@@ -1,3 +1,4 @@
+import {restoreGarlic,parseCauldronCommand,garlicAction,unavailableGarlic,handleGarlic} from './cottage-cauldron.js';
 import {handleTome,parseTomeCommand,tomeInputs} from './cottage-tome.js';
 import {advanceLemming,freeLemmingAction,handleLemming,lemmingAction,lemmingBeforeMove,parseLemming,restoreLemming} from './lemming-story.js';
 import {fadeTundraDoor,freeTundraAction,parseTundraPassage,restoreTundraRoute,tundraCrossingChapter,tundraDoorView} from './tundra-door.js';
@@ -55,6 +56,8 @@ class ExplorationParser extends Parser {
     const text=input.trim().toLowerCase();
     const tome=parseTomeCommand(this.currentState(),text);
     if(tome)return tome;
+    const cauldron=parseCauldronCommand(this.currentRoom(),text);
+    if(cauldron)return cauldron;
     const mouse=parseLemming(this.currentRoom(),text);
     if(mouse)return mouse;
     const cage=parseCageCommand(text);
@@ -148,9 +151,10 @@ class ExplorationEngine extends GameEngine {
     super.describeRoom();
   }
 
-  async deserialize(save) {
+  async deserialize(save, {observed = []} = {}) {
     await super.deserialize(save);
     this.tomeInputs=tomeInputs(save.tomeInputs);
+    restoreGarlic(this.state,save.state,observed,this.tomeInputs);
     restoreTundraRoute(this.state);
     restoreCage(this.state,save.state);
     restoreLemming(this.state);
@@ -178,6 +182,8 @@ class ExplorationEngine extends GameEngine {
     const state = this.state;
     this._shadowTurnStart=state.turns;
     this._lemmingBeforeMove=lemmingBeforeMove(state);
+    const missingGarlic=unavailableGarlic(state,garlicAction(state,command));
+    if(missingGarlic){this.print(missingGarlic);return true;}
     const missingMouse=freeLemmingAction(state,lemmingAction(state,command),command);
     if(missingMouse){this.print(missingMouse);return true;}
     this._birdDoorOpenAtStart=birdAtOpenDoor(state);
@@ -282,6 +288,8 @@ class ExplorationEngine extends GameEngine {
 
   async _handleAction(command) {
     if(this.state.room==='cottage' && command.verb==='cottage_tome')return handleTome(this,command.noun);
+    const garlic=garlicAction(this.state,command);
+    if(garlic)return handleGarlic(this.state,this,garlic);
     const mouse=lemmingAction(this.state,command);
     if(mouse)return handleLemming(this.state,this,mouse);
     const cage=cageAction(this.state,command);
@@ -435,6 +443,7 @@ export function createPrologueSession({ ui, onAutosave } = {}) {
     },
   });
   engine.registerTimerHandlers(TIMERS);
+  restoreGarlic(engine.state);
   restoreCage(engine.state);
   restoreLemming(engine.state);
   restoreLantern(engine.state);

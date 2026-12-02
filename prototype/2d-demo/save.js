@@ -171,7 +171,7 @@ export async function restoreVisualSave(engine, input, options = {}) {
   // replacing active progress. deserialize is itself atomic and never onEnters.
   if (typeof engine.validateSave === 'function') await engine.validateSave(prepared.save.engine);
   if (options.prepareRoom) await options.prepareRoom(prepared.save.visual.room, prepared.save.engine.state);
-  await engine.deserialize(prepared.save.engine);
+  await engine.deserialize(prepared.save.engine, {observed: prepared.save.visual.knowledge.observed});
   restorePrologueTime(engine.state);
   const old=prepared.save.engine.state;
   if(!old.flags?.includes('tundra_lemming_rules') && old.itemLoc?.lemming==='cliff_edge' &&

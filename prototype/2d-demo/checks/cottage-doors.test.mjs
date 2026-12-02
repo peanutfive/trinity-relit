@@ -94,6 +94,7 @@ test('穿越拱架确实翻面，断崖两条归路与前后门按新的实地�
 
 test('没有门态的真实旧格式可在原室开门；已保存的草药、物品和地图记忆不因初始化改变',async()=>{
   const first=session();await first.engine.transitionChapter({to:'wabe',roomCandidates:['herb_garden']});
+  await first.engine.processInput('search refuse');
   await first.engine.processInput('take garlic');
   const save=first.engine.serialize();
   const {engine,step}=session();await engine.deserialize(save);

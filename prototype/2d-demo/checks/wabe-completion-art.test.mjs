@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {inflateSync} from 'node:zlib';
 
-globalThis.Image = class {complete=true;naturalWidth=2172;};
+globalThis.Image = class {complete=true;naturalWidth=2172;naturalHeight=1024;};
 const {
   renderCompletionSprite,completionBoyMotion,COMPLETION_BOY_FRAMES,
-  COMPLETION_BOY_SCALE,COMPLETION_PROP_REGIONS,COMPLETION_GARLIC_REGION,
+  COMPLETION_BOY_SCALE,COMPLETION_PROP_REGIONS,
 } = await import('../wabe-completion-art.js');
 
 // Decode the shipped PNG's actual alpha, not just its RGBA header. This catches
@@ -32,13 +32,11 @@ async function rgbaPNG(name) {
   return {width,height,alpha:(x,y)=>pixels[(y*width+x)*4+3]};
 }
 const rawBoy=rgbaPNG('wabe-giant-boy-v2'),rawProps=rgbaPNG('wabe-completion-props-v1');
-const rawClove=rgbaPNG('wabe-garlic-clove-v1');
 
 test('巨人及独立物件保留真实透明像素，源区不越界且完整提示随图保存',async()=>{
   for(const [name,promise,regions] of [
     ['wabe-giant-boy-v2',rawBoy,COMPLETION_BOY_FRAMES.map(frame=>frame.source)],
     ['wabe-completion-props-v1',rawProps,Object.values(COMPLETION_PROP_REGIONS)],
-    ['wabe-garlic-clove-v1',rawClove,[COMPLETION_GARLIC_REGION]],
   ]) {
     const im=await promise;let clear=0,painted=0,maxAlpha=0;
     for(let y=0;y<im.height;y++)for(let x=0;x<im.width;x++){const a=im.alpha(x,y);if(a===0)clear++;if(a>240)painted++;maxAlpha=Math.max(maxAlpha,a);}
@@ -46,6 +44,16 @@ test('巨人及独立物件保留真实透明像素，源区不越界且完整�
     assert.ok(painted>1000,'the saved sprite must contain substantial painted pixels');assert.ok(maxAlpha>250);
     for(const [x,y,w,h] of regions)assert.ok(x>=0&&y>=0&&x+w<=im.width&&y+h<=im.height);
     assert.ok((await readFile(new URL(`../assets/${name}.prompt.txt`,import.meta.url),'utf8')).length>500);
+  }
+});
+
+test('园角的枯枝堆与单瓣腐蒜均保留原画宽高和透明通道',async()=>{
+  for(const [name,width,height] of [['cottage-refuse-v1',324,136],['cottage-garlic-v1',128,92]]){
+    const bytes=await readFile(new URL(`../assets/${name}.webp`,import.meta.url));
+    assert.equal(bytes.toString('ascii',8,16),'WEBPVP8X');
+    assert.ok(bytes[20]&16,'WebP alpha flag');
+    assert.equal(bytes.readUIntLE(24,3)+1,width);
+    assert.equal(bytes.readUIntLE(27,3)+1,height);
   }
 });
 
@@ -83,7 +91,7 @@ test('真实渲染依次取独立休息、蘸水、举棒、吹泡画并保持�
   }
   assert.equal(sources.size,4);
   const c=context();renderCompletionSprite(c,{kind:'garlic',x:220,y:205},Object.freeze({}),0);
-  assert.ok(c.calls.images[0][0].src.endsWith('/assets/wabe-garlic-clove-v1.png'),'current item text describes one clove, not several whole bulbs');
+  assert.ok(c.calls.images[0][0].src.endsWith('/assets/cottage-garlic-v1.webp'),'current item text describes one clove, not several whole bulbs');
 });
 
 test('泡在嘴边棒环附着生长后脱离向外漂散，暂停及完整循环不生成剧情状态',()=>{

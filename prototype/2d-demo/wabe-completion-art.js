@@ -1,3 +1,4 @@
+import {GARLIC_ART,REFUSE_ART} from './cottage-cauldron-layout.js';
 // Original generated RGBA atlases are sampled directly, with measured source
 // regions and common ground anchors. Supplied game-clock time freezes on pause.
 const image = file => {
@@ -7,7 +8,7 @@ const image = file => {
 const boy = image('./assets/wabe-giant-boy-v2.png');
 const props = image('./assets/wabe-completion-props-v1.png');
 const plainCap=image('./assets/herbs-toadstool-plain-v1.webp');
-const clove = image('./assets/wabe-garlic-clove-v1.png');
+const clove = image(GARLIC_ART),refuse=image(REFUSE_ART);
 const ready = sheet => Boolean(sheet?.complete && sheet.naturalWidth);
 export const COMPLETION_BOY_SCALE = 130 / 450;
 export const COMPLETION_BOY_FRAMES = Object.freeze([
@@ -19,7 +20,6 @@ export const COMPLETION_BOY_FRAMES = Object.freeze([
 export const COMPLETION_PROP_REGIONS = Object.freeze({
   dish:[9,156,1025,527],mushroom:[1430,23,738,675],
 });
-export const COMPLETION_GARLIC_REGION = Object.freeze([135,45,1295,930]);
 const point = p => Array.isArray(p) ? {x:p[0],y:p[1]} : p;
 const ease = value => value * value * (3 - 2 * value);
 const clamp = value => Math.max(0,Math.min(1,value));
@@ -160,15 +160,16 @@ export function renderCompletionSprite(c,object,state,time=0) {
     c.fillStyle=v.open?'#dfd7bf':'#9d845f';c.fillRect(v.open?1.3:-1.8,-15,.55,15);
     c.fillStyle='#8e7859';c.fillRect(.9,-5,.6,1);c.restore();return true;
   }
-  if (object.kind === 'garlic') {
-    if (!ready(clove)) return false;
-    shadow(c,p.x,p.y,4,1,.2);
-    const [sx,sy,sw,sh]=COMPLETION_GARLIC_REGION,width=11,height=width*sh/sw;
-    c.drawImage(clove,sx,sy,sw,sh,p.x-width/2,p.y-height,width,height);return true;
+  if (object.kind === 'garlic' || object.kind === 'garden_refuse') {
+    const pile=object.kind==='garden_refuse',sprite=pile?refuse:clove;
+    if (!ready(sprite)) return false;
+    const width=pile?34:11,height=width*sprite.naturalHeight/sprite.naturalWidth;
+    shadow(c,p.x,p.y,pile?13:4,pile?2:1,.19);
+    c.drawImage(sprite,p.x-width/2,p.y-height,width,height);return true;
   }
   return [
     'completion_oak','completion_chasm','completion_toadstool',
     'completion_headphones','completion_herbs','completion_thyme','completion_river',
   ].includes(object.kind);
 }
-export const completionArtStatus = () => ready(boy) && ready(props) && ready(clove) ? 'loaded' : 'loading';
+export const completionArtStatus = () => ready(boy) && ready(props) && ready(clove) && ready(refuse) ? 'loaded' : 'loading';

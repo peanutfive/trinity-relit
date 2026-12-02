@@ -1,3 +1,4 @@
+import {placedGarlic} from './cottage-cauldron-layout.js';
 import { getRanchHotspots } from './ranch-actions.js';
 import { shackRouteHotspots, positionDesertBook, positionBookmark } from './shack-route-actions.js';
 import { carriedItemActions } from './loose-items.js';
@@ -32,6 +33,7 @@ export function getHotspots(state,options={}) {
       :state.chapter==='islet'?getIsletHotspots(state)
       :state.chapter==='prologue'?getPrologueHotspots(state):[];
   return applyTerrainHotspotAdjustments(state.room,placeCageHotspots(state,objects)).map(object=>{
+    if(object.itemId==='garlic')return placedGarlic(state,object);
     if(object.itemId==='key_barrow')return positionDroppedSkeletonKey(state,object);
     return positionIceItem(state,positionLooseRuby(state,positionBookmark(state,object)));
   });

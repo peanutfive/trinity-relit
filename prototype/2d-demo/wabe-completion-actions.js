@@ -1,4 +1,6 @@
-import {ITEMS} from '../js/data/items.js';
+import {ITEMS} from './exploration-items.js';
+import {garlicView} from './cottage-cauldron.js';
+import {pileClove,refuseHotspot} from './cottage-cauldron-layout.js';
 import {tundraDoorView} from './tundra-story.js';
 import {cottageHotspots} from './cottage-door-layout.js';
 import {ferryView} from './ferry-state.js';
@@ -57,6 +59,7 @@ export function getCompletionHotspots(state) {
     );
   }
   if (state.room === 'herb_garden') objects.push(
+    refuseHotspot(garlicView(state).onPile),
     prop('herb_garden:herbs', P.herbs, '药草', 'completion_herbs',
       [action('观察药草', 'examine herbs'),action('采药草','take herbs')],
       {baked:true,eventId:'examine_herbs',pointerShape:{kind:'polygons',priority:1,polygons:[
@@ -92,6 +95,7 @@ export function getCompletionHotspots(state) {
         itemId:id,baked:thyme,
         ...(thyme ? {eventId:'examine_thyme'} : {}),
         pointerShape:thyme ? ellipse(300,166,26,12,2) : ellipse(point.x,point.y-5,7,7,2),
+        ...(id==='garlic' && garlicView(state).onPile ? {...pileClove,visualOptions:{drawAt:pileClove.drawAt,onPile:true}} : {}),
       }));
   });
   return objects;

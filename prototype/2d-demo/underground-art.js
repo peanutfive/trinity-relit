@@ -53,9 +53,6 @@ export function drawUndergroundAtmosphere(c,room,s,player,time=0,objects=[]){
       c.drawImage(hand,x-width*.54,y-height+2,width,height);
     }
   }
-  if(room==='cottage'){
-    c.save();for(let i=0;i<6;i++){const t=(time*.15+i/6)%1;c.fillStyle=`rgba(214,208,177,${(1-t)*.11})`;c.beginPath();c.ellipse(240+Math.sin(time+i)*7,121-t*55,4+t*7,3+t*9,0,0,Math.PI*2);c.fill();}c.restore();
-  }
   if(!room.startsWith('underground_'))return;
   const light=undergroundLighting(s);c.save();
   const lamp=objects.find(o=>o.itemId==='lantern'),local=light.lantern&&at(s,'lantern')===room;

@@ -40,6 +40,16 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='waterfall_spray')return actions[0].command;
   if(object.kind==='cottage_threshold')return find('enter ');
   if(object.kind==='cottage_door')return find('close ') || (seen && find('open ')) || find('examine ');
+  if(object.kind==='garden_refuse'){
+    if(heldItem==='garlic' && state.has('garlic'))return 'put garlic on pile';
+    return seen?'search refuse':'examine refuse';
+  }
+  if(object.itemId==='garlic' && object.visualOptions?.onPile)return 'take garlic';
+  if(object.kind==='ug_cauldron'||object.kind==='cauldron_rim'){
+    if(heldItem==='garlic' && state.has('garlic'))return 'put garlic in cauldron';
+    return seen||object.kind==='cauldron_rim'?'look in cauldron':'examine cauldron';
+  }
+  if(object.kind==='cauldron_steam')return 'examine steam';
   if(object.kind==='cottage_tome')return seen?find('read '):find('examine ');
   if(object.kind==='cottage_tome_leaf'||object.kind==='cottage_pedestal')return actions[0]?.command;
   if(object.kind==='tundra_fissure')return actions[0]?.command;

@@ -1,3 +1,4 @@
+import {cauldronEvents,refuseEvents} from './cottage-cauldron.js';
 import {projectedShadowText} from './projected-doors.js';
 import {gardenGate,gardenAfterReturn,tundraDoorView,tundraWhiteDoorEvents} from './tundra-door.js';
 const flags={front:'cottage_front_open',back:'cottage_back_open'};
@@ -143,11 +144,11 @@ export function withCottageRooms(rooms){
     },events:[...actions('cottage','front'),...actions('cottage','back'),
       {id:'inside_examine_cottage',match:{verb:['examine'],noun:['cottage','小屋']},text:cottageDescription},
       {id:'already_in_cottage',match:{verb:['enter'],noun:['cottage','小屋']},text:bil("You're already in the cottage.",'你已经在小屋里了。')},
-      ...cottage.events]},
+      ...cauldronEvents, ...cottage.events.filter(e=>e.id!=='examine_cauldron')]},
     herb_garden:{...garden,desc:gardenDescription,onEnter:gardenAfterReturn,exits(s){const v=cottageDoorView(s);
       return {[v.gardenBack]:exit(s,'herb_garden','back','cottage'),in:gardenGate(s)};
     },events:[...actions('herb_garden','back'),
-      ...tundraWhiteDoorEvents('herb_garden'),
+      ...refuseEvents, ...tundraWhiteDoorEvents('herb_garden'),
       {id:'garden_shadow',match:{verb:['examine'],noun:['shadow','shadow tip','影子','影尖']},text:s=>projectedShadowText(s,'herb_garden')},
       {id:'garden_look_at_toadstool',match:{verb:['examine'],noun:['toadstool','stem','mushroom','毒菌','菌柄','蘑菇']},
         text(s){

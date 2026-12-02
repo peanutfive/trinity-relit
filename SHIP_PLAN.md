@@ -616,6 +616,7 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] 2026-11-30 T69 冰穴可持伞扫下或投铲击落一根冰锥。已从两条正常路线实走拾取、携出、回洞冷却与续玩，验证地上的冰和随身的冰按各自位置融化。[两条入洞路线](prototype/2d-demo/tools/browser-ice-icicle.mjs)
 - [x] 2026-12-01 T70 从断崖开前门进小屋，经后门到药草园，再从原处返回。独立走图核对两门四态、镜向、桌面、触屏及旧档，并复走断崖东南岔路与园内白门进入冻原。[小屋两门实走](prototype/2d-demo/tools/browser-cottage-doors.mjs)
 - [x] 2026-12-01 T71 小屋柳笼可拿放并带进药草园。喜鹊随两扇屋门的开闭在室内归笼或飞离，从园内放飞时飞向户外。桌面和手机分别核对位置、首取得分和读档。[鸟笼实走](prototype/2d-demo/tools/browser-cottage-cage.mjs)
+- [x] 2026-12-02 T75 药草园的枯枝堆可翻找出腐蒜，回小屋投入沸锅会冒汽；首次拾取和投锅各加一分。已验证前后门往返、地面落点、重新搜堆与旧档兼容。[园与锅的实走](prototype/2d-demo/tools/browser-cottage-cauldron.mjs)
 - [x] 2026-12-02 T74 小屋摊开的《时祷书》记录最近三条行动，基座、书体、书角各有触点。已在桌面和手机从回园进度核对初读、重读、翻页、玩家主动存档与随身平装本。[小屋大书实走](prototype/2d-demo/tools/browser-cottage-tome.mjs)
 - [x] 2026-12-02 T73 在崖边辨出并救起旅鼠，及时装笼、合笼可经平台返回药草园。已核对真实进度中的失手、旧档和手机地面鸟笼操作。[崖边实走](prototype/2d-demo/tools/browser-tundra-platform.mjs)
 - [x] 2026-12-01 T72 药草园白门通向冻原平台，铁梯与东北河床接通崖边。已实走携笼往返、移动影尖的两拍窗口、门消失后续玩及旧冻原存档返园。[平台、铁梯与返程](prototype/2d-demo/tools/browser-tundra-platform.mjs)
