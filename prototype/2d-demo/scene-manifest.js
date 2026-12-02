@@ -9,7 +9,7 @@ import { RANCH_EAST_YARDS_LAYOUT } from './ranch-east-yards-layout.js';
 import { RANCH_DECK_LAYOUT } from './ranch-deck-layout.js';
 import { RANCH_WATER_LAYOUT } from './ranch-water-layout.js';
 import { RANCH_WINDMILL_LANDING_LAYOUT } from './ranch-windmill-landing-layout.js';
-import {ROOMS as ORBIT_ROOMS} from '../js/data/orbit.js';
+import {ROOMS as ORBIT_ROOMS} from './orbit-story.js';
 import {ARBOR_ROUTE_LAYOUT} from './arbor-route-layout.js';
 import {ORBIT_ROUTE_LAYOUT} from './orbit-route-layout.js';
 import {WABE_COMPLETION_LAYOUT} from './wabe-completion-layout.js';

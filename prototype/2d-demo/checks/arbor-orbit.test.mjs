@@ -84,7 +84,9 @@ async function waterfall({axe = true, bubble = true, symbol = 'second'} = {}) {
   await lockPortalShadow(g.engine, symbol);
   await command(g, 'd');
   if (bubble) {
-    await commands(g, ['ne', 'e', stateOf(g).flipped?'ne':'nw', 'open front door', 'enter front door', 'take soap bubble', 'enter front door', stateOf(g).flipped?'sw':'se', 'sw', 'w']);
+    await commands(g, ['ne', 'e', stateOf(g).flipped?'ne':'nw', 'open front door', 'enter front door']);
+    await restoreKnownCottageBubble(g.engine);
+    await commands(g, ['take soap bubble','enter front door', stateOf(g).flipped?'sw':'se', 'sw', 'w']);
     assert.equal(stateOf(g).room, 'bottom_of_stairs');
     assert.ok(stateOf(g).has('soap_bubble'));
   }
@@ -93,7 +95,15 @@ async function waterfall({axe = true, bubble = true, symbol = 'second'} = {}) {
   return g;
 }
 
-async function enterOrbit(g) {
+// A pre-T76 save with the old pocket-sized bubble has an established route.
+async function restoreKnownCottageBubble(engine) {
+  const legacy = engine.serialize();
+  legacy.state.flags = legacy.state.flags.filter(id=>id!=='orbit_arrival_rules');
+  legacy.state.itemLoc.soap_bubble='cottage';
+  await engine.deserialize(legacy,{observed:['ug:item:soap_bubble']});
+}
+
+async function enterLegacyOrbit(g) {
   const gate = getHotspots(stateOf(g)).find(object => object.kind === 'mushroom_gate');
   assert.ok(gate);
   assert.equal(resolveInteraction(stateOf(g), gate, {heldItem: 'axe'}), 'look');
@@ -167,31 +177,26 @@ test('植物园翻转前后东西目标、M地图和两侧返程入口同步，�
   assert.equal(stateOf(g).flipped, true);
 });
 
-test('瀑布门分别执行错误符号、缺泡膜与具备条件三种裁决，F不能越过前置', async () => {
-  for (const options of [{symbol: 'third', bubble: true}, {symbol: 'second', bubble: false}]) {
-    const g = await waterfall(options), before = snapshot(g);
-    const exit = sceneExits('waterfall', stateOf(g), g.engine.rooms).find(exit => exit.dir === 'in');
-    assert.ok(!exit || exit.locked);
-    const text = await command(g, 'in');
-    assert.match(text, options.bubble ? /白门关着/ : /需要肥皂泡/);
-    assert.equal(stateOf(g).room, 'waterfall');
-    assert.equal(stateOf(g).chapter, 'wabe');
-    assert.equal(stateOf(g).hasFlag('wabe_to_orbit_used'), false);
-    assert.deepEqual(stateOf(g).itemLoc, before.state.itemLoc);
-    assert.equal(stateOf(g).flipped, before.state.flipped);
-  }
-  const g = await waterfall();
-  const exit = sceneExits('waterfall', stateOf(g), g.engine.rooms).find(exit => exit.dir === 'in');
-  assert.equal(exit.locked, false);
-  assert.equal(exit.target, 'orbit_satellite');
-  await enterOrbit(g);
-  assert.ok(stateOf(g).hasFlag('wabe_to_orbit_used'));
-  assert.ok(stateOf(g).has('soap_bubble'));
+test('瀑布影尖选错时门关，选第二符号时空手进入自由轨道', async () => {
+  const blocked=await waterfall({bubble:false,symbol:'third'});
+  assert.match(await command(blocked,'in'),/白门关着/);
+  assert.equal(stateOf(blocked).room,'waterfall');
+  assert.equal(stateOf(blocked).hasFlag('wabe_to_orbit_used'),false);
+
+  const g=await waterfall({bubble:false});
+  const exit=sceneExits('waterfall',stateOf(g),g.engine.rooms).find(exit=>exit.dir==='in');
+  assert.equal(exit.target,'orbit_space');
+  assert.equal(exit.locked,false);
+  const before=stateOf(g).turns;
+  await command(g,'in');
+  assert.equal(stateOf(g).room,'orbit_space');
+  assert.equal(stateOf(g).turns,before);
+  assert.equal(stateOf(g).has('soap_bubble'),false);
 });
 
-test('轨道当前章的11方向交替浮行保留泡膜，手持斧头一次破泡返回Wabe', async () => {
+test('旧版轨道存档的11方向交替浮行保留泡膜，手持斧头一次破泡返回Wabe', async () => {
   const g = await waterfall();
-  await enterOrbit(g);
+  await enterLegacyOrbit(g);
   const entered = snapshot(g), score = stateOf(g).score;
   for (const direction of FLOAT_DIRECTIONS) {
     await command(g, direction);
@@ -220,9 +225,9 @@ test('轨道当前章的11方向交替浮行保留泡膜，手持斧头一次破
   assert.equal(getHotspots(stateOf(g)).some(object => object.kind === 'orbit_membrane'), false);
 });
 
-test('没有斧头的白门继续阻挡；空手观察卫星不赠送金属或触发磁铁事件', async () => {
+test('旧版没有斧头的白门继续阻挡；空手观察卫星不赠送金属或触发磁铁事件', async () => {
   const g = await waterfall({axe: false});
-  await enterOrbit(g);
+  await enterLegacyOrbit(g);
   const before = snapshot(g), hull = getHotspots(stateOf(g)).find(object => object.kind === 'orbit_hull');
   assert.ok(hull);
   assert.equal(stateOf(g).itemAt('lump'), 'crater');
@@ -240,7 +245,7 @@ test('没有斧头的白门继续阻挡；空手观察卫星不赠送金属或�
 
 test('远空独立存档恢复懒加载与观察知识，地图/读档不翻转、不重演进场且可继续破泡返程', async () => {
   const g = await waterfall();
-  await enterOrbit(g);
+  await enterLegacyOrbit(g);
   await command(g, 'u');
   const [x, y] = SCENES.orbit_space.spawn;
   const packet = makeVisualSave(g.engine, {room: 'orbit_space', x, y, face: 'left',

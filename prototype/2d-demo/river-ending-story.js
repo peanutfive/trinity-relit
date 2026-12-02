@@ -1,3 +1,4 @@
+import {ORBIT_ENDING,orbitEndingIntro} from './orbit-story.js';
 import {BARROW_ENDING,barrowEndingIntro} from './barrow-story.js';
 import {prologueEndingTransition} from './prologue-ending-story.js';
 
@@ -60,6 +61,8 @@ export function riverEndingResult(before, after) {
   }
   if (!transition && before.chapter==='wabe' && after.chapter==='wabe' && ['barrow','ossuary'].includes(before.room)
     && hasFlag(after,BARROW_ENDING)) transition={cause:'barrow',intro:barrowEndingIntro};
+  if (!transition && before.room==='orbit_space' && after.room==='orbit_space' && hasFlag(after,ORBIT_ENDING))
+    transition={cause:'orbit',intro:orbitEndingIntro};
   if (!transition) return null;
   const score = after.score, turns = transition.cause==='ranch' ? before.turns : after.turns;
   const maxScore = 100, rank = rankFor(score);

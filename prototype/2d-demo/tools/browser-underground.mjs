@@ -419,7 +419,13 @@ async function olderRegression(){
  await followPassage('bluff:front-threshold','enter front door','cottage');await shot('cottage');
  await page.evaluate(()=>{window.requestAnimationFrame=()=>0;});await page.waitForTimeout(40);
  await move(193,129);await page.keyboard.down('d');await tick(650);await page.keyboard.up('d');await face('a');await F('examine map');await drain();await move(320,142);await face('w');await F('examine cage');await drain();await move(240,194);await face('w');await F('examine cauldron');await drain();
- await move(287,210);await face('d');await F('examine soap bubble');await drain();await F('take soap bubble');await drain();assert.ok((await state()).inventory.includes('soap_bubble'));assert.ok(!(await state()).objects.some(o=>o.itemId==='soap_bubble'));await shot('cottage-bubble-taken');
+ await move(287,210);
+ const beforeOldBubble=(await state()).turns;
+ assert.ok(!(await state()).objects.some(o=>o.itemId==='soap_bubble'));
+ await click(307,205);await tick(900);
+ assert.equal((await state()).turns,beforeOldBubble);
+ assert.ok(!(await state()).inventory.includes('soap_bubble'));
+ await shot('cottage-no-loose-film');
  await move(241,225);
  const atCottage=await state();
  assert.ok(!atCottage.exits.some(exit=>exit.dir==='s'||exit.target==='cemetery'));

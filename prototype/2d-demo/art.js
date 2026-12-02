@@ -70,12 +70,30 @@ function drawDoorwayLayer(c, room, state) {
   const image = src && backgrounds.get(src);
   if (image?.complete && image.naturalWidth) c.drawImage(image, 0, 0, 480, 288);
 }
+
+// The old plate includes a satellite. Cover only its small patch of sky
+// until the approach begins, with a feathered sample from the same star band.
+let clearOrbitSky;
+function concealSatellite(c,atlas){
+  if(!clearOrbitSky){
+    clearOrbitSky=document.createElement('canvas');
+    clearOrbitSky.width=112;clearOrbitSky.height=112;
+    const sky=clearOrbitSky.getContext('2d');
+    sky.drawImage(atlas,atlas.naturalWidth*289/480,atlas.naturalHeight*2/288,
+      atlas.naturalWidth*54/480,atlas.naturalHeight*54/288,0,0,112,112);
+    const feather=sky.createRadialGradient(56,56,27,56,56,56);
+    feather.addColorStop(0,'#fff');feather.addColorStop(1,'transparent');
+    sky.globalCompositeOperation='destination-in';sky.fillStyle=feather;sky.fillRect(0,0,112,112);
+  }
+  c.drawImage(clearOrbitSky,316,28,56,56);
+}
 export function drawScene(c,room,time,effects=true,state={}){
   c.imageSmoothingEnabled=true;
   const background=SCENES[room]?.background;const atlas=backgrounds.get(backgroundSource(background,state));
   if(!atlas)ensureSceneArt(room,state).catch(()=>{});
   if(atlas?.complete&&atlas.naturalWidth){const h=atlas.naturalHeight/background.panels;c.save();c.drawImage(atlas,0,background.panelIndex*h,atlas.naturalWidth,h,0,0,480,288);c.restore();}
   else{box(c,0,0,480,288,'#52664a');box(c,216,0,48,288,'#c6b38b');if(room!=='broad_walk')box(c,room==='flower_walk'?0:240,143,240,40,'#c6b38b');}
+  if(room==='orbit_space' && atlas?.naturalWidth && flagActive(state,'orbit_free_arrival') && (state.counters?.orbit_drift_age || 0)<2)concealSatellite(c,atlas);
   drawDoorwayLayer(c,room,state);
   drawProjectedShadow(c,room,state,time,effects);
   for(const door of ranchDoors(SCENES[room])){

@@ -1,4 +1,5 @@
 import {ITEMS} from '../js/data/items.js';
+import {orbitView} from './orbit-story.js';
 export const ORBIT_ROOMS=Object.freeze(['orbit_satellite','orbit_space']);
 const action=(label,command)=>({label,command});
 export function getOrbitHotspots(s){
@@ -6,8 +7,18 @@ export function getOrbitHotspots(s){
   const membrane={id:`${s.room}:membrane`,kind:'orbit_membrane',label:'身边的泡膜',x:240,y:160,radius:60,pointerOnly:true,baked:true,
     actions:[action('观察泡膜','examine bubble'),...(s.room==='orbit_satellite'&&s.has('axe')?[action('尝试手中斧头','break bubble with axe')]:[])],
     pointerShape:{kind:'annulus',x:240,y:140,rx:30,ry:32,innerRx:24,innerRy:26,priority:3}};
-  const objects=[membrane];
-  if(s.room==='orbit_satellite'){
+  const view=orbitView(s);
+  const objects=!view.modern || view.frozen ? [membrane] : [];
+  if(view.modern){
+    objects.push({id:'orbit:earth',kind:'orbit_earth',label:'地球',x:240,y:159,radius:160,baked:true,
+      actions:[action('俯瞰地球','examine earth')],pointerShape:{kind:'polygon',points:[[0,205],[480,205],[480,288],[0,288]],priority:1}},
+    {id:'orbit:stars',kind:'orbit_stars',label:'群星',x:240,y:158,radius:160,pointerOnly:true,baked:true,
+      actions:[action('仰望星空','examine stars')],pointerShape:{kind:'ellipse',x:247,y:51,rx:68,ry:28,priority:1}});
+    if(view.doorVisible)objects.push({id:'orbit:retreating-door',kind:'orbit_distant_door',label:'远去的白门',x:133,y:115,radius:160,pointerOnly:true,
+      actions:[action('望向白门','examine white door')],pointerShape:{kind:'ellipse',x:133,y:103,rx:8,ry:14,priority:3}});
+    if(view.satelliteVisible)objects.push({id:'orbit:passing-satellite',kind:'orbit_distant_satellite',label:'远处的卫星',x:343,y:65,radius:160,baked:true,pointerOnly:true,
+      actions:[action('遥望卫星','examine satellite')],pointerShape:{kind:'ellipse',x:343,y:55,rx:20,ry:12,priority:3}});
+  }else if(s.room==='orbit_satellite'){
     objects.push({id:'orbit:white-door',kind:'passage',label:'白门',x:90,y:155,radius:40,visualOptions:{prop:'japan_door'},actions:[action('穿过白门','out')],pointerShape:{kind:'ellipse',x:90,y:134,rx:14,ry:25,priority:1}});
     // This event has a side effect only in the existing magnet-carrying state.
     // Never claim that viewing the hull normally awards or reveals a magnet.

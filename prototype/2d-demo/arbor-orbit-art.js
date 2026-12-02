@@ -23,7 +23,11 @@ function membrane(c, x, y, width, height, alpha) {
   c.drawImage(props, ...ARBOR_ORBIT_REGIONS.bubble, x - width / 2, y - height / 2, width, height);
   c.restore();
 }
-export function renderOrbitPlayer(c, player, time = 0, {fade = 1, burst = 0} = {}) {
+export function renderTravelFilm(c,player,age){
+  const sag=Math.min(age,3)*1.4;
+  membrane(c,player.x,player.y-18+sag/2,47-sag,49+sag,.68);
+}
+export function renderOrbitPlayer(c, player, time = 0, {fade = 1, burst = 0, enclosed = true} = {}) {
   const clock = Number.isFinite(time) ? time : 0, pop = clamp(burst);
   const bob = Math.sin(clock * .85) * 1.05, tilt = Math.sin(clock * .48) * .025;
   const x = Number.isFinite(player?.x) ? player.x : 220;
@@ -32,12 +36,12 @@ export function renderOrbitPlayer(c, player, time = 0, {fade = 1, burst = 0} = {
   c.save(); c.globalAlpha *= clamp(fade); c.translate(x, y - 17); c.rotate(tilt);
   // A rear film and a lighter front film keep the same painted iridescence as
   // the small inventory bubble while preserving the explorer's silhouette.
-  membrane(c, 0, 0, width, height, .62 * (1 - pop));
+  if(enclosed)membrane(c, 0, 0, width, height, .62 * (1 - pop));
   c.save(); c.scale(.86, .86);
   paintCharacter(c, 0, 19, '#bca071', player?.facing || player?.face || 'right', 0, false,
     {airborne: true, moving: false, blend: 0, action: 'idle', time: clock});
   c.restore();
-  membrane(c, 0, 0, width, height, .2 * (1 - pop));
+  if(enclosed)membrane(c, 0, 0, width, height, .2 * (1 - pop));
   if (pop > 0 && pop < 1) {
     paintAxe(c, 11, 2, 13);
     // Brief film glints separate from the body as the membrane expands.

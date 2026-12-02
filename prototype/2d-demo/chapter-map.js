@@ -3,7 +3,7 @@ import { terrainMarkup, mapIconPath } from './chapter-map-art.js';
 import { ROOMS as PROLOGUE_ROOMS } from '../js/data/prologue.js';
 import { ROOMS as WABE_ROOMS } from './cemetery-story.js';
 import { ROOMS as JAPAN_ROOMS } from '../js/data/japan.js';
-import { ROOMS as ORBIT_ROOMS } from '../js/data/orbit.js';
+import { ROOMS as ORBIT_ROOMS } from './orbit-story.js';
 import { ROOMS as PACIFIC_ROOMS } from '../js/data/pacific.js';
 import { ROOMS as TUNDRA_ROOMS } from './tundra-story.js';
 import { ISLET_ROOMS } from './ferry-islet.js';

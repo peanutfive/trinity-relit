@@ -60,13 +60,19 @@ test('统一目录保留序章，未制作章节与房间不暴露可执行传�
 
 test('Wabe已制作房间目录只读，所有专用事件可由合法命令访问，in只接实际入口', async () => {
   const covered = new Set();
-  const scenarios = [...WABE_SLICE_ROOMS.map(room=>({room})),{room:'south_bog',movedLog:true},{room:'vertex',mount:true}];
-  for (const {room,mount,movedLog} of scenarios) {
+  const scenarios = [...WABE_SLICE_ROOMS.map(room=>({room})),{room:'south_bog',movedLog:true},{room:'vertex',mount:true},{room:'cottage',oldBubble:true}];
+  for (const {room,mount,movedLog,oldBubble} of scenarios) {
     const {engine}=createGame();
     await engine.activateChapter('wabe');
     engine.state.chapter='wabe';
     const parser=engine.parser;
     engine.state.room = room;
+    if(oldBubble){
+      const old=engine.serialize();
+      old.state.flags=old.state.flags.filter(id=>id!=='orbit_arrival_rules');
+      old.state.itemLoc.soap_bubble='cottage';
+      await engine.deserialize(old,{observed:['ug:item:soap_bubble']});
+    }
     if(movedLog)await engine.processInput('move log');
     if(mount) {
       engine.state.take('gnomon');
@@ -79,6 +85,7 @@ test('Wabe已制作房间目录只读，所有专用事件可由合法命令访�
     }
     const before = engine.state.serialize();
     const objects = getHotspots(engine.state);
+    if(room==='cottage')assert.equal(objects.some(o=>o.itemId==='soap_bubble'),!!oldBubble);
     assert.deepEqual(engine.state.serialize(), before);
     assert.equal(objects.length, new Set(objects.map(object => object.id)).size);
     for (const object of objects) {

@@ -119,7 +119,7 @@ test('合法序章拿木片后走完四房与全部旧邻接，返程不改物�
   assert.equal(engine.state.sundialSymbol, initial.sundialSymbol);
   assert.equal(engine.state.flipped, initial.flipped);
   assert.equal(engine.state.score, initial.score);
-  assert.equal(engine.state.itemAt('soap_bubble'), 'cottage');
+  assert.equal(engine.state.itemAt('soap_bubble'), undefined);
   assert.ok(engine.state.has('splinter'));
 });
 
@@ -149,7 +149,7 @@ test('二十二条双向来源入口按真实返回口落地，清出出口传�
   assert.deepEqual(snapshot(engine), before, '来源查询不可执行原章出口动作');
 });
 
-test('巨人三个细部仅观察，重复F不送泡、不新增巨碟或攀爬机制', async () => {
+test('查看巨人、碟水和耳机不凭空得泡；只有碟沿提供进入动作', async () => {
   const game = await brink(), {engine} = game;
   await run(game, ['nw']);
   const initial = snapshot(engine).state;
@@ -159,16 +159,17 @@ test('巨人三个细部仅观察，重复F不送泡、不新增巨碟或攀爬�
     assert.equal(resolveInteraction(engine.state, object, {observed}), command);
     await run(game, [command]);
     observed.add(object.id);
-    assert.equal(resolveInteraction(engine.state, object, {observed}), command);
+    if(command!=='examine dish')assert.equal(resolveInteraction(engine.state, object, {observed}), command);
     await run(game, [command]);
   }
   assert.deepEqual(engine.state.itemLoc, initial.itemLoc);
-  assert.equal(engine.state.itemAt('soap_bubble'), 'cottage');
+  assert.equal(engine.state.itemAt('soap_bubble'), undefined);
   assert.equal(engine.state.score, initial.score);
   assert.deepEqual([...engine.state.flags], initial.flags);
   assert.equal(getHotspots(engine.state).some(object => object.itemId === 'soap_bubble'), false);
-  assert.ok(getHotspots(engine.state).every(object => object.actions.every(action =>
-    !/^(take .*bubble|enter dish|climb |give )/.test(action.command))));
+  const options=getHotspots(engine.state);
+  assert.equal(options.filter(object=>object.actions.some(action=>action.command==='enter dish')).length,1);
+  assert.ok(options.every(object=>object.actions.every(action=>!/^(take .*bubble|climb |give )/.test(action.command))));
 });
 
 test('橡树、深渊和河岸主动观察可达既有事件，关闭条件下不生成额外入口', async () => {

@@ -34,7 +34,7 @@ const bookmark = {
       : 'The slip of cardboard seems to have been used as a bookmark. A stanza of poetry is typed on the side you can see.\n\n这张硬纸片像是用来夹书的，朝上的一面打着一节诗。';
   },
 };
-export const ITEMS = {...textItems, garlic:garlicItem, cage:{...textItems.cage,start:'cottage',desc:cageDescription}, icicle:{...textItems.icicle,aliases:[...textItems.icicle.aliases,'ice','needle'],desc:icicleDescription}, key_barrow:{...textItems.key_barrow,desc:skeletonKeyDescription},[PAPERBACK_ID]:paperback,[BOOKMARK_ID]:bookmark};
+export const ITEMS = {...textItems, soap_bubble:{...textItems.soap_bubble,start:null}, garlic:garlicItem, cage:{...textItems.cage,start:'cottage',desc:cageDescription}, icicle:{...textItems.icicle,aliases:[...textItems.icicle.aliases,'ice','needle'],desc:icicleDescription}, key_barrow:{...textItems.key_barrow,desc:skeletonKeyDescription},[PAPERBACK_ID]:paperback,[BOOKMARK_ID]:bookmark};
 
 function flag(s,name) {
   return s.hasFlag?.(name) ?? s.flags?.has?.(name) ?? s.flags?.includes?.(name) ?? false;

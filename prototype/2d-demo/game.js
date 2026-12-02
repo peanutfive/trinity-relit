@@ -28,7 +28,10 @@ import {drawRiverEnding,warmRiverEndingArt} from './river-ending-art.js';
 import {rememberDesertBookDrop,rememberBookmarkDrop} from './shack-route-actions.js';
 import {shackRouteCharacterScale} from './shack-route-layout.js';
 import {renderTundraSprite,tundraArtStatus} from './tundra-art.js';
-import {renderArborOrbitSprite,renderOrbitPlayer,arborOrbitArtStatus} from './arbor-orbit-art.js';
+import {renderArborOrbitSprite,renderOrbitPlayer,renderTravelFilm,arborOrbitArtStatus} from './arbor-orbit-art.js';
+import {giantFilmView} from './promontory-film.js';
+import {orbitView} from './orbit-story.js';
+import {COMPLETION_POINTS} from './wabe-completion-points.js';
 import {filterVisualPresence} from './visual-text-policy.js';
 import {renderNotice,noticeArtStatus} from './notice-art.js';
 import { nearbyTarget, pointerTarget, withinReach } from './interaction-targets.js';
@@ -90,6 +93,11 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
     drawRoadrunnerRuby(ctx,{x,y,groundY:object.groundY},propImage);return true;
   }
   if(object.kind==='cottage_tome'){drawCottageTome(ctx,propImage);return true;}
+  if(object.kind==='orbit_distant_door'){
+    const drift=preferences.video.effects?Math.min(1,Math.max(0,(time-orbitArrivalTime)/2.4)):1;
+    return renderJapanSprite(ctx,{...object,kind:'japan_door',y:object.y-drift*3,
+      visualOptions:{scale:.63-drift*.19,flying:true}},state,time);
+  }
   if(object.kind==='cemetery_tomb'){drawCemeteryTomb(ctx,tombArtView(state));return true;}
   if(renderCemeteryItem(ctx,object))return true;
   return drawCageObject(ctx,object,state,time,preferences.video.effects,propImage)||drawIceItem(ctx,object,state,time)||drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock)||renderStorySprite(ctx,object,state,time);
@@ -145,6 +153,7 @@ let walkTarget = null;
 let walkExit = null;
 let previousScene = null;
 let lastArrival = null;
+let orbitArrivalTime = -Infinity;
 let busy = false;
 let applyingCommand = false;
 let lastCommand = null;
@@ -428,6 +437,7 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    if(moved && orbitView(destination).modern)orbitArrivalTime=clock;
     if(before.room==='cottage' && !garlicView(before).offered && garlicView(destination).offered)
       cauldronPourTime=clock;
     if(!moved && (destination.room==='ice_cavern'||before.itemLoc.icicle!==destination.itemAt('icicle')))
@@ -514,6 +524,13 @@ async function command(input, actions = [], observedId = null) {
       output=riverEndingLead(output,conclusion);
     }
     if (output.length) {
+      if(destination.room==='promontory'){
+        if(giantFilmView(destination).inDish){
+          actions=[{id:'dish-wait',label:'静候片刻',run:()=>command('wait')},{id:'dish-exit',label:'爬出碟子',run:()=>command('exit dish')}];
+        }else if(input==='examine dish'){
+          actions=[{id:'dish-enter',label:'翻过碟沿',run:()=>command('enter dish')}];
+        }
+      }
       if(/^(?:examine (?:cage|birdcage|magpie)|look in cage)$/.test(input))
         actions=[...actions,...cageControls(destination)];
       const text=output.join('\n\n');
@@ -631,6 +648,7 @@ function pendingObject(){
 
 function nearby() {
   const targets=objects();
+  if(giantFilmView(engine.state).inDish)return targets.find(object=>object.kind==='completion_dish');
   if(aboard()) return targets.find(object=>object.id==='the_river:'+boatSelection);
   return nearbyTarget(targets.filter(object=>!object.actorRelative),player) || targets.find(object=>object.actorRelative);
 }
@@ -650,6 +668,10 @@ function interact() {
 
 function interactWith(object) {
   if(busy||paused||director.getState().busy)return;
+  if(giantFilmView(engine.state).inDish){
+    if(object.kind==='completion_dish')command('wait');
+    return;
+  }
   if(aboard()){
     boatSelection=object.kind==='islet_oarsman'?'oarsman':'ferry';
   }else{
@@ -808,7 +830,7 @@ function darkArbor() {
 
 function canMovePlayer() {
   return started && !pages.length && !busy && !paused && !cryptInspection.open && !chapterMap.isOpen()
-    && !engine.state.dead && !director.getState().busy && !engine.state.hasFlag('in_pram') && !aboard()
+    && !engine.state.dead && !director.getState().busy && !engine.state.hasFlag('in_pram') && !giantFilmView(engine.state).inDish && !orbitView(engine.state).modern && !aboard()
     && $('#quest').hidden;
 }
 
@@ -1036,7 +1058,8 @@ function render() {
       if(renderRoom==='reservoir'||renderRoom==='underwater'){
         drawSwimmer(ctx,renderRoom,player,time,motion.moving,costumeAtlas);
       }else if(renderState.chapter==='orbit'){
-        renderOrbitPlayer(ctx,player,time);
+        const orbit=orbitView(renderState);
+        renderOrbitPlayer(ctx,player,time,{enclosed:!orbit.modern || orbit.frozen});
       }else{
         const animation=animationState();
         const scene=scenes[renderRoom], perspective=scene?.actorPerspective;
@@ -1046,7 +1069,16 @@ function render() {
           animation.sceneScale=perspective.backScale+depth*(perspective.frontScale-perspective.backScale);
         }
         animation.costumeAtlas=costumeAtlas;
-        drawActor(ctx,player.x,player.y,'#bca071',player.face,player.walk,false,animation);
+        const film=giantFilmView(renderState);
+        if(film.inDish){
+          const [x,y]=COMPLETION_POINTS.dish.drawAt;
+          ctx.save();ctx.beginPath();ctx.rect(x-20,y-62,40,49);ctx.clip();
+          drawActor(ctx,x,y-5,'#bca071',player.face,0,false,animation);
+          ctx.restore();
+        }else{
+          drawActor(ctx,player.x,player.y,'#bca071',player.face,player.walk,false,animation);
+          if(film.wrapped)renderTravelFilm(ctx,player,film.age);
+        }
       }
       if(renderRoom.startsWith('underground_')&&engine.state.has('lantern')){
         renderUndergroundSprite(ctx,{kind:'lantern',x:player.x+7,y:player.y-9},renderState,clock);
@@ -1130,6 +1162,10 @@ canvas.addEventListener('pointerdown',event=>{
   stopMovement();
   const point=pointerPoint(event),padding=event.pointerType==='touch'?Math.min(10,12*480/canvas.clientWidth):0;
   const target=pointedObject(point,padding);
+  if(giantFilmView(engine.state).inDish){
+    if(target?.kind==='completion_dish')interactWith(target);
+    return;
+  }
   if(aboard()){
     if(target)interactWith(target);
     return;
@@ -1440,6 +1476,7 @@ for (const button of document.querySelectorAll('[data-key]')) {
 }
 
 window.render_game_to_text = () => JSON.stringify({
+  orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   gardenGarlic:garlicView(engine.state),
   cauldronSteam:engine.state.room==='cottage' && preferences.video.effects && clock-cauldronPourTime<1.15?'surge':'idle',

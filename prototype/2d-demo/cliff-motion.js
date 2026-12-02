@@ -7,7 +7,7 @@ const pairs={
   'arboretum:south_arbor':'s','south_arbor:arboretum':'d',
   'top_of_arbor:north_arbor':'n','north_arbor:top_of_arbor':'u',
   'top_of_arbor:south_arbor':'s','south_arbor:top_of_arbor':'u',
-  'waterfall:orbit_satellite':'in','waterfall:ice_cavern':'w','ice_cavern:waterfall':'out',
+  'waterfall:orbit_satellite':'in','waterfall:orbit_space':'in','waterfall:ice_cavern':'w','ice_cavern:waterfall':'out',
   'waterfall:cemetery':'n','cemetery:waterfall':'s',
   'cemetery:barrow':'n','barrow:cemetery':'s','barrow:ossuary':'n','ossuary:barrow':'s','barrow:ice_cavern':'d',
   'ossuary:underground_3':'in','underground_3:ossuary':'e',

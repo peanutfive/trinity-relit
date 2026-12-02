@@ -1,4 +1,5 @@
 // The room description, door and F target all read the same shadow clock.
+import {waterfallOrbitExit} from './orbit-story.js';
 import {projectedDoorSector, projectedDoorView, vertexShadowView, waterfallDoorView} from './islet-shadow.js';
 
 const names=['door','white door','mushroom door','白门','门','蘑菇门'];
@@ -54,15 +55,8 @@ export function withWaterfallDoor(room) {
     },
     exits(s) {
       const view=waterfallDoorView(s);
-      // The 2D orbit slice retains its bubble prerequisite. The door's
-      // apparent position and open state do not depend on the player's bag.
-      const blocked={to:'waterfall',when:()=>false};
-      if(!view.open)return {...footpaths,in:{...blocked,fail:view.gone?gone:closed}};
-      const hasBubble=typeof s.has==='function'?s.has('soap_bubble'):['inventory','pocket','worn'].includes(s.itemLoc?.soap_bubble);
-      if(!hasBubble)return {...footpaths,in:{...blocked,fail:'You need the soap bubble to pass through this door.\n\n你需要肥皂泡才能通过这道门。'}};
-      return {...footpaths,in:{to:'orbit_satellite',text:'You squeeze the film through the white door.\n\n你裹着薄膜挤过白门。',act(state){
-        state.chapter='orbit';state.setFlag('chapter_orbit_entered');state.setFlag('wabe_to_orbit_used');
-      }}};
+      if(!view.open)return {...footpaths,in:{to:'waterfall',when:()=>false,fail:view.gone?gone:closed}};
+      return {...footpaths,in:waterfallOrbitExit(s)};
     },
     events:[{id:'waterfall_enter_door',match:{verb:['enter'],noun:names},act:async(s,e)=>e._handleDirection('in'),text:''},
       {id:'waterfall_examine_door',match:{verb:['examine'],noun:names},text:s=>waterfallDoorView(s).open

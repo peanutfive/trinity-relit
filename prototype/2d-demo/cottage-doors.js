@@ -144,6 +144,8 @@ export function withCottageRooms(rooms){
     },events:[...actions('cottage','front'),...actions('cottage','back'),
       {id:'inside_examine_cottage',match:{verb:['examine'],noun:['cottage','小屋']},text:cottageDescription},
       {id:'already_in_cottage',match:{verb:['enter'],noun:['cottage','小屋']},text:bil("You're already in the cottage.",'你已经在小屋里了。')},
+      {id:'cottage_take_absent_bubble',match:{verb:['take'],noun:['bubble','soap bubble','肥皂泡','泡']},
+        when:s=>!s.inRoom('soap_bubble') && !s.has('soap_bubble'),text:bil("That's impossible.",'这办不到。')},
       ...cauldronEvents, ...cottage.events.filter(e=>e.id!=='examine_cauldron')]},
     herb_garden:{...garden,desc:gardenDescription,onEnter:gardenAfterReturn,exits(s){const v=cottageDoorView(s);
       return {[v.gardenBack]:exit(s,'herb_garden','back','cottage'),in:gardenGate(s)};

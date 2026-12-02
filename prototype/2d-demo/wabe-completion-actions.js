@@ -17,8 +17,7 @@ const prop = (id, point, label, kind, actions, extra = {}) => ({
   id, ...point, label, kind, radius: 38, actions, ...extra,
 });
 
-// This layer only exposes existing observations and real room items. The boy's
-// visual bubbles never become inventory items, commands, flags or ferry travel.
+// The visible dish and the boy have different foot-level interaction points.
 export function getCompletionHotspots(state) {
   if (!supported.has(state.room)) return [];
   const objects = cottageHotspots(state);
@@ -49,7 +48,7 @@ export function getCompletionHotspots(state) {
             [boyAt.x-68,boyAt.y-14],[boyAt.x-64,boyAt.y-56],
           ],priority:1}}),
       prop('promontory:dish', P.dish, '肥皂水碟', 'completion_dish',
-        [action('观察碟子', 'examine dish')],
+        [action('观察碟子', 'examine dish'),action('翻过碟沿','enter dish')],
         {baked:false,eventId:'examine_dish_prom',depthY:dishAt.y,
           visualOptions:{drawAt:dishAt},pointerShape:ellipse(dishAt.x,dishAt.y-7,24,10,3)}),
       prop('promontory:headphones', P.headphones, '耳机', 'completion_headphones',

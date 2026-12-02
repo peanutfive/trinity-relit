@@ -1,3 +1,5 @@
+import {advanceOrbit,freeOrbitAction,orbitView,restoreOrbit,waterfallOrbitExit} from './orbit-story.js';
+import {advanceGiantFilm,giantFilmView,handleDishAction,parseDishCommand} from './promontory-film.js';
 import {restoreGarlic,parseCauldronCommand,garlicAction,unavailableGarlic,handleGarlic} from './cottage-cauldron.js';
 import {handleTome,parseTomeCommand,tomeInputs} from './cottage-tome.js';
 import {advanceLemming,freeLemmingAction,handleLemming,lemmingAction,lemmingBeforeMove,parseLemming,restoreLemming} from './lemming-story.js';
@@ -35,7 +37,7 @@ const VISUAL_CHAPTER_LOADERS = Object.freeze({
   wabe: () => import('./cemetery-story.js'),
   japan: () => import('../js/data/japan.js'),
   underground: () => import('./underground-story.js'),
-  orbit: () => import('../js/data/orbit.js'),
+  orbit: () => import('./orbit-story.js'),
   pacific: () => import('../js/data/pacific.js'),
   tundra: () => import('./tundra-story.js'),
   islet: async () => {
@@ -54,6 +56,8 @@ class ExplorationParser extends Parser {
   }
   parse(input){
     const text=input.trim().toLowerCase();
+    const dish=parseDishCommand(this.currentState(),text);
+    if(dish)return dish;
     const tome=parseTomeCommand(this.currentState(),text);
     if(tome)return tome;
     const cauldron=parseCauldronCommand(this.currentRoom(),text);
@@ -155,6 +159,7 @@ class ExplorationEngine extends GameEngine {
     await super.deserialize(save);
     this.tomeInputs=tomeInputs(save.tomeInputs);
     restoreGarlic(this.state,save.state,observed,this.tomeInputs);
+    restoreOrbit(this.state,save.state,observed,this.tomeInputs);
     restoreTundraRoute(this.state);
     restoreCage(this.state,save.state);
     restoreLemming(this.state);
@@ -182,6 +187,18 @@ class ExplorationEngine extends GameEngine {
     const state = this.state;
     this._shadowTurnStart=state.turns;
     this._lemmingBeforeMove=lemmingBeforeMove(state);
+    const orbitRefusal=freeOrbitAction(state,command);
+    if(orbitRefusal){this.print(orbitRefusal);return true;}
+    if(state.room==='waterfall' && command.dir==='in' && waterfallDoorView(state).open && waterfallOrbitExit(state).to==='orbit_space'){
+      await this._handleDirection('in');
+      this._autosave();
+      return true;
+    }
+    if(giantFilmView(state).inDish && command.dir==='out'){
+      handleDishAction(state,this,{verb:'dish_exit'});
+      this._autosave();
+      return true;
+    }
     const missingGarlic=unavailableGarlic(state,garlicAction(state,command));
     if(missingGarlic){this.print(missingGarlic);return true;}
     const missingMouse=freeLemmingAction(state,lemmingAction(state,command),command);
@@ -287,6 +304,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleDishAction(this.state,this,command))return true;
     if(this.state.room==='cottage' && command.verb==='cottage_tome')return handleTome(this,command.noun);
     const garlic=garlicAction(this.state,command);
     if(garlic)return handleGarlic(this.state,this,garlic);
@@ -318,7 +336,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   _handleMetaCmd(command) {
-    if(command==='wait' && (['hand','openCage'].includes(this._lemmingBeforeMove) || (this.state.room==='barrow' && barrowView(this.state).dark))){
+    if(command==='wait' && (orbitView(this.state).modern || this.state.room==='promontory' || giantFilmView(this.state).wrapped || ['hand','openCage'].includes(this._lemmingBeforeMove) || (this.state.room==='barrow' && barrowView(this.state).dark))){
       this.print('Time passes.\n\n时间流逝。');
       return true;
     }
@@ -356,19 +374,23 @@ class ExplorationEngine extends GameEngine {
     const lampRoute=this.state.itemAt('lantern') && this.state.itemAt('lantern')!=='destroyed';
     const localFreeChecks=['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden'].includes(this.state.room);
     const trackingIce=this.state.itemAt('icicle') && this.state.itemAt('icicle')!=='destroyed';
-    if(this.state.chapter==='prologue' || ((this.state.chapter==='tundra' || birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || this.state.has('cage') || localFreeChecks)
+    if(this.state.chapter==='prologue' || ((orbitView(this.state).modern || this.state.room==='promontory' || giantFilmView(this.state).wrapped || this.state.chapter==='tundra' || birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || this.state.has('cage') || localFreeChecks)
       && ['i','inventory','score','物品','背包','分数'].includes(input.toLowerCase()))) this.state.turns--;
     return super._handleMeta(input);
   }
 
   async _handleDirection(dir) {
+    if(giantFilmView(this.state).inDish){
+      this.print("You'd have to get out of the dish to do that.\n\n你得先从碟子里出来。");
+      return true;
+    }
     if (this.state.room==='herb_garden' || this.state.room==='platform') {
       const chapter=tundraCrossingChapter(this.state,dir);
       if (chapter && !(await this.activateChapter(chapter))) return false;
     }
     if(barrowDirection(this.state,this,dir))return true;
     if(this.state.room==='orbit_satellite' && dir==='out' && this.state.has('axe') && !(await this.activateChapter('wabe')))return false;
-    if(this.state.room==='waterfall' && dir==='in' && waterfallDoorView(this.state).open && this.state.has('soap_bubble')){
+    if(this.state.room==='waterfall' && dir==='in' && waterfallDoorView(this.state).open){
       if(!(await this.activateChapter('orbit')))return false;
     }
     if(this.state.room==='ossuary' || this.state.room==='underground_3') {
@@ -412,7 +434,9 @@ class ExplorationEngine extends GameEngine {
     advanceRoadrunner(this.state,this,islandWasOpen);
     burnLantern(this.state,this,Math.max(0,this.state.turns-this._shadowTurnStart));
     advanceBarrow(this.state,this,this._barrowWasDark);
-    if(this.state.dead && this.state.hasFlag(BARROW_ENDING))this.state.turns=this._shadowTurnStart;
+    advanceGiantFilm(this.state,this);
+    advanceOrbit(this.state,this);
+    if(this.state.dead && (this.state.hasFlag(BARROW_ENDING) || this.state.hasFlag('orbit_terminal_river')))this.state.turns=this._shadowTurnStart;
     // The original ends inside this room's turn handler, before posting the
     // pending move. Keep normal living turns and unrelated endings intact.
     const pendingRanchEnding=ranchCollapseDue(this.state);
@@ -444,6 +468,7 @@ export function createPrologueSession({ ui, onAutosave } = {}) {
   });
   engine.registerTimerHandlers(TIMERS);
   restoreGarlic(engine.state);
+  restoreOrbit(engine.state);
   restoreCage(engine.state);
   restoreLemming(engine.state);
   restoreLantern(engine.state);

@@ -124,11 +124,16 @@ test('地下未点亮灯笼的F使用与点亮后观察均只读，持灯白门�
   assert.equal(decision.command, 'e');
 });
 
-test('轨道持斧F使用泡膜、指向白门F通行；查询不破泡、不改变章节', async () => {
+test('旧轨道存档持斧F使用泡膜、指向白门F通行；查询不破泡、不改变章节', async () => {
   const engine = await stairs();
   await run(engine, ['s', 'se', 'w', 'n', 'u', 'take axe', 'n', 'd', 'e', 'nw', 'n', 'u']);
   await lockPortalShadow(engine, 'second');
-  await run(engine, ['d', 'ne', 'e', engine.state.flipped?'ne':'nw', 'open front door', 'enter front door', 'take soap bubble', 'enter front door', engine.state.flipped?'sw':'se', 'sw', 'w', 'w', 'w', 'in']);
+  await run(engine, ['d', 'ne', 'e', engine.state.flipped?'ne':'nw', 'open front door','enter front door']);
+  const old=engine.serialize();
+  old.state.flags=old.state.flags.filter(id=>id!=='orbit_arrival_rules');
+  old.state.itemLoc.soap_bubble='cottage';
+  await engine.deserialize(old,{observed:['ug:item:soap_bubble']});
+  await run(engine,['take soap bubble','enter front door',engine.state.flipped?'sw':'se','sw','w','w','w','in']);
   assert.equal(engine.state.room, 'orbit_satellite');
   assert.ok(engine.state.has('axe'));
   assert.ok(engine.state.has('soap_bubble'));
