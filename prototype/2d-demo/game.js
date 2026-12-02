@@ -47,6 +47,8 @@ import {tundraDoorView} from './tundra-story.js';
 import {cottageDoorView} from './cottage-doors.js';
 import {closedCottageBodies,visibleCottagePanels,doorImage as cottagePanelImage} from './cottage-door-layout.js';
 import {cageView,cageAction,parseCageCommand} from './cottage-cage.js';
+import {tomeView} from './cottage-tome.js';
+import {drawCottageTome} from './cottage-tome-layout.js';
 import {beginCageFlight,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,lemmingCageControl,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
 import {barrowView} from './barrow-story.js';
 import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundArtStatus} from './underground-art.js';
@@ -85,6 +87,7 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
     const [x,y]=object.drawAt||[object.x,object.y];
     drawRoadrunnerRuby(ctx,{x,y,groundY:object.groundY},propImage);return true;
   }
+  if(object.kind==='cottage_tome'){drawCottageTome(ctx,propImage);return true;}
   if(object.kind==='cemetery_tomb'){drawCemeteryTomb(ctx,tombArtView(state));return true;}
   if(renderCemeteryItem(ctx,object))return true;
   return drawCageObject(ctx,object,state,time,preferences.video.effects,propImage)||drawIceItem(ctx,object,state,time)||drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock)||renderStorySprite(ctx,object,state,time);
@@ -272,8 +275,13 @@ function updateHud() {
 }
 
 function paginate(text) {
-  const blocks = String(text).split(/\n+/).filter(Boolean).filter(block => language === 'both'
+  const lines = String(text).split(/\n+/).filter(Boolean).filter(block => block.startsWith('>') || language === 'both'
     || (language === 'cn' ? /[\u3400-\u9fff]/.test(block) : !/[\u3400-\u9fff]/.test(block)));
+  const blocks = [];
+  for (const line of lines) {
+    if (line.startsWith('>') && blocks.at(-1)?.startsWith('>')) blocks[blocks.length-1] += '\n' + line;
+    else blocks.push(line);
+  }
   const result = [];
   for (const block of blocks) {
     let rest = block;
@@ -648,6 +656,9 @@ function interactWith(object) {
   if(object.itemId==='lantern' && input==='examine lantern'){
     actions.push({label:'拨动开关',run:()=>command(lanternSwitchCommand(engine.state))});
   }
+  if(object.kind==='cottage_tome' || object.kind==='cottage_tome_leaf'){
+    actions.push({id:'tome-leaf',label:'翻一页',run:()=>command('turn page')});
+  }
   if(object.kind==='paperback' && input==='examine book' && !object.visualOptions?.onShelf){
     const open=engine.state.hasFlag('paperback_open');
     actions.push({label:open?'合上书':'翻开书',run:()=>command(open?'close book':'open book')});
@@ -683,6 +694,8 @@ function inventory() {
   if (inventoryOpen) { closeDialog(); return; }
   closeQuest();
   stopMovement();
+  engine.recordTomeInput('inventory');
+  persistProgress();
   inventoryOpen = true;
   pages = ['背包'];
   pageIndex = 0;
@@ -1341,7 +1354,7 @@ $('#load-save').onclick = loadSavedProgress;
 $('#return-to-ferry-shore').onclick = () => {
   if (ferryDeparture && !$('#return-to-ferry-shore').hidden) restoreProgress(ferryDeparture);
 };
-$('#save-now').onclick = () => { const result=persistProgress(); paintSaveState(); if(result.ok) $('#save-message').textContent='已保存当前探索进度。'; };
+$('#save-now').onclick = () => { engine.recordTomeInput('save'); const result=persistProgress(); paintSaveState(); if(result.ok) $('#save-message').textContent='已保存当前探索进度。'; };
 $('#export-save').onclick = () => {
   const result=saveStore.export();
   if(!result.ok){$('#save-message').textContent='导出失败：'+result.error;return;}
@@ -1411,7 +1424,7 @@ for (const button of document.querySelectorAll('[data-key]')) {
 
 window.render_game_to_text = () => JSON.stringify({
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
-  cottageCage:cageView(engine.state),
+  cottageCage:cageView(engine.state),cottageTome:tomeView(engine.state),
   cageFlight:preferences.video.effects?cageFlightView(engine.state.room,clock):null,
   icicle:icicleView(engine.state),
   barrow:engine.state.room==='barrow'?barrowView(engine.state):null,

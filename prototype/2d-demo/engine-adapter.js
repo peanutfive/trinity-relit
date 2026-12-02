@@ -1,3 +1,4 @@
+import {handleTome,parseTomeCommand,tomeInputs} from './cottage-tome.js';
 import {advanceLemming,freeLemmingAction,handleLemming,lemmingAction,lemmingBeforeMove,parseLemming,restoreLemming} from './lemming-story.js';
 import {fadeTundraDoor,freeTundraAction,parseTundraPassage,restoreTundraRoute,tundraCrossingChapter,tundraDoorView} from './tundra-door.js';
 import {cageAction,cageContents,freeCageAction,handleCageAction,parseCageCommand,restoreCage} from './cottage-cage.js';
@@ -45,12 +46,15 @@ const VISUAL_CHAPTER_LOADERS = Object.freeze({
 });
 
 class ExplorationParser extends Parser {
-  constructor(currentRoom){
+  constructor(currentState){
     super();
-    this.currentRoom=currentRoom;
+    this.currentState=currentState;
+    this.currentRoom=()=>currentState()?.room;
   }
   parse(input){
     const text=input.trim().toLowerCase();
+    const tome=parseTomeCommand(this.currentState(),text);
+    if(tome)return tome;
     const mouse=parseLemming(this.currentRoom(),text);
     if(mouse)return mouse;
     const cage=parseCageCommand(text);
@@ -103,6 +107,23 @@ class ExplorationParser extends Parser {
 }
 
 class ExplorationEngine extends GameEngine {
+  tomeInputs = [];
+
+  recordTomeInput(raw) {
+    if (!this._inputBusy && !this.state.dead && raw.trim()) this.tomeInputs=tomeInputs([...this.tomeInputs,raw]);
+  }
+
+  async processInput(raw) {
+    this.recordTomeInput(raw);
+    return super.processInput(raw);
+  }
+
+  serialize() {
+    const save=super.serialize();
+    if(this.tomeInputs.length)save.tomeInputs=[...this.tomeInputs];
+    return save;
+  }
+
   moveTo(roomId,silent) {
     const backFromOrbit=this._inputBusy && this.state.room==='orbit_satellite' && roomId==='waterfall' && this.rooms[roomId];
     if(backFromOrbit){
@@ -129,6 +150,7 @@ class ExplorationEngine extends GameEngine {
 
   async deserialize(save) {
     await super.deserialize(save);
+    this.tomeInputs=tomeInputs(save.tomeInputs);
     restoreTundraRoute(this.state);
     restoreCage(this.state,save.state);
     restoreLemming(this.state);
@@ -152,6 +174,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _runCommandTurn(command) {
+    if(!command)return false;
     const state = this.state;
     this._shadowTurnStart=state.turns;
     this._lemmingBeforeMove=lemmingBeforeMove(state);
@@ -258,6 +281,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(this.state.room==='cottage' && command.verb==='cottage_tome')return handleTome(this,command.noun);
     const mouse=lemmingAction(this.state,command);
     if(mouse)return handleLemming(this.state,this,mouse);
     const cage=cageAction(this.state,command);
@@ -399,7 +423,7 @@ export function createPrologueSession({ ui, onAutosave } = {}) {
   const quietUi = Object.fromEntries(['text', 'system', 'inventory', 'location', 'userInput'].map(name => [name, () => {}]));
   let engine;
   engine = new ExplorationEngine({
-    rooms: { ...ROOMS }, items: ITEMS, parser: new ExplorationParser(()=>engine?.state.room), embedding: null,
+    rooms: { ...ROOMS }, items: ITEMS, parser: new ExplorationParser(()=>engine?.state), embedding: null,
     ui: ui || quietUi, onAutosave, preloadedChapters: ['prologue'],
     chapterLoader: async chapterId => {
       // Keep chapter imports lazy and register timer callbacks before exposing

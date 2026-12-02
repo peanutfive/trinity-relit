@@ -1,3 +1,4 @@
+import {TOME_ART} from './cottage-tome-layout.js';
 import {cottagePanels,doorImage,paintedCottageDirection} from './cottage-door-layout.js';
 import {BOG_LOG_INTERIOR,initializeBogLog} from './bog-log-story.js';
 import { RANCH_KITCHEN_LAYOUT } from './ranch-kitchen-layout.js';
@@ -226,7 +227,7 @@ for(const [id,layout] of Object.entries({...CLIFF_ROUTE_LAYOUT,...UG_ROUTE_LAYOU
 };
 for(const room of ['bluff','cottage','herb_garden'])
   SCENES[room].preloadArt=cottagePanels(room).map(doorImage);
-SCENES.cottage.preloadArt.push(...['cage-wall','cage-full','cage-open','cage-closed','magpie-flight']
+SCENES.cottage.preloadArt.push(TOME_ART,...['cage-wall','cage-full','cage-open','cage-closed','magpie-flight']
   .map(name=>'./assets/cottage-'+name+'-v1.webp'));
 SCENES.platform.preloadArt=['./assets/tundra-platform-open-v1.webp','./assets/tundra-platform-wall-v1.webp'];
 SCENES.ice_cavern.preloadArt=['./assets/ice-cavern-icicle-v1.webp'];

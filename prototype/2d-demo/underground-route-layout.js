@@ -1,3 +1,4 @@
+import {TOME_FOOTPRINT} from './cottage-tome-layout.js';
 import {barrowView} from './barrow-story.js';
 import {OSSUARY_TOADSTOOL_ART} from './ossuary-toadstool-art.js';
 import { CEMETERY_SCENE_ART } from './cemetery-assets.js';
@@ -14,7 +15,7 @@ export const UG_ROUTE_LAYOUT={
     blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{se:[431,275],sw:[45,275],e:[416,135],in:[416,135]},exitApproaches:{se:[1,.8],sw:[-1,.8],e:[1,-.3],in:[1,-.3]},hiddenExitDirs:['in'],omitSelfExitDirs:['e','w'],exitRadii:{e:10},sourceArrivals:{cottage:{x:389,y:148,face:'left',entrance:'e',matchTarget:true}},showUnmadeExits:true},
   cottage:{chapter:'wabe',objectId:327,image:'./assets/cottage-v2.webp',spawn:[241,221],
     walkablePolygons:[[[15,128],[85,126],[143,122],[202,116],[283,116],[310,128],[415,128],[465,129],[480,157],[467,179],[421,194],[382,238],[296,244],[190,244],[103,242],[81,208],[13,170]],strip([[0,135],[50,147],[160,186],[300,188],[430,153],[480,135]],30)],
-    blockedPolygons:[],obstacles:[{x:207,y:146,w:66,h:29}],
+    blockedPolygons:[],obstacles:[{x:207,y:146,w:66,h:29},TOME_FOOTPRINT],
     occluders:[{depthY:173,points:[[204,136],[211,109],[228,102],[252,102],[270,111],[277,144],[268,162],[249,172],[224,173],[205,158]]}],
     exitAnchors:{w:[16,135],out:[16,135],e:[464,135]},exitApproaches:{w:[-1,-.2],out:[-1,-.2],e:[1,-.2]},hiddenExitDirs:['out'],omitSelfExitDirs:['e','w'],exitRadii:{e:10,w:10},sourceArrivals:{bluff:{x:60,y:150,face:'right',entrance:'w',matchTarget:true},herb_garden:{x:422,y:150,face:'left',entrance:'e',matchTarget:true}},showUnmadeExits:true},
   cemetery:{chapter:'wabe',objectId:414,image:'./assets/cemetery-v2.webp',preloadArt:CEMETERY_SCENE_ART,spawn:[260,219],sourceArrivals:{waterfall:{x:251,y:240,face:'up',entrance:'s'}},

@@ -4,6 +4,7 @@ import {ITEMS} from '../js/data/items.js';
 import {cemeteryView} from './cemetery-state.js';
 import {UG_POINTS as P} from './underground-points.js';
 import {CEMETERY_STEPS} from './waterfall-stair-points.js';
+import {cottageTomeHotspots} from './cottage-tome-layout.js';
 import {cottageHotspots} from './cottage-door-layout.js';
 import {barrowView} from './barrow-story.js';
 import {ossuaryKeyView} from './ossuary-key.js';
@@ -17,6 +18,7 @@ export function getUndergroundHotspots(s){
   if(!supported.has(s.room))return [];
   const objects=cottageHotspots(s);
   if(s.room==='cottage')objects.push(
+    ...cottageTomeHotspots(),
     prop('cottage:map',P.map,'墙上地图','ug_map',[a('观察地图','examine map')],{baked:true,eventId:'examine_map',radius:48,pointerShape:ellipse(242,49,30,28)}),
     prop('cottage:cauldron',P.cauldron,'大锅','ug_cauldron',[a('观察大锅','examine cauldron')],{baked:true,eventId:'examine_cauldron',pointerShape:ellipse(239,140,34,33)}),
     prop('cottage:cage',P.cage,'鸟笼','ug_cage',[a('观察鸟笼','examine birdcage')],{baked:true,eventId:'examine_birdcage',radius:48,pointerShape:ellipse(321,43,13,20)})

@@ -2,6 +2,7 @@ import {resolveInteraction} from './interaction-intent.js';
 import {lemmingCageControl} from './cottage-cage-layout.js';
 const navigation=/^(?:n|ne|e|se|s|sw|w|nw|u|d|in|out|enter (?:white |front |back )?door|enter water|enter dory|exit dory)$/;
 function physicalHint(command,target){
+  if(command==='turn page')return '翻一页';
   if(command==='move log')return '试着搬动';
   if(command==='put ruby on box')return '放在箱盖上';
   if(command==='look at roadrunner through binoculars')return '举起望远镜';
@@ -39,7 +40,7 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
   if(!target)return heldItem==='paperback'?{type:'self',hint:'翻阅'}:null;
   const inspecting=/^(examine |read |look$)/.test(command||'');
   const physical=physicalHint(command,target);
-  const hint=target.physicalHint|| (navigation.test(command||'')?target.navigationHint||'通行':command==='wait'?'等候':inspecting?target.inspectionHint||'观察':physical|| (heldItem?'使用手中物品':observed.has(target.id)?target.label:'观察'));
+  const hint=command==='read tome'?'阅读书页':target.physicalHint|| (navigation.test(command||'')?target.navigationHint||'通行':command==='wait'?'等候':inspecting?target.inspectionHint||'观察':physical|| (heldItem?'使用手中物品':observed.has(target.id)?target.label:'观察'));
   return {type:'target',target,command,hint};
 }
 export const chapterObjective=chapter=>({
