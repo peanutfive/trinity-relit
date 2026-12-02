@@ -1,6 +1,7 @@
 // Current play enters open space. Saves already following the older satellite
 // route retain its own travel rules, inventory and return door.
 import {ROOMS as legacy} from '../js/data/orbit.js';
+import {advanceOrbitHazards,advanceOrbitReturn,approachingMagnet,orbitReturnView,orbitPressureEnding} from './orbit-return.js';
 
 const rules = 'orbit_arrival_rules';
 const modern = 'orbit_free_arrival';
@@ -18,14 +19,14 @@ const earth = bil('The ground below is dark with shadow.','下方的大地笼罩
 const stars = bil('The stars are remarkably bright and numerous.','群星异常明亮，密密麻麻。');
 const moon = bil('The moon is a delicate crescent, hovering just above the horizon.','一弯纤细的新月悬在地平线上方。');
 const tooFar = bil("You can't see the door anymore. It's too far away.",'那扇门已经太远了，你再也看不见它了。');
-export const orbitEndingIntro = bil('You lose consciousness just as your internal organs begin to rupture.','就在内脏开始破裂时，你失去了意识。');
+export const orbitEndingIntro = orbitPressureEnding;
 
 export function orbitView(s) {
   const active = s.room === 'orbit_space' && flag(s,modern);
   const age = s.counters?.[elapsed] || 0;
   const hasFilm = active && flag(s,frozen);
   return {modern:active, protected:hasFilm, frozen:hasFilm, age,
-    doorVisible:active && age===0, satelliteVisible:active && age>=2};
+    doorVisible:active && (age===0 || orbitReturnView(s).doorAhead), satelliteVisible:active && age>=2};
 }
 
 export function restoreOrbit(s, saved, observed=[], recentInputs=[]) {
@@ -74,17 +75,16 @@ export function advanceOrbit(s,eng) {
   s.setCnt(elapsed,age);
   if(age===1){
     eng.print(bil('You watch helplessly as the white door dwindles to a distant speck, vanishing at last between the horns of the rising moon.','你只能看着白门缩成一个远去的小点，最后消失在初升的新月两角之间。'));
-    if(!view.frozen)eng.print(bil('Hmm. It seems that your blood is beginning to boil.','嗯。你的血液似乎开始沸腾了。'));
   } else if(age===2){
     eng.print(bil('Far ahead, a satellite drifts into view.','在很远的前方，一颗卫星缓缓进入你的视野。'));
-    if(!view.frozen){
-      s.dead=true;
-      s.setFlag(ORBIT_ENDING);
-      eng.print(orbitEndingIntro);
-    }
-  } else if(age===3)eng.print(bil('The satellite drifts closer.','卫星渐渐飘近了。'));
-  else if(age===4)eng.print(bil('The satellite begins to drift away.','卫星开始飘远。'));
-  else if(age===5)eng.print(bil('The satellite drifts farther back in the direction you just came from.','卫星越飘越远，退向你来时的方向。'));
+  } else if(age===3){
+    eng.print(bil('The satellite drifts closer.','卫星渐渐飘近了。'));
+    approachingMagnet(s,eng);
+  } else if(!advanceOrbitReturn(s,eng,age)){
+    if(age===4)eng.print(bil('The satellite begins to drift away.','卫星开始飘远。'));
+    else if(age===5)eng.print(bil('The satellite drifts farther back in the direction you just came from.','卫星越飘越远，退向你来时的方向。'));
+  }
+  advanceOrbitHazards(s,eng,age);
 }
 
 export function freeOrbitAction(s,cmd) {

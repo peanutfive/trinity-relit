@@ -33,6 +33,8 @@ import {giantFilmView} from './promontory-film.js';
 import {craterMetalView} from './crater-metal.js';
 import {rememberMetalDrop} from './cliff-actions.js';
 import {orbitView} from './orbit-story.js';
+import {orbitReturnView} from './orbit-return.js';
+import {hullContact} from './orbit-return-layout.js';
 import {COMPLETION_POINTS} from './wabe-completion-points.js';
 import {filterVisualPresence} from './visual-text-policy.js';
 import {renderNotice,noticeArtStatus} from './notice-art.js';
@@ -100,6 +102,8 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
     return renderJapanSprite(ctx,{...object,kind:'japan_door',y:object.y-drift*3,
       visualOptions:{scale:.63-drift*.19,flying:true}},state,time);
   }
+  if(object.kind==='orbit_return_door')return renderJapanSprite(ctx,{...object,kind:'japan_door',
+    visualOptions:{scale:object.visualOptions.scale,flying:true}},state,time);
   if(object.kind==='cemetery_tomb'){drawCemeteryTomb(ctx,tombArtView(state));return true;}
   if(renderCemeteryItem(ctx,object))return true;
   return drawCageObject(ctx,object,state,time,preferences.video.effects,propImage)||drawIceItem(ctx,object,state,time)||drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock)||renderStorySprite(ctx,object,state,time);
@@ -156,6 +160,7 @@ let walkExit = null;
 let previousScene = null;
 let lastArrival = null;
 let orbitArrivalTime = -Infinity;
+let orbitContactTime = -Infinity;
 let busy = false;
 let applyingCommand = false;
 let lastCommand = null;
@@ -228,6 +233,7 @@ function reset() {
   resetCageFlight();
   cauldronPourTime = -Infinity;
   metalCoolingTime = -Infinity;
+  orbitContactTime = -Infinity;
   cryptInspection.hide();
   discovery = createDiscovery(); observedObjects = new Set(); heldItem = null;
   previousScene = null;
@@ -442,6 +448,11 @@ async function command(input, actions = [], observedId = null) {
     const destination = engine.state;
     const moved = before.room !== destination.room;
     if(moved && orbitView(destination).modern)orbitArrivalTime=clock;
+    if(!moved && orbitReturnView(destination).attached && !orbitReturnView(before).attached){
+      orbitContactTime=clock;
+      Object.assign(player,hullContact);
+      stopMovement();
+    }
     if(before.room==='cottage' && !garlicView(before).offered && garlicView(destination).offered)
       cauldronPourTime=clock;
     if(before.room==='crater' && !craterMetalView(before).cooled && craterMetalView(destination).cooled)
@@ -612,6 +623,7 @@ async function restoreProgress(input) {
     resetCageFlight();
     cauldronPourTime = -Infinity;
     metalCoolingTime = -Infinity;
+    orbitContactTime = -Infinity;
     ferryDeparture=restored.save.ferryDeparture || null;
     climbArrivalText=null;
     boatSelection='oarsman';
@@ -641,11 +653,26 @@ function loadSavedProgress() {
   if(result.ok&&result.save) restoreProgress(result.save);
 }
 
+function hullApproachProgress(state){
+  if(!preferences.video.effects || !orbitReturnView(state).attached)return 1;
+  const t=Math.min(1,Math.max(0,(clock-orbitContactTime)/1.15));
+  return t*t*(3-2*t);
+}
+function orbitalPose(progress){
+  if(progress===1)return player;
+  return {...player,x:240+(player.x-240)*progress,y:160+(player.y-160)*progress};
+}
 function objects() {
   const listed=discovery.mapHotspots(engine.state,getHotspots(engine.state,{observed:observedObjects,heldItem}));
   const ids=new Set(listed.map(object=>object.id));
   const persistent=director.getState(engine.state).persistentActors.filter(object=>object.room===engine.state.room&&!ids.has(object.id));
-  return [...listed,...persistent].map(object=>object.kind==='orbit_membrane'?{...object,x:player.x,y:player.y,pointerShape:{...object.pointerShape,x:player.x,y:player.y-17}}:object.id==='palace_gate:self'?{...object,visual:false}:positionWaterTarget(object,player));
+  return [...listed,...persistent].map(object=>{
+    if(object.kind==='orbit_membrane'){
+      const {x,y}=orbitalPose(hullApproachProgress(engine.state));
+      return {...object,x:player.x,y:player.y,pointerShape:{...object.pointerShape,x,y:y-17}};
+    }
+    return object.id==='palace_gate:self'?{...object,visual:false}:positionWaterTarget(object,player);
+  });
 }
 function aboard() { return engine.state.room==='the_river' && ferryView(engine.state).onboard; }
 function exits() { return aboard() ? [] : sceneExits(engine.state.room, engine.state, engine.rooms); }
@@ -1026,6 +1053,23 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  // The drifting body and the approaching hull reach contact on the same
+  // frame. Loading a save at the hull draws the settled position immediately.
+  const contactProgress=crossing?1:hullApproachProgress(renderState);
+  if(contactProgress<1){
+    const far=propImage(scenes.orbit_space.background.image);
+    if(far){
+      ctx.save();ctx.globalAlpha=1-contactProgress;
+      ctx.drawImage(far,0,0,480,288);ctx.restore();
+    }
+  }
+  if(orbitReturnView(renderState).attached){
+    const lump=propImage('./assets/cliff-metal-cooled-v1.webp');
+    if(lump){
+      ctx.save();ctx.globalAlpha=contactProgress;
+      ctx.drawImage(lump,hullContact.x+23,hullContact.y-21,10,8);ctx.restore();
+    }
+  }
   if(renderRoom==='platform'){
     const door=tundraDoorView(renderState);
     if(!door.legacyGround && !door.insideClosed){
@@ -1072,7 +1116,7 @@ function render() {
         drawSwimmer(ctx,renderRoom,player,time,motion.moving,costumeAtlas);
       }else if(renderState.chapter==='orbit'){
         const orbit=orbitView(renderState);
-        renderOrbitPlayer(ctx,player,time,{enclosed:!orbit.modern || orbit.frozen});
+        renderOrbitPlayer(ctx,orbitalPose(contactProgress),time,{enclosed:!orbit.modern || orbit.frozen});
       }else{
         const animation=animationState();
         const scene=scenes[renderRoom], perspective=scene?.actorPerspective;
@@ -1163,7 +1207,7 @@ canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&!director.getState().busy;
   canvas.style.cursor=active&&(pages.length?pointedPaperDetail(p):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
-canvas.addEventListener('pointerdown',event=>{
+function activateCanvasPoint(event){
   if(ending.open)return;
   if(!started||paused||busy||chapterMap.isOpen()||event.button!==0)return;
   if(pages.length){
@@ -1203,7 +1247,21 @@ canvas.addEventListener('pointerdown',event=>{
   walkExit=null;
   walkTarget=target&&Math.hypot(target.x-landing.x,target.y-landing.y)<target.radius?target:null;
   canvas.focus({preventScroll:true});
+}
+// Wait for release on touch. The first finger of a two-finger pause gesture
+// can land directly on a turn-consuming target before touchstart sees the pair.
+let pendingTouch=null;
+canvas.addEventListener('pointerdown',event=>{
+  if(event.pointerType==='touch'){
+    pendingTouch=event.isPrimary?event.pointerId:null;
+  }else activateCanvasPoint(event);
 });
+canvas.addEventListener('pointerup',event=>{
+  if(event.pointerType!=='touch' || pendingTouch!==event.pointerId)return;
+  pendingTouch=null;
+  activateCanvasPoint(event);
+});
+canvas.addEventListener('pointercancel',()=>{pendingTouch=null;});
 
 function start() {
   if (started || busy) return;
@@ -1405,7 +1463,7 @@ window.addEventListener('keydown', event => {
   actionKey(key);
 });
 canvas.addEventListener('contextmenu',event=>{event.preventDefault();if(started&&!chapterMap.isOpen())setPaused(true);});
-$('.stage').addEventListener('touchstart',event=>{if(event.touches.length===2){event.preventDefault();if(chapterMap.isOpen())chapterMap.close('gesture');else setPaused(!paused);}}, {passive:false});
+$('.stage').addEventListener('touchstart',event=>{if(event.touches.length===2){pendingTouch=null;event.preventDefault();if(chapterMap.isOpen())chapterMap.close('gesture');else setPaused(!paused);}}, {passive:false});
 window.addEventListener('keyup', event => keys.delete(normalKey(event.key)));
 window.addEventListener('blur', stopMovement);
 $('#start').onclick = start;
@@ -1492,6 +1550,7 @@ window.render_game_to_text = () => JSON.stringify({
   craterMetal:craterMetalView(engine.state),
   craterSteam:engine.state.room==='crater' && preferences.video.effects && clock-metalCoolingTime<METAL_COOLING_SECONDS,
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
+  orbitReturn:orbitReturnView(engine.state),
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   gardenGarlic:garlicView(engine.state),
   cauldronSteam:engine.state.room==='cottage' && preferences.video.effects && clock-cauldronPourTime<1.15?'surge':'idle',

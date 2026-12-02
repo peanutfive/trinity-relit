@@ -235,6 +235,8 @@ SCENES.herb_garden.preloadArt.push(REFUSE_ART,GARLIC_ART);
 SCENES.cottage.preloadArt.push(TOME_ART,...['cage-wall','cage-full','cage-open','cage-closed','magpie-flight']
   .map(name=>'./assets/cottage-'+name+'-v1.webp'));
 SCENES.platform.preloadArt=['./assets/tundra-platform-open-v1.webp','./assets/tundra-platform-wall-v1.webp'];
+SCENES.orbit_space.background.variant={...SCENES.orbit_satellite.background,flag:'orbit_film_attached'};
+SCENES.orbit_space.preloadArt=[SCENES.orbit_satellite.background.image];
 SCENES.ice_cavern.preloadArt=['./assets/ice-cavern-icicle-v1.webp'];
 SCENES.barrow.background.variant={flag:'barrow_open_slope',image:'./assets/barrow-chute-v1.webp'};
 SCENES.barrow.preloadArt=[SCENES.barrow.background.variant.image,'./assets/barrow-gate-v1.webp','./assets/barrow-wight-v1.webp','./assets/ossuary-key-v1.webp'];

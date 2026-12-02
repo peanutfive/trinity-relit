@@ -35,6 +35,8 @@ function physicalHint(command,target){
 // A selected prop must never relabel a passage as a puzzle-item combination.
 export function keyboardInteraction(state,target,{heldItem=null,observed=new Set()}={}){
   const passage=['passage','mushroom_gate','pacific_gate','tundra_gate','islet_gate','islet_ferry','japan_door','stairs','door','water_edge'].includes(target?.kind);
+  if(state.room==='orbit_space' && heldItem==='spade' && state.hasFlag('orbit_film_frozen') && state.has('spade'))
+    return {type:'self',command:'pop bubble with spade',hint:'触碰泡膜'};
   const inHand=state.has?.('cage')&&lemmingCageControl(state);
   if(inHand&&!passage)return {type:'self',command:inHand.command,hint:inHand.label};
   const self=state.room==='orbit_satellite'&&heldItem==='axe'&&!passage;

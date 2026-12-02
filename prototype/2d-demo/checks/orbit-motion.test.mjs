@@ -50,6 +50,17 @@ test('卫星返程先破泡，再向白门浮去并淡出；渲染重采样不�
   assert.deepEqual([final.actor.x, final.actor.y], [90, 155]);
   assert.deepEqual({before, after}, original);
 });
+test('外壳上的两次返程机会各自对准当前白门，演出沿用玩家的铲子',()=>{
+  for(const [age,x,y] of [[6,221,95],[7,258,110]]){
+    const before=snapshot('orbit_space',309,99);
+    before.flags.push('orbit_free_arrival','orbit_film_attached','orbit_film_frozen');
+    before.counters={orbit_drift_age:age};
+    const motion=createOrbitPassage(before,snapshot('waterfall'),'pop bubble with spade');
+    assert.equal(motion.type,'orbit_return');
+    assert.deepEqual(motion.to,{x,y});
+    assert.equal(sampleOrbitPassage(motion,.4).actor.visualOptions.tool,'spade');
+  }
+});
 test('斧头与泡膜采样保留在原图内；漂浮主角没有接地影或距离步态', () => {
   for (const [key, [x, y, w, h]] of Object.entries(ARBOR_ORBIT_REGIONS)) {
     const [width, height] = key === 'axe' ? [1254, 1254] : [1983, 793];

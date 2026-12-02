@@ -1,5 +1,7 @@
 // A visual replay of an already committed room change. There is no gravity,
 // floor route, propulsion rule or additional game turn in this sampler.
+import {orbitReturnView} from './orbit-return.js';
+import {approachingOrbitDoor} from './orbit-return-layout.js';
 const clamp = n => Math.max(0, Math.min(1, n));
 const smooth = n => { n = clamp(n); return n * n * (3 - 2 * n); };
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -32,18 +34,20 @@ function facing(from, to, fallback) {
 }
 export function createOrbitPassage(before, after, input = '') {
   if (!rooms.has(before?.room)) return null;
-  const returning = before.room === 'orbit_satellite' && after?.room === 'waterfall';
+  const nearDoor=orbitReturnView(before).canReturn && after?.room==='waterfall'
+    ? approachingOrbitDoor(before.counters.orbit_drift_age) : null;
+  const returning = Boolean(nearDoor) || (before.room === 'orbit_satellite' && after?.room === 'waterfall');
   if (!returning && (!rooms.has(after?.room) || before.room === after.room)) return null;
   const p = before.visual?.player;
   const from = {x: Number.isFinite(p?.x) ? p.x : 220, y: Number.isFinite(p?.y) ? p.y : 180};
   const dir = inputDirection(input);
   // Vertical/in/out aliases are depth changes in space, never staircases.
-  const to = returning ? {x: 90, y: 155} : directions[dir] ? edge(from, directions[dir])
+  const to = nearDoor ? {x:nearDoor.x,y:nearDoor.y} : returning ? {x: 90, y: 155} : directions[dir] ? edge(from, directions[dir])
     : {x: from.x + 38, y: from.y + (dir === 'u' ? -32 : 24)};
   const distance = Math.hypot(to.x - from.x, to.y - from.y);
   const duration = returning ? 1.2 : Math.max(.7, Math.min(1.4, .45 + distance / 180));
   return {type: returning ? 'orbit_return' : 'orbit_drift', from, to, distance, duration,
-    facing: facing(from, to, p?.facing || p?.face || 'right')};
+    tool:nearDoor?'spade':'axe',facing: facing(from, to, p?.facing || p?.face || 'right')};
 }
 export function sampleOrbitPassage(motion, elapsed = 0) {
   const e = Number.isFinite(elapsed) ? Math.max(0, elapsed) : 0;
@@ -53,7 +57,7 @@ export function sampleOrbitPassage(motion, elapsed = 0) {
   return {
     actor: {id: 'orbit:traveller', kind: 'orbit_rider',
       x: lerp(motion.from.x, motion.to.x, travel), y: lerp(motion.from.y, motion.to.y, travel),
-      visualOptions: {facing: motion.facing, fade: returning ? 1 - smooth((e - .88) / .32) : 1, burst}},
+      visualOptions: {facing: motion.facing, tool:motion.tool,fade: returning ? 1 - smooth((e - .88) / .32) : 1, burst}},
     fade: smooth((e - motion.duration + .28) / .28),
   };
 }

@@ -1,10 +1,13 @@
 // Raw generated RGBA images are sampled directly; logical positions stay in the
 // controller. Animation time is supplied by the paused game clock.
 import {paintCharacter} from './character.js';
+import {JAPAN_PROPS} from './japan-art-layout.js';
 const axe = typeof Image === 'function' ? new Image() : null;
 const props = typeof Image === 'function' ? new Image() : null;
+const tools = typeof Image === 'function' ? new Image() : null;
 if (axe) axe.src = new URL('./assets/arbor-axe-v1.png', import.meta.url).href;
 if (props) props.src = new URL('./assets/ug-props-v1.png', import.meta.url).href;
+if (tools) tools.src = new URL('./assets/japan-props-v1.png', import.meta.url).href;
 export const ARBOR_ORBIT_REGIONS = Object.freeze({
   axe: Object.freeze([51, 71, 1175, 1143]),
   bubble: Object.freeze([1396, 175, 574, 565]),
@@ -27,7 +30,7 @@ export function renderTravelFilm(c,player,age){
   const sag=Math.min(age,3)*1.4;
   membrane(c,player.x,player.y-18+sag/2,47-sag,49+sag,.68);
 }
-export function renderOrbitPlayer(c, player, time = 0, {fade = 1, burst = 0, enclosed = true} = {}) {
+export function renderOrbitPlayer(c, player, time = 0, {fade = 1, burst = 0, enclosed = true, tool = 'axe'} = {}) {
   const clock = Number.isFinite(time) ? time : 0, pop = clamp(burst);
   const bob = Math.sin(clock * .85) * 1.05, tilt = Math.sin(clock * .48) * .025;
   const x = Number.isFinite(player?.x) ? player.x : 220;
@@ -43,7 +46,9 @@ export function renderOrbitPlayer(c, player, time = 0, {fade = 1, burst = 0, enc
   c.restore();
   if(enclosed)membrane(c, 0, 0, width, height, .2 * (1 - pop));
   if (pop > 0 && pop < 1) {
-    paintAxe(c, 11, 2, 13);
+    if(tool==='spade'){
+      if(ready(tools))c.drawImage(tools,...JAPAN_PROPS.spade.source,-19,-16,16,20);
+    }else paintAxe(c, 11, 2, 13);
     // Brief film glints separate from the body as the membrane expands.
     c.save(); c.globalAlpha *= Math.sin(pop * Math.PI) * .65; c.lineWidth = .7;
     for (let i = 0; i < 6; i++) {
@@ -63,7 +68,7 @@ export function renderArborOrbitSprite(c, object, state, time = 0) {
     return paintAxe(c, p.x, p.y);
   }
   if (object.kind === 'orbit_rider') return renderOrbitPlayer(c,
-    {...object, facing: v.facing}, time, {fade: v.fade ?? 1, burst: v.burst ?? 0});
+    {...object, facing: v.facing}, time, {fade: v.fade ?? 1, burst: v.burst ?? 0,tool:v.tool});
   return ['orbit_membrane', 'orbit_hull', 'arbor_waterfall'].includes(object.kind);
 }
 export const arborOrbitArtStatus = () => ready(axe) && ready(props) ? 'loaded' : 'loading';

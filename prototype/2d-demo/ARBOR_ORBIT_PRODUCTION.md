@@ -1,5 +1,7 @@
 # T22 藤架翻转区与地球轨道制作记录
 
+2026-12-02 更新：下文记录 T22 交付时的玩法，仍用于验证旧存档。新游戏经瀑布白门先到自由轨道，身外泡膜来自岬角；携陨坑磁块可贴住卫星，等白门接近后用铲尖破膜返程。当前路线见[瀑布与岬角试玩](tools/browser-waterfall-orbit.mjs)、[陨坑试玩](tools/browser-crater-metal.mjs)及[轨道返程试玩](tools/browser-orbit-return.mjs)。
+
 2026-10-29启动，2026-10-30验收。沿人类持续授权完成2D表现，范围仅为本目录及TASKS/SHIP_PLAN；原引擎、解析器、物品、章节和出口真值只读。开发分支 `codex/2d-garden-demo`，不合并或部署main。
 
 ## 交付范围

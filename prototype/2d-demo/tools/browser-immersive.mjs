@@ -26,6 +26,10 @@ async function drain(){
   throw Error('Dialogue or narrative did not finish');
 }
 async function tick(ms){await page.evaluate(ms=>window.advanceTime(ms),ms);}
+async function clickScene(x,y){
+  const box=await page.locator('canvas').boundingBox();
+  await page.mouse.click(box.x+x/480*box.width,box.y+y/288*box.height);
+}
 async function contained(selector,parent='.stage'){
   const inner=await page.locator(selector).boundingBox(),outer=await page.locator(parent).boundingBox();
   assert.ok(inner&&outer,`${selector} and ${parent} must be visible`);
@@ -149,14 +153,32 @@ try{
   await page.click('#start');await drain();
   assert.equal((await state()).controls.interact,'f');
   await mapCheck('fresh-desktop');await pauseCheck('desktop');
-  const beforeClick=await state(),canvas=await page.locator('canvas').boundingBox();
-  await page.mouse.click(canvas.x+240/480*canvas.width,canvas.y+242/288*canvas.height);await tick(600);
+  const beforeClick=await state();
+  await clickScene(240,242);await tick(600);
   assert.ok(Math.hypot((await state()).player.x-beforeClick.player.x,(await state()).player.y-beforeClick.player.y)>8,'Ground clicking must still move the player');
   const start=await state();await page.keyboard.down('ArrowRight');await tick(150);await page.keyboard.up('ArrowRight');
   assert.ok((await state()).player.x>start.player.x,'Keyboard movement must work after map/menu close');
-  await page.keyboard.press('f');const dialogue=await state();
-  assert.equal(dialogue.mode,'dialogue','F must open nearby interaction or room narration');
-  const currentPage=dialogue.dialogue.page;await page.keyboard.press('Enter');
+  const empty=await state();
+  assert.ok(!empty.nearby,'The player is standing on bare ground');
+  await page.keyboard.press('f');
+  assert.equal((await state()).mode,'exploring','F on bare ground leaves the player exploring');
+  assert.equal((await state()).turns,empty.turns,'F on bare ground consumes no turn');
+  const north=empty.exits.find(exit=>exit.dir==='n'&&exit.target==='broad_walk');
+  assert.ok(north,'Palace Gate has a northern path to Broad Walk');
+  await clickScene(north.x,north.y);await tick(5000);
+  await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).room==='broad_walk');
+  await drain();
+  await clickScene(207,211);await tick(1500);
+  const atPigeons=await state();
+  assert.equal(atPigeons.nearby,'鸽子','The player has walked up to and is facing the pigeons');
+  assert.ok(!atPigeons.observed.includes('broad_walk:birds'));
+  await page.keyboard.press('f');
+  await page.waitForFunction(()=>!JSON.parse(window.render_game_to_text()).processing);
+  const examined=await state();
+  assert.equal(examined.lastCommand,'examine pigeons','F interacts with the nearby pigeons');
+  assert.ok(examined.observed.includes('broad_walk:birds'));
+  assert.equal(examined.mode,'dialogue','The first F interaction opens the nearby pigeons dialogue');
+  const currentPage=examined.dialogue.page;await page.keyboard.press('Enter');
   assert.equal((await state()).dialogue?.page,currentPage,'Enter must not advance gameplay dialogue');
   await page.keyboard.press('z');assert.equal((await state()).dialogue?.page,currentPage,'Z must not advance gameplay dialogue');
   await drain();

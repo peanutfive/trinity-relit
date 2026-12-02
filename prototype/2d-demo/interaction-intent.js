@@ -21,7 +21,13 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
     return seen?find('take '):find('examine ');
   }
   if(object.kind==='slip' && !object.visualOptions?.onShelf)return seen?'take slip':'examine slip';
-  if(object.kind==='orbit_membrane')return heldItem==='axe'&&state.room==='orbit_satellite'?find('break bubble'):find('examine ');
+  if(object.kind==='orbit_membrane'){
+    if(heldItem==='spade' && find('pop bubble'))return find('pop bubble');
+    return heldItem==='axe'&&state.room==='orbit_satellite'?find('break bubble'):find('examine ');
+  }
+  if(object.kind==='orbit_return_door')return (seen && find('enter ')) || find('examine ');
+  if(['orbit_earth','orbit_stars','orbit_distant_door','orbit_distant_satellite','orbit_attached_hull'].includes(object.kind))
+    return find('examine ');
   if(object.kind==='binoculars' && object.physicalHint)return find('take ');
   if(object.kind==='ranch_outside_door')return find('open ')||find('close ');
   if(object.kind==='ranch_window')return (seen && find('look through ')) || actions[0]?.command;
@@ -133,6 +139,7 @@ export function resolveHeldSelf(id,state) {
   if(id==='paperback')return 'read book';
   if(id==='gnomon'&&state.room==='vertex')return 'examine bolt';
   if(id==='axe'&&state.room==='orbit_satellite')return 'break bubble with axe';
+  if(id==='spade' && state.room==='orbit_space' && state.hasFlag('orbit_film_frozen'))return 'pop bubble with spade';
   if(id==='lantern' && state.has('lantern'))return lanternSwitchCommand(state);
   if(id==='paper_bird'&&state.room==='round_pond')return state.hasFlag('bird_unfolded')?'read paper bird':'open paper bird';
   if(id==='paper_bird'&&state.room==='playground')return 'ride bird';

@@ -1,4 +1,5 @@
 import {freeCraterMetal,handleCraterMetal,parseCraterMetal,reportCraterMagnet,restoreCraterMetal} from './crater-metal.js';
+import {freeOrbitReturn,handleOrbitReturn,orbitReturnView,parseOrbitReturn} from './orbit-return.js';
 import {advanceOrbit,freeOrbitAction,orbitView,restoreOrbit,waterfallOrbitExit} from './orbit-story.js';
 import {advanceGiantFilm,giantFilmView,handleDishAction,parseDishCommand} from './promontory-film.js';
 import {restoreGarlic,parseCauldronCommand,garlicAction,unavailableGarlic,handleGarlic} from './cottage-cauldron.js';
@@ -57,6 +58,8 @@ class ExplorationParser extends Parser {
   }
   parse(input){
     const text=input.trim().toLowerCase();
+    const film=parseOrbitReturn(this.currentState(),text);
+    if(film)return film;
     const dish=parseDishCommand(this.currentState(),text);
     if(dish)return dish;
     const tome=parseTomeCommand(this.currentState(),text);
@@ -135,7 +138,8 @@ class ExplorationEngine extends GameEngine {
   }
 
   moveTo(roomId,silent) {
-    const backFromOrbit=this._inputBusy && this.state.room==='orbit_satellite' && roomId==='waterfall' && this.rooms[roomId];
+    const backFromOrbit=this._inputBusy && roomId==='waterfall' && this.rooms[roomId]
+      && (this.state.room==='orbit_satellite' || orbitReturnView(this.state).spentFilm);
     if(backFromOrbit){
       this.state.setFlag('waterfall_door_spent');
       completeProjectedReturn(this.state);
@@ -191,7 +195,9 @@ class ExplorationEngine extends GameEngine {
     const state = this.state;
     this._shadowTurnStart=state.turns;
     this._lemmingBeforeMove=lemmingBeforeMove(state);
-    const metalRefusal=freeCraterMetal(state,command,this.currentRoom());
+    const filmRefusal=freeOrbitReturn(state,command);
+    if(filmRefusal){this.print(filmRefusal);return true;}
+    const metalRefusal=orbitReturnView(state).attached?null:freeCraterMetal(state,command,this.currentRoom());
     if(metalRefusal){this.print(metalRefusal);return true;}
     const orbitRefusal=freeOrbitAction(state,command);
     if(orbitRefusal){this.print(orbitRefusal);return true;}
@@ -310,6 +316,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(await handleOrbitReturn(this.state,this,command))return true;
     if(handleCraterMetal(this.state,this,command))return true;
     if(handleDishAction(this.state,this,command))return true;
     if(this.state.room==='cottage' && command.verb==='cottage_tome')return handleTome(this,command.noun);
