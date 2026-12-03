@@ -67,6 +67,8 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   }
   if(object.itemId==='garlic' && object.visualOptions?.onPile)return 'take garlic';
   if(object.kind==='ug_cauldron'||object.kind==='cauldron_rim'){
+    if(heldItem==='coconut' && state.has('coconut') && state.hasFlag('pacific_coconut_retrieved'))
+      return state.hasFlag('coconut_cracked')?'pour milk into cauldron':'pour coconut into cauldron';
     if(heldItem==='garlic' && state.has('garlic'))return 'put garlic in cauldron';
     return seen||object.kind==='cauldron_rim'?'look in cauldron':'examine cauldron';
   }

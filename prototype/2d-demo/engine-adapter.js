@@ -1,3 +1,4 @@
+import {parseCottageMilk,freeCottageMilk,handleCottageMilk} from './cottage-coconut-milk.js';
 import {advanceCoconut,coconutView,freeCoconutAction,handleCoconutAction,parseCoconut} from './coconut-story.js';
 import {freeCraterMetal,handleCraterMetal,parseCraterMetal,reportCraterMagnet,restoreCraterMetal} from './crater-metal.js';
 import {advanceChasmOak,chasmBridgeView,fadeMesaDoor,freeChasmAction,handleChasmAction,mesaDoorView,parseChasmBridge,WABE_MESA} from './chasm-bridge.js';
@@ -64,7 +65,7 @@ class ExplorationParser extends Parser {
   }
   parse(input){
     const text=input.trim().toLowerCase();
-    const coast=parseCoconut(this.currentState(),text) || parsePacificTide(this.currentState(),text) || parsePacificCoast(this.currentState(),text);
+    const coast=parseCottageMilk(this.currentState(),text) || parseCoconut(this.currentState(),text) || parsePacificTide(this.currentState(),text) || parsePacificCoast(this.currentState(),text);
     if(coast)return coast;
     const chasm=parseChasmBridge(this.currentState(),text);
     if(chasm)return chasm;
@@ -206,7 +207,7 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     const state = this.state;
     this._shadowTurnStart=state.turns;
-    const freeResponse=freeCoconutAction(state,command) || freeChasmAction(state,command) || freePacificTideAction(state,command) || freePacificCoastAction(state,command,()=>this._autosave()) || freePacificWatchAction(state,command);
+    const freeResponse=freeCottageMilk(state,command) || freeCoconutAction(state,command) || freeChasmAction(state,command) || freePacificTideAction(state,command) || freePacificCoastAction(state,command,()=>this._autosave()) || freePacificWatchAction(state,command);
     if(freeResponse){this.print(freeResponse);return true;}
     if(state.room==='scaffold' && command.dir==='in' && mesaDoorView(state).insideOpen){
       await this._handleDirection('in');this._autosave();return true;
@@ -333,7 +334,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
-    if(handleCoconutAction(this.state,this,command) || handlePacificWatchAction(this.state,this,command) || handlePacificTideAction(this.state,this,command))return true;
+    if(handleCottageMilk(this.state,this,command) || handleCoconutAction(this.state,this,command) || handlePacificWatchAction(this.state,this,command) || handlePacificTideAction(this.state,this,command))return true;
     if(handleChasmAction(this.state,this,command))return true;
     if(await handleOrbitReturn(this.state,this,command))return true;
     if(handleCraterMetal(this.state,this,command))return true;

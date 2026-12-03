@@ -1,3 +1,5 @@
+import {cottageMilkView} from './cottage-coconut-milk.js';
+import {drawCauldronMilk,drawMilkRipple,CAULDRON_MILK_SECONDS} from './cottage-coconut-milk-art.js';
 import {drawGroundCoconut,drawHeldCoconut,drawShatteredCoconut,coconutHandPoint,COCONUT_SHATTER_SECONDS} from './coconut-presentation.js';
 import {coconutView} from './coconut-story.js';
 import {coconutChoices,coconutToolCommand} from './coconut-controls.js';
@@ -189,7 +191,7 @@ let clock = 0;
 let coconutBreak=null;
 let coconutTossTime=-Infinity;
 let coastPressTime=-Infinity;
-let cauldronPourTime = -Infinity;
+let cauldronPourTime = -Infinity, milkPourTime = -Infinity;
 function oakPushChoices(){
   return ['north','south'].map((direction,index)=>({id:'oak-push-'+direction,label:['向北推','向南推'][index],run:()=>command('push oak '+direction)}));
 }
@@ -256,7 +258,7 @@ function reset() {
   coconutBreak=null;
   coconutTossTime=-Infinity;
   coastPressTime = -Infinity;
-  cauldronPourTime = -Infinity;
+  cauldronPourTime = milkPourTime = -Infinity;
   metalCoolingTime = -Infinity;
   orbitContactTime = -Infinity;
   cryptInspection.hide();
@@ -498,6 +500,8 @@ async function command(input, actions = [], observedId = null) {
       Object.assign(player,hullContact);
       stopMovement();
     }
+    if(before.room==='cottage' && !cottageMilkView(before).offered && cottageMilkView(destination).offered)
+      milkPourTime=clock;
     if(before.room==='cottage' && !garlicView(before).offered && garlicView(destination).offered)
       cauldronPourTime=clock;
     if(before.room==='crater' && !craterMetalView(before).cooled && craterMetalView(destination).cooled)
@@ -679,7 +683,7 @@ async function restoreProgress(input) {
     started = true; director = createNarrativeDirector(); portrait = null; resetWabeArt();
     resetBookmarkMotion();
     resetCageFlight();
-    cauldronPourTime = -Infinity;
+    cauldronPourTime = milkPourTime = -Infinity;
     metalCoolingTime = -Infinity;
     orbitContactTime = -Infinity;
     ferryDeparture=restored.save.ferryDeparture || null;
@@ -1213,10 +1217,12 @@ function render() {
     if(pose==='standing' || pose==='swaying')actors.push({y:128,draw});
     else draw();
   }
+  const pouringMilk=renderRoom==='cottage' && !crossing && clock-milkPourTime<CAULDRON_MILK_SECONDS;
   if(renderRoom==='cottage'){
     const time=preferences.video.effects?clock:0;
     const surge=preferences.video.effects?Math.max(0,1-(clock-cauldronPourTime)/1.15):0;
     actors.push({y:173,draw:()=>drawCauldronSurface(ctx,time,surge)});
+    if(pouringMilk && preferences.video.effects)actors.push({y:173,draw:()=>drawMilkRipple(ctx,clock-milkPourTime)});
   }
   if(renderRoom==='arboretum') {
     const {x,y} = ARBOR_POINTS.crystal;
@@ -1300,6 +1306,7 @@ function render() {
     }
     return;
   }
+  if(pouringMilk)drawCauldronMilk(ctx,clock-milkPourTime,propImage,!preferences.video.effects);
   if (portrait && pages.length) drawStoryPortrait(ctx, portrait, 25, 45, 85, 95);
   if(focusedItem==='paper_bird'&&pages.length){
     const box=paperDetailLayout();
@@ -1691,7 +1698,7 @@ window.render_game_to_text = () => JSON.stringify({
   pacificWatch:pacificWatchView(engine.state),pacificCoast:pacificCoastView(engine.state),pacificTide:pacificTideView(engine.state),coconut:coconutView(engine.state),
   orbitReturn:orbitReturnView(engine.state),
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
-  gardenGarlic:garlicView(engine.state),
+  cottageMilk:cottageMilkView(engine.state),gardenGarlic:garlicView(engine.state),
   cauldronSteam:engine.state.room==='cottage' && preferences.video.effects && clock-cauldronPourTime<1.15?'surge':'idle',
   cottageCage:cageView(engine.state),cottageTome:tomeView(engine.state),
   cageFlight:preferences.video.effects?cageFlightView(engine.state.room,clock):null,
