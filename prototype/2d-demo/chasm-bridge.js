@@ -3,6 +3,7 @@
 import {completeProjectedReturn,projectedDoorSector,projectedDoorView,vertexShadowView} from './islet-shadow.js';
 import {projectedShadowText} from './projected-doors.js';
 import {arborLight} from './arbor-light-state.js';
+import {initializePacificWatch} from './pacific-watch.js';
 
 export const WABE_MESA='wabe_mesa';
 const brink='chasms_brink';
@@ -51,6 +52,7 @@ export function mesaThreshold(to){
         s.setFlag('mesa_door_spent');s.setFlag('mesa_door_fading');completeProjectedReturn(s);
       }else{
         s.setFlag('mesa_scaffold_crossed');s.setFlag('chapter_pacific_entered');s.setFlag('wabe_to_pacific_used');
+        initializePacificWatch(s);
       }
     }};
 }

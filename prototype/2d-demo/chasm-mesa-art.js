@@ -4,8 +4,8 @@ export const CHASM_MESA_ART=Object.freeze({
   gone:'./assets/chasm-mesa-gone-v1.webp',
 });
 export const CHASM_SCAFFOLD_DOOR_ART=Object.freeze({
-  open:'./assets/chasm-scaffold-open-v1.webp',
-  gone:'./assets/chasm-scaffold-gone-v1.webp',
+  open:'./assets/chasm-scaffold-open-v2.webp',
+  gone:'./assets/chasm-scaffold-gone-v2.webp',
 });
 
 // The distant silhouette and both portal patches are registered to the same
@@ -35,6 +35,6 @@ export function drawChasmScaffoldDoor(c,view,propImage){
   if(!image)return;
   c.save();
   c.scale(480/1619,288/971);
-  c.drawImage(image,486,134,119,195);
+  c.drawImage(image,462,118,166,223);
   c.restore();
 }

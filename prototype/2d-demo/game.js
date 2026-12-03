@@ -1,3 +1,5 @@
+import {rememberPossessionDrop} from './loose-items.js';
+import {pacificWatchView} from './pacific-watch.js';
 import {brinkShadowBeat,chasmBridgeView,mesaDoorView} from './chasm-bridge.js';
 import {drawChasmMesaDoor,drawChasmScaffoldDoor} from './chasm-mesa-art.js';
 import {drawChasmOak} from './chasm-oak-art.js';
@@ -289,6 +291,12 @@ function updateHud() {
   $('#menu-bag').disabled = !started || busy;
   $('#menu-help').disabled = !started || busy;
   $('#menu-map').disabled = !started || busy;
+  const watchMenu=started && paused && pacificWatchView(engine.state);
+  for(const id of ['menu-time','menu-wait']){
+    const button=document.getElementById(id);
+    button.hidden=!watchMenu;
+    button.disabled=busy || !!pages.length || director.getState().busy;
+  }
   $('#return-to-ferry-shore').hidden = !(started && ferryDeparture && engine.state.room==='islet'
     && observedObjects.has('islet:gate') && !isletDoorView(engine.state).open);
   $('#replay-umbrella').hidden = !started || engine.state.room!=='lancaster_gate'||!engine.state.hasFlag('umbrella_woman_done');
@@ -302,7 +310,9 @@ function updateHud() {
   const control=near?.actorRelative && matchMedia('(pointer: coarse)').matches ? '轻触人物' : keyLabel(preferences.bindings.interact);
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
   $('#hand-kit').hidden = !heldItem || !started || paused || reading || cryptInspection.open || director.getState().currentEvent==='bird_optics';
-  $('#held-item').textContent = heldItem ? '手中 · ' + ITEMS[heldItem].cn : '';
+  const watchPlace=heldItem==='watch' && pacificWatchView(engine.state) && engine.state.itemAt('watch');
+  const equippedLabel=watchPlace==='worn'?'腕上':watchPlace==='pocket'?'口袋':'手中';
+  $('#held-item').textContent = heldItem ? equippedLabel+' · '+ITEMS[heldItem].cn : '';
 }
 
 function paginate(text) {
@@ -480,6 +490,8 @@ async function command(input, actions = [], observedId = null) {
     if(!moved && destination.chapter==='ranch')rememberIndoorDrops(before,destination,navigationScene());
     if(!moved && before.itemLoc.key_barrow!==destination.itemAt('key_barrow'))
       rememberSkeletonKeyDrop(before,destination,navigationScene());
+    if(!moved && destination.inRoom('watch') && before.itemLoc.watch!==destination.room && pacificWatchView(destination))
+      rememberPossessionDrop(before,destination,navigationScene(),'watch','watch_floor');
     if(!moved && before.itemLoc.garlic!==destination.itemAt('garlic'))rememberGarlicDrop(before,destination,navigationScene());
     if(!moved && before.itemLoc.lump!==destination.itemAt('lump'))rememberMetalDrop(before,destination,navigationScene());
     if(!moved && before.itemLoc.cage!==destination.itemAt('cage'))rememberCageDrop(before,destination,navigationScene());
@@ -803,6 +815,18 @@ function inventory() {
     button.textContent = ITEMS[id].cn;
     button.onclick = () => {heldItem=id;closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);$('#hand-status').textContent='';updateHud();};
     $('#choices').append(button);
+  }
+  if(heldItem==='watch' && engine.state.has('watch') && pacificWatchView(engine.state)){
+    const place=engine.state.itemAt('watch');
+    const commands=place==='worn'?[['remove','摘下手表','remove watch']]
+      :place==='pocket'?[['take','从口袋取出','take watch']]
+      :[['wear','戴上手表','wear watch'],['pocket','放入口袋','put watch in pocket']];
+    for(const [id,label,input] of commands){
+      const button=document.createElement('button');
+      button.id='inventory-watch-'+id;button.textContent=label;
+      button.onclick=()=>{closeDialog();command(input);};
+      $('#choices').append(button);
+    }
   }
   if(['shroud','bandage'].includes(heldItem) && engine.state.has(heldItem)
       && engine.currentRoom()?.events?.some(event=>event.id==='wear_'+heldItem)){
@@ -1405,7 +1429,10 @@ function actionKey(key) {
   if (key === bindings.interact) interact();
   else if (key === bindings.inventory) inventory();
   else if (key === bindings.look) describe();
-  else if (key === bindings.watch) command(engine.state.chapter==='prologue'?'time':'examine watch');
+  else if (key === bindings.watch) {
+    const quickTime=engine.state.chapter==='prologue' || pacificWatchView(engine.state);
+    command(quickTime?'time':'examine watch');
+  }
   else if (key === bindings.wait) command('wait');
   else if (key === bindings.hint) toggleQuest();
   else if (key === bindings.fullscreen) fullscreen();
@@ -1544,6 +1571,9 @@ $('#skip-event').onclick = () => { director.skip(); updateHud(); render(); };
 $('#resume').onclick = () => setPaused(false);
 $('#fullscreen').onclick = fullscreen;
 $('#start-fullscreen').onclick = () => {fullscreen();start();};
+for(const [id,input] of [['menu-time','time'],['menu-wait','wait']]){
+  document.getElementById(id).onclick=()=>{setPaused(false);command(input);};
+}
 $('#menu-map').onclick = () => {setPaused(false);stopMovement();sound.setPaused(true);chapterMap.open({state:engine.state,rooms:engine.rooms,scenes});};
 $('#menu-bag').onclick = () => { setPaused(false); inventory(); };
 $('#menu-help').onclick = () => { setPaused(false); toggleQuest(); };
@@ -1590,6 +1620,7 @@ window.render_game_to_text = () => JSON.stringify({
   craterSteam:engine.state.room==='crater' && preferences.video.effects && clock-metalCoolingTime<METAL_COOLING_SECONDS,
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
   chasmBridge:chasmBridgeView(engine.state),mesaDoor:mesaDoorView(engine.state),
+  pacificWatch:pacificWatchView(engine.state),
   orbitReturn:orbitReturnView(engine.state),
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   gardenGarlic:garlicView(engine.state),

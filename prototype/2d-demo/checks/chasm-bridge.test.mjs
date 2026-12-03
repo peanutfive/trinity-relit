@@ -127,17 +127,25 @@ test('从公园取得指针，用真实银斧搭桥后才从第四符号的台�
   const gate=await mesaWithPortal();
   for(const [enter,leave,cost] of [['in','in',0],['enter white door','enter white door',1]]){
     const t=await session(gate);
+    await t.step('time',/digits are flashing randomly/,0);
     await t.step(enter,/cross the brink/);
     assert.equal(t.game.state.room,'scaffold');
     assert.equal(t.game.state.chapter,'pacific');
     assert.equal(mesaDoorView(t.game.state).insideOpen,true);
+    await t.step('time',/4:52:15 am/,0);
     const r=await session(t.game.serialize());
+    await r.step('examine watch',/4:52:15 am/);
     await r.step('out',/no exit that way/,0);
     await r.step('d',/descend the stairway/);
+    await r.step('time',/4:52:45 am/,0);
+    await r.step('wait',undefined,4);
+    await r.step('time',/4:53:45 am/,0);
     await r.step('n',/ascend the stairway/);
+    await r.step('time',/4:54:00 am/,0);
     await r.step(leave,/fades away into the texture/,cost);
     assert.equal(r.game.state.room,WABE_MESA);
     assert.equal(r.game.state.chapter,'wabe');
+    await r.step('time',/digits are flashing randomly/,0);
     const consumed=await session(r.game.serialize());
     await consumed.step('examine white door',/gone now/,0);
     await consumed.step('in',/gone now/,0);

@@ -322,6 +322,7 @@ async function normalJourney(qa) {
   }
   assert.equal(mesa.mesaDoor.open, true);
   const active = await reload('bridge-and-open-door');
+  await exportPlayed((touch ? 'touch' : 'desktop') + '-mesa-before-door');
   if (touch) { await pause(); await press('#menu-map'); }
   else await key('m');
   const map = await state();

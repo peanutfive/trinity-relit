@@ -1,6 +1,7 @@
 import {freeCraterMetal,handleCraterMetal,parseCraterMetal,reportCraterMagnet,restoreCraterMetal} from './crater-metal.js';
 import {advanceChasmOak,chasmBridgeView,fadeMesaDoor,freeChasmAction,handleChasmAction,mesaDoorView,parseChasmBridge,WABE_MESA} from './chasm-bridge.js';
 import {atClosedScaffoldLanding,freePacificShoreDirection} from './pacific-shore-story.js';
+import {initializePacificWatch,freePacificWatchAction,handlePacificWatchAction} from './pacific-watch.js';
 import {freeOrbitReturn,handleOrbitReturn,orbitReturnView,parseOrbitReturn} from './orbit-return.js';
 import {advanceOrbit,freeOrbitAction,orbitView,restoreOrbit,waterfallOrbitExit} from './orbit-story.js';
 import {advanceGiantFilm,giantFilmView,handleDishAction,parseDishCommand} from './promontory-film.js';
@@ -189,6 +190,7 @@ class ExplorationEngine extends GameEngine {
     restorePaperback(this.state,save.state);
     restoreVertexInstallation(this.state,save.state);
     restoreShadow(this.state);
+    initializePacificWatch(this.state,{restored:true});
     restoreRoadrunner(this.state);
     if (['the_river','sand_bar'].includes(this.state.room)) startFerry(this.state);
     return true;
@@ -198,8 +200,8 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     const state = this.state;
     this._shadowTurnStart=state.turns;
-    const chasmRefusal=freeChasmAction(state,command) || freePacificShoreDirection(state,command);
-    if(chasmRefusal){this.print(chasmRefusal);return true;}
+    const freeResponse=freeChasmAction(state,command) || freePacificShoreDirection(state,command) || freePacificWatchAction(state,command);
+    if(freeResponse){this.print(freeResponse);return true;}
     if(state.room==='scaffold' && command.dir==='in' && mesaDoorView(state).insideOpen){
       await this._handleDirection('in');this._autosave();return true;
     }
@@ -325,6 +327,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handlePacificWatchAction(this.state,this,command))return true;
     if(handleChasmAction(this.state,this,command))return true;
     if(await handleOrbitReturn(this.state,this,command))return true;
     if(handleCraterMetal(this.state,this,command))return true;

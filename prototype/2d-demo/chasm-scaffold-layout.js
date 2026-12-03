@@ -3,7 +3,7 @@ import {CHASM_SCAFFOLD_DOOR_ART} from './chasm-mesa-art.js';
 // Apply these two painted floors only to the journey that begins at the mesa.
 // The original Pacific demo uses different backgrounds and thresholds.
 export const MODERN_SCAFFOLD_LAYOUT={
-  image:'./assets/chasm-scaffold-room-v1.webp',spawn:[233,155],
+  image:'./assets/chasm-scaffold-room-v2.webp',spawn:[233,155],
   footprint:{rx:6,ry:3},pathResolution:.25,
   walkablePolygons:[[
     [5,191],[37,154],[75,112],[95,94],[147,91],[178,87],
@@ -25,7 +25,7 @@ export const MODERN_SCAFFOLD_LAYOUT={
 };
 
 export const MODERN_LOWER_SCAFFOLD_LAYOUT={
-  image:'./assets/chasm-scaffold-lower-v1.webp',spawn:[248,139],
+  image:'./assets/chasm-scaffold-lower-v2.webp',spawn:[248,139],
   footprint:{rx:6,ry:3},pathResolution:.25,
   walkablePolygons:[[
     [11,115],[79,98],[137,85],[189,101],[211,109],[219,120],[269,118],

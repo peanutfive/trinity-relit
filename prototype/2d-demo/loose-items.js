@@ -1,3 +1,4 @@
+import {nearbyDrop} from './ranch-floor-items.js';
 import { ITEMS } from './exploration-items.js';
 
 const action = (label, command) => ({ label, command });
@@ -19,4 +20,20 @@ export function carriedItemActions(id, state) {
   if (!item || !state.has(id)) return [];
   const noun = item.aliases?.[0] || id;
   return [action('查看', `examine ${noun}`), ...(!item.fixed ? [action('放下', `drop ${noun}`)] : [])];
+}
+
+export function rememberPossessionDrop(before,state,scene,id,key){
+  if(!['inventory','pocket','worn'].includes(before.itemLoc[id]) || !state.inRoom(id))return;
+  const {player,hotspots}=before.visual;
+  const occupied=hotspots.filter(object=>object.itemId && state.inRoom(object.itemId));
+  const point=nearbyDrop(player,scene,occupied) || player;
+  state.setCnt(key+'_x_'+state.room,Math.round(point.x));
+  state.setCnt(key+'_y_'+state.room,Math.round(point.y));
+}
+
+export function positionPossessionDrop(state,object,key){
+  const x=state.cnt(key+'_x_'+state.room),y=state.cnt(key+'_y_'+state.room);
+  if(!x || !y)return object;
+  return {...object,x,y,depthY:y,drawAt:[x,y],visualOptions:{...object.visualOptions,drawAt:{x,y}},
+    radius:18,pointerShape:{kind:'ellipse',x,y:y-4,rx:9,ry:7,priority:3}};
 }
