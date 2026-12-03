@@ -203,7 +203,7 @@ async function modern(qa) {
   await bagAction('wear','wear watch',/戴上|put on/i);
   const upper = await action('u', () => point(234,91), { room:'scaffold' });
   assert.equal(upper.mesaDoor.insideOpen, true);
-  const returned = await action('in', () => point(163,72), { room:'wabe_mesa', moves:0 });
+  const returned = await action('enter white door', () => point(163,72), { room:'wabe_mesa', moves:1 });
   assert.equal(returned.mesaDoor.gone,true);
   assert.equal(returned.pacificWatch.kind,'flashing');
   await time(flashing,'returned-mesa-flashing');

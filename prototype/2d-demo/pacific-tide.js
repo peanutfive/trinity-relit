@@ -207,7 +207,13 @@ function coconutAction(s,cmd,view){
 }
 
 export function handlePacificTideAction(s,e,cmd){
-  if(!island(s))return false;
+  if(!island(s)){
+    if(s.chapter!=='wabe'||cmd.verb!=='examine'||tideTarget(cmd)!=='coconut'
+      || !flag(s,'pacific_coconut_retrieved') || flag(s,'coconut_cracked')
+      || !(s.has('coconut')||s.inRoom('coconut')))return false;
+    e.print(coconutAction(s,cmd,pacificTideView(s)));
+    return true;
+  }
   const view=pacificTideView(s),id=tideTarget(cmd);
   let line;
   if(id==='coconut' || id==='nuts')line=coconutAction(s,cmd,id==='nuts'?{...view,coconut:'tree'}:view);

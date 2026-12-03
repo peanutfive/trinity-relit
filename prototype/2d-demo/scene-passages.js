@@ -11,7 +11,7 @@ export function passageHotspots(state, layout, room) {
     return [{
       id: `${state.room}:passage:${direction}`, kind: 'passage', x, y, radius: 30, baked: true,
       label: {u:'上行', d:'下行', in:'进入', out:'返回'}[direction] || '通行',
-      actions: [{label:'通行', command:direction}],
+      actions: [{label:'通行', command:visual.command || direction}],
       pointerShape: {kind:'ellipse', x, y:y-12, rx:10, ry:17}, ...visual,
     }];
   });

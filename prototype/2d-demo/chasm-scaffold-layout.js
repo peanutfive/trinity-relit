@@ -18,7 +18,7 @@ export const MODERN_SCAFFOLD_LAYOUT={
     bottom_scaffold:{x:310,y:185,face:'down',entrance:'d'},
   },
   passageVisuals:{
-    in:{label:'白门',pointerShape:{kind:'polygon',points:[[148,49],[175,45],[175,87],[150,94]]}},
+    in:{label:'白门',command:'enter white door',pointerShape:{kind:'polygon',points:[[148,49],[175,45],[175,87],[150,94]]}},
     d:{label:'下行楼梯',pointerShape:{kind:'polygon',points:[[271,109],[336,109],[350,165],[271,165]]}},
   },
   preloadArt:Object.values(CHASM_SCAFFOLD_DOOR_ART),

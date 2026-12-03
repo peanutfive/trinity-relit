@@ -369,7 +369,7 @@ async function normalJourney(qa) {
     qa.records.push({ wall: point, feet: feet(bounded), room: bounded.room, turns: bounded.turns });
   }
   await snapshot('scaffold-enclosed');
-  const returned = await act('in', () => click([163,72]), { to: 'wabe_mesa', turns: 0 });
+  const returned = await act('enter white door', () => click([163,72]), { to: 'wabe_mesa', turns: 1 });
   assert.equal(returned.chapter, 'wabe');
   assert.equal(returned.mesaDoor.gone, true);
   assert.ok(!object(returned, 'wabe_mesa:door'));

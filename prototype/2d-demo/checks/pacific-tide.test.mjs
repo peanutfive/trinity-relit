@@ -176,3 +176,20 @@ test('正式二维输入从上层下楼，腕表、等候、点明浮椰、实�
   await e.deserialize(e.serialize());
   await step('take coconut',1,/Taken/);assert.equal(e.state.score,42);
 });
+
+test('带回台地的完整椰子保留原版描述，读档、放下与再取不会重复给分',async()=>{
+  const {createPrologueSession}=await import('../engine-adapter.js');
+  const state=new GameState(),messages=[];
+  state.chapter='wabe';state.room='wabe_mesa';state.score=42;
+  state.setFlag('mesa_scaffold_crossed');state.setFlag('pacific_coconut_retrieved');
+  state.setFlag('pacific_coconut_scored');state.take('coconut');
+  const game=createPrologueSession({ui:{text:t=>messages.push(t),system(){},userInput(){},location(){},inventory(){}}});
+  await game.deserialize({version:1,state:state.serialize()});
+  for(const command of ['examine coconut','drop coconut','examine coconut','take coconut','examine coconut']){
+    messages.length=0;
+    await game.processInput(command);
+    if(command==='examine coconut')assert.match(messages.join('\n'),/The coconut looks especially plump and juicy\./);
+    assert.equal(game.state.score,42);
+  }
+  assert.ok(game.state.has('coconut'));
+});

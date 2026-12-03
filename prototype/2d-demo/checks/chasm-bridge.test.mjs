@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPrologueSession} from '../engine-adapter.js';
+import {getPacificPassages} from '../pacific-passages.js';
+import {sceneExits} from '../scene-manifest.js';
+import {resolveInteraction} from '../interaction-intent.js';
 import {chasmBridgeView,mesaDoorView,WABE_MESA} from '../chasm-bridge.js';
 
 async function session(saved){
@@ -142,7 +145,12 @@ test('从公园取得指针，用真实银斧搭桥后才从第四符号的台�
     await r.step('time',/4:53:45 am/,0);
     await r.step('n',/ascend the stairway/);
     await r.step('time',/4:54:00 am/,0);
-    await r.step(leave,/fades away into the texture/,cost);
+    const door=getPacificPassages(r.game.state).find(o=>o.id==='scaffold:passage:in');
+    const physicalCommand=resolveInteraction(r.game.state,door);
+    const exit=sceneExits('scaffold',r.game.state,r.game.rooms).find(x=>x.target===WABE_MESA);
+    assert.equal(physicalCommand,'enter white door');
+    assert.equal(exit.command,physicalCommand);
+    await r.step(leave==='in'?leave:physicalCommand,/fades away into the texture/,cost);
     assert.equal(r.game.state.room,WABE_MESA);
     assert.equal(r.game.state.chapter,'wabe');
     await r.step('time',/digits are flashing randomly/,0);
