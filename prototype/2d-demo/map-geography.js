@@ -12,7 +12,7 @@ const wilds={
   meadow:[200,315,'sundial'],summit:[200,156,'hill'],south_bog:[385,345,'bog'],north_bog:[385,180,'bog'],
   bottom_of_stairs:[575,305,'stairs'],vertex:[600,210,'sundial'],forest_clearing:[385,495,'tree'],trellises:[575,495,'arch'],
   arboretum:[720,610,'tree'],top_of_arbor:[735,425,'arch'],north_arbor:[865,430,'tree'],south_arbor:[865,625,'tree'],
-  arborvitaes_n:[825,525,'tree'],arborvitaes_s:[555,610,'tree'],chasms_brink:[570,145,'hill'],waterfall:[240,475,'water'],
+  arborvitaes_n:[825,525,'tree'],arborvitaes_s:[555,610,'tree'],chasms_brink:[570,145,'hill'],wabe_mesa:[570,65,'hill'],waterfall:[240,475,'water'],
   ice_cavern:[145,490,'hill'],under_cliff:[755,145,'hill'],bluff:[840,140,'hill'],cemetery:[267,365,'arch'],
   barrow:[272,253,'hill'],ossuary:[274,130,'arch'],promontory:[370,85,'hill'],cottage:[940,110,'house'],
   herb_garden:[1035,110,'flower'],moor:[925,305,'bog'],the_bend:[760,305,'water'],the_river:[805,375,'water'],

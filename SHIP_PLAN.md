@@ -617,6 +617,9 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] 2026-12-01 T70 从断崖开前门进小屋，经后门到药草园，再从原处返回。独立走图核对两门四态、镜向、桌面、触屏及旧档，并复走断崖东南岔路与园内白门进入冻原。[小屋两门实走](prototype/2d-demo/tools/browser-cottage-doors.mjs)
 - [x] 2026-12-01 T71 小屋柳笼可拿放并带进药草园。喜鹊随两扇屋门的开闭在室内归笼或飞离，从园内放飞时飞向户外。桌面和手机分别核对位置、首取得分和读档。[鸟笼实走](prototype/2d-demo/tools/browser-cottage-cage.mjs)
 - [x] 2026-12-02 T78 从冰穴取冰、顶台回冻、冷却坑内热块，到裹泡携磁块入轨。桌面和触屏均已从正常存档贴上外壳，趁白门靠近破膜回到瀑布。机会前后、末局、安全存档、两指菜单与旧在轨档均有实走记录。[陨坑](prototype/2d-demo/tools/browser-crater-metal.mjs) · [轨道返程](prototype/2d-demo/tools/browser-orbit-return.mjs)
+- [x] 2026-12-03 T79 从瀑布返程取得凉亭银斧，沿橡树桥往返深渊两岸，赶在第四符号的白门开启时从台地抵达海岛。旧版太平洋存档可沿原入口继续。[跨桥、穿门、返岸](prototype/2d-demo/tools/browser-chasm-mesa.mjs)
+- [x] 2026-12-03 T80 从白门登上脚手架，沿同段楼梯上下，观察关闭的南侧推拉门并试推、读档。两层室内图按新路线描出实墙，历史海岛仍沿用原画。[上下楼与闭门](prototype/2d-demo/tools/browser-pacific-stairs.mjs)
+- [ ] T81 从正常入岛时刻起校准腕表读数、等待与返台地后的表盘。
 - [x] 2026-12-02 T76–T77 从第二符号的瀑布白门进入地球上空，白门随行动远去。已实走裸身失压到河岸，以及在岬角涉入肥皂水碟、裹泡经北沼泽穿门、在轨真空中保持完好的两条路线。旧版在轨存档仍可返回瀑布。[瀑布与岬角实走](prototype/2d-demo/tools/browser-waterfall-orbit.mjs)
 - [x] 2026-12-02 T75 药草园的枯枝堆可翻找出腐蒜，回小屋投入沸锅会冒汽；首次拾取和投锅各加一分。已验证前后门往返、地面落点、重新搜堆与旧档兼容。[园与锅的实走](prototype/2d-demo/tools/browser-cottage-cauldron.mjs)
 - [x] 2026-12-02 T74 小屋摊开的《时祷书》记录最近三条行动，基座、书体、书角各有触点。已在桌面和手机从回园进度核对初读、重读、翻页、玩家主动存档与随身平装本。[小屋大书实走](prototype/2d-demo/tools/browser-cottage-tome.mjs)

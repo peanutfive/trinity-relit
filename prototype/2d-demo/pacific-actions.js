@@ -28,7 +28,13 @@ const looseAnchors = {
 export function getPacificHotspots(state) {
   if (!supported.has(state.room)) return [];
   const objects = [];
-  if (state.room === 'bottom_scaffold') {
+  if (state.room==='bottom_scaffold' && state.hasFlag('mesa_scaffold_crossed')) {
+    objects.push(prop('bottom_scaffold:sliding-doors',{x:340,y:131},'推拉门','scaffold_sliding_doors',
+      [a('观察推拉门','examine sliding doors')],{
+        baked:true,eventId:'scaffold_bottom_doors',
+        pointerShape:{kind:'polygon',points:[[314,32],[435,39],[432,128],[314,111]]},
+      }));
+  } else if (state.room === 'bottom_scaffold') {
     const open = state.hasFlag('pacific_box_open');
     const switched = state.hasFlag('pacific_switch_pushed');
     const pushed = state.hasFlag('pacific_button_pushed');

@@ -1,3 +1,7 @@
+import {brinkShadowBeat,chasmBridgeView,mesaDoorView} from './chasm-bridge.js';
+import {drawChasmMesaDoor,drawChasmScaffoldDoor} from './chasm-mesa-art.js';
+import {drawChasmOak} from './chasm-oak-art.js';
+import {CHASM_BRIDGE_FLOOR} from './wabe-completion-layout.js';
 import {drawOssuaryToadstool} from './ossuary-toadstool-art.js';
 import {lanternSwitchCommand} from './lantern-story.js';
 import {arborLight} from './arbor-light-state.js';
@@ -72,7 +76,7 @@ import { createVisualSaveStore, VISUAL_SAVE_VERSION } from './save.js';
 import { createNarrativeDirector, drawStoryProp, setStorySpriteRenderer } from './narrative.js';
 import { isRepeatedItemDescription } from './text-output.js';
 import { isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryExit, nearestExitPoint, exitDistance, pointInPolygon } from './world.js';
-import { SCENES, LOGICAL_SIZE, sceneExits, sceneBoundaries } from './scene-manifest.js';
+import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
 import { DEFAULT_BINDINGS, loadPreferences, savePreferences, keyLabel } from './settings.js';
 import { createAudio } from './audio.js';
 import { drawScene, drawActor, drawOcclusion, artStatus, ensureSceneArt, requestedSceneArt, currentPlate, propImage } from './art.js';
@@ -172,6 +176,10 @@ let dialogActions = [];
 let inventoryOpen = false;
 let clock = 0;
 let cauldronPourTime = -Infinity;
+function oakPushChoices(){
+  return ['north','south'].map((direction,index)=>({id:'oak-push-'+direction,label:['向北推','向南推'][index],run:()=>command('push oak '+direction)}));
+}
+let oakCutTime=-Infinity;
 let metalCoolingTime = -Infinity;
 let paused = false;
 let captureBinding = null;
@@ -447,6 +455,10 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    if(destination.room==='chasms_brink' && chasmBridgeView(destination).phase==='teetering'){
+      if(chasmBridgeView(before).phase!=='teetering')oakCutTime=clock;
+      actions=oakPushChoices();
+    }
     if(moved && orbitView(destination).modern)orbitArrivalTime=clock;
     if(!moved && orbitReturnView(destination).attached && !orbitReturnView(before).attached){
       orbitContactTime=clock;
@@ -496,7 +508,7 @@ async function command(input, actions = [], observedId = null) {
     if(observedId&&!engine.state.dead)observedObjects.add(observedId);
     if(heldItem&&!engine.state.has(heldItem))heldItem=null;
     if (moved) {
-      const scene = scenes[engine.state.room];
+      const scene = activeSceneLayout(engine.state.room,engine.state);
       if (scene) [player.x, player.y] = scene.spawn;
       const arrivalDirection=before.chapter==='japan'&&engine.state.room==='moor'?'out':input;
       lastArrival=roomArrival(navigationScene(),{fromRoom:before.room,direction:arrivalDirection,exits:exits()});
@@ -713,11 +725,23 @@ function interactWith(object) {
     if(!withinReach(player,object))return;
     faceObject(object);
   }
+  if(object.kind==='completion_oak' && chasmBridgeView(engine.state).phase==='teetering'){
+    show('The oak tree is falling!\n\n橡树就要倒了！',oakPushChoices());
+    return;
+  }
   const input=resolveInteraction(engine.state,object,{heldItem,observed:observedObjects});
   if(!input){sound.playUi('click');$('#hand-status').textContent='没有反应。';return;}
   portrait=object.kind==='woman'?(engine.state.room==='broad_walk'?'bird_woman':'umbrella_woman'):null;
   animateAction(/^(take|get|pick)/.test(input)?'pickup':'inspect');
   const actions=[];
+  const shadowInReach=engine.state.room==='chasms_brink' ? brinkShadowBeat(engine.state)!==null
+    :engine.state.room==='wabe_mesa' && vertexShadowView(engine.state).sector===6;
+  if(shadowInReach && input.startsWith('examine ') && object.kind!=='completion_oak'){
+    actions.push({id:'mesa-inspect-shadow',label:'细看影子',run:()=>command('examine shadow')});
+  }
+  if(object.kind==='scaffold_sliding_doors'){
+    actions.push({id:'scaffold-try-door',label:'试着推开',run:()=>command('open sliding doors')});
+  }
   if(object.itemId==='lantern' && input==='examine lantern'){
     actions.push({label:'拨动开关',run:()=>command(lanternSwitchCommand(engine.state))});
   }
@@ -827,7 +851,7 @@ function bodyObstacles(){return objects().filter(o=>['woman','umbrella_woman','b
   return {x:o.x-rx,y:o.y-ry,w:rx*2,h:ry*2};
 });}
 function navigationScene(){
-  const scene=scenes[engine.state.room];
+  const scene=activeSceneLayout(engine.state.room,engine.state);
   const bodies=bodyObstacles();
   if(engine.state.room==='crater' && craterMetalView(engine.state).embedded)bodies.push({x:278,y:215,w:17,h:8});
   bodies.push(...closedCottageBodies(engine.state.room,engine.state));
@@ -837,7 +861,9 @@ function navigationScene(){
     if(doorBody)bodies.push(...doorBody);
   }
   const plate = currentPlate(scene.background,engine.state);
-  return cachedNavigationScene(scene,bodies,plate?.walkablePolygons);
+  const floor=engine.state.room==='chasms_brink' && chasmBridgeView(engine.state).crossable
+    ?CHASM_BRIDGE_FLOOR:plate?.walkablePolygons;
+  return cachedNavigationScene(scene,bodies,floor);
 }
 function solid(x, y) { return isBlocked(navigationScene(), x, y); }
 function normalizePlayerLocation(){
@@ -1070,6 +1096,12 @@ function render() {
       ctx.drawImage(lump,hullContact.x+23,hullContact.y-21,10,8);ctx.restore();
     }
   }
+  if(renderRoom==='chasms_brink' || renderRoom==='wabe_mesa')
+    drawChasmMesaDoor(ctx,mesaDoorView(renderState),propImage,renderRoom==='chasms_brink');
+  if(renderRoom==='scaffold'){
+    const door=mesaDoorView(renderState);
+    if(door.modern)drawChasmScaffoldDoor(ctx,{open:door.insideOpen,gone:door.gone},propImage);
+  }
   if(renderRoom==='platform'){
     const door=tundraDoorView(renderState);
     if(!door.legacyGround && !door.insideClosed){
@@ -1087,6 +1119,13 @@ function render() {
   drawUndergroundAtmosphere(ctx,renderRoom,renderState,player,preferences.video.effects?clock:0,renderObjects);
   const inPram=engine.state.hasFlag('in_pram');
   const actors = renderObjects.filter(object => !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
+  if(renderRoom==='chasms_brink'){
+    const {phase}=chasmBridgeView(renderState);
+    const pose=({bridged:'bridge',teetering:'swaying'})[phase] || phase;
+    const draw=()=>drawChasmOak(ctx,pose,propImage,clock-oakCutTime,!preferences.video.effects);
+    if(pose==='standing' || pose==='swaying')actors.push({y:128,draw});
+    else draw();
+  }
   if(renderRoom==='cottage'){
     const time=preferences.video.effects?clock:0;
     const surge=preferences.video.effects?Math.max(0,1-(clock-cauldronPourTime)/1.15):0;
@@ -1550,6 +1589,7 @@ window.render_game_to_text = () => JSON.stringify({
   craterMetal:craterMetalView(engine.state),
   craterSteam:engine.state.room==='crater' && preferences.video.effects && clock-metalCoolingTime<METAL_COOLING_SECONDS,
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
+  chasmBridge:chasmBridgeView(engine.state),mesaDoor:mesaDoorView(engine.state),
   orbitReturn:orbitReturnView(engine.state),
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   gardenGarlic:garlicView(engine.state),

@@ -64,6 +64,8 @@ async function brink({symbol = 4} = {}) {
 
 async function pacific() {
   const game = await brink();
+  // Saved progress from the released Pacific route predates the Wabe mesa.
+  game.engine.state.setFlag('wabe_to_pacific_used');
   await command(game, 'in');
   assert.equal(game.engine.state.room, 'mesa');
   assert.equal(game.engine.state.chapter, 'pacific');
@@ -94,7 +96,7 @@ async function openBox(game) {
   assert.ok(engine.state.hasFlag('pacific_box_open'));
 }
 
-test('合法序章拨海王星进入七房，椰子与返程均使用现章命令，不赠送谜题结果', async () => {
+test('已玩太平洋的旧档仍能进入原有七房，椰子与返程均使用现章命令，不赠送谜题结果', async () => {
   const game = await pacific(), {engine} = game, initial = snapshot(engine).state;
   assert.equal(engine.state.timer, null, '当前适配入门不会启动原版岛上时钟');
   await commands(game, FULL_TOUR);
@@ -117,28 +119,18 @@ test('合法序章拨海王星进入七房，椰子与返程均使用现章命�
   assert.equal(engine.state.timer, null);
 });
 
-test('蘑菇门首次观察、再次F进门；错误符号保持关闭，不把三十英尺裂隙变成路', async () => {
+test('新档近岸只能隔渊观察毒菌，第四符号也不能把角色送入海岛', async () => {
   for (const symbol of [1, 4]) {
     const game = await brink({symbol}), {engine} = game;
-    const gate = getHotspots(engine.state).find(object => object.id === 'chasms_brink:toadstool');
+    const gate = getHotspots(engine.state).find(object=>object.id==='chasms_brink:toadstool');
     assert.ok(gate);
-    const observed = new Set(), heldItem = symbol === 4 ? 'gnomon' : null;
-    assert.equal(resolveInteraction(engine.state, gate, {heldItem, observed}), 'examine toadstool');
-    await command(game, 'examine toadstool');
-    observed.add(gate.id);
-    if (symbol === 4) {
-      assert.equal(gate.kind, 'pacific_gate');
-      assert.equal(resolveInteraction(engine.state, gate, {heldItem, observed}), 'in');
-    } else {
-      assert.equal(resolveInteraction(engine.state, gate, {observed}), 'examine toadstool');
-      assert.ok(gate.actions.every(action => action.command !== 'in'));
-      assert.equal(sceneExits('chasms_brink', engine.state, engine.rooms).some(exit => exit.target === 'mesa'), false);
-    }
-    await command(game, 'in');
-    assert.equal(engine.state.room, symbol === 4 ? 'mesa' : 'chasms_brink');
-    assert.equal(engine.state.chapter, symbol === 4 ? 'pacific' : 'wabe');
+    assert.equal(resolveInteraction(engine.state,gate,{observed:new Set([gate.id])}),'examine toadstool');
+    const before=engine.state.turns;
+    await command(game,'in');
+    assert.equal(engine.state.room,'chasms_brink');
+    assert.equal(engine.state.turns,before);
+    assert.ok(!sceneExits('chasms_brink',engine.state,engine.rooms).some(exit=>['mesa','wabe_mesa'].includes(exit.target)));
   }
-  assert.equal(isBlocked(SCENES.chasms_brink, 260, 80), true, '没有伪造可跨深渊的桥或步行带');
 });
 
 test('箱体F仅调用现有look/open；内部控件逐状态采用push，持物不阻断操作', async () => {

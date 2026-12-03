@@ -11,6 +11,7 @@ import {initializeBogLog} from '../bog-log-story.js';
 import { ranchDoors } from '../ranch-actions.js';
 const chapters = ['prologue', 'wabe', 'japan', 'underground', 'orbit', 'pacific', 'tundra', 'islet', 'desert', 'ranch', 'finale'];
 const modules = await Promise.all(chapters.map(id => {
+  if (id === 'pacific') return import('../pacific-mesa-story.js');
   if (id === 'wabe') return import('../cemetery-story.js');
   if (id === 'tundra') return import('../tundra-story.js');
   if (id === 'underground') return import('../underground-story.js');
@@ -41,7 +42,7 @@ for (const [id,scene] of Object.entries(SCENES)) {
   assert.ok(rooms[id], `未知房间 ${id}`);
   assert.equal(scene.roomId,id);
   const doorLayers=ranchDoors(scene).map(door=>`./assets/${door.closedOverlay || door.openOverlay}-v1.png`);
-  for(const image of [scene.background.image,scene.background.variant?.image,...doorLayers,...(scene.preloadArt||[])].filter(Boolean)){
+  for(const image of [scene.background.image,scene.background.variant?.image,...doorLayers,...(scene.preloadArt||[]),...(scene.background.variant?.preloadArt||[])].filter(Boolean)){
     assert.ok(existsSync(fileURLToPath(new URL(image,new URL('../',import.meta.url)))), `${id} 美术缺失 ${image}`);
   }
   assert.ok(!blocked(scene,...scene.spawn),`${id} 出生点不可达`);

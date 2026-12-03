@@ -95,7 +95,7 @@ test('Wabe已制作房间目录只读，所有专用事件可由合法命令访�
         const parsed = parser.parse(action.command);
         assert.ok(parsed, action.command);
         if(parsed.dir==='in')assert.ok(['moor','under_cliff','barrow','ossuary','waterfall'].includes(room));
-        const event = ROOMS[room].events.find(event => event.match?.verb.includes(parsed.verb) && event.match.noun?.includes(parsed.noun));
+        const event = ROOMS[room]?.events.find(event => event.match?.verb.includes(parsed.verb) && event.match.noun?.includes(parsed.noun));
         if (event) covered.add(event.id);
       }
     }
@@ -112,7 +112,7 @@ test('Wabe已制作房间目录只读，所有专用事件可由合法命令访�
       } else assert.equal(pointer,undefined);
     }
   }
-  const originalEvents=WABE_SLICE_ROOMS.flatMap(room=>ROOMS[room].events.map(event=>event.id));
+  const originalEvents=WABE_SLICE_ROOMS.flatMap(room=>(ROOMS[room]?.events||[]).map(event=>event.id));
   // The visual barrow does not insert a key into the unrelated southern door.
   assert.deepEqual([...covered].sort(), originalEvents.filter(id=>id!=='insert_key_barrow').sort());
 });
@@ -156,10 +156,10 @@ test('真实序章后走完全部已制作Wabe房间、转环七次、拾取放�
   await command(g, 'w'); await command(g,'sw'); assert.equal(state.room,'trellises');
   for(const c of ['se','w','n','u','take axe','s','d','s','u','n','d','w','ne','nw','w','ne','sw','e','se'])await command(g,c);
   await command(g, 'w'); assert.equal(state.room, 'forest_clearing');
-  for(const c of ['n','n','n','se','ne','open front door', 'enter front door', 'open back door', 'enter back door','w','w','sw','se','s','w','w'])await command(g,c);
+  for(const c of ['n','n','n','se','cut oak with axe','push oak north','n','s','ne','open front door', 'enter front door', 'open back door', 'enter back door','w','w','sw','se','s','w','w'])await command(g,c);
   assert.equal(state.room,'forest_clearing');
   assert.ok(WABE_SLICE_ROOMS.every(room => state.visited.has(room)));
-  assert.equal(state.score, 18);
+  assert.equal(state.score, 22);
   await choose(g, 'drop splinter');
   const save = JSON.parse(JSON.stringify(g.engine.serialize()));
   const resumed = createGame();

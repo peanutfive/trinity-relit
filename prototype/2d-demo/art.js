@@ -46,7 +46,7 @@ export function ensureSceneArt(room,state){
   // Door commands and restored saves must show the matching plate from their first frame.
   const companion=room==='islet' || room==='base_of_tower' || state && scene.chapter==='ranch' && roadrunnerView(state).visible
     || room==='shallow_crater' && state && roadrunnerView(state).joined;
-  const extras=[...doors.map(doorImage),...(scene.preloadArt||[]),...(companion?ROADRUNNER_ART:[])];
+  const extras=[...doors.map(doorImage),...(currentPlate(scene.background,state)?.preloadArt ?? scene.preloadArt ?? []),...(companion?ROADRUNNER_ART:[])];
   return extras.length?Promise.all([base,...extras.map(loadPlate)]).then(([image])=>image):base;
 }
 export function propImage(src){

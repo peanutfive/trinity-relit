@@ -1,4 +1,6 @@
 import {freeCraterMetal,handleCraterMetal,parseCraterMetal,reportCraterMagnet,restoreCraterMetal} from './crater-metal.js';
+import {advanceChasmOak,chasmBridgeView,fadeMesaDoor,freeChasmAction,handleChasmAction,mesaDoorView,parseChasmBridge,WABE_MESA} from './chasm-bridge.js';
+import {atClosedScaffoldLanding,freePacificShoreDirection} from './pacific-shore-story.js';
 import {freeOrbitReturn,handleOrbitReturn,orbitReturnView,parseOrbitReturn} from './orbit-return.js';
 import {advanceOrbit,freeOrbitAction,orbitView,restoreOrbit,waterfallOrbitExit} from './orbit-story.js';
 import {advanceGiantFilm,giantFilmView,handleDishAction,parseDishCommand} from './promontory-film.js';
@@ -40,7 +42,7 @@ const VISUAL_CHAPTER_LOADERS = Object.freeze({
   japan: () => import('../js/data/japan.js'),
   underground: () => import('./underground-story.js'),
   orbit: () => import('./orbit-story.js'),
-  pacific: () => import('../js/data/pacific.js'),
+  pacific: () => import('./pacific-mesa-story.js'),
   tundra: () => import('./tundra-story.js'),
   islet: async () => {
     const [islet, cemetery] = await Promise.all([import('./ferry-islet.js'),import('./cemetery-story.js')]);
@@ -58,6 +60,8 @@ class ExplorationParser extends Parser {
   }
   parse(input){
     const text=input.trim().toLowerCase();
+    const chasm=parseChasmBridge(this.currentState(),text);
+    if(chasm)return chasm;
     const film=parseOrbitReturn(this.currentState(),text);
     if(film)return film;
     const dish=parseDishCommand(this.currentState(),text);
@@ -194,6 +198,11 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     const state = this.state;
     this._shadowTurnStart=state.turns;
+    const chasmRefusal=freeChasmAction(state,command) || freePacificShoreDirection(state,command);
+    if(chasmRefusal){this.print(chasmRefusal);return true;}
+    if(state.room==='scaffold' && command.dir==='in' && mesaDoorView(state).insideOpen){
+      await this._handleDirection('in');this._autosave();return true;
+    }
     this._lemmingBeforeMove=lemmingBeforeMove(state);
     const filmRefusal=freeOrbitReturn(state,command);
     if(filmRefusal){this.print(filmRefusal);return true;}
@@ -316,6 +325,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleChasmAction(this.state,this,command))return true;
     if(await handleOrbitReturn(this.state,this,command))return true;
     if(handleCraterMetal(this.state,this,command))return true;
     if(handleDishAction(this.state,this,command))return true;
@@ -350,14 +360,14 @@ class ExplorationEngine extends GameEngine {
   }
 
   _handleMetaCmd(command) {
-    if(command==='wait' && (orbitView(this.state).modern || this.state.room==='promontory' || giantFilmView(this.state).wrapped || ['hand','openCage'].includes(this._lemmingBeforeMove) || (this.state.room==='barrow' && barrowView(this.state).dark))){
+    if(command==='wait' && (chasmBridgeView(this.state).phase==='teetering' || orbitView(this.state).modern || this.state.room==='promontory' || giantFilmView(this.state).wrapped || ['hand','openCage'].includes(this._lemmingBeforeMove) || (this.state.room==='barrow' && barrowView(this.state).dark))){
       this.print('Time passes.\n\n时间流逝。');
       return true;
     }
     if(command==='wait'){
       const projected=projectedWaitMoves(this.state);
       const lamp=lanternWaitMoves(this.state);
-      let moves=projected ?? lamp;
+      let moves=projected ?? (atClosedScaffoldLanding(this.state)?4:lamp);
       if(projected!==null && this.state.hasFlag('lantern_on') && this.state.room!=='waterfall')moves=Math.min(moves,lamp);
       if(!this.currentRoom().onWait && roadrunnerWait(this.state))moves++;
       const ice=icicleWaitMoves(this.state);
@@ -386,7 +396,7 @@ class ExplorationEngine extends GameEngine {
     const awaitingRanchEnding=this.state.chapter==='ranch' && this.state.hasFlag('ranch_snake_bitten');
     const inArbor=this.state.chapter==='wabe' && ['arboretum','north_arbor','south_arbor','top_of_arbor','trellises'].includes(this.state.room);
     const lampRoute=this.state.itemAt('lantern') && this.state.itemAt('lantern')!=='destroyed';
-    const localFreeChecks=['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden'].includes(this.state.room);
+    const localFreeChecks=atClosedScaffoldLanding(this.state) || ['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden','chasms_brink',WABE_MESA,'scaffold'].includes(this.state.room);
     const trackingIce=this.state.itemAt('icicle') && this.state.itemAt('icicle')!=='destroyed';
     if(this.state.chapter==='prologue' || ((orbitView(this.state).modern || this.state.room==='promontory' || giantFilmView(this.state).wrapped || this.state.chapter==='tundra' || birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || this.state.has('cage') || localFreeChecks)
       && ['i','inventory','score','物品','背包','分数'].includes(input.toLowerCase()))) this.state.turns--;
@@ -394,6 +404,8 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleDirection(dir) {
+    if(dir==='in' && this.state.room===WABE_MESA && mesaDoorView(this.state).open && !(await this.activateChapter('pacific')))return false;
+    if(dir==='in' && this.state.room==='scaffold' && mesaDoorView(this.state).insideOpen && !(await this.activateChapter('wabe')))return false;
     if(giantFilmView(this.state).inDish){
       this.print("You'd have to get out of the dish to do that.\n\n你得先从碟子里出来。");
       return true;
@@ -443,6 +455,8 @@ class ExplorationEngine extends GameEngine {
     const islandWasOpen=this._birdDoorOpenAtStart || birdAtOpenDoor(this.state);
     const before=vertexShadowView(this.state), moves=Math.max(1,this.state.turns-this._shadowTurnStart);
     advanceShadow(this.state,moves);
+    fadeMesaDoor(this.state,this,before,moves);
+    advanceChasmOak(this.state,this);
     fadeTundraDoor(this.state,this,before,moves);
     fadeUndergroundDoor(this.state,this,before,moves);
     reportProjectedMotion(this.state,this,before,moves);

@@ -1,3 +1,4 @@
+import {MODERN_SCAFFOLD_LAYOUT,MODERN_LOWER_SCAFFOLD_LAYOUT} from './chasm-scaffold-layout.js';
 // Pacific visual floors are traced from the delivered paintings. The original
 // room module remains authoritative for connections; extra adapted aliases are
 // consolidated into one physical threshold. F is required for every level change.
@@ -38,3 +39,8 @@ export const PACIFIC_LAYOUT={
     passageVisuals:{n:{label:'上层坡道',pointerShape:{kind:'polygon',points:[[183,7],[214,7],[224,78],[171,78]]}},in:{label:'底层滑门',pointerShape:{kind:'polygon',points:[[310,52],[346,53],[345,115],[311,109]]}}}},
 };
 for(const scene of Object.values(PACIFIC_LAYOUT))Object.assign(scene,{footprint:{rx:6,ry:3},pathResolution:.25,blockedPolygons:scene.blockedPolygons||[],obstacles:scene.obstacles||[],occluders:scene.occluders||[]});
+
+export const projectedScaffoldLayouts={scaffold:MODERN_SCAFFOLD_LAYOUT,bottom_scaffold:MODERN_LOWER_SCAFFOLD_LAYOUT};
+export function pacificFloor(room,state){
+  return state.hasFlag?.('mesa_scaffold_crossed') && projectedScaffoldLayouts[room] || PACIFIC_LAYOUT[room];
+}

@@ -9,6 +9,7 @@ const gone='The white door you saw here before is gone now.\n\n你先前在这�
 const closed='The white door is closed.\n\n白门关着。';
 
 function direction(state,room,leaving=false) {
+  if(room==='wabe_mesa')return state.flipped?['westward','向西']:['eastward','向东'];
   if(room==='herb_garden')return state.flipped?['southwestward','向西南']:['southeastward','向东南'];
   if(room==='waterfall' && !leaving)return ['northward','向北'];
   if(room==='ossuary' && leaving)return state.flipped?['westward','向西']:['eastward','向东'];
@@ -85,13 +86,16 @@ export function freeProjectedAction(state,command) {
 // remaining wait, including the approach and the moment it goes out of view.
 export function projectedWaitMoves(state) {
   const room=state.room;
-  if(projectedDoorSector(room)===undefined && !['underground_3','platform'].includes(room))return null;
+  if(room==='scaffold' && !state.hasFlag('mesa_scaffold_crossed'))return null;
+  if(projectedDoorSector(room)===undefined && !['underground_3','platform','scaffold'].includes(room))return null;
   const {sector,phase,leverUp}=vertexShadowView(state);
   if(!leverUp)return 4;
   if(room==='underground_3' && !state.hasFlag('underground_projected_entry'))return null;
   for(let n=1;n<=4;n++){
     const tick=(sector*13+phase+n)%169;
-    if(room==='platform'){
+    if(room==='scaffold'){
+      if(tick===projectedDoorSector('wabe_mesa')*13+7 && !state.hasFlag('mesa_door_spent') && !state.hasFlag('mesa_closed_away'))return n;
+    } else if(room==='platform'){
       if(tick===projectedDoorSector('herb_garden')*13+7 && state.hasFlag('tundra_platform_entry') && !state.hasFlag('herb_door_spent') && !state.hasFlag('tundra_door_closed_away'))return n;
     } else if(room==='underground_3'){
       if(tick===4*13+7 && !state.hasFlag('ossuary_door_spent') && !state.hasFlag('ossuary_door_closed_away'))return n;

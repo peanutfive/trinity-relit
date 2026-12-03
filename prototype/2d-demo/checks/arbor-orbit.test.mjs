@@ -160,7 +160,7 @@ test('真实序章接入藤架，取得原位物品；折返不翻转，完整�
   assert.equal(stateOf(g).room,'trellises');
   assert.equal(stateOf(g).flipped,false);
   assert.ok(stateOf(g).has('axe'));
-  assert.equal(stateOf(g).score,16,'沼泽木片首次给一分；穿越藤架不额外计分');
+  assert.equal(stateOf(g).score,17,'首次拾取沼泽木片、拔出凉亭银斧各得一分');
 });
 
 test('植物园翻转前后东西目标、M地图和两侧返程入口同步，查询始终只读', async () => {

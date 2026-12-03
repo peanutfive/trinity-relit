@@ -1,3 +1,5 @@
+import {MESA_DOOR_FOOT,MESA_DOOR_SHAPE} from './chasm-mesa-layout.js';
+import {chasmBridgeView,legacyChasmCrossing,mesaDoorView} from './chasm-bridge.js';
 import {ITEMS} from './exploration-items.js';
 import {garlicView} from './cottage-cauldron.js';
 import {pileClove,refuseHotspot} from './cottage-cauldron-layout.js';
@@ -7,7 +9,7 @@ import {ferryView} from './ferry-state.js';
 import {COMPLETION_POINTS as P, COMPLETION_LOOSE_ANCHORS} from './wabe-completion-points.js';
 
 export const COMPLETION_WABE_ROOMS = Object.freeze([
-  'chasms_brink', 'promontory', 'herb_garden', 'the_river',
+  'chasms_brink', 'wabe_mesa', 'promontory', 'herb_garden', 'the_river',
 ]);
 const supported = new Set(COMPLETION_WABE_ROOMS);
 const action = (label, command) => ({label, command});
@@ -21,18 +23,37 @@ const prop = (id, point, label, kind, actions, extra = {}) => ({
 export function getCompletionHotspots(state) {
   if (!supported.has(state.room)) return [];
   const objects = cottageHotspots(state);
-  if (state.room === 'chasms_brink') objects.push(
-    prop('chasms_brink:oak', P.oak, '橡树', 'completion_oak',
-      [action('观察橡树', 'examine oak')],
-      {baked:true,eventId:'examine_oak',pointerShape:ellipse(100,72,21,30)}),
-    prop('chasms_brink:toadstool', P.chasmMushroom, '岩台上的毒菌', state.sundialSymbol===4?'pacific_gate':'completion_toadstool',
-      [action('观察毒菌', 'examine toadstool'),...(state.sundialSymbol===4?[action('进入','in')]:[])],
-      {baked:true,eventId:'examine_toadstool_cb',pointerOnly:state.sundialSymbol!==4,
-        pointerShape:ellipse(276,29,12,8,3)}),
-    prop('chasms_brink:chasm', P.chasmMushroom, '深渊', 'completion_chasm',
-      [action('观察深渊', 'examine chasm')],
-      {baked:true,eventId:'examine_chasm',pointerOnly:state.sundialSymbol===4,pointerShape:ellipse(283,102,22,17)}),
-  );
+  if (state.room === 'chasms_brink') {
+    const {phase}=chasmBridgeView(state);
+    const oldGate=legacyChasmCrossing(state) && state.sundialSymbol===4;
+    // Once it spans the gap, the trunk is the walkway. Only the splintered
+    // root at its side remains a pointer target for inspection.
+    const rootShape={kind:'polygon',points:[[208,126],[209,122],[215,120],[214,127],[210,130]]};
+    const oakShape=phase==='bridged' ? rootShape
+      : phase==='fallen' ? ellipse(266,149,32,10) : ellipse(213,94,13,34);
+    objects.push(
+      prop('chasms_brink:oak', P.oak, '橡树', 'completion_oak',
+        [action('观察橡树', 'examine oak'),...(phase==='standing'?[action('挥斧','cut oak with axe')]:[])],
+        {baked:true,eventId:'examine_oak',radius:27,pointerShape:oakShape}),
+      prop('chasms_brink:toadstool', P.chasmMushroom, '岩台上的毒菌', oldGate?'pacific_gate':'completion_toadstool',
+        [action('观察毒菌', 'examine toadstool'),...(oldGate?[action('进入','in')]:[])],
+        {baked:true,eventId:'examine_toadstool_cb',pointerOnly:!oldGate,
+          pointerShape:ellipse(276,29,12,8,3)}),
+      prop('chasms_brink:chasm', P.chasmMushroom, '深渊', 'completion_chasm',
+        [action('观察深渊', 'examine chasm')],
+        {baked:true,eventId:'examine_chasm',pointerOnly:oldGate,pointerShape:ellipse(283,102,22,17)}),
+    );
+  }
+  if(state.room==='wabe_mesa'){
+    const door=mesaDoorView(state);
+    const [x,y]=MESA_DOOR_FOOT;
+    const point={x,y};
+    objects.push(prop('wabe_mesa:mushroom',point,'巨菌','completion_toadstool',
+      [action('观察巨菌','examine toadstool')],{baked:true,pointerOnly:!door.gone,pointerShape:ellipse(214,58,39,17)}));
+    if(!door.gone)objects.push(prop('wabe_mesa:door',point,'白门','mesa_door',
+      [door.open?action('穿过白门','in'):action('观察白门','examine white door')],
+      {baked:true,radius:24,pointerShape:{...MESA_DOOR_SHAPE,priority:3}}));
+  }
   if (state.room === 'promontory') {
     const boyAt = drawPoint(P.boy), dishAt = drawPoint(P.dish), headphonesAt = drawPoint(P.headphones);
     objects.push(

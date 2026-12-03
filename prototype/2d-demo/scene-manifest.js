@@ -13,7 +13,10 @@ import {ROOMS as ORBIT_ROOMS} from './orbit-story.js';
 import {ARBOR_ROUTE_LAYOUT} from './arbor-route-layout.js';
 import {ORBIT_ROUTE_LAYOUT} from './orbit-route-layout.js';
 import {WABE_COMPLETION_LAYOUT} from './wabe-completion-layout.js';
-import {PACIFIC_LAYOUT} from './pacific-layout.js';
+import {WABE_MESA_LAYOUT} from './chasm-mesa-layout.js';
+import {CHASM_MESA_ART} from './chasm-mesa-art.js';
+import {mesaDoorView} from './chasm-bridge.js';
+import {PACIFIC_LAYOUT,projectedScaffoldLayouts} from './pacific-layout.js';
 import {TUNDRA_LAYOUT} from './tundra-layout.js';
 import {ISLET_LAYOUT} from './islet-layout.js';
 import {FERRY_ABOARD_ART, FERRY_PASSENGER_ART, FERRY_BOAT_ART} from './ferry-art-assets.js';
@@ -25,7 +28,7 @@ import { ISLET_ROOMS } from './ferry-islet.js';
 import { DESERT_ROOMS } from './shack-story.js';
 import { ISLET_OPEN_ART, ISLET_NEAR_ART, SHACK_CLOSED_ART } from './shack-route-art.js';
 import {ROOMS as TUNDRA_ROOMS} from './tundra-story.js';
-import {ROOMS as PACIFIC_ROOMS} from '../js/data/pacific.js';
+import {ROOMS as PACIFIC_ROOMS} from './pacific-mesa-story.js';
 import { ROOMS as PROLOGUE_ROOMS } from '../js/data/prologue.js';
 import { ROOMS as WABE_ROOMS } from './cemetery-story.js';
 import { ROOMS as JAPAN_ROOMS } from '../js/data/japan.js';
@@ -191,22 +194,29 @@ Object.assign(SCENES.round_pond, {
 });
 SCENES.vertex.obstacles=[{x:211,y:143,w:68,h:16}];
 // Only geometry is stored here. Conditions and destination truth stay in the engine.
+export function activeSceneLayout(roomId,state){
+  const scene=SCENES[roomId];
+  return scene?.mesaArrival && mesaDoorView(state).modern ? scene.mesaArrival : scene;
+}
+
 export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
+  const scene=activeSceneLayout(roomId,state);
   const room=rooms[roomId];
   const exits=typeof room?.exits==='function'?room.exits(state):room?.exits||{};
   return Object.entries(exits).flatMap(([dir,value])=>{
     const target=typeof value==='string'?value:value?.to;
     // The horizon direction, IN/OUT and the vertical command can all use
     // this same slope. Only its foot-level approach belongs on the painting.
+    if(((roomId==='scaffold' && dir==='s') || (roomId==='bottom_scaffold' && dir==='n')) && mesaDoorView(state).modern)return [];
     if(craterSlopeAlias(roomId,target,dir))return [];
-    if(target===roomId&&SCENES[roomId].omitSelfExitDirs?.includes(dir)||!anchors[dir]||!SCENES[target]||SCENES[roomId].hiddenExitDirs?.includes(dir))return [];
+    if(target===roomId&&scene.omitSelfExitDirs?.includes(dir)||!anchors[dir]||!SCENES[target]||scene.hiddenExitDirs?.includes(dir))return [];
     const artDir=paintedCottageDirection(roomId,dir,target);
-    const [x,y]=SCENES[roomId].exitAnchors?.[artDir]||anchors[dir];
+    const [x,y]=scene.exitAnchors?.[artDir]||anchors[dir];
     const locked=typeof value==='object'&&value.when?!value.when(state):false;
-    const approach=SCENES[roomId].exitApproaches?.[artDir];
-    const span=SCENES[roomId].exitSpans?.[artDir];
+    const approach=scene.exitApproaches?.[artDir];
+    const span=scene.exitSpans?.[artDir];
     const place = SCENES[target].chapter === 'desert' ? desertLabels[target] : null;
-    return [{dir,x,y,target,...(roomId==='herb_garden' && dir==='in'?{command:'enter white door'}:{}),radius:SCENES[roomId].exitRadii?.[artDir]??17,label:SCENES[roomId].exitLabels?.[artDir]||`${labels[dir]} · ${place||rooms[target]?.cn||SCENES[target].label}`,locked,spawn:SCENES[target].spawn,interactionOnly:!!SCENES[roomId].interactionExitDirs?.includes(artDir),...(approach?{approach:[...approach]}:{}),...(span?{span}:{})}];
+    return [{dir,x,y,target,...(roomId==='herb_garden' && dir==='in'?{command:'enter white door'}:{}),radius:scene.exitRadii?.[artDir]??17,label:scene.exitLabels?.[artDir]||`${labels[dir]} · ${place||rooms[target]?.cn||SCENES[target].label}`,locked,spawn:activeSceneLayout(target,state).spawn,interactionOnly:!!scene.interactionExitDirs?.includes(artDir),...(approach?{approach:[...approach]}:{}),...(span?{span}:{})}];
   });
 }
 // Production boundaries remain visible roads, rather than fake traversable
@@ -222,13 +232,20 @@ export function sceneBoundaries(roomId,state,rooms=DEFAULT_ROOMS){
   });
 }
 applyRemainingTerrain(SCENES);
-for(const [id,layout] of Object.entries({...CLIFF_ROUTE_LAYOUT,...UG_ROUTE_LAYOUT,...ARBOR_ROUTE_LAYOUT,...ORBIT_ROUTE_LAYOUT,...WABE_COMPLETION_LAYOUT,...PACIFIC_LAYOUT,...TUNDRA_LAYOUT,...ISLET_LAYOUT,...DESERT_ARRIVAL_LAYOUT,...RANCH_PERIMETER_LAYOUT,...RANCH_RESERVOIR_LAYOUT,...RANCH_WINDMILL_LANDING_LAYOUT,...RANCH_WATER_LAYOUT,...RANCH_DECK_LAYOUT,...RANCH_EAST_YARDS_LAYOUT,...RANCH_HOUSE_ACCESS_LAYOUT,...RANCH_KITCHEN_LAYOUT,...RANCH_CLOSET_LAYOUT}))SCENES[id]={
+for(const [id,layout] of Object.entries({...CLIFF_ROUTE_LAYOUT,...UG_ROUTE_LAYOUT,...ARBOR_ROUTE_LAYOUT,...ORBIT_ROUTE_LAYOUT,...WABE_COMPLETION_LAYOUT,...WABE_MESA_LAYOUT,...PACIFIC_LAYOUT,...TUNDRA_LAYOUT,...ISLET_LAYOUT,...DESERT_ARRIVAL_LAYOUT,...RANCH_PERIMETER_LAYOUT,...RANCH_RESERVOIR_LAYOUT,...RANCH_WINDMILL_LANDING_LAYOUT,...RANCH_WATER_LAYOUT,...RANCH_DECK_LAYOUT,...RANCH_EAST_YARDS_LAYOUT,...RANCH_HOUSE_ACCESS_LAYOUT,...RANCH_KITCHEN_LAYOUT,...RANCH_CLOSET_LAYOUT}))SCENES[id]={
   ...SCENES[id],...layout,roomId:id,label:DEFAULT_ROOMS[id].cn,
   background:{image:layout.image,panelIndex:0,panels:1,layout:'single-scene'},
   evidence:{runtimeReferencesChecked:true,originalObjectId:layout.objectId,originalBranchesVerified:false,finalArtApproved:false},
   terrain:{status:'art-ground-trace-v2',sourceImage:layout.image},
   footprint:{rx:6,ry:3},objects:[],exits:[],
 };
+SCENES.wabe_mesa.propOnlyExitDirs=['in'];
+for(const [room,layout] of Object.entries(projectedScaffoldLayouts)){
+  const scene=SCENES[room];
+  scene.background.variant={image:layout.image,preloadArt:layout.preloadArt,flag:'mesa_scaffold_crossed'};
+  scene.mesaArrival={...scene,...layout};
+}
+SCENES.chasms_brink.preloadArt.push(...Object.values(CHASM_MESA_ART));
 for(const room of ['bluff','cottage','herb_garden'])
   SCENES[room].preloadArt=cottagePanels(room).map(doorImage);
 SCENES.herb_garden.preloadArt.push(REFUSE_ART,GARLIC_ART);

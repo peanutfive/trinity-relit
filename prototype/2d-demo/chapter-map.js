@@ -5,7 +5,7 @@ import { ROOMS as WABE_ROOMS } from './cemetery-story.js';
 import { ROOMS as JAPAN_ROOMS } from '../js/data/japan.js';
 import { ROOMS as ORBIT_ROOMS } from './orbit-story.js';
 import {craterSlopeAlias} from './cliff-route-layout.js';
-import { ROOMS as PACIFIC_ROOMS } from '../js/data/pacific.js';
+import { ROOMS as PACIFIC_ROOMS } from './pacific-mesa-story.js';
 import { ROOMS as TUNDRA_ROOMS } from './tundra-story.js';
 import { ISLET_ROOMS } from './ferry-islet.js';
 import { ROOMS as RANCH_ROOMS } from './ranch-story.js';

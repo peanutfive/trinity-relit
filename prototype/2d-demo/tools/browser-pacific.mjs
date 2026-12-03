@@ -1,10 +1,13 @@
-import { fitGnomonFixture } from './browser-vertex-gnomon.mjs';
-// Legal engine fixtures enter through the normal save UI. No page state edits.
+// Historic Pacific saves retain the original seven 2D rooms. Start from a real
+// save recorded on the old build with browser-chasm-mesa.mjs --record-legacy.
 import assert from 'node:assert/strict';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
 import {createPrologueSession} from '../engine-adapter.js';
-import {makeVisualSave,VISUAL_SAVE_KEY} from '../save.js';
+import {makeVisualSave,restoreVisualSave,VISUAL_SAVE_KEY} from '../save.js';
 import {SCENES} from '../scene-manifest.js';
+const legacy=process.env.LEGACY_PACIFIC_SAVE||fileURLToPath(new URL('../../../artifacts/agent-team/evidence/t79-pacific-legacy/legacy-scaffold-played.json',import.meta.url));
+const oldSave=JSON.parse(await readFile(legacy,'utf8'));
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const out=process.env.QA_OUTPUT||'/private/tmp/trinity-t25-browser';await mkdir(out,{recursive:true});
 const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],receipts=[];
@@ -20,14 +23,12 @@ async function F(command){await page.keyboard.press('f');await page.waitForFunct
 async function face(key){await page.keyboard.down(key);await tick(12);await page.keyboard.up(key);}
 async function importSave(save){await drain();await page.keyboard.press('Escape');await page.getByRole('tab',{name:'探索进度'}).click();await page.locator('#save-file').setInputFiles({name:'pacific.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(save))});await page.waitForFunction(room=>{const s=JSON.parse(window.render_game_to_text());return s.room===room&&!s.processing&&s.mode!=='paused';},save.engine.state.room);await drain();}
 async function road(target,points,keys){await drain();const from=(await state()).room;for(const p of points)await move(...p);await tick(600);for(const k of keys)await page.keyboard.down(k);for(let i=0;i<65&&(await state()).room===from;i++)await tick(70);for(const k of keys)await page.keyboard.up(k);for(let i=0;i<40&&(await state()).processing;i++)await page.waitForTimeout(20);assert.equal((await state()).room,target,`${from}→${target}`);receipts.push({from,target,kind:'keyboard',arrival:(await state()).navigation.arrival});await drain();}
-const e=createPrologueSession(),fixtures={};e.moveTo(e.state.room);
+const e=createPrologueSession(),fixtures={};await restoreVisualSave(e,oldSave);
+assert.equal(e.state.room,'scaffold');
+assert.equal(e.state.hasFlag('wabe_to_pacific_used'),true);
 function capture(){if(SCENES[e.state.room]){const room=e.state.room,[x,y]=SCENES[room].spawn;fixtures[room]=makeVisualSave(e,{room,x,y,face:'up'});}}
 async function run(commands){for(const c of commands){await e.processInput(c);assert.equal(e.state.dead,false,c);capture();}}
-await run(['e','take ball','nw','unscrew gnomon','take gnomon','n','take paper bird','open paper bird','w','buy crumbs','feed birds','take ruby','n','push pram','push pram','wait','throw ball at tree','take umbrella','push pram','open pram','enter pram','open umbrella','take paper bird','take gnomon','enter water','enter door','e','u']);
-await fitGnomonFixture(e);
-for(let i=0;e.state.sundialSymbol!==4 && i<7;i++)await run(['turn ring']);
-assert.equal(e.state.sundialSymbol,4);
-await run(['d','w','ne']);capture();await run(['in','s','d','u','n','e','s','w']);
+capture();await run(['u','out','in','s','d','u','n','e','s','w']);
 assert.equal(Object.keys(fixtures).filter(id=>SCENES[id].chapter==='pacific').length,7);
 // Samples are picked from visible doors and beaches, independently of hitboxes.
 const passages={
@@ -42,8 +43,8 @@ const passages={
 const routes={
  north_beach:[['west_beach',[[170,161],[85,150],[40,155]],['a']],['east_beach',[[320,160],[405,152],[443,153]],['d']]],
  west_beach:[['north_beach',[[243,140],[235,75],[235,38]],['w']],['south_beach',[[340,180],[395,193],[438,215],[460,249]],['s']]],
- east_beach:[['north_beach',[[263,145],[255,75],[248,38]],['w']],['south_beach',[[255,228],[240,260]],['s']]],
- south_beach:[['west_beach',[[150,155],[70,155],[39,163]],['a']],['east_beach',[[335,164],[405,178],[442,190]],['d']]],
+ east_beach:[['north_beach',[[263,145],[255,75],[248,38]],['w']],['south_beach',[[255,228],[240,244]],['s']]],
+ south_beach:[['west_beach',[[150,155],[84,160]],['a']],['east_beach',[[335,164],[411,189]],['d']]],
 };
 try{
  await page.goto(process.env.DEMO_URL||'http://127.0.0.1:8080/2d-demo/?reviewRoutes=1');await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).art==='loaded');await page.click('#start');await drain();

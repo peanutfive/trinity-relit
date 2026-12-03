@@ -1,3 +1,5 @@
+import {brinkShadowBeat} from './chasm-bridge.js';
+import {WABE_MESA_LAYOUT} from './chasm-mesa-layout.js';
 import {ARBOR_POINTS} from './arbor-points.js';
 import {UG_POINTS} from './underground-points.js';
 import {projectedDoorView, vertexShadowView} from './islet-shadow.js';
@@ -5,6 +7,21 @@ import {projectedDoorView, vertexShadowView} from './islet-shadow.js';
 const motion = new WeakMap();
 
 function shadowTip(room, state) {
+  if(room==='chasms_brink'){
+    const beat=brinkShadowBeat(state);
+    if(beat===null)return null;
+    const {leverUp}=vertexShadowView(state);
+    const x=state.flipped?480-20*beat:20*beat;
+    return {x,y:126,tailX:x-20,tailY:298,phase:beat,leverUp,aligned:false};
+  }
+  if(room==='wabe_mesa'){
+    const {phase,sector,leverUp,centered}=vertexShadowView(state);
+    if(sector!==6)return null;
+    const direction=state.flipped?-1:1;
+    const travel=centered?0:phase<5?phase-5:phase-6;
+    return {x:222+travel*16*direction,y:104,tailX:222-48*direction,tailY:196,
+      phase,leverUp,aligned:centered};
+  }
   if (room === 'herb_garden') {
     const {sector,phase,centered,leverUp}=vertexShadowView(state);
     if(sector!==8)return null;
@@ -81,6 +98,12 @@ export function drawProjectedShadow(ctx, room, state, time = 0, effects = true) 
   gradient.addColorStop(.64, 'rgba(61,66,72,.43)');
   gradient.addColorStop(1, 'rgba(71,77,78,0)');
   ctx.save();
+  if(room==='wabe_mesa'){
+    const [first,...rest]=WABE_MESA_LAYOUT.wabe_mesa.walkablePolygons[0];
+    ctx.beginPath();ctx.moveTo(...first);
+    for(const point of rest)ctx.lineTo(...point);
+    ctx.closePath();ctx.clip();
+  }
   ctx.globalCompositeOperation = 'multiply';
   ctx.fillStyle = gradient;
   const opacity = ctx.globalAlpha;

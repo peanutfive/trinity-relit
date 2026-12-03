@@ -285,6 +285,7 @@ async function replay({name,file=source,touch=false,returnAge}) {
     assert.equal(prop(resumed,gate)?.visualOptions?.gone,true);
     assert.ok(resumed.inventory.includes('spade'));
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await writeFile(join(output,name+'-waterfall-returned-played.json'),JSON.stringify(await saves(),null,2));
   }catch(err){
     await shot('failure').catch(()=>{});
     records.push({failure:err.message,state:await state().catch(()=>null)});

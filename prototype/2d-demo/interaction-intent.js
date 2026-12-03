@@ -6,6 +6,9 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(!object)return null;
   const actions=object.actions||[],find=prefix=>actions.find(a=>a.command.startsWith(prefix))?.command;
   const seen=observed.has(object.id);
+  if(object.kind==='scaffold_sliding_doors')return find('examine sliding doors');
+  if(object.kind==='mesa_door')return actions[0]?.command;
+  if(object.kind==='completion_oak')return (heldItem==='axe' && find('cut ')) || find('examine ');
   if(object.kind==='cliff_metal'){
     if(heldItem==='icicle' && find('put icicle'))return find('put icicle');
     return find('take lump') || (seen && find('touch lump')) || find('examine lump');

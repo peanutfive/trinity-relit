@@ -1,10 +1,14 @@
 // Greybox first; these foot-level traces follow the delivered PNGs, whose road
 // mouths differ from the initial art plan. Water, beds and cliff are solid.
 const strip=(points,width)=>{const left=[],right=[];points.forEach(([x,y],i)=>{const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/d,ny=(b[0]-a[0])/d;left.push([x+nx*width/2,y+ny*width/2]);right.push([x-nx*width/2,y-ny*width/2]);});return [...left,...right.reverse()];};
+import {CHASM_OAK_ART} from './chasm-oak-art.js';
 export const WABE_COMPLETION_LAYOUT={
-  chasms_brink:{chapter:'wabe',objectId:306,image:'./assets/wabe-chasm-v2.png',spawn:[240,185],
-    walkablePolygons:[strip([[40,0],[60,62],[85,100],[110,125],[160,150]],33),strip([[430,0],[408,60],[384,105],[344,143],[300,169]],34),strip([[0,150],[100,155],[240,175],[360,164],[480,150]],36),strip([[20,288],[80,248],[133,211],[175,187]],38),strip([[440,288],[390,246],[340,210],[300,185]],38),[[108,137],[170,132],[240,139],[287,130],[353,135],[364,173],[325,196],[270,207],[211,201],[155,190],[99,166]]],
-    exitAnchors:{nw:[44,16],ne:[426,16],w:[16,150],e:[464,152],sw:[39,275],se:[425,275],in:[260,148]},exitApproaches:{nw:[-.3,-1],ne:[.3,-1],w:[-1,0],e:[1,-.1],sw:[-1,.65],se:[.9,1],in:[0,-1]},
+  chasms_brink:{chapter:'wabe',objectId:306,image:'./assets/wabe-chasm-v3.webp',spawn:[240,185],
+    preloadArt:Object.values(CHASM_OAK_ART),
+    sourceArrivals:{wabe_mesa:{x:244,y:68,face:'down',entrance:'n'}},
+    exitRadii:{n:9},exitPointerPolygons:{n:[[244,53],[240,42],[249,36],[263,38],[266,47],[255,56]]},
+    walkablePolygons:[[[193,153],[199,134],[211,122],[225,122],[236,137],[232,153]],strip([[40,0],[60,62],[85,100],[110,125],[160,150]],33),strip([[430,0],[408,60],[384,105],[344,143],[300,169]],34),strip([[0,150],[100,155],[240,175],[360,164],[480,150]],36),strip([[20,288],[80,248],[133,211],[175,187]],38),strip([[440,288],[390,246],[340,210],[300,185]],38),[[108,137],[170,132],[240,139],[287,130],[353,135],[364,173],[325,196],[270,207],[211,201],[155,190],[99,166]]],
+    exitAnchors:{n:[254,44],nw:[44,16],ne:[426,16],w:[16,150],e:[464,152],sw:[39,275],se:[425,275],in:[260,148]},exitApproaches:{n:[.35,-1],nw:[-.3,-1],ne:[.3,-1],w:[-1,0],e:[1,-.1],sw:[-1,.65],se:[.9,1],in:[0,-1]},
     hiddenExitDirs:[],omitSelfExitDirs:['in'],interactionExitDirs:['in'],showUnmadeExits:true},
   promontory:{chapter:'wabe',objectId:370,image:'./assets/wabe-promontory-v1.png',spawn:[290,188],
     walkablePolygons:[[[136,78],[198,65],[267,70],[322,90],[349,120],[373,169],[357,192],[323,207],[282,203],[258,220],[254,253],[253,288],[211,288],[213,241],[210,216],[168,199],[122,188],[86,164],[85,137],[102,109]],strip([[320,193],[370,214],[422,244],[480,273]],35)],
@@ -22,3 +26,9 @@ export const WABE_COMPLETION_LAYOUT={
     exitAnchors:{n:[273,16],nw:[46,16],w:[16,146],in:[324,165]},exitApproaches:{n:[0,-1],nw:[-.7,-1],w:[-1,0],in:[1,0]},hiddenExitDirs:[],omitSelfExitDirs:['in'],interactionExitDirs:['in'],showUnmadeExits:true},
 };
 for(const scene of Object.values(WABE_COMPLETION_LAYOUT))Object.assign(scene,{footprint:{rx:6,ry:3},pathResolution:.25,blockedPolygons:scene.blockedPolygons||[],obstacles:scene.obstacles||[],occluders:scene.occluders||[]});
+
+export const CHASM_BRIDGE_FLOOR=[
+  ...WABE_COMPLETION_LAYOUT.chasms_brink.walkablePolygons,
+  strip([[216,139],[219,128],[223,112],[230,96],[237,82],[244,65],[250,52],[254,42]],22),
+  [[240,53],[239,40],[249,34],[269,34],[274,44],[261,56],[247,59]],
+];
