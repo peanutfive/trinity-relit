@@ -1,11 +1,12 @@
 import {ROOMS as original} from '../js/data/pacific.js';
 import {WABE_MESA,mesaDoorView,mesaDoorEvents,mesaThreshold} from './chasm-bridge.js';
 import {withPacificShoreRoom} from './pacific-shore-story.js';
+import {withPacificCoastRooms} from './pacific-coast.js';
 export {TIMERS} from '../js/data/pacific.js';
 
 const upper=original.scaffold;
 const down={to:'bottom_scaffold',text:'You descend the stairway.\n\n你沿楼梯走了下去。'};
-export const ROOMS={...original,bottom_scaffold:withPacificShoreRoom(original.bottom_scaffold),scaffold:{...upper,
+export const ROOMS=withPacificCoastRooms({...original,bottom_scaffold:withPacificShoreRoom(original.bottom_scaffold),scaffold:{...upper,
   desc(s){
     const v=mesaDoorView(s);
     if(!v.modern)return upper.desc(s);
@@ -22,4 +23,4 @@ export const ROOMS={...original,bottom_scaffold:withPacificShoreRoom(original.bo
     return exits;
   },
   events:[...mesaDoorEvents('scaffold'),...upper.events],
-}};
+}});

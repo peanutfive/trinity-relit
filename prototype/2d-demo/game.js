@@ -1,4 +1,6 @@
 import {rememberPossessionDrop} from './loose-items.js';
+import {drawPacificShoreDoor} from './pacific-shore-door-art.js';
+import {pacificCoastView} from './pacific-coast.js';
 import {pacificWatchView} from './pacific-watch.js';
 import {brinkShadowBeat,chasmBridgeView,mesaDoorView} from './chasm-bridge.js';
 import {drawChasmMesaDoor,drawChasmScaffoldDoor} from './chasm-mesa-art.js';
@@ -177,6 +179,7 @@ let dialogSource = '';
 let dialogActions = [];
 let inventoryOpen = false;
 let clock = 0;
+let coastPressTime=-Infinity;
 let cauldronPourTime = -Infinity;
 function oakPushChoices(){
   return ['north','south'].map((direction,index)=>({id:'oak-push-'+direction,label:['向北推','向南推'][index],run:()=>command('push oak '+direction)}));
@@ -241,6 +244,7 @@ function reset() {
   resetWabeArt();
   resetBookmarkMotion();
   resetCageFlight();
+  coastPressTime = -Infinity;
   cauldronPourTime = -Infinity;
   metalCoolingTime = -Infinity;
   orbitContactTime = -Infinity;
@@ -465,6 +469,9 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    if(!moved && ['bottom_scaffold','south_beach'].includes(destination.room)
+      && pacificCoastView(before).doorsOpen!==pacificCoastView(destination).doorsOpen)coastPressTime=clock;
+    if(moved)coastPressTime=-Infinity;
     if(destination.room==='chasms_brink' && chasmBridgeView(destination).phase==='teetering'){
       if(chasmBridgeView(before).phase!=='teetering')oakCutTime=clock;
       actions=oakPushChoices();
@@ -635,6 +642,7 @@ async function restoreProgress(input) {
   try {
     const restored = await saveStore.restore(engine, input);
     if (!restored.ok) throw restored.error;
+    coastPressTime=-Infinity;
     ending.close();
     if(engine.state.chapter==='ranch'){
       restoreWindmillState(engine.state);
@@ -750,6 +758,13 @@ function interactWith(object) {
     :engine.state.room==='wabe_mesa' && vertexShadowView(engine.state).sector===6;
   if(shadowInReach && input.startsWith('examine ') && object.kind!=='completion_oak'){
     actions.push({id:'mesa-inspect-shadow',label:'细看影子',run:()=>command('examine shadow')});
+  }
+  if(object.kind==='coast_water'){
+    const seaward={south_beach:'s',east_beach:'e',north_beach:'n',west_beach:'w'}[engine.state.room];
+    for(const [id,label,input] of [
+      ['listen','听海浪','listen to lagoon'],['smell','闻海风','smell lagoon'],
+      ['reflection','看水中倒影','look in lagoon'],['wade','试着涉水',seaward],
+    ])actions.push({id:'coast-'+id,label,run:()=>command(input)});
   }
   if(object.kind==='scaffold_sliding_doors'){
     actions.push({id:'scaffold-try-door',label:'试着推开',run:()=>command('open sliding doors')});
@@ -1103,6 +1118,10 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='bottom_scaffold'||renderRoom==='south_beach'){
+    drawPacificShoreDoor(ctx,renderRoom,pacificCoastView(renderState),propImage,
+      preferences.video.effects && !crossing?clock-coastPressTime:Infinity);
+  }
   // The drifting body and the approaching hull reach contact on the same
   // frame. Loading a save at the hull draws the settled position immediately.
   const contactProgress=crossing?1:hullApproachProgress(renderState);
@@ -1290,10 +1309,10 @@ function activateCanvasPoint(event){
     if(target)interactWith(target);
     return;
   }
-  const touchedDoor=['ranch_outside_door','cottage_door','cottage_threshold'].includes(target?.kind)||target?.id.endsWith(':opening');
+  const touchedDoor=['ranch_outside_door','cottage_door','cottage_threshold','coast_button','coast_box'].includes(target?.kind)||target?.id.endsWith(':opening');
   const labelExit=touchedDoor?null:pointedExitLabel(point);
   // A ferry's shore point is for approaching its hull. Clicking the sand walks there.
-  const layout=scenes[engine.state.room];
+  const layout=activeSceneLayout(engine.state.room,engine.state);
   const propOnlyDirs=[...(layout.propOnlyExitDirs||[]), ...ranchDoors(layout).map(door=>door.dir)];
   const requestedExit = labelExit || (!target && (pointedOpenPassage(point) || exits().find(exit =>
     !propOnlyDirs.includes(exit.dir) && exitDistance(exit,point) < 13)));
@@ -1620,7 +1639,7 @@ window.render_game_to_text = () => JSON.stringify({
   craterSteam:engine.state.room==='crater' && preferences.video.effects && clock-metalCoolingTime<METAL_COOLING_SECONDS,
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
   chasmBridge:chasmBridgeView(engine.state),mesaDoor:mesaDoorView(engine.state),
-  pacificWatch:pacificWatchView(engine.state),
+  pacificWatch:pacificWatchView(engine.state),pacificCoast:pacificCoastView(engine.state),
   orbitReturn:orbitReturnView(engine.state),
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   gardenGarlic:garlicView(engine.state),

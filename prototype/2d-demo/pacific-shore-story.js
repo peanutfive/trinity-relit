@@ -7,10 +7,10 @@ const modern=s=>s.hasFlag?.('mesa_scaffold_crossed') ?? s.flags?.has?.('mesa_sca
 const ascend={to:'scaffold',text:'You ascend the stairway.\n\n你沿楼梯走了上去。'};
 const closed='The sliding doors are closed.\n\n推拉门关着。';
 
-export const atClosedScaffoldLanding=s=>s.room===landing && modern(s);
+export const atModernScaffoldLanding=s=>s.room===landing && modern(s);
 
 export function freePacificShoreDirection(s,cmd){
-  if(!atClosedScaffoldLanding(s) || !cmd?.dir)return null;
+  if(!atModernScaffoldLanding(s) || !cmd?.dir)return null;
   switch(cmd.dir){
     case 'n':case 'u':return null;
     case 's':case 'out':return closed;

@@ -3,6 +3,13 @@
 // when their corresponding object is genuinely rendered in this scene.
 const rule=(id,rooms,kinds,en,cn)=>({id,rooms:rooms.split('|'),kinds:kinds.split('|'),paragraphs:[en,cn]});
 export const VISUAL_PRESENCE_RULES=Object.freeze([
+  ...[['open','敞开'],['closed','紧闭']].map(([en,cn])=>({
+    ...rule('south-door-'+en,'south_beach','coast_button',
+      'A red button is mounted on the wall beside the '+en+' sliding doors of the shed.',
+      '工棚的推拉门'+cn+'着，旁边的墙上装着一个红色按钮。'),sentence:true,
+  })),
+  rule('west-offshore-islet','west_beach','coast_islet',
+    'A tiny islet is visible a short distance offshore.','离岸不远能看见一座小岛。'),
   {when:context=>!context.lanternLit,...rule('underwater-lantern-phrase','underwater','passage',
     'Suspended particles of muck swirl in the beam of the lantern.','悬浮的污泥颗粒在灯笼光束里旋转。'),sentence:true},
   {...rule('bedroom-mattress-mark','bedroom','ranch_floor_mark',

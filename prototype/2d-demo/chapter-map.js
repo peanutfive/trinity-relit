@@ -127,6 +127,7 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
       exits={...exits,d:{rememberedTo:'ice_cavern',closedLabel:'滑坡已合拢'}};
     for(const direction of DIRECTION_ORDER){
       if ((id==='north_arbor'||id==='south_arbor') && (direction==='in'||direction==='out')) continue;
+      if(view.hasFlag('mesa_scaffold_crossed') && scenes[id]?.mesaArrival?.hiddenExitDirs?.includes(direction))continue;
       const exit=exits?.[direction],closed=typeof exit?.rememberedTo==='string';
       const to=closed?exit.rememberedTo:typeof exit==='string'?exit:exit?.to;
       if(craterSlopeAlias(id,to,direction))continue;

@@ -1,6 +1,7 @@
 import {freeCraterMetal,handleCraterMetal,parseCraterMetal,reportCraterMagnet,restoreCraterMetal} from './crater-metal.js';
 import {advanceChasmOak,chasmBridgeView,fadeMesaDoor,freeChasmAction,handleChasmAction,mesaDoorView,parseChasmBridge,WABE_MESA} from './chasm-bridge.js';
-import {atClosedScaffoldLanding,freePacificShoreDirection} from './pacific-shore-story.js';
+import {atModernScaffoldLanding} from './pacific-shore-story.js';
+import {atModernPacificBeach,freePacificCoastAction,parsePacificCoast} from './pacific-coast.js';
 import {initializePacificWatch,freePacificWatchAction,handlePacificWatchAction} from './pacific-watch.js';
 import {freeOrbitReturn,handleOrbitReturn,orbitReturnView,parseOrbitReturn} from './orbit-return.js';
 import {advanceOrbit,freeOrbitAction,orbitView,restoreOrbit,waterfallOrbitExit} from './orbit-story.js';
@@ -61,6 +62,8 @@ class ExplorationParser extends Parser {
   }
   parse(input){
     const text=input.trim().toLowerCase();
+    const coast=parsePacificCoast(this.currentState(),text);
+    if(coast)return coast;
     const chasm=parseChasmBridge(this.currentState(),text);
     if(chasm)return chasm;
     const film=parseOrbitReturn(this.currentState(),text);
@@ -200,7 +203,7 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     const state = this.state;
     this._shadowTurnStart=state.turns;
-    const freeResponse=freeChasmAction(state,command) || freePacificShoreDirection(state,command) || freePacificWatchAction(state,command);
+    const freeResponse=freeChasmAction(state,command) || freePacificCoastAction(state,command,()=>this._autosave()) || freePacificWatchAction(state,command);
     if(freeResponse){this.print(freeResponse);return true;}
     if(state.room==='scaffold' && command.dir==='in' && mesaDoorView(state).insideOpen){
       await this._handleDirection('in');this._autosave();return true;
@@ -370,7 +373,7 @@ class ExplorationEngine extends GameEngine {
     if(command==='wait'){
       const projected=projectedWaitMoves(this.state);
       const lamp=lanternWaitMoves(this.state);
-      let moves=projected ?? (atClosedScaffoldLanding(this.state)?4:lamp);
+      let moves=projected ?? (atModernScaffoldLanding(this.state) || atModernPacificBeach(this.state)?4:lamp);
       if(projected!==null && this.state.hasFlag('lantern_on') && this.state.room!=='waterfall')moves=Math.min(moves,lamp);
       if(!this.currentRoom().onWait && roadrunnerWait(this.state))moves++;
       const ice=icicleWaitMoves(this.state);
@@ -399,7 +402,7 @@ class ExplorationEngine extends GameEngine {
     const awaitingRanchEnding=this.state.chapter==='ranch' && this.state.hasFlag('ranch_snake_bitten');
     const inArbor=this.state.chapter==='wabe' && ['arboretum','north_arbor','south_arbor','top_of_arbor','trellises'].includes(this.state.room);
     const lampRoute=this.state.itemAt('lantern') && this.state.itemAt('lantern')!=='destroyed';
-    const localFreeChecks=atClosedScaffoldLanding(this.state) || ['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden','chasms_brink',WABE_MESA,'scaffold'].includes(this.state.room);
+    const localFreeChecks=atModernScaffoldLanding(this.state) || atModernPacificBeach(this.state) || ['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden','chasms_brink',WABE_MESA,'scaffold'].includes(this.state.room);
     const trackingIce=this.state.itemAt('icicle') && this.state.itemAt('icicle')!=='destroyed';
     if(this.state.chapter==='prologue' || ((orbitView(this.state).modern || this.state.room==='promontory' || giantFilmView(this.state).wrapped || this.state.chapter==='tundra' || birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || this.state.has('cage') || localFreeChecks)
       && ['i','inventory','score','物品','背包','分数'].includes(input.toLowerCase()))) this.state.turns--;

@@ -6,6 +6,9 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(!object)return null;
   const actions=object.actions||[],find=prefix=>actions.find(a=>a.command.startsWith(prefix))?.command;
   const seen=observed.has(object.id);
+  if(object.kind==='coast_box')return seen ? (find('open box')||find('close box')) : find('examine box');
+  if(object.kind==='coast_button')return find('push red button');
+  if(object.kind==='coast_water' || object.kind==='coast_islet')return find('examine ');
   if(object.kind==='scaffold_sliding_doors')return find('examine sliding doors');
   if(object.kind==='mesa_door')return actions[0]?.command;
   if(object.kind==='completion_oak')return (heldItem==='axe' && find('cut ')) || find('examine ');

@@ -1,3 +1,4 @@
+import {coastFloors} from './pacific-coast-layout.js';
 import {MODERN_SCAFFOLD_LAYOUT,MODERN_LOWER_SCAFFOLD_LAYOUT} from './chasm-scaffold-layout.js';
 // Pacific visual floors are traced from the delivered paintings. The original
 // room module remains authoritative for connections; extra adapted aliases are
@@ -40,7 +41,7 @@ export const PACIFIC_LAYOUT={
 };
 for(const scene of Object.values(PACIFIC_LAYOUT))Object.assign(scene,{footprint:{rx:6,ry:3},pathResolution:.25,blockedPolygons:scene.blockedPolygons||[],obstacles:scene.obstacles||[],occluders:scene.occluders||[]});
 
-export const projectedScaffoldLayouts={scaffold:MODERN_SCAFFOLD_LAYOUT,bottom_scaffold:MODERN_LOWER_SCAFFOLD_LAYOUT};
+export const projectedScaffoldLayouts={scaffold:MODERN_SCAFFOLD_LAYOUT,...coastFloors(PACIFIC_LAYOUT,MODERN_LOWER_SCAFFOLD_LAYOUT)};
 export function pacificFloor(room,state){
   return state.hasFlag?.('mesa_scaffold_crossed') && projectedScaffoldLayouts[room] || PACIFIC_LAYOUT[room];
 }
