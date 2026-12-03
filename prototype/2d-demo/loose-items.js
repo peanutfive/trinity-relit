@@ -22,8 +22,8 @@ export function carriedItemActions(id, state) {
   return [action('查看', `examine ${noun}`), ...(!item.fixed ? [action('放下', `drop ${noun}`)] : [])];
 }
 
-export function rememberPossessionDrop(before,state,scene,id,key){
-  if(!['inventory','pocket','worn'].includes(before.itemLoc[id]) || !state.inRoom(id))return;
+export function rememberPossessionDrop(before,state,scene,id,key,otherOrigins=[]){
+  if(!['inventory','pocket','worn',...otherOrigins].includes(before.itemLoc[id]) || !state.inRoom(id))return;
   const {player,hotspots}=before.visual;
   const occupied=hotspots.filter(object=>object.itemId && state.inRoom(object.itemId));
   const point=nearbyDrop(player,scene,occupied) || player;

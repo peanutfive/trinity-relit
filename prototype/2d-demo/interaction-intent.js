@@ -6,6 +6,8 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(!object)return null;
   const actions=object.actions||[],find=prefix=>actions.find(a=>a.command.startsWith(prefix))?.command;
   const seen=observed.has(object.id);
+  if(object.kind==='tide_fruit')return seen?find('point at '):find('examine ');
+  if(object.kind==='tide_animal'||object.kind==='tide_tree')return find('examine ');
   if(object.kind==='coast_box')return seen ? (find('open box')||find('close box')) : find('examine box');
   if(object.kind==='coast_button')return find('push red button');
   if(object.kind==='coast_water' || object.kind==='coast_islet')return find('examine ');

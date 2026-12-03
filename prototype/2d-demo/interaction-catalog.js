@@ -34,6 +34,7 @@ export function getHotspots(state,options={}) {
       :state.chapter==='islet'?getIsletHotspots(state)
       :state.chapter==='prologue'?getPrologueHotspots(state):[];
   return applyTerrainHotspotAdjustments(state.room,placeCageHotspots(state,objects)).map(object=>{
+    if(object.itemId==='coconut' && state.chapter==='pacific')return positionPossessionDrop(state,object,'coast_coconut');
     if(object.itemId==='watch' && state.inRoom('watch'))return positionPossessionDrop(state,object,'watch_floor');
     if(object.itemId==='lump')return placedMetal(state,object);
     if(object.itemId==='garlic')return placedGarlic(state,object);

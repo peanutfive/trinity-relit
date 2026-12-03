@@ -1,3 +1,5 @@
+import {drawCoconutToss,drawPacificTide,tideChoices,TIDE_TOSS_SECONDS} from './pacific-tide-presentation.js';
+import {pacificTideView} from './pacific-tide.js';
 import {rememberPossessionDrop} from './loose-items.js';
 import {drawPacificShoreDoor} from './pacific-shore-door-art.js';
 import {pacificCoastView} from './pacific-coast.js';
@@ -179,6 +181,7 @@ let dialogSource = '';
 let dialogActions = [];
 let inventoryOpen = false;
 let clock = 0;
+let coconutTossTime=-Infinity;
 let coastPressTime=-Infinity;
 let cauldronPourTime = -Infinity;
 function oakPushChoices(){
@@ -244,6 +247,7 @@ function reset() {
   resetWabeArt();
   resetBookmarkMotion();
   resetCageFlight();
+  coconutTossTime=-Infinity;
   coastPressTime = -Infinity;
   cauldronPourTime = -Infinity;
   metalCoolingTime = -Infinity;
@@ -471,7 +475,7 @@ async function command(input, actions = [], observedId = null) {
     const moved = before.room !== destination.room;
     if(!moved && ['bottom_scaffold','south_beach'].includes(destination.room)
       && pacificCoastView(before).doorsOpen!==pacificCoastView(destination).doorsOpen)coastPressTime=clock;
-    if(moved)coastPressTime=-Infinity;
+    if(moved){coastPressTime=-Infinity;coconutTossTime=-Infinity;}
     if(destination.room==='chasms_brink' && chasmBridgeView(destination).phase==='teetering'){
       if(chasmBridgeView(before).phase!=='teetering')oakCutTime=clock;
       actions=oakPushChoices();
@@ -495,6 +499,11 @@ async function command(input, actions = [], observedId = null) {
       stopMovement();
     }
     if(!moved && destination.chapter==='ranch')rememberIndoorDrops(before,destination,navigationScene());
+    if(!moved && destination.chapter==='pacific' && before.itemLoc.coconut!==destination.itemAt('coconut')
+      && destination.inRoom('coconut') && pacificTideView(destination).modern){
+      coconutTossTime=before.itemLoc.coconut==='pacific_floating_coconut'?clock:-Infinity;
+      rememberPossessionDrop(before,destination,navigationScene(),'coconut','coast_coconut',['pacific_floating_coconut']);
+    }
     if(!moved && before.itemLoc.key_barrow!==destination.itemAt('key_barrow'))
       rememberSkeletonKeyDrop(before,destination,navigationScene());
     if(!moved && destination.inRoom('watch') && before.itemLoc.watch!==destination.room && pacificWatchView(destination))
@@ -642,6 +651,7 @@ async function restoreProgress(input) {
   try {
     const restored = await saveStore.restore(engine, input);
     if (!restored.ok) throw restored.error;
+    coconutTossTime=-Infinity;
     coastPressTime=-Infinity;
     ending.close();
     if(engine.state.chapter==='ranch'){
@@ -758,6 +768,9 @@ function interactWith(object) {
     :engine.state.room==='wabe_mesa' && vertexShadowView(engine.state).sector===6;
   if(shadowInReach && input.startsWith('examine ') && object.kind!=='completion_oak'){
     actions.push({id:'mesa-inspect-shadow',label:'细看影子',run:()=>command('examine shadow')});
+  }
+  if(input.startsWith('examine ') && object.kind.startsWith('tide_')){
+    for(const {id,label,command:next} of tideChoices(object))actions.push({id,label,run:()=>command(next)});
   }
   if(object.kind==='coast_water'){
     const seaward={south_beach:'s',east_beach:'e',north_beach:'n',west_beach:'w'}[engine.state.room];
@@ -1122,6 +1135,13 @@ function render() {
     drawPacificShoreDoor(ctx,renderRoom,pacificCoastView(renderState),propImage,
       preferences.video.effects && !crossing?clock-coastPressTime:Infinity);
   }
+  const tossAge=clock-coconutTossTime;
+  const landing=renderRoom==='west_beach' && !crossing && preferences.video.effects && tossAge>=0 && tossAge<TIDE_TOSS_SECONDS
+    && renderObjects.find(object=>object.itemId==='coconut');
+  if(renderState.chapter==='pacific'){
+    drawPacificTide(ctx,renderState,preferences.video.effects?clock:0,landing?{age:tossAge,landing}:undefined);
+    if(landing)drawCoconutToss(ctx,tossAge,landing);
+  }
   // The drifting body and the approaching hull reach contact on the same
   // frame. Loading a save at the hull draws the settled position immediately.
   const contactProgress=crossing?1:hullApproachProgress(renderState);
@@ -1161,7 +1181,7 @@ function render() {
   if(renderRoom==='closet')drawClosetThreshold(ctx,renderState,scenes[renderRoom]);
   drawUndergroundAtmosphere(ctx,renderRoom,renderState,player,preferences.video.effects?clock:0,renderObjects);
   const inPram=engine.state.hasFlag('in_pram');
-  const actors = renderObjects.filter(object => !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
+  const actors = renderObjects.filter(object => object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
   if(renderRoom==='chasms_brink'){
     const {phase}=chasmBridgeView(renderState);
     const pose=({bridged:'bridge',teetering:'swaying'})[phase] || phase;
@@ -1639,7 +1659,7 @@ window.render_game_to_text = () => JSON.stringify({
   craterSteam:engine.state.room==='crater' && preferences.video.effects && clock-metalCoolingTime<METAL_COOLING_SECONDS,
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
   chasmBridge:chasmBridgeView(engine.state),mesaDoor:mesaDoorView(engine.state),
-  pacificWatch:pacificWatchView(engine.state),pacificCoast:pacificCoastView(engine.state),
+  pacificWatch:pacificWatchView(engine.state),pacificCoast:pacificCoastView(engine.state),pacificTide:pacificTideView(engine.state),
   orbitReturn:orbitReturnView(engine.state),
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   gardenGarlic:garlicView(engine.state),

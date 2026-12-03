@@ -1,3 +1,4 @@
+import {tideHotspots} from './pacific-tide-presentation.js';
 import {pacificCoastView} from './pacific-coast.js';
 import {coastScenery} from './pacific-coast-layout.js';
 import {ITEMS} from '../js/data/items.js';
@@ -32,7 +33,7 @@ export function getPacificHotspots(state) {
   const objects = [];
   const coast=pacificCoastView(state);
   if(coast.modern){
-    objects.push(...coastScenery(state,coast));
+    objects.push(...coastScenery(state,coast),...tideHotspots(state));
   } else if (state.room === 'bottom_scaffold') {
     const open = state.hasFlag('pacific_box_open');
     const switched = state.hasFlag('pacific_switch_pushed');

@@ -1,5 +1,6 @@
 import {freeCraterMetal,handleCraterMetal,parseCraterMetal,reportCraterMagnet,restoreCraterMetal} from './crater-metal.js';
 import {advanceChasmOak,chasmBridgeView,fadeMesaDoor,freeChasmAction,handleChasmAction,mesaDoorView,parseChasmBridge,WABE_MESA} from './chasm-bridge.js';
+import {advancePacificTide,freePacificTideAction,handlePacificTideAction,parsePacificTide,restorePacificTide,waitAtPacificShore} from './pacific-tide.js';
 import {atModernScaffoldLanding} from './pacific-shore-story.js';
 import {atModernPacificBeach,freePacificCoastAction,parsePacificCoast} from './pacific-coast.js';
 import {initializePacificWatch,freePacificWatchAction,handlePacificWatchAction} from './pacific-watch.js';
@@ -62,7 +63,7 @@ class ExplorationParser extends Parser {
   }
   parse(input){
     const text=input.trim().toLowerCase();
-    const coast=parsePacificCoast(this.currentState(),text);
+    const coast=parsePacificTide(this.currentState(),text) || parsePacificCoast(this.currentState(),text);
     if(coast)return coast;
     const chasm=parseChasmBridge(this.currentState(),text);
     if(chasm)return chasm;
@@ -194,6 +195,7 @@ class ExplorationEngine extends GameEngine {
     restoreVertexInstallation(this.state,save.state);
     restoreShadow(this.state);
     initializePacificWatch(this.state,{restored:true});
+    restorePacificTide(this.state);
     restoreRoadrunner(this.state);
     if (['the_river','sand_bar'].includes(this.state.room)) startFerry(this.state);
     return true;
@@ -203,7 +205,7 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     const state = this.state;
     this._shadowTurnStart=state.turns;
-    const freeResponse=freeChasmAction(state,command) || freePacificCoastAction(state,command,()=>this._autosave()) || freePacificWatchAction(state,command);
+    const freeResponse=freeChasmAction(state,command) || freePacificTideAction(state,command) || freePacificCoastAction(state,command,()=>this._autosave()) || freePacificWatchAction(state,command);
     if(freeResponse){this.print(freeResponse);return true;}
     if(state.room==='scaffold' && command.dir==='in' && mesaDoorView(state).insideOpen){
       await this._handleDirection('in');this._autosave();return true;
@@ -330,7 +332,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
-    if(handlePacificWatchAction(this.state,this,command))return true;
+    if(handlePacificWatchAction(this.state,this,command) || handlePacificTideAction(this.state,this,command))return true;
     if(handleChasmAction(this.state,this,command))return true;
     if(await handleOrbitReturn(this.state,this,command))return true;
     if(handleCraterMetal(this.state,this,command))return true;
@@ -366,6 +368,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   _handleMetaCmd(command) {
+    if(command==='wait' && waitAtPacificShore(this.state,this))return true;
     if(command==='wait' && (chasmBridgeView(this.state).phase==='teetering' || orbitView(this.state).modern || this.state.room==='promontory' || giantFilmView(this.state).wrapped || ['hand','openCage'].includes(this._lemmingBeforeMove) || (this.state.room==='barrow' && barrowView(this.state).dark))){
       this.print('Time passes.\n\n时间流逝。');
       return true;
@@ -373,7 +376,7 @@ class ExplorationEngine extends GameEngine {
     if(command==='wait'){
       const projected=projectedWaitMoves(this.state);
       const lamp=lanternWaitMoves(this.state);
-      let moves=projected ?? (atModernScaffoldLanding(this.state) || atModernPacificBeach(this.state)?4:lamp);
+      let moves=projected ?? (atModernScaffoldLanding(this.state)?4:lamp);
       if(projected!==null && this.state.hasFlag('lantern_on') && this.state.room!=='waterfall')moves=Math.min(moves,lamp);
       if(!this.currentRoom().onWait && roadrunnerWait(this.state))moves++;
       const ice=icicleWaitMoves(this.state);
@@ -468,6 +471,7 @@ class ExplorationEngine extends GameEngine {
     reportProjectedMotion(this.state,this,before,moves);
     advanceLemming(this.state,this,this._lemmingBeforeMove);
     advanceFerry(this.state,this);
+    advancePacificTide(this.state,this);
     advanceRoadrunner(this.state,this,islandWasOpen);
     burnLantern(this.state,this,Math.max(0,this.state.turns-this._shadowTurnStart));
     advanceBarrow(this.state,this,this._barrowWasDark);
