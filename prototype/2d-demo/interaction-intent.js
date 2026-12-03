@@ -1,3 +1,4 @@
+import {coconutToolCommand} from './coconut-controls.js';
 import {lanternSwitchCommand} from './lantern-story.js';
 import { ITEMS } from './exploration-items.js';
 
@@ -8,6 +9,8 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   const seen=observed.has(object.id);
   if(object.kind==='tide_fruit')return seen?find('point at '):find('examine ');
   if(object.kind==='tide_animal'||object.kind==='tide_tree')return find('examine ');
+  if(object.kind==='coconut_milk')return find('drink milk');
+  if(object.itemId==='coconut' && heldItem)return coconutToolCommand(state,heldItem);
   if(object.kind==='coast_box')return seen ? (find('open box')||find('close box')) : find('examine box');
   if(object.kind==='coast_button')return find('push red button');
   if(object.kind==='coast_water' || object.kind==='coast_islet')return find('examine ');

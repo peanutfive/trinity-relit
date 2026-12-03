@@ -1,3 +1,6 @@
+import {drawGroundCoconut,drawHeldCoconut,drawShatteredCoconut,coconutHandPoint,COCONUT_SHATTER_SECONDS} from './coconut-presentation.js';
+import {coconutView} from './coconut-story.js';
+import {coconutChoices,coconutToolCommand} from './coconut-controls.js';
 import {drawCoconutToss,drawPacificTide,tideChoices,TIDE_TOSS_SECONDS} from './pacific-tide-presentation.js';
 import {pacificTideView} from './pacific-tide.js';
 import {rememberPossessionDrop} from './loose-items.js';
@@ -95,6 +98,8 @@ const ctx = canvas.getContext('2d');
 // walkthroughs must follow the scene itself. This never changes game rules.
 const reviewRoutes = new URLSearchParams(location.search).get('reviewRoutes') === '1';
 setStorySpriteRenderer((ctx,object,state,time)=>{
+  if((object.itemId==='coconut'||object.kind==='coconut_milk') && coconutView(state).retrieved)
+    return drawGroundCoconut(ctx,object,coconutView(state),time,propImage);
   if(object.kind==='mushroom_gate' && object.visualOptions?.gone){
     return drawOssuaryToadstool(ctx,object.x,object.y,propImage);
   }
@@ -181,6 +186,7 @@ let dialogSource = '';
 let dialogActions = [];
 let inventoryOpen = false;
 let clock = 0;
+let coconutBreak=null;
 let coconutTossTime=-Infinity;
 let coastPressTime=-Infinity;
 let cauldronPourTime = -Infinity;
@@ -247,6 +253,7 @@ function reset() {
   resetWabeArt();
   resetBookmarkMotion();
   resetCageFlight();
+  coconutBreak=null;
   coconutTossTime=-Infinity;
   coastPressTime = -Infinity;
   cauldronPourTime = -Infinity;
@@ -475,7 +482,12 @@ async function command(input, actions = [], observedId = null) {
     const moved = before.room !== destination.room;
     if(!moved && ['bottom_scaffold','south_beach'].includes(destination.room)
       && pacificCoastView(before).doorsOpen!==pacificCoastView(destination).doorsOpen)coastPressTime=clock;
-    if(moved){coastPressTime=-Infinity;coconutTossTime=-Infinity;}
+    const shell=coconutView(before);
+    if(shell.local && !shell.shattered && coconutView(destination).shattered){
+      const point=shell.held?coconutHandPoint(player):before.visual.hotspots.find(o=>o.itemId==='coconut');
+      coconutBreak={time:clock,point,wet:shell.milk};
+    }
+    if(moved){coconutBreak=null;coastPressTime=-Infinity;coconutTossTime=-Infinity;}
     if(destination.room==='chasms_brink' && chasmBridgeView(destination).phase==='teetering'){
       if(chasmBridgeView(before).phase!=='teetering')oakCutTime=clock;
       actions=oakPushChoices();
@@ -499,8 +511,8 @@ async function command(input, actions = [], observedId = null) {
       stopMovement();
     }
     if(!moved && destination.chapter==='ranch')rememberIndoorDrops(before,destination,navigationScene());
-    if(!moved && destination.chapter==='pacific' && before.itemLoc.coconut!==destination.itemAt('coconut')
-      && destination.inRoom('coconut') && pacificTideView(destination).modern){
+    if(!moved && before.itemLoc.coconut!==destination.itemAt('coconut')
+      && destination.inRoom('coconut') && destination.hasFlag('pacific_coconut_retrieved')){
       coconutTossTime=before.itemLoc.coconut==='pacific_floating_coconut'?clock:-Infinity;
       rememberPossessionDrop(before,destination,navigationScene(),'coconut','coast_coconut',['pacific_floating_coconut']);
     }
@@ -591,6 +603,9 @@ async function command(input, actions = [], observedId = null) {
       }
       if(/^(?:examine (?:cage|birdcage|magpie)|look in cage)$/.test(input))
         actions=[...actions,...cageControls(destination)];
+      for(const choice of coconutChoices(destination,input)){
+        actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
+      }
       const text=output.join('\n\n');
       if(waitForArrivalBeat()) climbArrivalText={text,actions};
       else show(text,actions);
@@ -651,6 +666,7 @@ async function restoreProgress(input) {
   try {
     const restored = await saveStore.restore(engine, input);
     if (!restored.ok) throw restored.error;
+    coconutBreak=null;
     coconutTossTime=-Infinity;
     coastPressTime=-Infinity;
     ending.close();
@@ -705,7 +721,7 @@ function orbitalPose(progress){
   return {...player,x:240+(player.x-240)*progress,y:160+(player.y-160)*progress};
 }
 function objects() {
-  const listed=discovery.mapHotspots(engine.state,getHotspots(engine.state,{observed:observedObjects,heldItem}));
+  const listed=discovery.mapHotspots(engine.state,getHotspots(engine.state,{observed:observedObjects,heldItem,scene:activeSceneLayout(engine.state.room,engine.state)}));
   const ids=new Set(listed.map(object=>object.id));
   const persistent=director.getState(engine.state).persistentActors.filter(object=>object.room===engine.state.room&&!ids.has(object.id));
   return [...listed,...persistent].map(object=>{
@@ -842,6 +858,14 @@ function inventory() {
     const button = document.createElement('button');
     button.textContent = ITEMS[id].cn;
     button.onclick = () => {heldItem=id;closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);$('#hand-status').textContent='';updateHud();};
+    $('#choices').append(button);
+  }
+  const coconutTool=coconutToolCommand(engine.state,heldItem);
+  if(coconutTool && engine.state.has('coconut')){
+    const button=document.createElement('button');
+    button.id='inventory-coconut-tool';
+    button.textContent='用'+ITEMS[heldItem].cn+'敲椰壳';
+    button.onclick=()=>{closeDialog();command(coconutTool);};
     $('#choices').append(button);
   }
   if(heldItem==='watch' && engine.state.has('watch') && pacificWatchView(engine.state)){
@@ -1242,10 +1266,15 @@ function render() {
       if(renderRoom.startsWith('underground_')&&engine.state.has('lantern')){
         renderUndergroundSprite(ctx,{kind:'lantern',x:player.x+7,y:player.y-9},renderState,clock);
       }
+      if(heldItem==='coconut' && coconutView(renderState).retrieved)
+        drawHeldCoconut(ctx,player,coconutView(renderState),preferences.video.effects?clock:0,propImage);
       if(heldItem==='cage')drawHeldCage(ctx,renderState,player,clock,preferences.video.effects,propImage);
       ctx.restore();
     }});
   }
+  if(coconutBreak && clock-coconutBreak.time>=COCONUT_SHATTER_SECONDS)coconutBreak=null;
+  if(coconutBreak?.point && !crossing && preferences.video.effects)
+    actors.push({y:coconutBreak.point.y,draw:()=>drawShatteredCoconut(ctx,clock-coconutBreak.time,coconutBreak.point,coconutBreak.wet)});
   actors.sort((a, b) => a.y - b.y).forEach(actor => {actor.draw();drawOcclusion(ctx,renderRoom,actor.y,renderState);});
   if(preferences.video.effects)drawCageFlight(ctx,renderRoom,clock,propImage);
   if(renderRoom==='ice_cavern')drawIceStrike(ctx,renderState,preferences.video.effects?clock:0);
@@ -1659,7 +1688,7 @@ window.render_game_to_text = () => JSON.stringify({
   craterSteam:engine.state.room==='crater' && preferences.video.effects && clock-metalCoolingTime<METAL_COOLING_SECONDS,
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
   chasmBridge:chasmBridgeView(engine.state),mesaDoor:mesaDoorView(engine.state),
-  pacificWatch:pacificWatchView(engine.state),pacificCoast:pacificCoastView(engine.state),pacificTide:pacificTideView(engine.state),
+  pacificWatch:pacificWatchView(engine.state),pacificCoast:pacificCoastView(engine.state),pacificTide:pacificTideView(engine.state),coconut:coconutView(engine.state),
   orbitReturn:orbitReturnView(engine.state),
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   gardenGarlic:garlicView(engine.state),

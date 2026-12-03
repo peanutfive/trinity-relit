@@ -195,7 +195,7 @@ function coconutAction(s,cmd,view){
     if(!local)return text("You couldn't do that from where you're standing.",'从你站的地方够不到。');
     if(s.carryCount()>=8)return text("You're holding too much already.",'你已经拿不下更多东西了。');
     s.take('coconut');
-    if(s.hasFlag('pacific_coconut_retrieved') && !s.hasFlag('pacific_coconut_scored')){
+    if(s.hasFlag('pacific_coconut_retrieved') && !s.hasFlag('coconut_cracked') && !s.hasFlag('pacific_coconut_scored')){
       s.setFlag('pacific_coconut_scored');s.addScore(3);
       return text('Taken.\n\n[Your score just went up by 3 points. The total is now '+s.score+' out of 100.]','拿起来了。\n\n[你得了 3 分，现在是 '+s.score+' / 100 分。]');
     }
