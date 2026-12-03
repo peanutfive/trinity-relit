@@ -9,6 +9,7 @@ export function createAudio() {
   let settings = { ...DEFAULTS }, paused = false, disposed = false;
   let context = null, masterGain = null, ambienceGain = null, uiGain = null;
   let windSource = null, windMotion = null;
+  let hiveBuffer = null, hiveSource = null;
   const activeTones = new Set();
 
   function ramp(parameter, target, seconds = .18) {
@@ -20,6 +21,7 @@ export function createAudio() {
   }
 
   function apply() {
+    if (paused || !settings.enabled || !settings.master || !settings.ambience) stopHiveBuzz();
     if (!context || context.state === 'closed') return;
     ramp(masterGain?.gain, settings.enabled ? settings.master / 100 : 0);
     ramp(ambienceGain?.gain, paused ? 0 : settings.ambience / 100 * .085, .5);
@@ -122,6 +124,50 @@ export function createAudio() {
     }
   }
 
+  // Nearby wings drift around two pitches. The quiet harmonics and gradual
+  // attack/release keep a deliberate listen distinct from the steady wind.
+  function playHiveBuzz() {
+    if (disposed || paused || !settings.enabled || !settings.master || !settings.ambience ||
+      context?.state !== 'running' || !ambienceGain || hiveSource) return;
+    try {
+      if (!hiveBuffer) {
+        const duration = .9, rate = context.sampleRate;
+        hiveBuffer = context.createBuffer(1, Math.ceil(duration * rate), rate);
+        const data = hiveBuffer.getChannelData(0);
+        const tau = Math.PI * 2;
+        let near = 0, far = 0;
+        for (let i = 0; i < data.length; i++) {
+          const t = i / rate;
+          near += tau * (177 + 5 * Math.sin(t * 14)) / rate;
+          far += tau * (186 + 4 * Math.sin(t * 11 + 1.7)) / rate;
+          const envelope = Math.sin(Math.PI * i / (data.length - 1)) ** 2;
+          data[i] = envelope * (.24 * Math.sin(near) + .10 * Math.sin(near * 2)
+            + .075 * Math.sin(near * 3) + .13 * Math.sin(far) + .035 * Math.sin(far * 4));
+        }
+      }
+      const source = context.createBufferSource();
+      hiveSource = source;
+      source.buffer = hiveBuffer;
+      source.connect(ambienceGain);
+      source.onended = () => {
+        source.disconnect();
+        if (hiveSource === source) hiveSource = null;
+      };
+      source.start();
+    } catch {
+      stopHiveBuzz();
+    }
+  }
+
+  function stopHiveBuzz() {
+    if (!hiveSource) return;
+    const source = hiveSource;
+    hiveSource = null;
+    source.onended = null;
+    try { source.stop(); } catch { /* Already ended or never started. */ }
+    source.disconnect();
+  }
+
   function getState() {
     return { ...settings, supported, unlocked: Boolean(context && context.state === 'running'), paused };
   }
@@ -129,6 +175,8 @@ export function createAudio() {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    stopHiveBuzz();
+    hiveBuffer = null;
     for (const node of [windSource, windMotion, ...activeTones]) {
       try { node?.stop(); node?.disconnect(); } catch { /* Already ended. */ }
     }
@@ -139,5 +187,5 @@ export function createAudio() {
     context = null;
   }
 
-  return { configure, setPaused, unlock, playUi, getState, dispose };
+  return { configure, setPaused, unlock, playUi, playHiveBuzz, getState, dispose };
 }

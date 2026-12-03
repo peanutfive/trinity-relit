@@ -33,7 +33,14 @@ try{
  // First transition runs on ordinary RAF, with the text arrows hidden.
  await click(448,38);await page.waitForTimeout(600);await page.keyboard.down('w');await page.waitForTimeout(550);await page.keyboard.up('w');await drain();assert.equal((await state()).room,'under_cliff');receipts.push({from:'bottom_of_stairs',target:'under_cliff',normalRAF:true});await shot('under-cliff-entry');
  await page.evaluate(()=>{const raf=requestAnimationFrame.bind(window);let next;window.requestAnimationFrame=f=>{next=f;return 0;};window.__resumeRAF=()=>{window.requestAnimationFrame=raf;if(next)raf(next);};});await page.waitForTimeout(40);
- await move(322,183);await face('w');await F('examine hive');await shot('hive-observation');await drain();await move(364,179);await face('w');await F('examine bees');await drain();
+ await move(322,183);await face('w');await F('examine hive');await shot('hive-observation');
+ const bees=page.locator('#hive-bees'),hiveTurn=(await state()).turns;
+ for(let i=0;i<8 && !await bees.isVisible();i++)await page.keyboard.press('f');
+ await bees.click();
+ await page.waitForFunction(()=>{const s=JSON.parse(window.render_game_to_text());return s.lastCommand==='examine bees'&&!s.processing;});
+ assert.equal((await state()).turns,hiveTurn+1);
+ receipts.push({from:'examine hive',choice:'hive-bees',command:'examine bees'});
+ await drain();
  await move(240,140);let s=await state();assert.ok(!s.objects.some(o=>o.id==='under_cliff:ice-entry'));
  await travel('craters_edge',[[241,186],[365,170],[437,157]],['d']);await shot('crater-edge');await move(270,216);await face('w');await F('examine crater');await drain();
  await move(315,176);await face('w');await F('d');await closeText();s=await state();assert.equal(s.narrative.currentEvent,'cliff_passage');assert.equal(s.narrative.sceneRoom,'craters_edge');await tick(200);await shot('descent-motion');

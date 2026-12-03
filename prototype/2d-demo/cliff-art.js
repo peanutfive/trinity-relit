@@ -14,6 +14,9 @@ function stamp(c,key,x,y,width,height,flip=false){
   c.drawImage(sheet,...CLIFF_PROP_REGIONS[key],-width/2,-height,width,height);c.restore();return true;
 }
 
+const hive=new Image();
+hive.src=new URL('./assets/cliff-hive-gray-v1.webp',import.meta.url).href;
+
 export const METAL_COOLING_SECONDS=1.25;
 
 // Elapsed time belongs to a single pour. A cooled lump at rest produces no steam.
@@ -82,7 +85,8 @@ export function renderCliffSprite(c,o,state,time=0){
   }
   if(o.kind==='cliff_hive'){
     const p=o.visualOptions?.drawAt||{x:340,y:91};
-    return stamp(c,'hive',p.x,p.y,34,44);
+    if(!hive.complete||!hive.naturalWidth)return false;
+    c.drawImage(hive,0,0,hive.naturalWidth,hive.naturalHeight,p.x-17,p.y-44,34,44);return true;
   }
   if(o.kind==='cliff_bees'){
     for(let i=0;i<7;i++){
@@ -102,4 +106,4 @@ export function renderCliffSprite(c,o,state,time=0){
   }
   return true;
 }
-export const cliffArtStatus=()=>sheet.complete&&sheet.naturalWidth&&cooledMetal.complete&&cooledMetal.naturalWidth?'loaded':'loading';
+export const cliffArtStatus=()=>sheet.complete&&sheet.naturalWidth&&cooledMetal.complete&&cooledMetal.naturalWidth&&hive.complete&&hive.naturalWidth?'loaded':'loading';

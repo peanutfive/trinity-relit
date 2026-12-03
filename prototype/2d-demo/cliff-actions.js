@@ -28,10 +28,8 @@ export function placedMetal(state,object){
 export function getCliffHotspots(state){
   switch(state.room){
     case 'under_cliff':return [
-      prop('under_cliff:hive',P.hive,'蜂巢','cliff_hive','examine_beehive',[action('观察蜂巢','examine hive')],{
+      prop('under_cliff:hive',P.hive,'蜂巢','cliff_hive','examine_beehive',[action('观察蜂巢','examine hive'),action('找找蜜蜂','examine bees')],{
         radius:48,visualOptions:{drawAt:P.hiveArt},pointerShape:{kind:'ellipse',x:340,y:69,rx:19,ry:25,priority:1}}),
-      prop('under_cliff:bees',P.bees,'蜂群','cliff_bees','examine_bees',[action('留意蜂群','examine bees')],{
-        radius:42,pointerShape:{kind:'ellipse',x:368,y:96,rx:19,ry:14,priority:2}}),
     ];
     case 'ice_cavern':return [
       prop('ice_cavern:icicles',P.icicles,'冰锥','cliff_icicles','examine_icicles',[action('观察冰锥','examine icicles'),

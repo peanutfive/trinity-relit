@@ -1,3 +1,4 @@
+import {hiveObservationChoices,hiveObservationView} from './hive-observation.js';
 import {cottageMilkView} from './cottage-coconut-milk.js';
 import {drawCauldronMilk,drawMilkRipple,CAULDRON_MILK_SECONDS} from './cottage-coconut-milk-art.js';
 import {drawGroundCoconut,drawHeldCoconut,drawShatteredCoconut,coconutHandPoint,COCONUT_SHATTER_SECONDS} from './coconut-presentation.js';
@@ -482,6 +483,8 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    if(before.room==='under_cliff' && destination.turns>before.turns
+      && ['listen','listen to hive','listen to bees'].includes(input))sound.playHiveBuzz();
     if(!moved && ['bottom_scaffold','south_beach'].includes(destination.room)
       && pacificCoastView(before).doorsOpen!==pacificCoastView(destination).doorsOpen)coastPressTime=clock;
     const shell=coconutView(before);
@@ -607,6 +610,12 @@ async function command(input, actions = [], observedId = null) {
       }
       if(/^(?:examine (?:cage|birdcage|magpie)|look in cage)$/.test(input))
         actions=[...actions,...cageControls(destination)];
+      if(destination.room==='under_cliff' && input==='examine hive'){
+        for(const choice of hiveObservationChoices(destination))
+          actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
+      }
+      if(input==='examine magpie' && hiveObservationView(destination).magpieAudible)
+        actions.push({id:'magpie-listen',label:'听它说话',run:()=>command('listen to magpie')});
       for(const choice of coconutChoices(destination,input)){
         actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
       }

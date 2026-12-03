@@ -1,3 +1,4 @@
+import {parseHiveObservation,freeHiveObservation,handleHiveObservation} from './hive-observation.js';
 import {parseCottageMilk,freeCottageMilk,handleCottageMilk} from './cottage-coconut-milk.js';
 import {advanceCoconut,coconutView,freeCoconutAction,handleCoconutAction,parseCoconut} from './coconut-story.js';
 import {freeCraterMetal,handleCraterMetal,parseCraterMetal,reportCraterMagnet,restoreCraterMetal} from './crater-metal.js';
@@ -65,7 +66,12 @@ class ExplorationParser extends Parser {
   }
   parse(input){
     const text=input.trim().toLowerCase();
-    const coast=parseCottageMilk(this.currentState(),text) || parseCoconut(this.currentState(),text) || parsePacificTide(this.currentState(),text) || parsePacificCoast(this.currentState(),text);
+    const state=this.currentState();
+    const observation=parseHiveObservation(state,text);
+    if(observation)return observation;
+    const coconut=parseCottageMilk(state,text) || parseCoconut(state,text);
+    if(coconut)return coconut;
+    const coast=parsePacificTide(state,text) || parsePacificCoast(state,text);
     if(coast)return coast;
     const chasm=parseChasmBridge(this.currentState(),text);
     if(chasm)return chasm;
@@ -207,6 +213,14 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     const state = this.state;
     this._shadowTurnStart=state.turns;
+    const hiveRefusal=freeHiveObservation(state,command);
+    if(hiveRefusal){
+      this.print(hiveRefusal);
+      if(state.room==='under_cliff' && command.noun==='honey'){
+        state.setFlag('hive_honey_unseen');this._autosave();
+      }
+      return true;
+    }
     const freeResponse=freeCottageMilk(state,command) || freeCoconutAction(state,command) || freeChasmAction(state,command) || freePacificTideAction(state,command) || freePacificCoastAction(state,command,()=>this._autosave()) || freePacificWatchAction(state,command);
     if(freeResponse){this.print(freeResponse);return true;}
     if(state.room==='scaffold' && command.dir==='in' && mesaDoorView(state).insideOpen){
@@ -321,6 +335,19 @@ class ExplorationEngine extends GameEngine {
         }
       }
     }
+    if(state.hasFlag('hive_honey_unseen')){
+      state.clearFlag('hive_honey_unseen');
+      if(state.room==='under_cliff'){
+        // The original can leave or inspect the hive on the same move after
+        // looking for unseen honey. A normal arrival has no such pending move.
+        if(command.type==='direction' && command.dir==='w'){
+          await this._handleDirection('w');this._autosave();return true;
+        }
+        if(command.verb==='examine' && command.noun==='hive'){
+          handleHiveObservation(state,this,command);this._autosave();return true;
+        }
+      }
+    }
     this._prologueTurn=beginPrologueTurn(state);
     try { return await super._runCommandTurn(command); }
     finally { this._prologueTurn=null; }
@@ -334,7 +361,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
-    if(handleCottageMilk(this.state,this,command) || handleCoconutAction(this.state,this,command) || handlePacificWatchAction(this.state,this,command) || handlePacificTideAction(this.state,this,command))return true;
+    if(handleHiveObservation(this.state,this,command) || handleCottageMilk(this.state,this,command) || handleCoconutAction(this.state,this,command) || handlePacificWatchAction(this.state,this,command) || handlePacificTideAction(this.state,this,command))return true;
     if(handleChasmAction(this.state,this,command))return true;
     if(await handleOrbitReturn(this.state,this,command))return true;
     if(handleCraterMetal(this.state,this,command))return true;
