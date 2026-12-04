@@ -81,7 +81,15 @@ function shelfHotspots(state,placement) {
   return objects;
 }
 
-export function getRanchHotspots(state) {
+// The player stands on the path or platform while pointing at the painted water.
+const waterViews={
+  south_reservoir:{at:[181,159],outline:[[103,6],[393,6],[364,56],[328,76],[162,76],[121,51]]},
+  north_reservoir:{at:[215,106],outline:[[166,148],[340,148],[372,181],[416,284],[76,284],[143,170]]},
+  under_windmill:{at:[215,144],outline:[[2,27],[129,83],[148,136],[133,180],[2,259]]},
+  edge_reservoir:{at:[170,143],outline:[[4,5],[476,5],[476,104],[357,104],[350,113],[110,114],[88,103],[4,102]]},
+  windmill:{at:[186,134],outline:[[2,22],[71,63],[90,107],[74,164],[2,243]]},
+};
+export function getRanchHotspots(state,{heldItem=null}={}) {
   const layout = layouts[state.room];
   if (!layout) return [];
   const objects = passageHotspots(state,layout,ROOMS[state.room]);
@@ -141,7 +149,16 @@ export function getRanchHotspots(state) {
       physicalHint:state.room === 'windmill' ? '伸手' : '拾取',
       actions:[{label:'拿取',command:'take binoculars'}]});
   }
-  if (state.room === 'south_reservoir' && state.has('binoculars')) {
+  const shore=waterViews[state.room];
+  const lowerCage=heldItem==='cage' && state.carrying('cage');
+  const useOptics=state.room==='south_reservoir' && (state.carrying('binoculars') || state.wearing('binoculars'));
+  if(shore && (lowerCage || useOptics)){
+    const label=lowerCage?'把鸟笼放入水中':'举镜看水面';
+    objects.push({id:state.room+':view-water',kind:'ranch_water_view',baked:true,label:'水库',
+      x:shore.at[0],y:shore.at[1],radius:24,pointerShape:{kind:'polygon',points:shore.outline},
+      physicalHint:label,actions:[{label,command:lowerCage?'put cage in water':'look at reservoir through binoculars'}]});
+  }
+  if (useOptics) {
     objects.push({id:'south_reservoir:view-windmill',kind:'ranch_view',baked:true,
       label:'远处的风车',x:377,y:118,radius:32,
       pointerShape:{kind:'polygon',points:[[363,117],[390,91],[394,99],[374,128]]},physicalHint:'举镜远望',

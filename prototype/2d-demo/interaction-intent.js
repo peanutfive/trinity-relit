@@ -62,6 +62,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.visualOptions?.onShelf)return find('take ');
   if(object.kind==='ranch_tableware')return find('take ');
   if(object.kind==='ranch_sink'||object.kind==='ranch_pipes')return seen?find('take ')||find('examine '):find('examine ');
+  if(object.kind==='ranch_water_view')return actions[0]?.command;
   if(object.kind==='ranch_view')return find('look at ');
   if(object.kind==='waterfall_spray')return actions[0].command;
   if(object.kind==='cottage_threshold')return find('enter ');
@@ -86,6 +87,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='tundra_lemming' && object.visual!==false)return find('take ');
   if(object.kind==='cottage_cage'){
     if(heldItem==='skink' && state.has('skink'))return 'put skink in cage';
+    if(heldItem==='dead_lemming' && state.has('dead_lemming'))return 'put dead lemming in cage';
     return find('put lemming ')||find('close cage')||(seen && find('take '))||find('examine ');
   }
   if(object.kind==='cottage_cage_door')return find('open ')||find('close ');

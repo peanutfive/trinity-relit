@@ -171,3 +171,14 @@ test('真正发光的灯笼随身或沉底都照亮水底，岸上和熄灭的�
     assert.equal(s.carrying('binoculars'), expected);
   }
 });
+
+test('同一景物连续观察只变近；改看另一处、再看回水面时重新对焦',async()=>{
+  const {engine,input}=session();engine.state.take('binoculars');
+  const water='look at reservoir through binoculars',mill='look at windmill through binoculars';
+  assert.match(await input(water),/focus the binoculars on the reservoir/);
+  assert.doesNotMatch(await input(water),/focus the binoculars/);
+  await input('wear binoculars');
+  assert.doesNotMatch(await input(water),/focus the binoculars/);
+  assert.match(await input(mill),/focus the binoculars on the windmill/);
+  assert.match(await input(water),/focus the binoculars on the reservoir/);
+});

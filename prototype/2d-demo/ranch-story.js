@@ -70,7 +70,7 @@ function collapse(s, eng) {
   eng.moveTo('reservoir');
 }
 
-function tickBreath(s, eng) {
+export function tickBreath(s, eng) {
   const remaining = s.cnt(breath);
   if (!remaining) return;
   s.setCnt(breath, remaining - 1);
@@ -146,10 +146,18 @@ function inspectFromSouth(target, cn) {
     id: 'ranch_focus_' + target,
     match: { verb: ['examine'], noun: [target, cn], noun2: [optics] },
     when: s => s.has(optics) || s.inRoom(optics),
-    text(s) {
-      if (!s.has(optics)) return "You'd have to be holding the pair of binoculars to do that.\n\n得先把那副望远镜拿在手里，才能这么做。";
-      return 'You focus the binoculars on the ' + target + '.\n\nIt appears much closer now.\n\n你用望远镜对准' + cn + '调好焦距。眼前的景物一下子近了许多。';
-    },
+    act(s,e) {
+      if (!s.carrying(optics) && !s.wearing(optics)) {
+        e.print("You'd have to be holding the pair of binoculars to do that.\n\n得先把那副望远镜拿在手里，才能这么做。");
+        return;
+      }
+      const setting=target==='reservoir'?1:2;
+      const refocus=s.cnt('binoculars_shore_target')!==setting || s.hasFlag('binoculars_focused_on_roadrunner');
+      s.setCnt('binoculars_shore_target',setting);
+      const en=refocus?'You focus the binoculars on the '+target+'. ':'';
+      const zh=refocus?'你用望远镜对准'+cn+'调好焦距。':'';
+      e.print(en+'It appears much closer now.\n\n'+zh+'眼前的景物一下子近了许多。');
+    }, text:'',
   };
 }
 

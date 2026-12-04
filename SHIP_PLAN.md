@@ -633,6 +633,8 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T92 木片照亮裂缝，中室地面上的灯截住石龙子。桌面先布灯，手机先塞木片再补灯；已验证逃脱、重抓、装入口袋、捡回亮灯与白门返程。[地下捕捉实走](prototype/2d-demo/tools/browser-skink-capture.mjs)
 - [x] T93 从纳骨堂转动墙孔钥匙，经滑坡、冰洞、沼泽回到小屋。已从双端正常存档实走闭笼脱手与开笼后穿出柳条两种结果，刷新后保留去向。[返程与鸟笼实走](prototype/2d-demo/tools/browser-cottage-skink.mjs)
 - [x] T94 从同一回屋存档分别试过鸟笼与铁锅。口袋中的石龙子须先取出，入锅冒汽，刷新后仍已消失；活石龙子不计作配方，不加分。[双端实走](prototype/2d-demo/tools/browser-cottage-skink.mjs)
+- [x] T104 南岸可举镜观察水面与风车。键盘与触屏均已从真实进度验证，连续看同一目标会保留焦点。[观察水面与风车](prototype/2d-demo/tools/browser-windmill.mjs) · [观察走鹃](prototype/2d-demo/tools/browser-roadrunner.mjs)
+- [x] T103 携闭笼从浅坑进入牧场、上风车后落水。已验证有光时潜水拾镜、捞笼上岸，以及无光时空手返岸。岸上放生、木台开笼、闭笼沉底分别按原版处理。[水库实走](prototype/2d-demo/tools/browser-windmill.mjs)
 - [x] T102 从冻原携闭笼回园后前往日本，取铲并回到荒野。
   - [x] 两端实走小屋至荒野、对准火星符号入高空、撑伞落入沙堆并取回闭笼。[携笼和高空实走](prototype/2d-demo/tools/browser-tundra-platform.mjs)
   - [x] 两端实走女孩折纸、地面骑鸟、空中存读档和穿门返程。已分别从序章和携笼返程存档走到墓地取得渡资，再走到渡口。携笼路线已付费渡到沙洲，经小岛和高塔抵达浅坑。[墓地与渡口实走](prototype/2d-demo/tools/browser-cemetery-ferry.mjs)

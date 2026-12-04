@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameState } from '../../js/engine.js';
+import {getHotspots} from '../interaction-catalog.js';
 import { getRanchHotspots, positionWaterTarget } from '../ranch-actions.js';
 import { pointerTarget } from '../interaction-targets.js';
 import { keyboardInteraction } from '../interaction-context.js';
 import { createNarrativeDirector } from '../narrative.js';
 import { RANCH_WATER_LAYOUT } from '../ranch-water-layout.js';
+import { SCENES } from '../scene-manifest.js';
 import { chartConnection, illustratedMapNodes } from '../map-geography.js';
 import { findPath, isBlocked } from '../world.js';
 
@@ -70,4 +72,38 @@ test('牧场的缓坡与铁门只绘一条地面路，潜水与竖梯保留高�
   const edges=[{from,to,direction:dir},{from:to,to:from,direction:back}];
   assert.equal(chartConnection(edges[0],nodes,'ranch',edges).road,road);
  }
+});
+
+test('水面观察从可走的南岸发起，水面与上岸台阶的触区独立',()=>{
+  const shore=state('south_reservoir');
+  assert.ok(!getRanchHotspots(shore).some(o=>o.id==='south_reservoir:view-water'));
+  shore.take('binoculars');
+  const targets=getRanchHotspots(shore);
+  const water=pointerTarget(targets,{x:240,y:48});
+  assert.equal(water.id,'south_reservoir:view-water');
+  assert.equal(keyboardInteraction(shore,water).command,'look at reservoir through binoculars');
+  assert.equal(pointerTarget(targets,{x:235,y:118}).actions[0].command,'u');
+});
+test('水底的二次鸟笼布局遵守黑暗，木片照亮后才出现笼身和门闩',()=>{
+  const s=state('underwater');
+  s.placeItem('cage','underwater');s.placeItem('dead_lemming','cage');
+  assert.deepEqual(getHotspots(s).map(o=>o.kind),['passage']);
+  s.placeItem('splinter','underwater');
+  assert.ok(getHotspots(s).some(o=>o.kind==='cottage_cage'));
+  assert.ok(!getHotspots(s).some(o=>o.itemId==='dead_lemming'));
+});
+
+test('手持鸟笼能对准五处岸边或木台画出的水面，脚下的互动点在可走地面上',()=>{
+  for(const [room,x,y] of [
+    ['south_reservoir',240,45],['north_reservoir',220,200],['under_windmill',74,139],
+    ['edge_reservoir',240,53],['windmill',45,120],
+  ]){
+    const s=state(room);
+    s.take('cage');s.take('binoculars');
+    const target=pointerTarget(getHotspots(s,{heldItem:'cage'}),{x,y});
+    assert.equal(target?.actions[0].command,'put cage in water',room);
+    assert.equal(isBlocked(SCENES[room],target.x,target.y),false,room);
+    assert.ok(findPath(SCENES[room],SCENES[room].spawn,target).length,room);
+    assert.notEqual(pointerTarget(getHotspots(s),{x,y})?.actions[0].command,'put cage in water',room);
+  }
 });

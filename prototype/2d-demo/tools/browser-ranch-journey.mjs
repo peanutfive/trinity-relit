@@ -151,7 +151,7 @@ async function reachCrater() {
   assert.equal((await state()).chapter, 'desert');
   const items=(await state()).inventory;
   assert.ok(items.includes('gnomon') || items.includes('spade'),'应保留该存档实际随身的试用物品');
-  assert.ok((await state()).inventory.includes('splinter'), '正常序章路线应已从南沼泽拾到发光木片');
+  assert.equal(items.includes('splinter'), exported.engine.state.itemLoc.splinter === 'inventory', '木片位置应沿用实际浅坑进度');
   await shot('crater-checkpoint');
 }
 
@@ -429,11 +429,11 @@ async function exportWindmillCheckpoint() {
     assert.ok(exit, `未找到通往 ${target} 的正常道路`);
     await crossRanchRoad(exit);
   }
-  assert.ok((await state()).inventory.includes('splinter'));
+  assert.equal((await state()).inventory.includes('splinter'), exported.engine.state.itemLoc.splinter === 'inventory');
   await shot('under-windmill-checkpoint');
   const packet = await exportProgress(join(output, 'windmill-normal-save.json'));
   assert.equal(packet.engine.state.room, 'under_windmill');
-  assert.equal(packet.engine.state.itemLoc.splinter, 'inventory');
+  assert.equal(packet.engine.state.itemLoc.splinter, exported.engine.state.itemLoc.splinter);
   assert.equal(packet.engine.state.flags.includes('binoculars_broken'), false);
 }
 
@@ -514,7 +514,7 @@ try {
     start: '从实际开局取得墓地道具并正常付费过河的浅坑续档，经普通导入接续。',
     checkpoint: exported.engine.state.room, receipts, windmillPreset, errors,
   }, null, 2)}\n`);
-  console.log(windmillCheckpoint ? '正常走到风车下并导出带木片的进度' : gatewayOnly
+  console.log(windmillCheckpoint ? '正常走到风车下并导出实际携带的物品' : gatewayOnly
     ? '浅坑与牧场正常双向接入、原路重进、地图和刷新续玩通过'
     : '牧场正常进场往返、两岸步行环、台阶 F、地图和刷新续玩通过');
 } catch (error) {

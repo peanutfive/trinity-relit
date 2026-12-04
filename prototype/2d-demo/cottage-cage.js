@@ -6,17 +6,19 @@ const goneFlag = 'cottage_magpie_escaped';
 const scoreFlag = 'cottage_cage_scored';
 const version = 'cottage_cage_rules';
 const cageNames = ['cage', 'birdcage', 'bird cage', 'wicker', '鸟笼', '笼子'];
+export const isCageNoun = noun => cageNames.includes(noun);
 const birdNames = ['magpie', 'black magpie', '喜鹊'];
 const flag = (s, id) => s.hasFlag?.(id) ?? s.flags?.has?.(id) ?? s.flags?.includes?.(id) ?? false;
 const bil = (en, cn) => en + '\n\n' + cn;
 
 export function cageView(s) {
   const location = s.itemLoc?.cage;
-  const lemming = flag(s, 'cage_has_lemming') || s.itemLoc?.lemming === 'cage';
+  const deadLemming=s.itemLoc?.dead_lemming==='cage';
+  const lemming = !deadLemming && (flag(s, 'cage_has_lemming') || s.itemLoc?.lemming === 'cage');
   return {
     location, held: ['inventory', 'pocket', 'worn'].includes(location),
     here: location === s.room || (location==='japan_sandpile' && s.room==='playground'),
-    open: flag(s, openFlag), magpie: !!location && location !== 'destroyed' && !flag(s, goneFlag) && !lemming, lemming,
+    open: flag(s, openFlag), magpie: !!location && location !== 'destroyed' && !flag(s, goneFlag) && !lemming && !deadLemming, lemming, deadLemming,
     originalSpot: location === 'cottage' && !flag(s, scoreFlag),
   };
 }
@@ -36,7 +38,7 @@ export function restoreCage(s, saved) {
   s.setFlag(version);
 }
 
-const occupant = view => view.magpie ? ['a magpie', '一只喜鹊'] : view.lemming ? ['a lemming', '一只旅鼠'] : null;
+const occupant = view => view.magpie ? ['a magpie', '一只喜鹊'] : view.lemming ? ['a lemming', '一只旅鼠'] : view.deadLemming ? ['a dead lemming','一只溺死的旅鼠'] : null;
 
 export function cageDescription(s) {
   const view = cageView(s), animal = occupant(view);
@@ -69,14 +71,14 @@ export function cageAction(s, cmd) {
   if (!cmd || s.chapter === 'prologue') return null;
   if (cmd.type === 'compound') {
     if (cmd.verb !== 'put') return null;
-    if (cageNames.includes(cmd.noun) && ['pocket','口袋'].includes(cmd.noun2)) return 'pocket';
+    if (isCageNoun(cmd.noun) && ['pocket','口袋'].includes(cmd.noun2)) return 'pocket';
     return null;
   }
   if (cmd.type !== 'simple') return null;
   if (birdNames.includes(cmd.noun) || (s.room === 'cottage' && ['bird','鸟'].includes(cmd.noun))) {
     return ['examine','take'].includes(cmd.verb) ? cmd.verb + '_magpie' : null;
   }
-  if (!cageNames.includes(cmd.noun)) return null;
+  if (!isCageNoun(cmd.noun)) return null;
   // Its own container handler keeps the cupboard's item ordering and location consistent.
   if (s.room === 'kitchen' && s.itemAt('cage') === 'cupboard' && cmd.verb === 'take') return null;
   return ['open','close','examine','take','drop','look_in_cage','put_skink_in_cage'].includes(cmd.verb) ? cmd.verb : null;

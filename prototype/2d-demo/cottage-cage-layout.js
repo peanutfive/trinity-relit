@@ -1,3 +1,4 @@
+import {drawStillLemming} from './tundra-art.js';
 import {cageView} from './cottage-cage.js';
 import {cottageDoorView} from './cottage-doors.js';
 import {cottagePanels} from './cottage-door-layout.js';
@@ -41,6 +42,8 @@ export function placeCageHotspots(state,objects){
   const other=objects.filter(object=>object.id!==CAGE_ID && (object.itemId!=='cage'||!view.here));
   if(!view.here)return other;
   const former=objects.find(object=>object.itemId==='cage');
+  // On the dark reservoir bottom only the depth controls are visible.
+  if(state.room==='underwater' && !former)return other;
   const inSand=view.location==='japan_sandpile';
   const x=view.originalSpot?321:inSand?JAPAN_CAGE_POINT.x:(state.cnt(floorKey(state.room)+'_x')||former?.x||240);
   const y=view.originalSpot?119:inSand?JAPAN_CAGE_POINT.y:(state.cnt(floorKey(state.room)+'_y')||former?.y||185);
@@ -147,6 +150,7 @@ function drawCage(ctx,state,art,time,effects,loadImage,onFloor){
     ctx.save();ctx.fillStyle='rgba(26,18,8,.36)';ctx.beginPath();
     ctx.ellipse(art.x,art.y+8,8,2,0,0,Math.PI*2);ctx.fill();ctx.restore();
   }
+  if(view.deadLemming)drawStillLemming(ctx,art.x+art.width*.17,art.y+art.height*.28,art.width*.30);
   drawContained(ctx,image,art);
   if(view.open && view.magpie && !birdFlying){
     const bird=loadImage(sources.flight);

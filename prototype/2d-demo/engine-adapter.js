@@ -34,6 +34,8 @@ import {burnLantern, freeLanternAction, handleLantern, lanternAction, lanternWai
 import { advanceShadow, completeProjectedReturn, initializeShadow, restoreShadow, initializeVertexInstallation, vertexShadowView, waterfallDoorView,
   restoreVertexInstallation, recordVertexMirrorCrossing,legacyJapanPassage,moorDoorOpen } from './islet-shadow.js';
 import {freeProjectedAction, projectedWaitMoves, reportProjectedMotion} from './projected-doors.js';
+import {reservoirBottomLit,tickBreath} from './ranch-story.js';
+import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
 import {JAPAN_AIR,AIR_ENDING,advanceJapanAir,freeJapanAirAction,handleJapanAirAction,parseJapanAir} from './japan-air-story.js';
 import {JAPAN_BIRD_AIR,BIRD_ENDING,advanceJapanBird,freeJapanBird,parseJapanBird,waitJapanBird} from './japan-bird-return.js';
 import {fadeUndergroundDoor} from './underground-story.js';
@@ -76,6 +78,8 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
+    const ranchCarry=parseRanchCarry(state,text);
+    if(ranchCarry)return ranchCarry;
     const birdReturn=parseJapanBird(state,text);
     if(birdReturn)return birdReturn;
     const air=parseJapanAir(state,text);
@@ -183,6 +187,7 @@ class ExplorationEngine extends GameEngine {
       completeProjectedReturn(this.state);
     }
     super.moveTo(roomId,silent);
+    if(roomId==='reservoir' || roomId==='underwater')restoreRanchCarry(this.state);
     if(backFromOrbit && !silent)this.print('The white door fades away into the texture of the toadstool.\n\n白门渐渐隐入毒菌的纹理，消失了。');
   }
 
@@ -215,6 +220,7 @@ class ExplorationEngine extends GameEngine {
     restoreTundraRoute(this.state);
     restoreCage(this.state,save.state);
     restoreLemming(this.state);
+    restoreRanchCarry(this.state);
     restoreLantern(this.state);
     // Before this flag existed, escaping orbit was the only action that
     // destroyed the bubble. A player still in orbit keeps their return route.
@@ -242,6 +248,15 @@ class ExplorationEngine extends GameEngine {
     const state = this.state;
     this._shadowTurnStart=state.turns;
     this._turnStartRoom=state.room;
+    this._darkCageTurn=false;
+    if(state.room==='windmill' && command.verb==='take'){
+      const reach=this.currentRoom().events.find(event=>event.id==='windmill_reach_binoculars');
+      if(reach && reach.when(state) && this._matchCommand(command,reach.match)){
+        await this._executeEvent(reach);
+        this._autosave();
+        return true;
+      }
+    }
     const skyRefusal=freeJapanBird(state,command)||freeJapanAirAction(state,command);
     if(skyRefusal){this.print(skyRefusal);return true;}
     if(darkTunnel(state) && (command.cmd==='look' || ['examine','look','take','reach','inspect_skink','take_skink','listen_skink'].includes(command.verb)
@@ -281,6 +296,9 @@ class ExplorationEngine extends GameEngine {
       this._autosave();
       return true;
     }
+    const carryRefusal=freeRanchCarry(state,command);
+    if(carryRefusal){this.print(carryRefusal);return true;}
+    this._darkCageTurn=darkCageTurn(state,command);
     const missingGarlic=unavailableGarlic(state,garlicAction(state,command));
     if(missingGarlic){this.print(missingGarlic);return true;}
     const missingMouse=freeLemmingAction(state,lemmingAction(state,command),command);
@@ -399,6 +417,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleRanchCarry(this.state,this,command))return true;
     if(handleJapanAirAction(this.state,this,command))return true;
     if(handleSkinkCauldron(this.state,this,command))return true;
     if(handleSkinkCapture(this.state,this,command) || handleFlytrapAction(this.state,this,command))return true;
@@ -582,6 +601,8 @@ class ExplorationEngine extends GameEngine {
     // pending move. Keep normal living turns and unrelated endings intact.
     const pendingRanchEnding=ranchCollapseDue(this.state);
     if(!this.state.dead && !pendingRanchEnding)advanceIcicle(this.state,this,Math.max(0,this.state.turns-this._shadowTurnStart));
+    advanceRanchCarry(this.state,this,this._turnStartRoom);
+    if(this._darkCageTurn && this.state.room==='underwater' && !reservoirBottomLit(this.state))tickBreath(this.state,this);
     super._postTurn();
     if(pendingRanchEnding && this.state.dead) {
       this.state.setFlag(RANCH_RIVER_ENDING);

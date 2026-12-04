@@ -30,7 +30,7 @@ export function getHotspots(state,options={}) {
       :state.chapter==='underground'?getUndergroundHotspots(state)
       :state.chapter==='orbit'?getOrbitHotspots(state)
       :state.chapter==='pacific'?[...getPacificHotspots(state),...getPacificPassages(state)]
-      :state.chapter==='ranch'?getRanchHotspots(state)
+      :state.chapter==='ranch'?getRanchHotspots(state,options)
       :state.chapter==='tundra'?getTundraHotspots(state,options)
       :state.chapter==='desert'?[...getIsletHotspots(state,options).map(o=>positionDesertBook(state,o)),...shackRouteHotspots(state)]
       :state.chapter==='islet'?getIsletHotspots(state)

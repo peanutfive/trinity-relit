@@ -91,6 +91,7 @@ import {drawCottageWallMap,drawCottageMapDetail} from './cottage-wall-map-art.js
 import {drawCottageTome} from './cottage-tome-layout.js';
 import {beginGardenLemmingFlight,gardenLemmingPose,drawGardenLemming} from './garden-lemming-flight.js';
 import {lemmingAction} from './lemming-story.js';
+import {parseRanchCarry} from './ranch-carry-story.js';
 import {beginCageFlight,beginCageSkinkExit,cageSkinkPose,drawCageSkinkExit,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,lemmingCageControl,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
 import {barrowView} from './barrow-story.js';
 import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundLighting,tunnelEmitters,undergroundArtStatus} from './underground-art.js';
@@ -404,6 +405,7 @@ function stopMovement() {
 
 function show(text, actions = []) {
   $('.stage').classList.toggle('watching-lemming',Boolean(gardenFlight));
+  $('.stage').classList.toggle('viewing-scene-detail',['ranch_focus','bird_optics','ranch_lemming_jump'].includes(director.getState().currentEvent));
   closeQuest();
   dialogSource = text;
   dialogActions = actions;
@@ -437,7 +439,7 @@ function paintDialog() {
 }
 
 function closeDialog() {
-  $('.stage').classList.remove('reading-wall-map','watching-lemming');
+  $('.stage').classList.remove('reading-wall-map','watching-lemming','viewing-scene-detail');
   focusedItem = null;
   if(gripMoment?.kind==='hold')gripMoment=null;
   if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
@@ -498,7 +500,7 @@ function faceObject(object) {
 }
 
 function gameSnapshot() {
-  return { ...engine.state.serialize(), visual: { room: engine.state.room, player: { ...player }, hotspots: objects(), paperIdentified:discovery.snapshot().identified.includes(PAPER_CRAFT_ID) } };
+  return { ...engine.state.serialize(), visual: { room: engine.state.room, effects:preferences.video.effects, player: { ...player }, hotspots: objects(), paperIdentified:discovery.snapshot().identified.includes(PAPER_CRAFT_ID) } };
 }
 function visualSavePosition() {
   return {room:engine.state.room,x:player.x,y:player.y,face:player.face,
@@ -703,9 +705,14 @@ async function command(input, actions = [], observedId = null) {
         actions=[...actions,...cageControls(destination)];
       const cage=cageView(destination);
       if(cage.lemming && cage.location!=='japan_sandpile' && (cage.held || cage.here)
-        && lemmingAction(destination,{verb:'examine',noun:'lemming'})){
+        && (lemmingAction(destination,{verb:'examine',noun:'lemming'}) || parseRanchCarry(destination,'examine lemming'))){
         if(input==='look in cage')actions.push({id:'cage-observe-lemming',label:'仔细看看旅鼠',run:()=>command('examine lemming')});
         if(input==='examine lemming')actions.push({id:'cage-reach-lemming',label:'伸手去拿',run:()=>command('take lemming')});
+      }
+      const seeContents=destination.room!=='underwater' || reservoirBottomLit(destination);
+      if(seeContents && cage.deadLemming && (cage.held || cage.here)){
+        if(input==='look in cage')actions.push({id:'cage-observe-lemming',label:'仔细看看旅鼠',run:()=>command('examine dead lemming')});
+        if(cage.open && input==='examine dead lemming')actions.push({id:'cage-reach-lemming',label:'从笼中取出',run:()=>command('take dead lemming')});
       }
       if(destination.room==='north_bog' && /\bflytrap$/.test(input)){
         for(const choice of northBogTrapChoices(destination))
@@ -990,6 +997,8 @@ function cageControls(state,inventoryPanel=false){
     {id:prefix+(inventoryPanel?'look':'look-in'),label:'查看笼内',command:'look in cage'}];
   const handling=lemmingCageControl(state,view);
   if(handling?.command==='put lemming in cage')controls.unshift({id:prefix+'insert',...handling});
+  if(state.carrying('dead_lemming') && view.open)
+    controls.unshift({id:prefix+'return-lemming',label:'放回鸟笼',command:'put dead lemming in cage'});
   if(inventoryPanel && heldItem==='skink' && state.has('skink'))
     controls.unshift({id:prefix+'skink',label:'放进鸟笼',command:'put skink in cage'});
   if(view.magpie&&!inventoryPanel)controls.push({id:'cage-magpie',label:'观察喜鹊',command:'examine magpie'});
@@ -1081,7 +1090,7 @@ function inventory() {
     button.onclick=()=>{closeDialog();command(cover?(open?'close book':'open book'):'put slip in book');};
     $('#choices').append(button);
   }
-  if((heldItem==='cage'||heldItem==='lemming'||heldItem==='skink'||lemmingCageControl(engine.state))&&engine.state.has('cage'))for(const control of cageControls(engine.state,true)){
+  if((heldItem==='cage'||heldItem==='lemming'||heldItem==='dead_lemming'||heldItem==='skink'||lemmingCageControl(engine.state))&&engine.state.has('cage'))for(const control of cageControls(engine.state,true)){
     const button=document.createElement('button');
     button.id=control.id;button.textContent=control.label;button.onclick=control.run;
     $('#choices').append(button);
@@ -1518,7 +1527,7 @@ function render() {
       if(heldItem==='coconut' && coconutView(renderState).retrieved)
         drawHeldCoconut(ctx,player,coconutView(renderState),preferences.video.effects?clock:0,propImage);
       if(hiveOpeningView(renderState).honeyHeld)drawHoneyHand(ctx,player);
-      if(heldItem==='cage' || fleeing)drawHeldCage(ctx,renderState,player,clock,preferences.video.effects,propImage);
+      if(heldItem==='cage' || fleeing || story.currentEvent==='ranch_lemming_jump')drawHeldCage(ctx,renderState,player,clock,preferences.video.effects,propImage);
       ctx.restore();
     }});
   }

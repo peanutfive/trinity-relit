@@ -18,6 +18,7 @@ export function tundraLemmingMotion(time=0){
   return{phase,frame,pose:TUNDRA_LEMMING_FRAMES[frame].pose};
 }
 export function renderTundraSprite(c,object,state={},time=0){
+  if(object.kind==='dead_lemming')return drawStillLemming(c,object.x,object.y);
   if(!['tundra_lemming','lemming'].includes(object.kind))return false;
   if(!ready())return false;
   const raw=object.visualOptions?.drawAt||object,p=Array.isArray(raw)?{x:raw[0],y:raw[1]}:raw;
@@ -26,6 +27,15 @@ export function renderTundraSprite(c,object,state={},time=0){
   c.save();c.imageSmoothingEnabled=true;c.fillStyle='rgba(24,36,36,.20)';
   c.beginPath();c.ellipse(p.x,p.y,3.1,1.0,0,0,Math.PI*2);c.fill();
   c.drawImage(sheet,sx,sy,sw,sh,p.x+(sx-frame.foot[0])*s,p.y+(sy-frame.foot[1])*s,sw*s,sh*s);
+  c.restore();return true;
+}
+// Resting sideways, the same animal keeps its scale and never plays a live idle frame.
+export function drawStillLemming(c,x,y,width=8){
+  if(!ready())return false;
+  const [sx,sy,sw,sh]=TUNDRA_LEMMING_FRAMES[0].source;
+  c.save();c.translate(x,y);c.rotate(-.24);
+  c.filter='saturate(.65) brightness(.84)';
+  c.drawImage(sheet,sx,sy,sw,sh,-width/2,-width*.42,width,width*.43);
   c.restore();return true;
 }
 export const tundraArtStatus=()=>ready()?'loaded':'loading';

@@ -414,6 +414,13 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
       if(!(await state()).observed.includes(paper))await act('examine paper bird',()=>tap(paper));
       await act('take paper bird',()=>tap(paper));
     }else assert.equal(origin,'pocket');
+    if(process.argv.includes('--recover-splinter')){
+      const wood='japan:item:splinter';
+      assert.ok(object(await state(),wood),'沙堆应保留玩家从南沼泽带来的木片');
+      await act('examine splinter',()=>tap(wood));
+      await act('take splinter',()=>tap(wood));
+      assert.ok((await state()).inventory.includes('splinter'));
+    }
     let waits=0;
     while(!object(await state(),'playground:girl')&&waits<8){
       const before=await state();const result=await act('wait',()=>tap('playground:children'),{turns:null});

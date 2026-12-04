@@ -2,6 +2,9 @@ import { paintCharacter } from './character.js';
 import { cemeteryShroudAtlas } from './cemetery-art.js';
 import { propImage } from './art.js';
 import { closetView } from './ranch-closet-story.js';
+import {TUNDRA_LEMMING_FRAMES} from './tundra-art.js';
+import {RANCH_WINDMILL_LANDING_LAYOUT} from './ranch-windmill-landing-layout.js';
+import {findPath,isBlocked} from './world.js';
 
 const art = new Map();
 function plate(name) {
@@ -94,6 +97,33 @@ export function drawBottomVisibility(c,player,lit,bottomLight,lantern) {
 const clamp=t=>Math.max(0,Math.min(1,t));
 function at(a,b,t){return a+(b-a)*clamp(t);}
 const cellarCut=.23;
+const deck={...RANCH_WINDMILL_LANDING_LAYOUT.windmill,footprint:{rx:1.8,ry:1}};
+const jumpEdge=[165,92],splashPoint=[66,135];
+const climbOut=.23,jumpTime=.53,rippleTime=.52,runSpeed=104;
+
+function lemmingJump(before,after,start,end){
+  if(after.visual.effects===false || after.turns<=before.turns || before.itemLoc?.lemming!=='cage'
+    || after.itemLoc?.lemming!=='destroyed' || after.itemLoc?.dead_lemming!=='underwater'
+    || before.itemLoc.dead_lemming==='underwater')return null;
+  let x,y,floor,anchor;
+  if(before.itemLoc.cage==='windmill'){
+    const cage=before.visual.hotspots?.find(o=>o.id==='cottage:cage');
+    const door=before.visual.hotspots?.find(o=>o.id==='cottage:cage-door')?.pointerShape;
+    if(!cage)return null;
+    x=door?.x??cage.x+7;y=door?.y??cage.y-8;floor=cage.y;anchor=cage.x;
+  }else if(['inventory','worn'].includes(before.itemLoc.cage)){
+    x=start.x+(start.face==='left'?-12:12)+5;y=start.y-14;floor=start.y;anchor=start.x;
+  }else return null;
+  const path=findPath(deck,[isBlocked(deck,x,floor)?anchor:x,floor],jumpEdge);
+  if(!path.length)return null;
+  const distances=[0];
+  for(let i=1;i<path.length;i++)
+    distances.push(distances[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+  const launch=climbOut+distances.at(-1)/runSpeed;
+  return {kind:'lemming_jump',duration:launch+jumpTime+rippleTime,from:'windmill',to:'windmill',
+    start,end,source:{x,y},path,distances,launch};
+}
+
 export function ranchMotion(before,after,command) {
   if(before.chapter!=='ranch')return null;
   const from=before.room,to=after.room;
@@ -101,10 +131,14 @@ export function ranchMotion(before,after,command) {
   if(!start||!end)return null;
   let kind,duration;
   if(from==='windmill' && to==='reservoir'){kind='fall';duration=2.25;}
+  else if(from==='windmill' && to===from)return lemmingJump(before,after,start,end);
   else if((from==='hallway'&&to==='icehouse')||(from==='icehouse'&&to==='hallway')){kind='cellar_stairs';duration=2.2;}
   else if((from==='under_windmill'&&to==='windmill')||(from==='windmill'&&to==='under_windmill')){kind='ladder';duration=.96;}
-  else if(from==='south_reservoir' && to===from && command==='look at windmill through binoculars'
-    && ['inventory','pocket','worn'].includes(after.itemLoc?.binoculars)){kind='focus';duration=2.25;}
+  else if(from==='south_reservoir' && to===from && ['inventory','worn'].includes(after.itemLoc?.binoculars)){
+    const target=/^look at (windmill|reservoir) through binoculars$/.exec(command)?.[1];
+    if(!target)return null;
+    return {kind:'focus',duration:2.25,from,to,start,end,target,still:after.visual.effects===false};
+  }
   else return null;
   return {kind,duration,from,to,start,end,reaching:/^(?:take|get) /.test(command),
     shrouded:before.itemLoc?.shroud==='worn'};
@@ -127,20 +161,58 @@ function drawCellarStairs(c,m,t,costumeAtlas){
   const fade=clamp(1-Math.abs(step-cellarCut)/.075);
   if(fade){c.fillStyle=`rgba(24,22,20,${fade})`;c.fillRect(0,0,480,288);}
 }
+
+function drawLemmingJump(c,m,time){
+  if(time>=m.launch+jumpTime){
+    const f=clamp((time-m.launch-jumpTime)/rippleTime);
+    for(let i=0;i<2;i++){
+      const ring=(f-i*.23)/(1-i*.23);
+      if(ring>=0&&ring<1)ellipse(c,...splashPoint,1+8*ring,.5+2.5*ring,`rgba(222,224,196,${(1-ring)*.84})`);
+    }
+    return;
+  }
+  const image=propImage('./assets/tundra-props-v1.png');
+  if(!image)return;
+  let x,y,angle=0,scale=1,stride=0,right=false;
+  if(time<climbOut){
+    const f=clamp(time/climbOut);
+    x=at(m.source.x,m.path[0][0],f);y=at(m.source.y,m.path[0][1],f*f);
+  }else if(time<m.launch){
+    const distance=(time-climbOut)*runSpeed;
+    const i=m.distances.findIndex(d=>d>distance),a=m.path[i-1],b=m.path[i];
+    const f=(distance-m.distances[i-1])/(m.distances[i]-m.distances[i-1]);
+    x=at(a[0],b[0],f);y=at(a[1],b[1],f);right=b[0]>a[0];stride=Math.sin(time*29);
+  }else{
+    const f=clamp((time-m.launch)/jumpTime);
+    x=at(jumpEdge[0],splashPoint[0],f);
+    y=at(jumpEdge[1],splashPoint[1],f*f)-12*Math.sin(f*Math.PI);
+    angle=at(.24,-.75,f);scale=at(1,.58,f);
+  }
+  const [sx,sy,sw,sh]=TUNDRA_LEMMING_FRAMES[0].source;
+  c.save();c.translate(x,y);c.rotate(angle);c.scale(right?-scale:scale,scale);
+  const w=9.2-stride*.6,h=6.7+stride*.25;
+  c.drawImage(image,sx,sy,sw,sh,-w/2,-h-Math.max(0,stride)*.7,w,h);c.restore();
+}
+
 export function drawRanchMotion(c,m,t) {
   const {start,end}=m;
   const costumeAtlas=m.shrouded?cemeteryShroudAtlas():null;
   c.save();
   if(m.kind==='cellar_stairs'){
     drawCellarStairs(c,m,t,costumeAtlas);
+  }else if(m.kind==='lemming_jump'){
+    drawLemmingJump(c,m,t*m.duration);
   }else if(m.kind==='focus'){
-    const image=plate('ranch-reservoir-under_windmill-damaged');
+    const water=m.target==='reservoir';
+    // Focus on the water just inside the coping visible on the south bank.
+    // Sample the loaded south-bank plate so the lens retains its reflections and perspective.
+    const image=water?propImage('./assets/ranch-reservoir-south_reservoir-v1.png'):plate('ranch-reservoir-under_windmill-damaged');
     if(image){
       c.fillStyle='#0c1211';c.fillRect(0,0,480,288);
       c.beginPath();c.arc(185,140,91,0,2*Math.PI);c.moveTo(295+91,140);c.arc(295,140,91,0,2*Math.PI);c.clip();
-      const zoom=1.8+clamp(t/.32)*.4;
+      const zoom=m.still?2.2:1.8+clamp(t/.32)*.4;
       c.translate(240,143);c.scale(zoom,zoom);
-      c.drawImage(image,-279,-89,480,288);
+      c.drawImage(image,water?-153:-279,water?-53:-89,480,288);
     }
   }else if(m.kind==='ladder'){
     if(t<.9){

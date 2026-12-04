@@ -105,11 +105,11 @@ async function moveTo([x, y]) {
 async function run(command, target, input, options = {}) {
   const { state: before } = await drain();
   await input();
-  const changed = await until(s => !s.processing && s.turns > before.turns, '未执行 ' + command);
+  const changed = await until(s => !s.processing && (s.turns > before.turns || s.room !== before.room), '未执行 ' + command);
   assert.equal(changed.lastCommand, command);
   assert.equal(changed.room, target);
   if (options.ferryWait) assert.ok([1,2,4].includes(changed.turns - before.turns));
-  else assert.equal(changed.turns, before.turns + 1);
+  else assert.equal(changed.turns, before.turns + (options.turns ?? 1));
   assert.equal(changed.score, before.score + (options.points || 0));
   const dropped = Array.isArray(options.drop) ? options.drop : [options.drop];
   const inventory = before.inventory.filter(id => !dropped.includes(id));
@@ -476,7 +476,7 @@ async function followWindmillToShore() {
   const dropped = Object.entries(baseline.itemLoc).filter(([,location]) => location==='inventory').map(([id]) => id);
   await aimF(glassesId,[188,113],'a');
   const fell = await pressF('take binoculars','reservoir',{
-    drop:dropped, beat:{name:'ranch_fall',elapsed:1.0,room:'windmill',image:'optics-fall-before-water'},
+    turns:0,drop:dropped, beat:{name:'ranch_fall',elapsed:1.0,room:'windmill',image:'optics-fall-before-water'},
   });
   assertBird(fell.state,false,'under_windmill');
   assert.ok(fell.state.flags.includes('binoculars_broken'));

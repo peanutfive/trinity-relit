@@ -29,7 +29,7 @@ async function cottage() {
 test('原处的鸟笼可隔栅看、整体拿起；屋门全闭时鸟在同一回合飞回笼内',async()=>{
   const {game,step}=await cottage();
   const view=()=>cageView(game.state);
-  assert.deepEqual(view(),{location:'cottage',here:true,held:false,open:false,magpie:true,lemming:false,originalSpot:true});
+  assert.deepEqual(view(),{location:'cottage',here:true,held:false,open:false,magpie:true,lemming:false,deadLemming:false,originalSpot:true});
   await step('examine birdcage',/closed birdcage.*brown and yellow wicker.*see a magpie/);
   await step('看鸟笼里',/You see a magpie in the birdcage/);
   await step('观察喜鹊',/eyes stare back/);
