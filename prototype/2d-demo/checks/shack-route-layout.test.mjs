@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { SCENES } from '../scene-manifest.js';
 import { roomArrival } from '../arrivals.js';
 import { exitDistance, findPath, isBlocked } from '../world.js';
-import { pointerTarget } from '../interaction-targets.js';
+import { nearbyTarget, pointerTarget } from '../interaction-targets.js';
 import { resolveInteraction } from '../interaction-intent.js';
 import { towerClimb, towerClimbFrame } from '../shack-ladder-motion.js';
 
@@ -12,7 +12,30 @@ const passages=[
   ['tower_platform','d','tower_landing','u'],
   ['tower_landing','d','base_of_tower','u'],
   ['base_of_tower','se','shallow_crater','nw'],
+  ['base_of_tower','w','west_of_tower','e'],
+  ['west_of_tower','n','nw_of_tower','s'],
+  ['nw_of_tower','se','base_of_tower','nw'],
+  ['nw_of_tower','nw','tower_nw_road','se'],
 ];
+
+test('西侧地标可从路上站定观察，点中远景和在出口行走不会互相抢输入',()=>{
+  for(const [id,marks] of Object.entries({
+    west_of_tower:{tower:[439,66],mountains:[54,65],trail:[177,231],framework:[118,87],barrel:[140,110]},
+    nw_of_tower:{tower:[385,66],mountains:[316,69],trail:[150,194],road:[140,146]},
+    tower_nw_road:{tower:[370,79],mountains:[433,83],road:[174,167],lines:[237,128]},
+  })){
+    const scene=SCENES[id];
+    for(const [noun,[x,y]] of Object.entries(marks)){
+      const mark=scene.objects.find(object=>object.id===id+':'+noun);
+      assert.ok(mark,id+' '+noun);
+      assert.ok(!isBlocked(scene,mark.x,mark.y) && findPath(scene,scene.spawn,mark).length,mark.id);
+      assert.equal(nearbyTarget(scene.objects,{x:mark.x,y:mark.y,face:'up'})?.id,mark.id);
+      assert.equal(resolveInteraction({room:id},mark,{heldItem:'ruby'}),'examine '+noun);
+      assert.equal(pointerTarget(scene.objects,{x,y})?.id,mark.id);
+    }
+    for(const exit of scene.exits)assert.ok(!pointerTarget(scene.objects,exit),id+' '+exit.dir);
+  }
+});
 
 test('两段梯子上下共用同一组梯级，经过中点时双脚仍在对应实景',()=>{
   for(const [upper,lower] of [['tower_platform','tower_landing'],['tower_landing','base_of_tower']]){
@@ -31,18 +54,31 @@ test('两段梯子上下共用同一组梯级，经过中点时双脚仍在对�
   }
 });
 
-test('棚屋到浅坑的八个来向都落在对应开口内侧，能离开也能折返',()=>{
+test('按画面取样，塔西岔路、塔西北公路和塔脚两条西行支路容得下双脚',()=>{
+  const samples={
+    base_of_tower:{road:[[24,132],[27,187],[357,232]],off:[[303,139]]},
+    west_of_tower:{road:[[432,158],[340,169],[223,187],[175,257]],off:[[140,116],[340,195]]},
+    nw_of_tower:{road:[[165,208],[182,143],[422,213]],off:[[331,112],[95,196]]},
+  };
+  for(const [id,{road,off}] of Object.entries(samples)){
+    const scene=SCENES[id];
+    for(const [x,y] of road)assert.equal(isBlocked(scene,x,y),false,id+' 路面 '+[x,y]);
+    for(const [x,y] of off)assert.ok(isBlocked(scene,x,y),id+' 荒地 '+[x,y]);
+  }
+});
+
+test('从棚屋到浅坑及塔西环路均落在来路内侧，可走回且不会误触相邻出口',()=>{
   for(const [a,dir,b,back] of passages){
     for(const [source,direction,target,reverse] of [[a,dir,b,back],[b,back,a,dir]]){
       const scene=SCENES[target];
       const exit=SCENES[source].exits.find(item=>item.dir===direction);
       assert.equal(exit.target,target);
-      assert.ok(findPath(SCENES[source],SCENES[source].spawn,exit).length);
+      assert.ok(findPath(SCENES[source],SCENES[source].spawn,exit).length,source+' '+direction);
       const arrival=roomArrival(scene,{fromRoom:source,direction,exits:scene.exits});
       assert.equal(arrival.entrance,reverse);
       assert.ok(arrival.matched);
       for(const sensor of scene.exits)assert.ok(exitDistance(sensor,arrival)>sensor.radius+7,target+' '+sensor.dir);
-      assert.ok(!isBlocked(scene,arrival.x,arrival.y) && findPath(scene,arrival,scene.spawn).length);
+      assert.ok(!isBlocked(scene,arrival.x,arrival.y) && findPath(scene,arrival,scene.spawn).length,source+' → '+target);
     }
   }
 });

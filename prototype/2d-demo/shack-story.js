@@ -1,4 +1,5 @@
 import { ROOMS as DESERT } from '../js/data/desert.js';
+import { TOWER_WEST_ROOMS } from './tower-west-story.js';
 
 export function shackDoorOpen(state) {
   return !(state.hasFlag?.('shack_door_shut') ?? state.flags?.has?.('shack_door_shut') ?? state.flags?.includes?.('shack_door_shut'));
@@ -16,6 +17,14 @@ export function approachShackDoor(state, engine) {
 
 export const DESERT_ROOMS = {
   ...DESERT,
+  ...TOWER_WEST_ROOMS,
+  // The older painted junction keeps its save ID. It is not original room 109
+  // and its southeast edge never led to a playable scene before the tower work.
+  paved_road_1:{...DESERT.paved_road_1,exits(s){
+    const exits={...DESERT.paved_road_1.exits(s)};
+    delete exits.se;
+    return exits;
+  }},
   shack:{
     name:'Shack',cn:'金属棚屋',
     desc(state) {
@@ -43,7 +52,7 @@ export const DESERT_ROOMS = {
   base_of_tower:{
     name:'Base of Tower',cn:'塔底',
     desc:()=>'A steel tower rises overhead, black against the cloudy sky. Your eyes follow the tapered frame up the ladder, past dangling ropes and cables, to the platform at its summit.\n\n钢塔高耸，在阴云下勾出黑色的轮廓。你的目光沿着逐渐变窄的塔架和梯子，越过垂下的绳缆，一直望到塔顶的平台。',
-    exits:()=>({u:'tower_landing',se:'shallow_crater'}),events:[],
+    exits:()=>({u:'tower_landing',se:'shallow_crater',w:'west_of_tower',nw:'nw_of_tower'}),events:[],
   },
   shallow_crater:{...DESERT.shallow_crater,exits:s=>({...DESERT.shallow_crater.exits(s),nw:'base_of_tower'})},
 };

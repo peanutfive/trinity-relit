@@ -54,6 +54,18 @@ export function getIsletHotspots(state,options={}) {
   const layout = ISLET_LAYOUT[room] || DESERT_ARRIVAL_LAYOUT[room];
   if (!layout) return [];
   const objects = [];
+  if (chapter === 'desert' && layout.lookouts) {
+    const labels = {tower:'远塔', mountains:'山脊', trail:'土路', road:'铺面公路', framework:'钢架', barrel:'悬筒', lines:'线缆'};
+    for (const [noun, spot] of Object.entries(layout.lookouts)) {
+      const [x,y] = spot.approach;
+      objects.push({
+        id:room+':'+noun, kind:'desert_landmark', label:labels[noun], baked:true,
+        x,y,radius:16, pointerShape:{kind:'polygon',points:spot.points,priority:1,
+          touchPadding:['tower','lines','framework','barrel'].includes(noun)?4:0},
+        physicalHint:'观察', actions:[action('观察','examine '+noun)],
+      });
+    }
+  }
   if (chapter === 'islet') {
     const points = ISLET_POINTS[room];
     const onIslet = room === 'islet';

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ROOMS } from '../../js/data/desert.js';
+import { DESERT_ROOMS } from '../shack-story.js';
 import { GameState } from '../../js/engine.js';
 import { SCENES, sceneBoundaries } from '../scene-manifest.js';
 import { roomArrival } from '../arrivals.js';
@@ -34,8 +35,12 @@ test('六段铺装路的每个路口都是当前可达的出口或制作边界',
     state.room = id;
     state.chapter = 'desert';
     const routes = [...scene.exits, ...sceneBoundaries(id, state)];
-    assert.equal(routes.length, Object.keys(ROOMS[id].exits(state)).length);
-    for (const [dir, target] of Object.entries(ROOMS[id].exits(state))) {
+    assert.deepEqual(routes.map(route=>route.dir).sort(), Object.keys(ROOMS[id].exits(state)).sort());
+    if(id==='paved_road_1'){
+      const end=routes.find(route=>route.dir==='se');
+      assert.ok(!end.target && !scene.exits.includes(end) && findPath(scene,scene.spawn,end).length);
+    }
+    for (const [dir, target] of Object.entries(DESERT_ROOMS[id].exits(state))) {
       const route = routes.find(candidate => candidate.dir === dir);
       assert.equal(route?.target, target, `${id}.${dir}`);
       assert.equal(scene.exits.includes(route), Boolean(SCENES[target]));

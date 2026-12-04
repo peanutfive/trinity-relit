@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {ROOMS} from '../../js/data/desert.js';
+import {DESERT_ROOMS} from '../shack-story.js';
 import {buildChapterMap} from '../chapter-map.js';
 import {illustratedMapNodes, chartConnection} from '../map-geography.js';
 import {terrainMarkup} from '../chapter-map-art.js';
@@ -15,6 +16,19 @@ function chart(visited) {
   const model = buildChapterMap({state,rooms:ROOMS,scenes});
   return {model,nodes:illustratedMapNodes(model)};
 }
+
+test('塔西与塔西北逐次揭名，三角路的六个方向与章节地图一致',()=>{
+  const stops=['base_of_tower','west_of_tower','nw_of_tower','tower_nw_road'];
+  const towerScenes=Object.fromEntries(stops.map(id=>[id,{chapter:'desert'}]));
+  for(const size of [1,2,3,4]){
+    const visited=stops.slice(0,size);
+    const model=buildChapterMap({state:{chapter:'desert',room:visited.at(-1),visited},rooms:DESERT_ROOMS,scenes:towerScenes});
+    const nodes=illustratedMapNodes(model);
+    assert.deepEqual(new Set(nodes.map(node=>node.id)),new Set(visited));
+    assert.equal(model.edges.length,[0,0,2,6,8][size]);
+    for(const edge of model.edges)assert.ok(chartConnection(edge,nodes,'desert',model.edges).road,edge.id);
+  }
+});
 
 test('沙漠地形逐地揭名，东西沙路与南北山麓保留方向，折向支路作为示意', () => {
   const {model,nodes} = chart(rooms);

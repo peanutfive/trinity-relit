@@ -637,6 +637,8 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T115 四段已核实的长路按每程 20 回合结算，短路逐段保留原耗时。跨章后刷新可在原路口续走。[长路回归](prototype/2d-demo/checks/ranch-road-time.test.mjs)
 - [x] T115 从小岛穿白门后，棚屋手表显示 4:58:45；每回合 15 秒，快捷查表免费。从正常进度抵达浅坑后，已实走牧场外围、南北岸及风车翻板，潜水拾回望远镜并回到南岸。[手表与到时边界](prototype/2d-demo/checks/desert-clock.test.mjs) · [风车与水库](prototype/2d-demo/tools/browser-windmill.mjs)
 - [x] T116 桌面与触屏均从小岛经塔脚走到牧场。确认五点半前的三次天光、等待被打断、长路途中到时与恰好抵达的区别，河岸结局可恢复到最后的活档。已验证旧浴室与牧场存档继续游玩。[双端实走](prototype/2d-demo/tools/browser-desert-clock.mjs)
+- [x] T117–T118 塔脚西侧两条支路已循图走通。在塔西的钢架旁可查看悬筒，沿土路北行可到塔西北的铺面公路。三角路线正反均实走，四周景物各有对应的画面观察点。[地面与返程检查](prototype/2d-demo/checks/shack-route-layout.test.mjs)
+- [x] T119 从塔西北沿公路抵达原版 109，再折回塔脚。桌面与手机分别核对发现地图、查表、走鹃、随身物与刷新续玩。另复走旧版公路，确认两处同名地段的存档互不混淆。[双端实走](prototype/2d-demo/tools/browser-tower-west.mjs)
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

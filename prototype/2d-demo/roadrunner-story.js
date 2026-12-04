@@ -14,7 +14,8 @@ const location = 'roadrunner_room';
 const grounds = [null, 'base_of_tower', 'shallow_crater', 'nw_ranch', 'ne_ranch',
   'front_yard', 'se_ranch', 'sw_ranch', 'south_reservoir', 'north_reservoir',
   'under_windmill', 'front_deck', 'ne_yard', 'se_yard', 'sw_yard', 'back_yard',
-  'hallway', 'kitchen', 'bedroom', 'spare_room', 'bathroom', 'nw_room'];
+  'hallway', 'kitchen', 'bedroom', 'spare_room', 'bathroom', 'nw_room',
+  'west_of_tower', 'nw_of_tower', 'tower_nw_road'];
 const indoors = new Set(['hallway','kitchen','bedroom','spare_room','bathroom','nw_room']);
 const outerDoors = ['ne_yard_outside_door_open','front_deck_left_door_open','front_deck_right_door_open',
   'back_yard_screen_door_open','hallway_outer_door_open'];

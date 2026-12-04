@@ -224,14 +224,19 @@ export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
 // Production boundaries remain visible roads, rather than fake traversable
 // exits. They never submit a command, change the graph or advance a turn.
 export function sceneBoundaries(roomId,state,rooms=DEFAULT_ROOMS){
-  const scene=SCENES[roomId];if(!scene?.showUnmadeExits)return [];
+  const scene=SCENES[roomId];if(!scene?.showUnmadeExits && !scene?.unfinishedDirections)return [];
   const room=rooms[roomId],exits=typeof room.exits==='function'?room.exits(state):room.exits||{};
-  return Object.entries(exits).flatMap(([dir,value])=>{
+  const unfinished=(scene.unfinishedDirections||[]).filter(dir=>!exits[dir]).map(dir=>{
+    const [x,y]=scene.exitAnchors[dir];
+    return {dir,x,y};
+  });
+  if(!scene.showUnmadeExits)return unfinished;
+  return unfinished.concat(Object.entries(exits).flatMap(([dir,value])=>{
     const target=typeof value==='string'?value:value?.to,anchor=scene.exitAnchors?.[dir];
     if(!target||SCENES[target]||!anchor||scene.hiddenExitDirs?.includes(dir))return [];
     if(value?.when===false||(typeof value?.when==='function'&&!value.when(state)))return [];
     return [{dir,target,x:anchor[0],y:anchor[1]}];
-  });
+  }));
 }
 applyRemainingTerrain(SCENES);
 for(const [id,layout] of Object.entries({...CLIFF_ROUTE_LAYOUT,...UG_ROUTE_LAYOUT,...ARBOR_ROUTE_LAYOUT,...ORBIT_ROUTE_LAYOUT,...WABE_COMPLETION_LAYOUT,...WABE_MESA_LAYOUT,...PACIFIC_LAYOUT,...TUNDRA_LAYOUT,...ISLET_LAYOUT,...DESERT_ARRIVAL_LAYOUT,...RANCH_PERIMETER_LAYOUT,...RANCH_RESERVOIR_LAYOUT,...RANCH_WINDMILL_LANDING_LAYOUT,...RANCH_WATER_LAYOUT,...RANCH_DECK_LAYOUT,...RANCH_EAST_YARDS_LAYOUT,...RANCH_HOUSE_ACCESS_LAYOUT,...RANCH_KITCHEN_LAYOUT,...RANCH_CLOSET_LAYOUT}))SCENES[id]={

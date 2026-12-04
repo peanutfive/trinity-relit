@@ -1,6 +1,7 @@
 import {along, DESERT_TRAILS_LAYOUT} from './desert-trails-layout.js';
 import {DESERT_ROAD_LAYOUT} from './desert-road-layout.js';
 import {SHACK_ROUTE_LAYOUT} from './shack-route-layout.js';
+import {TOWER_WEST_LAYOUT} from './tower-west-layout.js';
 
 // The saddles lie above the basin. The ranch trail follows a separate cut
 // through its southeastern rim and reaches the bottom of the picture.
@@ -8,6 +9,7 @@ export const DESERT_ARRIVAL_LAYOUT = {
   ...DESERT_TRAILS_LAYOUT,
   ...DESERT_ROAD_LAYOUT,
   ...SHACK_ROUTE_LAYOUT,
+  ...TOWER_WEST_LAYOUT,
   shallow_crater: {
     chapter: 'desert', objectId: 456, image: './assets/desert-shallow-crater-v2.png',
     spawn: [232,169], looseAnchor: [238,177],
@@ -50,6 +52,7 @@ export const DESERT_ARRIVAL_LAYOUT = {
 for (const layout of Object.values(DESERT_ARRIVAL_LAYOUT)) {
   Object.assign(layout, {
     footprint: { rx: 6, ry: 3 }, pathResolution: 0.25,
-    exitApproaches: { e: [1,0], w: [-1,0], ...layout.exitApproaches }, blockedPolygons: [], obstacles: layout.obstacles||[], occluders: [],
+    exitApproaches: { e: [1,0], w: [-1,0], ...layout.exitApproaches },
+    blockedPolygons: layout.blockedPolygons||[], obstacles: layout.obstacles||[], occluders: layout.occluders||[],
   });
 }

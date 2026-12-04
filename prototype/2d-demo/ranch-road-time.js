@@ -2,6 +2,10 @@
 // Adjacent indoor rooms and the paths from the front yard use the ordinary move.
 const longRoads = new Set([
   'base_of_tower/shallow_crater',
+  'base_of_tower/west_of_tower',
+  'base_of_tower/nw_of_tower',
+  'nw_of_tower/west_of_tower',
+  'nw_of_tower/tower_nw_road',
   'nw_ranch/shallow_crater',
   'ne_ranch/nw_ranch',
   'nw_ranch/sw_ranch',
