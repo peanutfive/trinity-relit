@@ -35,6 +35,8 @@ import { advanceShadow, completeProjectedReturn, initializeShadow, restoreShadow
   restoreVertexInstallation, recordVertexMirrorCrossing,legacyJapanPassage,moorDoorOpen } from './islet-shadow.js';
 import {freeProjectedAction, projectedWaitMoves, reportProjectedMotion} from './projected-doors.js';
 import {reservoirBottomLit,tickBreath} from './ranch-story.js';
+import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation} from './ranch-bedroom-observation.js';
+import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
 import {parseRanchYardObservation,freeRanchYardObservation,handleRanchYardObservation} from './ranch-yard-observation.js';
 import {parseRanchBirdOffer,freeRanchBirdOffer,handleRanchBirdOffer} from './ranch-bird-offer.js';
 import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
@@ -80,6 +82,8 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
+    const interior=parseBasin(state,text)||parseRanchBedroomObservation(state,text);
+    if(interior)return interior;
     const offer=parseRanchBirdOffer(state,text);
     if(offer)return offer;
     const yard=parseRanchYardObservation(state,text);
@@ -302,7 +306,7 @@ class ExplorationEngine extends GameEngine {
       this._autosave();
       return true;
     }
-    const carryRefusal=freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||freeRanchCarry(state,command);
+    const carryRefusal=freeBasin(state,command)||freeRanchBedroomObservation(state,command)||freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||freeRanchCarry(state,command);
     if(carryRefusal){this.print(carryRefusal);return true;}
     this._darkCageTurn=darkCageTurn(state,command);
     const missingGarlic=unavailableGarlic(state,garlicAction(state,command));
@@ -423,6 +427,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleBasin(this.state,this,command)||handleRanchBedroomObservation(this.state,this,command))return true;
     if(handleRanchBirdOffer(this.state,this,command))return true;
     if(handleRanchYardObservation(this.state,this,command))return true;
     if(handleRanchCarry(this.state,this,command))return true;

@@ -240,9 +240,13 @@ function drawShelfItem(c,{kind,x,y,label}){
     polygon(c,[[x-4,y-1],[x+3,y-3],[x+5,y-1],[x-2,y+1]],kind==='slip'?'#cbbca2':'#a7ac9c');
     line(c,[[x-2,y-1],[x+2,y-2]],'#675f51',.6);
   }else if(kind==='watch'){
-    line(c,[[x-5,y],[x+5,y-3]],'#6b4730',2);
-    ellipse(c,x,y-1.5,2.4,1.8,'#c4b486');
-    line(c,[[x,y-2.6],[x,y-1.5],[x+1,y-1.5]],'#5b5547',.5);
+    c.save();c.translate(x,y-1.5);c.rotate(-.22);
+    px(c,-5.8,-1,11.6,2,'#72563c');
+    px(c,-2.6,-1.9,5.2,3.8,'#ac9c78');
+    px(c,-2.2,-1.45,4.4,2.55,'#453f34');
+    px(c,-1.65,-1,3.3,1.5,'#9f9e84');
+    for(const dx of [-1,-.3,.65,1.3])px(c,dx,-.76,.35,.92,'#4f5344');
+    px(c,4.65,-1.08,.45,2.16,'#b19f79');c.restore();
   }else{
     // A shelf marker keeps a player-deposited item selectable if it has no world sprite.
     c.fillStyle='#41382e';c.fillRect(x-5,y-7,10,7);

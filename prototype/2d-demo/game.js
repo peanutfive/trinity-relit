@@ -33,6 +33,9 @@ import { drawCemeteryTomb, renderCemeteryItem, cemeteryShroudAtlas } from './cem
 import { drawSwimmer, drawBottomVisibility, drawRanchProp, warmWindmillArt, drawClosetThreshold, drawClosetLight } from './ranch-art.js';
 import { closetView } from './ranch-closet-story.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
+import {basinContents} from './ranch-basin.js';
+import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
+import {drawBedroomMarkDetail} from './ranch-bedroom-layout.js';
 import {drawDoorMarks,drawDoorWritingDetail} from './ranch-door-writing.js';
 import { rememberIndoorDrops } from './ranch-floor-items.js';
 import {rememberSkeletonKeyDrop} from './ossuary-key-layout.js';
@@ -199,6 +202,8 @@ let heldItem = null;
 let boatSelection = 'oarsman';
 const wallMapPortrait=window.matchMedia('(max-aspect-ratio: 3/4)');
 let focusedItem = null;
+let basinDrain=null;
+const sceneDetails=new Set(['cottage-wall-map','ranch-door-writing','bedroom-mark','ranch-basin']);
 let walkPath = [];
 let walkTarget = null;
 let walkExit = null;
@@ -419,7 +424,7 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
-  $('.stage').classList.toggle('reading-wall-map',['cottage-wall-map','ranch-door-writing'].includes(focusedItem));
+  $('.stage').classList.toggle('reading-wall-map',sceneDetails.has(focusedItem));
   $('#dialogue').hidden = false;
   $('#speaker').textContent = engine.rooms[engine.state.room].cn;
   $('#page').textContent = `${pageIndex + 1} / ${pages.length}`;
@@ -441,7 +446,7 @@ function paintDialog() {
 
 function closeDialog() {
   $('.stage').classList.remove('reading-wall-map','watching-lemming','viewing-scene-detail');
-  focusedItem = null;
+  focusedItem = null;basinDrain=null;
   if(gripMoment?.kind==='hold')gripMoment=null;
   if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
   $('#dialogue').hidden = true;
@@ -519,7 +524,8 @@ async function command(input, actions = [], observedId = null) {
   const departure = boarding
     ? {version:VISUAL_SAVE_VERSION,engine:engine.serialize(),visual:visualSavePosition()} : null;
   const timerCallback = engine.state.timer?.perTurn;
-  beginOutput(engine.state.chapter === 'islet' && input === 'look' && Boolean(observedId));
+  const inspectCorner=before.room==='bedroom' && ['examine corner','search corner','look in corner'].includes(input);
+  beginOutput(inspectCorner || (engine.state.chapter==='islet' && input==='look' && Boolean(observedId)));
   updateHud();
   try {
     // A command can move the engine before the current animation frame ends.
@@ -532,7 +538,12 @@ async function command(input, actions = [], observedId = null) {
       && before.itemLoc.lemming==='cage' && destination.itemAt('lemming')==='destroyed'){
       gardenFlight=beginGardenLemmingFlight(before,destination,navigationScene(),clock);
     }
-    if(['cottage-wall-map','ranch-door-writing'].includes(focusedItem))focusedItem=null;
+    if(sceneDetails.has(focusedItem))focusedItem=null;
+    basinDrain=null;
+    if(destination.room==='bathroom' && /^put .+ in sink$/.test(input)){
+      const lost=Object.keys(before.itemLoc).find(id=>['inventory','worn'].includes(before.itemLoc[id]) && destination.itemAt(id)==='destroyed');
+      if(lost){focusedItem='ranch-basin';if(preferences.video.effects)basinDrain={id:lost,start:clock};}
+    }
     const hiveBefore=hiveOpeningView(before),hiveAfter=hiveOpeningView(destination);
     if(moved){hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;}
     if(!moved && destination.room==='cottage' && input==='put hand in cauldron' && destination.turns===before.turns+1)
@@ -684,6 +695,25 @@ async function command(input, actions = [], observedId = null) {
       output=riverEndingLead(output,conclusion);
     }
     if (output.length) {
+      if(destination.room==='bathroom' && /^put .+ in sink$/.test(input) && heldItem && destination.inPocket(heldItem)){
+        const noun=ITEMS[heldItem].aliases[0];
+        actions.push({id:'basin-unpocket',label:'从口袋取出',run:()=>command('take '+noun+' from pocket')});
+      }
+      if(destination.room==='bathroom' && (input==='examine sink'||input==='look in sink')){
+        focusedItem='ranch-basin';
+        for(const id of basinContents(destination))
+          actions.push({id:'basin-take-'+id,label:'取回'+ITEMS[id].cn,run:()=>command('take '+ITEMS[id].aliases[0]+' from sink')});
+        actions.push({id:'basin-under',label:'俯身看池底',run:()=>command('look under sink')});
+        actions.push({id:'basin-lift',label:'试着抬起洗手池',run:()=>command('take sink')});
+      }
+      if(['ne_yard','bedroom'].includes(destination.room) && /^(?:open|close|examine) (?:outside )?door$/.test(input)){
+        actions.push({id:'outside-listen',label:'贴门听听',run:()=>command('listen to door')});
+        actions.push({id:'outside-peek',label:'往门里看',run:()=>command('look through door')});
+      }
+      if(destination.room==='bedroom' && (input==='examine corner'||input==='search corner')){
+        focusedItem='bedroom-mark';
+        actions.push({id:'bedroom-floor',label:'查看周围地板',run:()=>command('examine floor')});
+      }
       if(destination.room==='front_deck'){
         const door=/^(read|examine|open|close) (right|left) door$/.exec(input);
         if(door){
@@ -1378,6 +1408,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='bathroom')drawBasinContents(ctx,engine.state,drawStoryProp);
   if(renderRoom==='front_deck')drawDoorMarks(ctx,ranchDoorOpen(renderState,{flag:'front_deck_right_door_open'}));
   if(renderRoom===JAPAN_BIRD_AIR){
     const elapsed=clock-japanTakeoffTime;
@@ -1595,6 +1626,11 @@ function render() {
   if (portrait && pages.length) drawStoryPortrait(ctx, portrait, 25, 45, 85, 95);
   if(focusedItem==='cottage-wall-map' && renderRoom==='cottage' && pages.length)
     drawCottageMapDetail(ctx,propImage,engine.state.hasFlag('cottage_wall_map_additions'),wallMapPortrait.matches);
+  if(focusedItem==='bedroom-mark' && renderRoom==='bedroom' && pages.length)
+    drawBedroomMarkDetail(ctx,propImage,wallMapPortrait.matches);
+  if(focusedItem==='ranch-basin' && renderRoom==='bathroom' && pages.length)
+    drawBasinDetail(ctx,engine.state,propImage('./assets/ranch-bathroom-v1.png'),drawStoryProp,
+      basinDrain && {id:basinDrain.id,elapsed:clock-basinDrain.start});
   if(focusedItem==='ranch-door-writing' && renderRoom==='front_deck' && pages.length)
     drawDoorWritingDetail(ctx,propImage('./assets/ranch-front-deck-v1.png'));
   if(focusedItem==='paper_bird'&&pages.length){

@@ -38,6 +38,7 @@ export function rememberCageDrop(before,state,scene){
 }
 
 export function placeCageHotspots(state,objects){
+  if(state.room==='bathroom' && state.itemLoc.cage==='ranch_basin')return objects;
   const view=cageView(state);
   const other=objects.filter(object=>object.id!==CAGE_ID && (object.itemId!=='cage'||!view.here));
   if(!view.here)return other;

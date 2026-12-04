@@ -17,7 +17,7 @@ export function cageView(s) {
   const lemming = !deadLemming && (flag(s, 'cage_has_lemming') || s.itemLoc?.lemming === 'cage');
   return {
     location, held: ['inventory', 'pocket', 'worn'].includes(location),
-    here: location === s.room || (location==='japan_sandpile' && s.room==='playground'),
+    here: location === s.room || (location==='ranch_basin' && s.room==='bathroom') || (location==='japan_sandpile' && s.room==='playground'),
     open: flag(s, openFlag), magpie: !!location && location !== 'destroyed' && !flag(s, goneFlag) && !lemming && !deadLemming, lemming, deadLemming,
     originalSpot: location === 'cottage' && !flag(s, scoreFlag),
   };

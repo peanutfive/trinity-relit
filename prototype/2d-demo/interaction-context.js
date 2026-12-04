@@ -28,6 +28,7 @@ function physicalHint(command,target){
   if(command==='give credit card to oarsman')return '递出信用卡';
   if(command==='give spade to oarsman')return '递出铲子';
   if(command==='take map'||command==='take sink'||command==='take stove pipes')return '试着取下';
+  if(command?.startsWith('put ') && command.endsWith(' in sink'))return '放入洗手池';
   if(command?.endsWith(' in cupboard'))return '放进橱柜';
   if(target.kind==='ranch_tableware'||target.visualOptions?.onShelf && command?.startsWith('take '))return '拿起';
   if(command==='open box')return '打开';

@@ -574,8 +574,12 @@ async function testNorthRooms() {
   await road('n','spare_room','s', [[232,85]]);
   await road('n','bathroom','s', [[228,75]]);
   await shot('bathroom-from-spare-room');
-  await action('examine sink','bathroom', { point:[199,80],screenshot:'bathroom-sink' });
-  const fixed = await action('take sink','bathroom', { point:[199,80] });
+  const arrival=await drain();
+  await point([199,80]);
+  const inspection=await until(s=>s.lastCommand==='examine sink' && s.turns===arrival.turns+1,'查看瓷面');
+  await shot('bathroom-sink');
+  await page.locator('#basin-lift').click();
+  const fixed=await until(s=>s.lastCommand==='take sink' && s.turns===inspection.turns+1,'试着抬起固定洗手池');
   assert.match(fixed.dialogue?.text, /固定|墙/);
   await reopen('bathroom-reopened');
   await road('s','spare_room','n', [[236,213]]);

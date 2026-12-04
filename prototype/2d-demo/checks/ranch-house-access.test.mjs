@@ -37,12 +37,12 @@ async function houseSession(room) {
   await engine.activateChapter('ranch');
   engine.state.chapter = 'ranch';
   engine.moveTo(room);
-  async function enter(command, expected) {
+  async function enter(command, expected, turns=1) {
     printed.length = 0;
     const before = engine.state.turns;
     await engine.processInput(command);
     assert.equal(engine.state.room, expected, command);
-    assert.equal(engine.state.turns, before + 1, command);
+    assert.equal(engine.state.turns, before + turns, command);
     return printed.join('\n');
   }
   return {engine, enter};
@@ -56,12 +56,12 @@ test('内外共用一扇门，合门立即挡住两个方向别名，再开门�
     ['back_yard','spare_room','screen door',screenDoor,['e'],['w']],
   ]) {
     const {engine,enter} = await houseSession(first);
-    for (const dir of out) assert.match(await enter(dir, first), /关着/);
+    for (const dir of out) assert.match(await enter(dir, first, flag===yardDoor?0:1), /关着/);
     await enter('open ' + name, first);
     await enter(out[0], next);
     const saved = engine.serialize();
     await enter('close ' + name, next);
-    for (const dir of back) assert.match(await enter(dir, next), /关着/);
+    for (const dir of back) assert.match(await enter(dir, next, flag===yardDoor?0:1), /关着/);
     await engine.deserialize(saved);
     assert.ok(engine.state.hasFlag(flag));
     await enter(back[0], first);

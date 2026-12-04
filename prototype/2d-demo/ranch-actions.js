@@ -14,6 +14,8 @@ import { CUPBOARD_ITEM_NAMES, cupboardSlots, ROOMS, reservoirBottomLit, windmill
 import { groundItems } from './loose-items.js';
 import { indoorFloorPoint } from './ranch-floor-items.js';
 import { passageHotspots } from './scene-passages.js';
+import {canPlaceInBasin} from './ranch-basin.js';
+import {bedroomViewHotspots} from './ranch-bedroom-layout.js';
 import {yardViewHotspots} from './ranch-yard-layout.js';
 
 const layouts = {...RANCH_PERIMETER_LAYOUT,...RANCH_RESERVOIR_LAYOUT,
@@ -94,7 +96,7 @@ export function getRanchHotspots(state,{heldItem=null}={}) {
   const layout = layouts[state.room];
   if (!layout) return [];
   const objects = passageHotspots(state,layout,ROOMS[state.room]);
-  objects.push(...yardViewHotspots(state,heldItem));
+  objects.push(...yardViewHotspots(state,heldItem),...bedroomViewHotspots(state));
   objects.push(...companionHotspots(state,layout));
   for(const door of ranchDoors(layout)) objects.push(...doorHotspots(state,layout,door));
   // The player can feel for the only door in the dark. Loose objects have
@@ -130,7 +132,8 @@ export function getRanchHotspots(state,{heldItem=null}={}) {
   ]){
     if(!spot)continue;
     objects.push({id:state.room+':'+kind,kind,label,baked:true,x:spot.approach[0],y:spot.approach[1],radius:21,
-      pointerShape:spot.pointerShape,actions:[{label:'查看',command:'examine '+noun},{label:'试着取下',command:'take '+noun}]});
+      pointerShape:spot.pointerShape,actions:[{label:'查看',command:'examine '+noun},{label:'试着取下',command:'take '+noun}],
+      ...(kind==='ranch_sink' && canPlaceInBasin(heldItem) && state.has(heldItem)?{deposit:'put '+ITEMS[heldItem].aliases[0]+' in sink'}:{})});
   }
   if(layout.floorMarkPlacement){
     const {id,approach,pointerShape}=layout.floorMarkPlacement;
