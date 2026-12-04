@@ -6,6 +6,8 @@ import { exitDistance, findPath, isBlocked } from '../world.js';
 import { nearbyTarget, pointerTarget } from '../interaction-targets.js';
 import { resolveInteraction } from '../interaction-intent.js';
 import { towerClimb, towerClimbFrame } from '../shack-ladder-motion.js';
+import { createPrologueSession } from '../engine-adapter.js';
+import { getHotspots } from '../interaction-catalog.js';
 
 const passages=[
   ['shack','w','tower_platform','e'],
@@ -16,6 +18,7 @@ const passages=[
   ['west_of_tower','n','nw_of_tower','s'],
   ['nw_of_tower','se','base_of_tower','nw'],
   ['nw_of_tower','nw','tower_nw_road','se'],
+  ['tower_nw_road','nw','tower_outer_road','se'],
 ];
 
 test('西侧地标可从路上站定观察，点中远景和在出口行走不会互相抢输入',()=>{
@@ -23,6 +26,7 @@ test('西侧地标可从路上站定观察，点中远景和在出口行走不�
     west_of_tower:{tower:[439,66],mountains:[54,65],trail:[177,231],framework:[118,87],barrel:[140,110]},
     nw_of_tower:{tower:[385,66],mountains:[316,69],trail:[150,194],road:[140,146]},
     tower_nw_road:{tower:[370,79],mountains:[433,83],road:[174,167],lines:[237,128]},
+    tower_outer_road:{shelters:[46,86],mountains:[407,83],lines:[273,133],road:[187,153],jeep:[342,137]},
   })){
     const scene=SCENES[id];
     for(const [noun,[x,y]] of Object.entries(marks)){
@@ -34,6 +38,24 @@ test('西侧地标可从路上站定观察，点中远景和在出口行走不�
       assert.equal(pointerTarget(scene.objects,{x,y})?.id,mark.id);
     }
     for(const exit of scene.exits)assert.ok(!pointerTarget(scene.objects,exit),id+' '+exit.dir);
+  }
+});
+
+test('车身和车门各有站脚处，开门后仍能在实物上点中门板',async()=>{
+  const engine=createPrologueSession();
+  await engine.activateChapter('desert');
+  const s=engine.state;
+  s.chapter='desert';s.room='tower_outer_road';
+  const scene=SCENES[s.room];
+  for(const open of [false,true]){
+    const objects=getHotspots(s),door=objects.find(o=>o.kind==='jeep_door');
+    assert.equal(pointerTarget(objects,{x:342,y:137})?.kind,'parked_jeep');
+    assert.equal(pointerTarget(objects,open?{x:380,y:144}:{x:374,y:135})?.id,door.id);
+    assert.equal(nearbyTarget(objects,{x:door.x,y:door.y,face:'up'})?.id,door.id);
+    assert.ok(findPath(scene,scene.spawn,door).length);
+    assert.equal(resolveInteraction(s,door),'examine door');
+    assert.equal(resolveInteraction(s,door,{observed:new Set([door.id])}),open?'close door':'open door');
+    await engine.processInput(open?'close door':'open door');
   }
 });
 
@@ -59,6 +81,7 @@ test('按画面取样，塔西岔路、塔西北公路和塔脚两条西行支�
     base_of_tower:{road:[[24,132],[27,187],[357,232]],off:[[303,139]]},
     west_of_tower:{road:[[432,158],[340,169],[223,187],[175,257]],off:[[140,116],[340,195]]},
     nw_of_tower:{road:[[165,208],[182,143],[422,213]],off:[[331,112],[95,196]]},
+    tower_outer_road:{road:[[396,242],[248,172],[146,138],[97,111],[38,177]],off:[[341,125],[448,149],[108,205]]},
   };
   for(const [id,{road,off}] of Object.entries(samples)){
     const scene=SCENES[id];

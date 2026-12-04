@@ -5,6 +5,7 @@ import { ferryShoreGeometry, FERRY_ABOARD_POINTS } from './ferry-visual-layout.j
 import { ISLET_LAYOUT, ISLET_POINTS } from './islet-layout.js';
 import { DESERT_ARRIVAL_LAYOUT } from './desert-arrival-layout.js';
 import { companionHotspots } from './roadrunner-layout.js';
+import { outerJeepDoorOpen } from './tower-west-story.js';
 
 const action = (label, command) => ({ label, command });
 const examineBoat = action('观察渡船', 'examine dory');
@@ -55,16 +56,26 @@ export function getIsletHotspots(state,options={}) {
   if (!layout) return [];
   const objects = [];
   if (chapter === 'desert' && layout.lookouts) {
-    const labels = {tower:'远塔', mountains:'山脊', trail:'土路', road:'铺面公路', framework:'钢架', barrel:'悬筒', lines:'线缆'};
+    const labels = {tower:'远塔', mountains:'山脊', trail:'土路', road:'铺面公路', framework:'钢架',
+      barrel:'悬筒', lines:'线缆', shelters:'远处的房舍', jeep:'吉普车'};
     for (const [noun, spot] of Object.entries(layout.lookouts)) {
       const [x,y] = spot.approach;
       objects.push({
-        id:room+':'+noun, kind:'desert_landmark', label:labels[noun], baked:true,
+        id:room+':'+noun, kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:labels[noun], baked:true,
         x,y,radius:16, pointerShape:{kind:'polygon',points:spot.points,priority:1,
-          touchPadding:['tower','lines','framework','barrel'].includes(noun)?4:0},
+          touchPadding:['tower','lines','framework','barrel','shelters'].includes(noun)?4:0},
         physicalHint:'观察', actions:[action('观察','examine '+noun)],
       });
     }
+  }
+  if(layout.jeepDoor){
+    const door=layout.jeepDoor,open=outerJeepDoorOpen(state);
+    const [x,y]=door.approach;
+    objects.push({
+      id:room+':jeep-door',kind:'jeep_door',label:'车门',baked:true,x,y,radius:16,
+      pointerShape:{kind:'polygon',points:open?door.open:door.closed,priority:3,touchPadding:3},
+      actions:[action('观察','examine door'),open?action('关门','close door'):action('开门','open door')],
+    });
   }
   if (chapter === 'islet') {
     const points = ISLET_POINTS[room];

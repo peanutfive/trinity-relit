@@ -8,14 +8,10 @@ import {exitDistance} from '../world.js';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const evidence=fileURLToPath(new URL('../../../artifacts/agent-team/evidence/',import.meta.url));
-const source=process.env.PLAYED_TOWER || join(evidence,'t117-source/tower-box-ruby-collected.json');
+const outerRoad=process.argv.includes('--outer-road');
 const output=process.env.QA_OUTPUT || join(tmpdir(),'trinity-tower-west');
 const url=process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
-const original=JSON.parse(await readFile(source)).engine.state;
-const base='base_of_tower',west='west_of_tower',northwest='nw_of_tower',road='tower_nw_road';
-assert.equal(original.room,base);
-assert.equal(original.itemLoc.watch,'worn');assert.equal(original.itemLoc.ruby,'inventory');
-assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
+const base='base_of_tower',west='west_of_tower',northwest='nw_of_tower',road='tower_nw_road',outer='tower_outer_road';
 const routes=[
   [['w',west,'e'],['n',northwest,'s'],['se',base,'nw']],
   [['nw',northwest,'se'],['s',west,'n'],['e',base,'w']],
@@ -26,7 +22,8 @@ const approaches={
   [base]:{w:[[45,179],[32,184],[16,187]],nw:[[46,143],[31,136],[16,131]]},
   [west]:{e:[[431,157],[466,153]],n:[[240,140],[247,131],[243,120]]},
   [northwest]:{s:[[161,244],[156,274]],se:[[422,221],[461,236]],nw:[[72,104],[40,91]]},
-  [road]:{se:[[407,237],[451,256]]},
+  [road]:{se:[[407,237],[451,256]],nw:[[78,122],[58,110],[43,104]]},
+  [outer]:{se:[[410,235],[449,252]],nw:[[115,118],[86,106]]},
 };
 const browser=await chromium.launch();
 const reports=[],errors=[];
@@ -34,6 +31,12 @@ await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[];
+  const source=outerRoad?join(process.env.PLAYED_INNER_ROAD_DIR || join(evidence,'t117t119-accepted'),device+'-pavement-tower_nw_road-on-nw.json')
+    :process.env.PLAYED_TOWER || join(evidence,'t117-source/tower-box-ruby-collected.json');
+  const original=JSON.parse(await readFile(source)).engine.state;
+  assert.equal(original.room,outerRoad?road:base);
+  assert.equal(original.itemLoc.watch,'worn');assert.equal(original.itemLoc.ruby,'inventory');
+  assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
   const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});
   page.on('pageerror',e=>errors.push(e.message));
@@ -77,12 +80,13 @@ async function play(touch){
     const b=await page.locator('canvas').boundingBox(),coords=[b.x+x*b.width/480,b.y+y*b.height/288];
     if(touch)await page.touchscreen.tap(...coords);else await page.mouse.click(...coords);
   }
-  async function load(){
-    await progress();await page.locator('#save-file').setInputFiles(source);
-    await until(s=>s.mode!=='paused'&&s.room===base&&s.turns===original.turns,'塔脚存档');await drain();
+  async function load(file=source){
+    const saved=JSON.parse(await readFile(file)).engine.state;
+    await progress();await page.locator('#save-file').setInputFiles(file);
+    await until(s=>s.mode!=='paused'&&s.room===saved.room&&s.turns===saved.turns,'读取已走过的存档');await drain();
     const s=await state();
-    assert.equal(s.score,original.score);assert.equal(s.roadrunner.visible,true);
-    assert.equal(s.desertClock.seconds,4*3600+58*60+45+(original.turns-original.counters.desert_clock_arrival_turn)*15);
+    assert.equal(s.score,saved.score);assert.equal(s.roadrunner.visible,true);
+    assert.equal(s.desertClock.seconds,4*3600+58*60+45+(saved.turns-saved.counters.desert_clock_arrival_turn)*15);
   }
   async function saveReload(name){
     const before=await state();await progress();await click('#save-now');
@@ -96,7 +100,7 @@ async function play(touch){
     assert.deepEqual(after.roadrunner,before.roadrunner);assert.deepEqual(after.desertClock,before.desertClock);
     assert.deepEqual(after.inventory,before.inventory);assert.equal(after.score,before.score);
     assert.deepEqual([after.player.x,after.player.y],[before.player.x,before.player.y]);
-    records.push({save:name,room:saved.room,turns:saved.turns});
+    records.push({save:name,room:saved.room,turns:saved.turns});return file;
   }
   async function map(visited,name){
     const before=await state();
@@ -106,8 +110,8 @@ async function play(touch){
     assert.equal(opened.map.selected,before.room);assert.equal(opened.map.chapter,'desert');
     const ids=await page.locator('.chapter-map [data-room-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.roomId));
     const edges=await page.locator('.chapter-map [data-from][data-to]').evaluateAll(lines=>lines.map(n=>[n.dataset.from,n.dataset.to].sort().join('|')));
-    for(const id of [base,west,northwest,road])assert.equal(ids.includes(id),visited.has(id),id);
-    for(const pair of [[base,west],[west,northwest],[base,northwest],[northwest,road]]){
+    for(const id of [base,west,northwest,road,outer])assert.equal(ids.includes(id),visited.has(id),id);
+    for(const pair of [[base,west],[west,northwest],[base,northwest],[northwest,road],[road,outer]]){
       assert.equal(edges.includes([...pair].sort().join('|')),pair.every(id=>visited.has(id)),pair.join(' ↔ '));
     }
     assert.ok(!edges.includes([northwest,'paved_road_1'].sort().join('|')));
@@ -166,20 +170,105 @@ async function play(touch){
     records.push({from:before.room,dir,to,entrance,approach:[x,y],input,feet:[after.player.x,after.player.y],moves:[before.turns,after.turns],time:after.desertClock.display});
     await shot(before.room+'-to-'+to);await watch();
   }
-  async function inspect(noun,reply,paintedPoint){
+  async function inspect(noun,reply,paintedPoint,command='examine '+noun){
     const before=await state(),id=before.room+':'+noun,o=before.objects.find(o=>o.id===id);assert.ok(o,id);
     if(touch)await point(...(paintedPoint||pointerCenter(o)));
     else{
       await point(o.x,o.y);await until(s=>!s.navigation.path.length,'接近 '+id);
       assert.equal((await state()).nearby,o.label);await page.keyboard.press('f');
     }
-    const examined=await until(s=>s.lastCommand==='examine '+noun&&s.mode==='dialogue','查 '+id);
-    assert.equal(examined.turns,before.turns+1);await shot(before.room+'-'+noun);
+    const examined=await until(s=>s.lastCommand===command&&s.mode==='dialogue','查 '+id);
+    assert.equal(examined.turns,before.turns+1);await shot(before.room+'-'+noun+(outerRoad?'-'+command.split(' ')[0]:''));
     const lines=await drain();assert.match(lines.join(' '),reply);
-    records.push({inspect:id,lines});
+    records.push({inspect:id,command,lines});
+  }
+  async function outerEdge(fatal){
+    const before=await state(),exit=before.exits.find(e=>e.dir==='nw');
+    assert.ok(exit,'画中的公路北端');
+    const [[x,y],...last]=approaches[outer].nw;
+    await tick(550);
+    if(touch&&before.flags.includes('tower_outer_shelters_recognized')){
+      const m=(await state()).routeMarker;
+      assert.ok(!m?.exit||x<m.left||x>m.left+m.width||y<m.top||y>m.top+m.height,
+        '西北路标不能拦截退回公路的触点 '+[x,y]);
+    }
+    if(touch||!await walkCoveredPoint({state,tick,keyboard:page.keyboard},before,x,y))await point(x,y);
+    const ready=await until(s=>!s.navigation.path.length,'走近西北端');
+    assert.ok(Math.hypot(ready.player.x-x,ready.player.y-y)<7);assert.ok(!ready.dead);assert.equal(ready.turns,before.turns);
+    const hold=last[0][0]>x?'d':'a';
+    if(touch)await point(exit.x,exit.y);
+    else await page.keyboard.down(hold);
+    let lines;
+    try{
+      await until(s=>s.lastCommand==='nw'&&s.mode==='dialogue','继续走到公路尽头');
+      lines=await drain();await tick(950);
+      if(!fatal)assert.equal((await state()).mode,'exploring','保持方向键时不能越过刚读到的警告');
+    }finally{if(!touch)await page.keyboard.up(hold);}
+    const after=await state();
+    assert.equal(after.room,outer);assert.equal(after.turns,before.turns);assert.equal(after.score,before.score);
+    assert.deepEqual(after.inventory,before.inventory);assert.equal(after.dead,fatal);
+    if(fatal){assert.equal(after.ending.phase,'bank');assert.ok(after.flags.includes('tower_outer_road_terminal_river'));}
+    else{
+      assert.match(lines.join(' '),/看看远处.*房舍/);
+      assert.ok(after.flags.includes('tower_outer_shelters_recognized'));
+    }
+    records.push({edge:'nw',fatal,keptTurns:after.turns,lines});
+  }
+  async function restoreFromRiver(name){
+    const endingState=await state();
+    for(const phase of ['bank','boat','aboard']){
+      assert.equal((await state()).ending.phase,phase);
+      if(touch)await click('#ending-next');else await page.keyboard.press('f');
+    }
+    assert.equal((await state()).ending.phase,'menu');
+    await shot('river-'+name);await click('#ending-restore');
+    await until(s=>!s.ending&&!s.dead&&s.room===outer,'回到生前的路上');await drain();
+    const restored=await state();
+    assert.ok(restored.flags.includes('tower_outer_shelters_recognized'));
+    assert.equal(restored.turns,endingState.turns);assert.equal(restored.score,endingState.score);
+    await watch();records.push({restored:name,room:outer,turns:restored.turns});
+  }
+  async function doorImage(name){
+    // Match the standing position so neither the player nor the bird covers the door.
+    await point(298,192);await until(s=>!s.navigation.path.length,'移到同一处路面观察车门');
+    await shot('jeep-'+name);
+    return page.locator('canvas').evaluate(canvas=>{
+      const ctx=canvas.getContext('2d'),scale=canvas.width/480,pixels=[];
+      for(let y=127;y<147;y+=2)for(let x=365;x<384;x+=2){
+        const rgba=ctx.getImageData(Math.round(x*scale),Math.round(y*scale),1,1).data;
+        pixels.push(rgba[0],rgba[1],rgba[2]);
+      }
+      return pixels;
+    });
+  }
+  async function playOuterRoad(){
+    const known=new Set([base,west,northwest,road,outer].filter(id=>original.visited.includes(id)));
+    await load();await watch();await map(known,'road-before-exploring');
+    await walk('nw',outer,'se');known.add(outer);
+    const fresh=await saveReload('outer-road-arrival');await map(known,'outer-road-discovered');
+    await inspect('jeep',/泥.*关着/);const closed=await doorImage('closed');
+    await inspect('jeep-door',/关着/,undefined,'examine door');
+    await inspect('jeep-door',/打开/,undefined,'open door');
+    const opened=await doorImage('open');
+    const changed=opened.filter((v,i)=>Math.abs(v-closed[i])>12).length;
+    assert.ok(changed>20,'开闭画面的车门区域应该有明显变化');
+    await saveReload('outer-road-open-door');assert.deepEqual(await doorImage('restored-open'),opened);
+    await inspect('jeep',/泥.*开着/);
+    await inspect('jeep-door',/关上/,undefined,'close door');
+    assert.deepEqual(await doorImage('closed-again'),closed);records.push({doorPixelsChanged:changed});
+    await walk('se',road,'nw');await saveReload('returned-inner-road');await map(known,'both-road-stretches');
+    await load(fresh);await inspect('jeep',/泥.*关着/);
+    assert.ok(!(await state()).flags.includes('tower_outer_shelters_recognized'));
+    await outerEdge(false);await saveReload('outer-road-warned');await outerEdge(true);await restoreFromRiver('warned');
+    await load(fresh);await inspect('shelters',/照得透亮/);await saveReload('outer-road-examined');
+    await outerEdge(true);await restoreFromRiver('examined');
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(outerRoad){
+      await playOuterRoad();
+      return;
+    }
     for(const [i,route] of routes.entries()){
       await load();const visited=new Set([base]);await map(visited,'departure-map-'+i);
       for(const [dir,to,entrance] of route){

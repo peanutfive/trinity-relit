@@ -1,4 +1,5 @@
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
+import {handleTowerOuterApproach} from './tower-west-story.js';
 import {advanceSkinkCapture,freeSkinkCapture,handleSkinkCapture,parseSkinkCapture,skinkCaptureView,skinkWaitMoves} from './skink-capture.js';
 import {darkTunnel,freeSkinkAction,parseSkinkAction} from './underground-skink.js';
 import {advanceFlytrap,freeFlytrapAction,handleFlytrapAction,northBogTrapView,parseFlytrapAction} from './north-bog-flytrap.js';
@@ -262,6 +263,7 @@ class ExplorationEngine extends GameEngine {
     this._shadowTurnStart=state.turns;
     this._turnStartRoom=state.room;
     this._darkCageTurn=false;
+    if(handleTowerOuterApproach(state,this,command))return true;
     const clockReply=freeDesertWatch(state,command);
     if(clockReply){this.print(clockReply);return true;}
     if(state.room==='windmill' && command.verb==='take'){

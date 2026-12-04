@@ -6,6 +6,7 @@ import { ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import { doorwayLayer } from './shack-route-art.js';
 import { ROADRUNNER_ART } from './roadrunner-art.js';
 import { roadrunnerView } from './roadrunner-story.js';
+import { outerJeepDoorOpen } from './tower-west-story.js';
 // The atlas has three independent landscape paintings, stacked vertically.
 const backgrounds = new Map(), pending = new Map();
 const sceneArtError = message => Object.assign(new Error(message), { name: 'SceneArtError' });
@@ -95,6 +96,11 @@ export function drawScene(c,room,time,effects=true,state={}){
   else{box(c,0,0,480,288,'#52664a');box(c,216,0,48,288,'#c6b38b');if(room!=='broad_walk')box(c,room==='flower_walk'?0:240,143,240,40,'#c6b38b');}
   if(room==='orbit_space' && atlas?.naturalWidth && flagActive(state,'orbit_free_arrival') && (state.counters?.orbit_drift_age || 0)<2)concealSatellite(c,atlas);
   drawDoorwayLayer(c,room,state);
+  const jeepDoor=SCENES[room]?.jeepDoor;
+  if(jeepDoor && outerJeepDoorOpen(state)){
+    const openDoor=propImage(jeepDoor.image);
+    if(openDoor)c.drawImage(openDoor,...jeepDoor.rect);
+  }
   drawProjectedShadow(c,room,state,time,effects);
   for(const door of ranchDoors(SCENES[room])){
     if(ranchDoorOpen(state,door) === Boolean(door.closedOverlay))continue;

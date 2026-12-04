@@ -3,6 +3,8 @@
 // when their corresponding object is genuinely rendered in this scene.
 const rule=(id,rooms,kinds,en,cn)=>({id,rooms:rooms.split('|'),kinds:kinds.split('|'),paragraphs:[en,cn]});
 export const VISUAL_PRESENCE_RULES=Object.freeze([
+  {...rule('outer-road-parked-jeep','tower_outer_road','parked_jeep',
+    'An abandoned jeep is parked nearby.','附近停着一辆弃置的吉普车。'),sentence:true},
   ...[['open','敞开'],['closed','紧闭']].map(([en,cn])=>({
     ...rule('south-door-'+en,'south_beach','coast_button',
       'A red button is mounted on the wall beside the '+en+' sliding doors of the shed.',

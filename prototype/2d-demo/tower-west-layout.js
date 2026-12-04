@@ -1,5 +1,7 @@
 import {across,along} from './desert-trails-layout.js';
 
+const outerJeepDoorArt='./assets/desert-outer-road-jeep-open-v1.webp';
+
 // Background-space coordinates are 480 × 288. The guide points follow the
 // two edges of each strip. Each object has its own standing point on the soil.
 export const TOWER_WEST_LAYOUT = {
@@ -63,13 +65,45 @@ export const TOWER_WEST_LAYOUT = {
         [331,175,260],[375,186,281],[396,190,288],[444,198,289],[480,205,289]]),
     ],
     exitAnchors:{se:[451,256],nw:[43,104]},exitApproaches:{se:[1,.5],nw:[-1,-.45]},
-    unfinishedDirections:['nw'],
-    sourceArrivals:{nw_of_tower:{x:397,y:222,face:'left',entrance:'se'}},
+    sourceArrivals:{
+      nw_of_tower:{x:397,y:222,face:'left',entrance:'se'},
+      tower_outer_road:{x:94,y:132,face:'right',entrance:'nw'},
+    },
     lookouts:{
       tower:{approach:[344,192],points:[[367,74],[372,74],[373,83],[367,84]]},
       mountains:{approach:[276,175],points:[[384,80],[415,77],[444,78],[458,76],[479,77],[479,88],[454,88],[433,90],[400,86],[383,87]]},
       road:{approach:[184,167],points:[[164,165],[176,170],[187,171],[176,166],[165,162]]},
       lines:{approach:[235,162],points:[[234,111],[240,111],[240,144],[234,144]]},
+    },
+  },
+  tower_outer_road:{
+    chapter:'desert',objectId:534,image:'./assets/desert-outer-road-v1.webp',
+    preloadArt:[outerJeepDoorArt],spawn:[238,178],looseAnchor:[237,166],
+    walkablePolygons:[
+      across([[49,89,95],[69,95,105],[93,100,117],[118,109,134],[141,115,147],
+        [167,124,160],[200,133,178],[238,145,202],[277,157,229],[317,168,254],
+        [364,181,288],[422,197,289],[480,211,289]]),
+      across([[0,166,197],[29,161,190],[64,155,181],[99,146,174],[124,138,167],
+        [145,134,162],[164,134,158]]),
+      [[258,155],[288,149],[310,146],[325,149],[342,156],[368,155],[390,149],
+        [402,153],[398,163],[375,173],[345,178],[321,181],[289,178],[260,172]],
+    ],
+    exitAnchors:{se:[449,252],nw:[86,106],sw:[20,176]},
+    exitApproaches:{se:[1,.6],nw:[-1,-.48],sw:[-1,.25]},
+    exitLabels:{nw:'西北 · 远处的房舍'},exitLabelAnchors:{nw:[90,52]},unfinishedDirections:['sw'],
+    sourceArrivals:{tower_nw_road:{x:393,y:223,face:'left',entrance:'se'}},
+    lookouts:{
+      shelters:{approach:[117,119],points:[[23,84],[37,82],[57,82],[67,86],[61,91],[26,91]]},
+      mountains:{approach:[302,187],points:[[309,84],[346,80],[381,80],[415,77],[448,76],[479,77],[479,88],[443,87],[404,89],[351,89],[308,89]]},
+      lines:{approach:[266,159],points:[[269,124],[275,124],[277,141],[271,142]]},
+      road:{approach:[202,154],points:[[178,152],[188,157],[202,157],[191,151],[179,149]]},
+      jeep:{approach:[338,163],points:[[324,136],[334,131],[350,127],[363,128],[362,138],[351,142],[329,148],[324,144]]},
+    },
+    jeepDoor:{
+      approach:[369,163],image:outerJeepDoorArt,
+      closed:[[367,132],[383,130],[380,143],[368,146]],
+      open:[[366,139],[382,137],[381,153],[366,148]],
+      rect:[360,126,30,30],
     },
   },
 };
