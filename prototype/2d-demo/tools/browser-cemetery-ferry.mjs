@@ -1,5 +1,6 @@
 // Produces a fresh browser-played Prologue checkpoint, then continues via the normal UI.
 import assert from 'node:assert/strict';
+import {ranchRoadTurns} from '../ranch-road-time.js';
 import { execFile } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -204,7 +205,7 @@ async function travel(dir,to) {
   const from = await state();
   await clickExit(dir,to);
   const landed = await state();
-  assert.equal(landed.turns,from.turns+1);
+  assert.equal(landed.turns,from.turns+ranchRoadTurns(from.room,to));
   receipts.push({from:from.room,dir,to,arrival:landed.navigation.arrival,turn:landed.turns});
 }
 async function travelTo(room){

@@ -12,17 +12,32 @@ const yardViews={
   water:{label:'池水',at:[388,230],center:[402,125],
     regions:[[[343,88],[367,65],[411,56],[479,53],[479,189],[401,187],[343,160]]]},
 };
-const plateURL='./assets/ranch-perimeter-front_yard-v1.png';
 const deckViews={
   house:{label:'土坯外墙',at:[112,135],center:[54,125],zoom:3.5,
     regions:[[[0,84],[67,91],[85,108],[84,150],[69,158],[0,155]]]},
   wall:{label:'石围墙',at:[302,131],center:[345,88],
     regions:[[[317,0],[334,0],[362,106],[364,119],[347,112]]]},
 };
+// Keep the middle of the road available for walking. The darker paving at
+// its outer edge is where the player stops to look down the road.
+const cornerViews={
+  road:{label:'铺面公路',at:[81,72],center:[75,63],zoom:3.5,
+    regions:[[[45,39],[62,50],[95,70],[100,77],[91,74],[58,54],[43,44]]]},
+  wall:{label:'石围墙',at:[329,91],center:[334,119],zoom:3.5,
+    regions:[[[273,107],[330,102],[468,105],[468,129],[331,128],[274,131]]]},
+  house:{label:'牧场屋',at:[157,216],center:[357,201],zoom:3.8,
+    regions:[[[311,201],[321,179],[369,175],[479,174],[479,237],[315,232]]]},
+};
+const viewsByRoom={front_yard:yardViews,front_deck:deckViews,nw_ranch:cornerViews};
+const plates={
+  front_yard:'./assets/ranch-perimeter-front_yard-v1.png',
+  front_deck:'./assets/ranch-front-deck-v1.png',
+  nw_ranch:'./assets/ranch-perimeter-nw_ranch-v1.png',
+};
 
 export function yardViewHotspots(s,heldItem){
-  if(!['front_deck','front_yard'].includes(s.room))return [];
-  const views=s.room==='front_yard'?yardViews:deckViews;
+  const views=viewsByRoom[s.room];
+  if(!views)return [];
   const glasses=heldItem==='binoculars' && (s.carrying('binoculars')||s.wearing('binoculars'));
   const objects=Object.entries(views).map(([id,view])=>({
     id:s.room+':'+id,kind:'ranch_yard_view',baked:true,label:view.label,
@@ -41,12 +56,13 @@ export function yardViewHotspots(s,heldItem){
 }
 
 export function yardLensMotion(before,after,command){
-  if(!['front_yard','front_deck'].includes(before.room) || after.room!==before.room || after.turns<=before.turns ||
+  const views=viewsByRoom[before.room];
+  if(!views || after.room!==before.room || after.turns<=before.turns ||
     !['inventory','worn'].includes(after.itemLoc?.binoculars))return null;
-  const target=/^look at (house|wall|reservoir|water) through binoculars$/.exec(command)?.[1];
-  const deck=before.room==='front_deck',view=(deck?deckViews:yardViews)[target];
+  const target=/^look at (house|wall|reservoir|water|road) through binoculars$/.exec(command)?.[1];
+  const view=views[target];
   if(!view)return null;
   return {kind:'focus',from:before.room,to:after.room,start:before.visual.player,end:after.visual.player,
     duration:2.25,still:after.visual.effects===false,target,zoom:view.zoom,
-    plateURL:deck?'./assets/ranch-front-deck-v1.png':plateURL,focusAt:view.center};
+    plateURL:plates[before.room],focusAt:view.center};
 }

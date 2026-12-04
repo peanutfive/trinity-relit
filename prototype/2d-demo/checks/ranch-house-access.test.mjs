@@ -56,12 +56,12 @@ test('内外共用一扇门，合门立即挡住两个方向别名，再开门�
     ['back_yard','spare_room','screen door',screenDoor,['e'],['w']],
   ]) {
     const {engine,enter} = await houseSession(first);
-    for (const dir of out) assert.match(await enter(dir, first, flag===yardDoor?0:1), /关着/);
+    for (const dir of out) assert.match(await enter(dir, first, flag===southGate?1:0), /关着/);
     await enter('open ' + name, first);
     await enter(out[0], next);
     const saved = engine.serialize();
     await enter('close ' + name, next);
-    for (const dir of back) assert.match(await enter(dir, next, flag===yardDoor?0:1), /关着/);
+    for (const dir of back) assert.match(await enter(dir, next, flag===southGate?1:0), /关着/);
     await engine.deserialize(saved);
     assert.ok(engine.state.hasFlag(flag));
     await enter(back[0], first);
@@ -76,17 +76,17 @@ test('两扇铁门、后院纱门和通廊外门可分别操作', async () => {
   await enter('in', 'hallway');
   await enter('open outer door', 'hallway');
   await enter('n', 'back_yard');
-  assert.match(await enter('nw','back_yard'), /关着/);
-  assert.match(await enter('e','back_yard'), /关着/);
+  assert.match(await enter('nw','back_yard',0), /关着/);
+  assert.match(await enter('e','back_yard',0), /关着/);
   await enter('open screen door','back_yard');
-  assert.match(await enter('out','back_yard'), /关着/);
+  assert.match(await enter('out','back_yard',0), /关着/);
   await enter('open iron gate','back_yard');
   await enter('nw','nw_ranch');
   await enter('close iron gate','nw_ranch');
   assert.ok(engine.state.hasFlag(southGate));
   assert.ok(engine.state.hasFlag(hallDoor));
   assert.ok(engine.state.hasFlag(screenDoor));
-  await enter('s','sw_ranch');
+  await enter('s','sw_ranch',20);
   await enter('ne','sw_yard');
 });
 

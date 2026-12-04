@@ -1,0 +1,76 @@
+import {RANCH_HOUSE_ACCESS_LAYOUT} from './ranch-house-access-layout.js';
+import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
+
+// Inspection feet stand beside the handle's approach and clear of the sill.
+// The close-ups use the same painted room and moving panel as the main view.
+const views = {
+  'spare_room:screen-door': {feet: [78, 139], crop: [31, 104, 52, 82]},
+  'back_yard:screen-door': {feet: [368, 133], crop: [378, 100, 58, 87]},
+  'back_yard:iron-gate': {feet: [142, 73], crop: [58, 9, 82, 79]},
+  'nw_ranch:iron-gate': {feet: [205, 112], crop: [204, 102, 66, 62]},
+};
+
+function inspectionDoor(room, noun) {
+  const layout = RANCH_HOUSE_ACCESS_LAYOUT[room] || RANCH_PERIMETER_LAYOUT[room];
+  return (layout?.doorPlacements || [layout?.doorPlacement]).find(door => door?.noun === noun && views[door.id]);
+}
+
+export function ranchDoorInspectionSpot(door, open) {
+  const view = views[door.id];
+  if (!view) return null;
+  const [a,b,c,d] = (open ? door.openLeafShape : door.pointerShape).points;
+  const upperThird = (p, q) => p.map((value, i) => value + (q[i] - value) * .30);
+  return {
+    id: door.id + ':inspection', kind: 'ranch_yard_view', label: door.label, baked: true,
+    x: view.feet[0], y: view.feet[1], radius: 14,
+    pointerShape: {kind: 'polygon', points: [a,b,upperThird(b,c),upperThird(a,d)], priority: 6},
+    physicalHint: '细看', actions: [{label: '细看', command: 'examine ' + door.noun}],
+  };
+}
+
+function doorForInput(state, input) {
+  const match = /^(examine|open|close|look through|listen to) (screen door|iron gate)$/.exec(input);
+  return match && inspectionDoor(state.room, match[2]) ? {verb: match[1], noun: match[2]} : null;
+}
+
+export function ranchDoorDetailNoun(state, input) {
+  const door = doorForInput(state, input);
+  return door && ['examine','look through'].includes(door.verb) ? door.noun : null;
+}
+
+export function ranchDoorObservationChoices(state, input) {
+  if (state.room === 'back_yard' && input === 'examine stone wall') return [
+    {id:'yard-wall-over', label:'朝墙外看', command:'look over stone wall'},
+    {id:'yard-wall-climb', label:'试着攀墙', command:'climb stone wall'},
+  ];
+  const door = doorForInput(state,input);
+  if (!door) return [];
+  const prefix = door.noun === 'screen door' ? 'screen' : 'gate';
+  const actions = [
+    {id:prefix + '-peek', label:'透过门看', command:'look through ' + door.noun},
+    {id:prefix + '-listen', label:'贴近听听', command:'listen to ' + door.noun},
+  ];
+  return actions.filter(action => action.command !== input);
+}
+
+export function drawRanchDoorDetail(ctx, loadImage, state, noun, portrait = false) {
+  const door = inspectionDoor(state.room, noun);
+  if (!door) return false;
+  const flags = state.flags;
+  const open = state.hasFlag?.(door.flag) ?? (flags instanceof Set ? flags.has(door.flag) : flags?.includes(door.flag));
+  const layout = RANCH_HOUSE_ACCESS_LAYOUT[state.room] || RANCH_PERIMETER_LAYOUT[state.room];
+  const plate = loadImage(layout.image);
+  const leaf = open ? loadImage('./assets/' + door.openOverlay + '-v1.png') : null;
+  if (!plate?.naturalWidth || (open && !leaf?.naturalWidth)) return false;
+  const [sx,sy,sw,sh] = views[door.id].crop;
+  const h = portrait ? 157 : 123, w = h * sw / sh, x = (480 - w) / 2, y = portrait ? 17 : 9;
+  ctx.save();
+  ctx.fillStyle = '#25251c'; ctx.fillRect(x-2,y-2,w+4,h+4);
+  ctx.strokeStyle = '#b79b71'; ctx.lineWidth = .7; ctx.strokeRect(x-1,y-1,w+2,h+2);
+  for (const image of leaf ? [plate,leaf] : [plate]) {
+    const scaleX=image.naturalWidth/480, scaleY=image.naturalHeight/288;
+    ctx.drawImage(image,sx*scaleX,sy*scaleY,sw*scaleX,sh*scaleY,x,y,w,h);
+  }
+  ctx.restore();
+  return true;
+}

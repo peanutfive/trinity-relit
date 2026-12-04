@@ -1,5 +1,6 @@
 // Continues via the normal UI from a real opening, ferry crossing and crater entry.
 import assert from 'node:assert/strict';
+import {ranchRoadTurns} from '../ranch-road-time.js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -171,7 +172,7 @@ async function verifyCrossing(before, after, { dir, target, entrance, screenshot
   assert.equal(after.room, target);
   assert.equal(after.chapter, SCENES[target].chapter);
   assert.equal(after.lastCommand, dir);
-  assert.equal(after.turns, before.turns + 1);
+  assert.equal(after.turns, before.turns + ranchRoadTurns(before.room,target));
   assert.equal(after.score, before.score);
   assert.deepEqual(after.inventory, before.inventory);
   const arrival = after.navigation.arrival;

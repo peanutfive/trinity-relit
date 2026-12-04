@@ -633,6 +633,9 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T92 木片照亮裂缝，中室地面上的灯截住石龙子。桌面先布灯，手机先塞木片再补灯；已验证逃脱、重抓、装入口袋、捡回亮灯与白门返程。[地下捕捉实走](prototype/2d-demo/tools/browser-skink-capture.mjs)
 - [x] T93 从纳骨堂转动墙孔钥匙，经滑坡、冰洞、沼泽回到小屋。已从双端正常存档实走闭笼脱手与开笼后穿出柳条两种结果，刷新后保留去向。[返程与鸟笼实走](prototype/2d-demo/tools/browser-cottage-skink.mjs)
 - [x] T94 从同一回屋存档分别试过鸟笼与铁锅。口袋中的石龙子须先取出，入锅冒汽，刷新后仍已消失；活石龙子不计作配方，不加分。[双端实走](prototype/2d-demo/tools/browser-cottage-skink.mjs)
+- [x] T111–T114 备用房纱门、后院围墙、西北铁门及门外公路观察接入。桌面和触屏均从浴室实走往返，门两侧开合、倾听、透视、举镜和刷新续玩通过。[双端走图](prototype/2d-demo/tools/browser-ranch-screen.mjs)
+- [x] T115 四段已核实的长路按每程 20 回合结算，短路逐段保留原耗时。跨章后刷新可在原路口续走。[长路回归](prototype/2d-demo/checks/ranch-road-time.test.mjs)
+- [ ] T115 沙漠当地手表与途中到时结局。已核实小岛进棚屋的初始表读数，以及错过五点半前抵达的结果。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

@@ -35,7 +35,9 @@ import { advanceShadow, completeProjectedReturn, initializeShadow, restoreShadow
   restoreVertexInstallation, recordVertexMirrorCrossing,legacyJapanPassage,moorDoorOpen } from './islet-shadow.js';
 import {freeProjectedAction, projectedWaitMoves, reportProjectedMotion} from './projected-doors.js';
 import {reservoirBottomLit,tickBreath} from './ranch-story.js';
+import {ranchRoadTurns} from './ranch-road-time.js';
 import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation} from './ranch-bedroom-observation.js';
+import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
 import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
 import {parseRanchYardObservation,freeRanchYardObservation,handleRanchYardObservation} from './ranch-yard-observation.js';
 import {parseRanchBirdOffer,freeRanchBirdOffer,handleRanchBirdOffer} from './ranch-bird-offer.js';
@@ -82,7 +84,7 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
-    const interior=parseBasin(state,text)||parseRanchBedroomObservation(state,text);
+    const interior=parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
     if(interior)return interior;
     const offer=parseRanchBirdOffer(state,text);
     if(offer)return offer;
@@ -306,7 +308,7 @@ class ExplorationEngine extends GameEngine {
       this._autosave();
       return true;
     }
-    const carryRefusal=freeBasin(state,command)||freeRanchBedroomObservation(state,command)||freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||freeRanchCarry(state,command);
+    const carryRefusal=freeRanchScreenObservation(state,command)||freeBasin(state,command)||freeRanchBedroomObservation(state,command)||freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||freeRanchCarry(state,command);
     if(carryRefusal){this.print(carryRefusal);return true;}
     this._darkCageTurn=darkCageTurn(state,command);
     const missingGarlic=unavailableGarlic(state,garlicAction(state,command));
@@ -428,6 +430,7 @@ class ExplorationEngine extends GameEngine {
 
   async _handleAction(command) {
     if(handleBasin(this.state,this,command)||handleRanchBedroomObservation(this.state,this,command))return true;
+    if(handleRanchScreenObservation(this.state,this,command))return true;
     if(handleRanchBirdOffer(this.state,this,command))return true;
     if(handleRanchYardObservation(this.state,this,command))return true;
     if(handleRanchCarry(this.state,this,command))return true;
@@ -577,7 +580,12 @@ class ExplorationEngine extends GameEngine {
     }
     const flipped=this.state.flipped, carried=this.state.has('gnomon');
     const descendingWithIce=this.state.room==='vertex' && dir==='d' && this.state.has('icicle');
+    const origin=this.state.room;
     const moved=await super._handleDirection(dir);
+    if(moved && this.state.room!==origin){
+      // The ordinary direction already charged the first move.
+      this.state.turns+=ranchRoadTurns(origin,this.state.room)-1;
+    }
     // The drawn descent crosses both original flights in a single move.
     if(descendingWithIce && this.state.room==='bottom_of_stairs')advanceIcicle(this.state,this,1);
     recordVertexMirrorCrossing(this.state,flipped,carried);

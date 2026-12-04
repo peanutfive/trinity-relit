@@ -16,6 +16,7 @@ import { indoorFloorPoint } from './ranch-floor-items.js';
 import { passageHotspots } from './scene-passages.js';
 import {canPlaceInBasin} from './ranch-basin.js';
 import {bedroomViewHotspots} from './ranch-bedroom-layout.js';
+import {ranchDoorInspectionSpot} from './ranch-door-inspection.js';
 import {yardViewHotspots} from './ranch-yard-layout.js';
 
 const layouts = {...RANCH_PERIMETER_LAYOUT,...RANCH_RESERVOIR_LAYOUT,
@@ -47,16 +48,18 @@ function doorHotspots(state,layout,door) {
     radius:door.radius||18,pointerShape:open && door.openLeafShape?{...door.openLeafShape,touchPadding:7}:door.pointerShape,
     physicalHint:open?'合上门':'推开门',actions:[{label:open?'关门':'开门',
       command:(open?'close ':'open ')+door.noun}]};
-  if(!open || !door.dir || !door.openingShape) return [handle];
+  const inspection=ranchDoorInspectionSpot(door,open);
+  const objects=inspection?[handle,inspection]:[handle];
+  if(!open || !door.dir || !door.openingShape) return objects;
   const exit=ROOMS[state.room].exits(state)[door.dir];
   const target=typeof exit==='string'?exit:exit?.to;
   if(!layouts[target] || target===state.room || exit?.when===false
-    || (typeof exit?.when==='function' && !exit.when(state)))return [handle];
+    || (typeof exit?.when==='function' && !exit.when(state)))return objects;
 
   // The hole and the swung-aside leaf have distinct silhouettes. Pressing F
   // at the threshold or tapping the hollow opening passes through the doorway.
   const [passX,passY]=layout.exitAnchors[door.dir];
-  return [handle,{id:door.id+':opening',kind:'passage',baked:true,
+  return [...objects,{id:door.id+':opening',kind:'passage',baked:true,
     label:door.label,x:passX,y:passY,radius:13,navigationHint:'穿过门口',
     pointerShape:door.openingShape,actions:[{label:'通行',command:door.dir}]}];
 }
@@ -97,6 +100,11 @@ export function getRanchHotspots(state,{heldItem=null}={}) {
   if (!layout) return [];
   const objects = passageHotspots(state,layout,ROOMS[state.room]);
   objects.push(...yardViewHotspots(state,heldItem),...bedroomViewHotspots(state));
+  for(const wall of layout.stoneWallPlacements || []) {
+    objects.push({id:state.room+':'+wall.id,kind:'ranch_yard_view',label:'石围墙',baked:true,
+      x:wall.approach[0],y:wall.approach[1],radius:17,pointerShape:{kind:'polygon',points:wall.outline,priority:1},
+      physicalHint:'观察',actions:[{label:'观察',command:'examine stone wall'}]});
+  }
   objects.push(...companionHotspots(state,layout));
   for(const door of ranchDoors(layout)) objects.push(...doorHotspots(state,layout,door));
   // The player can feel for the only door in the dark. Loose objects have

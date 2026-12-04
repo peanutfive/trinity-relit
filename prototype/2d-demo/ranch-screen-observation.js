@@ -1,0 +1,79 @@
+const screenDoor = {name:'screen door', cn:'纱门', flag:'back_yard_screen_door_open'};
+const ironGate = {name:'iron gate', cn:'铁门', flag:'back_yard_iron_gate_open'};
+const doors = {screen:screenDoor, gate:ironGate};
+const passages = {
+  spare_room:{w:screenDoor},
+  back_yard:{e:screenDoor, nw:ironGate, out:ironGate},
+  nw_ranch:{se:ironGate, in:ironGate},
+};
+const wallDirections = new Set(['n','ne','w','sw']);
+const targets = {
+  'screen door':'screen', door:'screen', '纱门':'screen', '门':'screen',
+  'iron gate':'gate', gate:'gate', '铁门':'gate', '大门':'gate',
+  'stone wall':'wall', wall:'wall', '石墙':'wall', '围墙':'wall',
+};
+const verbs = {
+  examine:'inspect', x:'inspect', 'look at':'inspect', '观察':'inspect', '查看':'inspect',
+  'look through':'through', 'look in':'through', 'look inside':'through', '透过':'through', '往里看':'through',
+  'listen to':'listen', '倾听':'listen', '贴近听':'listen',
+  'look over':'over', '探看':'over', climb:'climb', '攀爬':'climb', '爬':'climb',
+  search:'search', '搜寻':'search', '搜索':'search', touch:'touch', '触摸':'touch', '摸':'touch',
+};
+
+function localTarget(room, noun){
+  if(noun==='screen')return room==='spare_room'||room==='back_yard';
+  if(noun==='gate')return room==='back_yard'||room==='nw_ranch';
+  return noun==='wall'&&room==='back_yard';
+}
+
+export function parseRanchScreenObservation(s,raw){
+  if(!passages[s.room])return null;
+  const input=raw.trim().toLowerCase();
+  const match=input.match(/^(examine|x|look at|look through|look in|look inside|listen to|look over|climb|search|touch) (?:the )?(.+)$/)
+    ||input.match(/^(观察|查看|透过|往里看|倾听|贴近听|探看|攀爬|爬|搜寻|搜索|触摸|摸)(.+)$/);
+  if(!match)return null;
+  const noun=targets[match[2]], action=verbs[match[1]];
+  if(!localTarget(s.room,noun))return null;
+  if((action==='climb'||action==='over')&&noun!=='wall')return null;
+  return {type:'simple',verb:'screen_observe',noun,observation:action};
+}
+
+const bil=(en,cn)=>en+'\n\n'+cn;
+const limited=bil("Little can be seen from where you're standing.",'从你站的地方看不清多少。');
+const closed=door=>bil('The '+door.name+' is closed.',door.cn+'关着。');
+
+export function freeRanchScreenObservation(s,cmd){
+  if(cmd?.type!=='direction')return null;
+  const door=passages[s.room]?.[cmd.dir];
+  if(door&&!s.hasFlag(door.flag))return closed(door);
+  if(s.room==='back_yard'&&wallDirections.has(cmd.dir))return bil('The stone wall blocks your path.','石墙挡住了去路。');
+  return null;
+}
+
+export function handleRanchScreenObservation(s,e,cmd){
+  if(cmd?.verb!=='screen_observe'||!localTarget(s.room,cmd.noun))return false;
+  const door=doors[cmd.noun], name=door?.name||'stone wall', cn=door?.cn||'石墙';
+  let text;
+  switch(cmd.observation){
+    case 'inspect':
+    case 'over':
+      if(!door)text=bil('The stone wall is three or four feet high. It completely surrounds the ranch house.','石墙高三四英尺，把牧场房屋围了一圈。');
+      else{
+        const open=s.hasFlag(door.flag);
+        text=bil('It looks as if the '+name+' is '+(open?'open.':'closed.'),cn+(open?'开着。':'关着。'));
+      }
+      break;
+    case 'through':
+      if(!door){e.describeRoom();return true;}
+      // The mesh still admits a limited view when the screen door is closed.
+      text=door===ironGate&&!s.hasFlag(door.flag)?closed(door):limited;
+      break;
+    case 'listen':text=bil('At the moment, the '+name+' is silent.','此刻，'+cn+'没有动静。');break;
+    case 'climb':text=bil('The stone wall is too narrow for such gymnastics.','石墙太窄了，容不得你这样攀爬。');break;
+    case 'touch':text=bil("Fiddling with the "+name+" wouldn't do anything useful.",'摆弄'+cn+'也没什么用。');break;
+    case 'search':text=bil("You don't see anything unusual.",'你没看出什么异样。');break;
+    default:return false;
+  }
+  e.print(text);
+  return true;
+}

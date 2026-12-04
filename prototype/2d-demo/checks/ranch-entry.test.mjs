@@ -6,7 +6,7 @@ import { ferryView } from '../ferry-state.js';
 import { sceneExits } from '../scene-manifest.js';
 
 // Begin with the same possessions, time and chapter registration as a new game.
-test('正常进度从浅坑进牧场并原路返回，两程各走一回合且只描述目标一次', async () => {
+test('正常进度从浅坑进牧场并原路返回，两程各走二十回合且只描述目标一次', async () => {
   const arrivals = [];
   const quiet = () => {};
   const engine = createPrologueSession({ui:{
@@ -52,7 +52,7 @@ test('正常进度从浅坑进牧场并原路返回，两程各走一回合且�
     assert.equal(state.room, target);
     assert.equal(state.chapter, chapter);
     assert.ok(state.hasFlag('chapter_'+chapter+'_entered'));
-    assert.equal(state.turns, turns+1);
+    assert.equal(state.turns, turns+20);
     assert.equal(state.itemAt('gnomon'),'vertex_socket');
     assert.ok(state.has('shroud'));
     assert.deepEqual(arrivals.slice(count), [label]);

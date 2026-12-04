@@ -1,5 +1,6 @@
 // Real touch, keyboard and canvas inputs after a ferry trip with legitimately acquired fare.
 import assert from 'node:assert/strict';
+import {ranchRoadTurns} from '../ranch-road-time.js';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -97,15 +98,16 @@ async function tapDirection(key, ms) {
 }
 
 async function walkRoad(points, key, target, entrance) {
-  const from = (await state()).room;
+  const before = await state(), from = before.room;
   for (const point of points) await walkTo(...point);
   await tick(600);
   const keys = Array.isArray(key)?key:[key];
   for (const direction of keys) await page.keyboard.down(direction);
   try { await until(s => s.room !== from, `${from} 未从绘制道路抵达 ${target}`); }
   finally { for (const direction of keys) await page.keyboard.up(direction); }
-  const arrival = (await state()).navigation.arrival;
-  assert.equal((await state()).room, target);
+  const after = await until(s => !s.processing && s.room === target, '等待过场落地');
+  const arrival = after.navigation.arrival;
+  assert.equal(after.turns, before.turns + ranchRoadTurns(from,target));
   assert.equal(arrival?.fromRoom, from);
   assert.equal(arrival?.entrance, entrance);
   assert.equal(arrival?.matched, true);

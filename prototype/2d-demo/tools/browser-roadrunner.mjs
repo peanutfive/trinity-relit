@@ -1,6 +1,7 @@
 // Browser QA from normal ferry/islet play. Supply PLAYED_LEGACY_ISLET separately
 // to verify a genuine pre-tower shortcut from a historical build.
 import assert from 'node:assert/strict';
+import {ranchRoadTurns} from '../ranch-road-time.js';
 import { execFile } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -159,7 +160,7 @@ async function road(dir, target, entrance, waypoints, keys = directions[dir], be
     try { await until(s => s.room !== from && !s.processing, `走 ${dir} 后没有到达 ${target}`); }
     finally { for (const key of keys) await page.keyboard.up(key); }
   };
-  return run(dir, target, travel, { entrance, label: 'walking', beat });
+  return run(dir, target, travel, { entrance, label: 'walking', beat, turns:ranchRoadTurns(from,target) });
 }
 
 async function importPlayed(file) {

@@ -36,6 +36,8 @@ import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.
 import {basinContents} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
 import {drawBedroomMarkDetail} from './ranch-bedroom-layout.js';
+import {ranchDoorDetailNoun,ranchDoorObservationChoices,drawRanchDoorDetail} from './ranch-door-inspection.js';
+import {ranchRoadTurns} from './ranch-road-time.js';
 import {drawDoorMarks,drawDoorWritingDetail} from './ranch-door-writing.js';
 import { rememberIndoorDrops } from './ranch-floor-items.js';
 import {rememberSkeletonKeyDrop} from './ossuary-key-layout.js';
@@ -203,7 +205,7 @@ let boatSelection = 'oarsman';
 const wallMapPortrait=window.matchMedia('(max-aspect-ratio: 3/4)');
 let focusedItem = null;
 let basinDrain=null;
-const sceneDetails=new Set(['cottage-wall-map','ranch-door-writing','bedroom-mark','ranch-basin']);
+const sceneDetails=new Set(['cottage-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate']);
 let walkPath = [];
 let walkTarget = null;
 let walkExit = null;
@@ -533,6 +535,9 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    if(moved && ranchRoadTurns(before.room,destination.room)>1 && !output.some(line=>line.includes('for several minutes.'))){
+      output.unshift('You walk along for several minutes.\n\n你沿路走了几分钟。');
+    }
     gardenFlight=null;
     if(preferences.video.effects && !moved && ['herb_garden','cottage'].includes(destination.room)
       && before.itemLoc.lemming==='cage' && destination.itemAt('lemming')==='destroyed'){
@@ -695,6 +700,11 @@ async function command(input, actions = [], observedId = null) {
       output=riverEndingLead(output,conclusion);
     }
     if (output.length) {
+      const doorDetail=ranchDoorDetailNoun(destination,input);
+      if(doorDetail)focusedItem=doorDetail;
+      for(const choice of ranchDoorObservationChoices(destination,input)){
+        actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
+      }
       if(destination.room==='bathroom' && /^put .+ in sink$/.test(input) && heldItem && destination.inPocket(heldItem)){
         const noun=ITEMS[heldItem].aliases[0];
         actions.push({id:'basin-unpocket',label:'从口袋取出',run:()=>command('take '+noun+' from pocket')});
@@ -1628,6 +1638,8 @@ function render() {
     drawCottageMapDetail(ctx,propImage,engine.state.hasFlag('cottage_wall_map_additions'),wallMapPortrait.matches);
   if(focusedItem==='bedroom-mark' && renderRoom==='bedroom' && pages.length)
     drawBedroomMarkDetail(ctx,propImage,wallMapPortrait.matches);
+  if((focusedItem==='screen door'||focusedItem==='iron gate') && pages.length && !crossing)
+    drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches);
   if(focusedItem==='ranch-basin' && renderRoom==='bathroom' && pages.length)
     drawBasinDetail(ctx,engine.state,propImage('./assets/ranch-bathroom-v1.png'),drawStoryProp,
       basinDrain && {id:basinDrain.id,elapsed:clock-basinDrain.start});

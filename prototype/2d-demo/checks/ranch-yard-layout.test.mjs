@@ -16,6 +16,7 @@ test('可以从路面靠近各处景物；键盘和触屏观察同一对象，�
   for(const [room,points] of [
     ['front_yard',{house:[28,86],wall:[145,210],water:[403,125],reservoir:[336,145]}],
     ['front_deck',{house:[25,115],wall:[344,77]}],
+    ['nw_ranch',{house:[355,205],wall:[336,118],road:[72,59]}],
   ]){
     const s=ranch(room),scene=SCENES[room];
     s.take('binoculars');

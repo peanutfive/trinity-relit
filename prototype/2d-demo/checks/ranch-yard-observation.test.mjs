@@ -67,3 +67,32 @@ test('放下望远镜后留在本房仍能看见它，离开后同一请求不�
   await play('w');assert.match(await play('look at ramp through binoculars',0),/see any binoculars/);
   assert.equal(engine.state.itemAt('binoculars'),'front_yard');
 });
+
+test('穿过西北铁门可看公路并重复取景，回来时纱门与铁门的状态各自保留',async()=>{
+  const engine=createPrologueSession(),lines=[];
+  engine.ui.text=text=>lines.push(text);
+  await engine.transitionChapter({to:'ranch',roomCandidates:['bathroom']});
+  engine.state.take('binoculars');
+  async function play(command,turns=1){
+    const before=engine.state.turns;
+    lines.length=0;
+    await engine.processInput(command);
+    assert.equal(engine.state.turns-before,turns,command);
+    return lines.join('\n');
+  }
+  await play('s');await play('open screen door');await play('w');
+  assert.match(await play('out',0),/iron gate is closed/);
+  await play('open gate');await play('nw');
+  assert.equal(engine.state.room,'nw_ranch');
+  assert.match(await play('查看公路'),/paved road leads northeast/);
+  assert.match(await play('look over wall'),/completely surrounds/);
+  assert.doesNotMatch(await play('examine house'),/deck|doors lead inside/);
+  assert.match(await play('look at road through binoculars'),/focus the binoculars on the paved road/);
+  await engine.deserialize(engine.serialize());
+  const refocused=await play('用望远镜观察公路');
+  assert.match(refocused,/It appears much closer/);assert.doesNotMatch(refocused,/focus the binoculars/);
+  assert.match(await play('用望远镜观察房屋'),/focus the binoculars on the ranch house/);
+  await play('close iron gate');assert.match(await play('in',0),/iron gate is closed/);
+  await play('open gate');await play('se');await play('e');await play('n');
+  assert.equal(engine.state.room,'bathroom');
+});
