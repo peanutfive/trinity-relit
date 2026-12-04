@@ -1,3 +1,6 @@
+import {drawHoneyDip,HONEY_DIP_SECONDS} from './cottage-honey-hand-art.js';
+import {hiveOpeningView,hiveOpeningChoices} from './hive-opening.js';
+import {beePoint,beeTarget,hiveSwarmPoint,drawHoneyHand,drawHiveReach,HIVE_REACH_SECONDS} from './hive-encounter-art.js';
 import {hiveObservationChoices,hiveObservationView} from './hive-observation.js';
 import {cottageMilkView} from './cottage-coconut-milk.js';
 import {drawCauldronMilk,drawMilkRipple,CAULDRON_MILK_SECONDS} from './cottage-coconut-milk-art.js';
@@ -77,7 +80,7 @@ import {drawCottageTome} from './cottage-tome-layout.js';
 import {beginCageFlight,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,lemmingCageControl,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
 import {barrowView} from './barrow-story.js';
 import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundArtStatus} from './underground-art.js';
-import {renderCliffSprite,cliffArtStatus,drawMetalCoolingSteam,METAL_COOLING_SECONDS} from './cliff-art.js';
+import {renderCliffSprite,drawGiantBee,cliffArtStatus,drawMetalCoolingSteam,METAL_COOLING_SECONDS} from './cliff-art.js';
 import { createPrologueSession } from './engine-adapter.js';
 import { GameState } from '../js/engine.js';
 import { getHotspots } from './interaction-catalog.js';
@@ -165,6 +168,7 @@ let director = createNarrativeDirector();
 let portrait = null;
 let exitLock = 0;
 let player;
+let hiveMoment=null, honeyDip=null;
 let motion;
 let started = false;
 let discovery = createDiscovery();
@@ -257,6 +261,7 @@ function reset() {
   resetBookmarkMotion();
   resetCageFlight();
   coconutBreak=null;
+  hiveMoment=null;honeyDip=null;
   coconutTossTime=-Infinity;
   coastPressTime = -Infinity;
   cauldronPourTime = milkPourTime = -Infinity;
@@ -483,6 +488,13 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    const hiveBefore=hiveOpeningView(before),hiveAfter=hiveOpeningView(destination);
+    if(moved){hiveMoment=null;honeyDip=null;}
+    if(!moved && destination.room==='cottage' && input==='put hand in cauldron' && destination.turns===before.turns+1)
+      honeyDip={time:clock,coated:hiveBefore.honeyHeld};
+    if(hiveAfter.ending && !hiveBefore.ending)hiveMoment={kind:hiveAfter.ending,time:clock};
+    else if(!hiveBefore.disturbed && hiveAfter.disturbed)hiveMoment={kind:'first-sting',time:clock};
+    else if(!hiveBefore.honeyTaken && hiveAfter.honeyTaken)hiveMoment={kind:'honey',time:clock};
     if(before.room==='under_cliff' && destination.turns>before.turns
       && ['listen','listen to hive','listen to bees'].includes(input))sound.playHiveBuzz();
     if(!moved && ['bottom_scaffold','south_beach'].includes(destination.room)
@@ -614,12 +626,18 @@ async function command(input, actions = [], observedId = null) {
         for(const choice of hiveObservationChoices(destination))
           actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
       }
+      if(destination.room==='under_cliff' && ['examine hive','look in opening','examine opening','reach into hive'].includes(input)){
+        for(const choice of hiveOpeningChoices(destination))
+          actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
+      }
       if(input==='examine magpie' && hiveObservationView(destination).magpieAudible)
         actions.push({id:'magpie-listen',label:'听它说话',run:()=>command('listen to magpie')});
       for(const choice of coconutChoices(destination,input)){
         actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
       }
       const text=output.join('\n\n');
+      if(input==='examine honey' && destination.has('honey'))
+        actions.push({id:'honey-taste',label:'舔一舔手指',run:()=>command('eat honey')});
       if(waitForArrivalBeat()) climbArrivalText={text,actions};
       else show(text,actions);
     }
@@ -680,6 +698,7 @@ async function restoreProgress(input) {
     const restored = await saveStore.restore(engine, input);
     if (!restored.ok) throw restored.error;
     coconutBreak=null;
+    hiveMoment=null;honeyDip=null;
     coconutTossTime=-Infinity;
     coastPressTime=-Infinity;
     ending.close();
@@ -733,8 +752,23 @@ function orbitalPose(progress){
   if(progress===1)return player;
   return {...player,x:240+(player.x-240)*progress,y:160+(player.y-160)*progress};
 }
+function currentBeePoint(){
+  const effects=preferences.video.effects;
+  const emerging=hiveMoment?.kind==='first-sting' && effects?clock-hiveMoment.time:Infinity;
+  return beePoint(player,effects?clock:0,emerging);
+}
 function objects() {
   const listed=discovery.mapHotspots(engine.state,getHotspots(engine.state,{observed:observedObjects,heldItem,scene:activeSceneLayout(engine.state.room,engine.state)}));
+  const hive=hiveOpeningView(engine.state);
+  if(hive.beeVisible){
+    const point=currentBeePoint();
+    listed.push(beeTarget(engine.state.room,player,point));
+  }
+  if(engine.state.room==='under_cliff' && !engine.state.dead){
+    listed.push({id:'under_cliff:hive-opening',kind:'hive_opening',label:hive.disturbed?'探入巢口':'巢口',x:337,y:161,radius:hive.disturbed?16:44,
+      baked:true,pointerOnly:!hive.disturbed,pointerShape:{kind:'ellipse',x:341.8,y:87.9,rx:3.5,ry:3,priority:5},
+      actions:[hive.disturbed?{label:'伸手探进洞里',command:'reach into hive'}:{label:'察看巢口',command:'examine opening'}]});
+  }
   const ids=new Set(listed.map(object=>object.id));
   const persistent=director.getState(engine.state).persistentActors.filter(object=>object.room===engine.state.room&&!ids.has(object.id));
   return [...listed,...persistent].map(object=>{
@@ -788,7 +822,8 @@ function interactWith(object) {
     show('The oak tree is falling!\n\n橡树就要倒了！',oakPushChoices());
     return;
   }
-  const input=resolveInteraction(engine.state,object,{heldItem,observed:observedObjects});
+  const input=['hive_bee','hive_opening'].includes(object.kind)?object.actions[0].command
+    :resolveInteraction(engine.state,object,{heldItem,observed:observedObjects});
   if(!input){sound.playUi('click');$('#hand-status').textContent='没有反应。';return;}
   portrait=object.kind==='woman'?(engine.state.room==='broad_walk'?'bird_woman':'umbrella_woman'):null;
   animateAction(/^(take|get|pick)/.test(input)?'pickup':'inspect');
@@ -815,6 +850,9 @@ function interactWith(object) {
     actions.push({label:'拨动开关',run:()=>command(lanternSwitchCommand(engine.state))});
   }
   if(object.kind==='ug_cauldron'||object.kind==='cauldron_rim'){
+    if(input==='put honey in cauldron' || ((input==='look in cauldron'||input==='examine cauldron') &&
+      (engine.state.has('honey')||engine.state.hasFlag('cottage_honey_offered'))))
+      actions.push({id:'cauldron-hand',label:'把手伸进锅里',run:()=>command('put hand in cauldron')});
     if(input==='examine cauldron'||input==='look in cauldron')
       actions.push({id:'inspect-steam',label:'观察蒸汽',run:()=>command('examine steam')});
   }
@@ -1283,6 +1321,7 @@ function render() {
       }
       if(heldItem==='coconut' && coconutView(renderState).retrieved)
         drawHeldCoconut(ctx,player,coconutView(renderState),preferences.video.effects?clock:0,propImage);
+      if(hiveOpeningView(renderState).honeyHeld)drawHoneyHand(ctx,player);
       if(heldItem==='cage')drawHeldCage(ctx,renderState,player,clock,preferences.video.effects,propImage);
       ctx.restore();
     }});
@@ -1291,6 +1330,14 @@ function render() {
   if(coconutBreak?.point && !crossing && preferences.video.effects)
     actors.push({y:coconutBreak.point.y,draw:()=>drawShatteredCoconut(ctx,clock-coconutBreak.time,coconutBreak.point,coconutBreak.wet)});
   actors.sort((a, b) => a.y - b.y).forEach(actor => {actor.draw();drawOcclusion(ctx,renderRoom,actor.y,renderState);});
+  const hive=hiveOpeningView(renderState);
+  const hiveTime=preferences.video.effects?clock:0;
+  if(!crossing && (hive.beeVisible || hive.ending==='sting'))
+    drawGiantBee(ctx,currentBeePoint(),hiveTime);
+  if(!crossing && hive.ending==='swarm'){
+    const age=preferences.video.effects && hiveMoment?clock-hiveMoment.time:Infinity;
+    for(let i=0;i<16;i++)drawGiantBee(ctx,hiveSwarmPoint(player,i,hiveTime,age),hiveTime,i);
+  }
   if(preferences.video.effects)drawCageFlight(ctx,renderRoom,clock,propImage);
   if(renderRoom==='ice_cavern')drawIceStrike(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='barrow')drawBarrowLight(ctx,renderState,renderObjects,player);
@@ -1315,6 +1362,11 @@ function render() {
     }
     return;
   }
+  if(renderRoom==='under_cliff' && !crossing && hiveMoment &&
+    ['first-sting','honey'].includes(hiveMoment.kind) && clock-hiveMoment.time<HIVE_REACH_SECONDS)
+    drawHiveReach(ctx,hiveMoment.kind==='honey'?'honey':'sting',clock-hiveMoment.time,propImage,!preferences.video.effects);
+  if(!crossing && renderRoom==='cottage' && honeyDip && clock-honeyDip.time<HONEY_DIP_SECONDS)
+    drawHoneyDip(ctx,clock-honeyDip.time,honeyDip.coated,propImage,!preferences.video.effects);
   if(pouringMilk)drawCauldronMilk(ctx,clock-milkPourTime,propImage,!preferences.video.effects);
   if (portrait && pages.length) drawStoryPortrait(ctx, portrait, 25, 45, 85, 95);
   if(focusedItem==='paper_bird'&&pages.length){
@@ -1705,6 +1757,7 @@ window.render_game_to_text = () => JSON.stringify({
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
   chasmBridge:chasmBridgeView(engine.state),mesaDoor:mesaDoorView(engine.state),
   pacificWatch:pacificWatchView(engine.state),pacificCoast:pacificCoastView(engine.state),pacificTide:pacificTideView(engine.state),coconut:coconutView(engine.state),
+  hiveOpening:hiveOpeningView(engine.state),
   orbitReturn:orbitReturnView(engine.state),
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   cottageMilk:cottageMilkView(engine.state),gardenGarlic:garlicView(engine.state),

@@ -70,6 +70,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
     if(heldItem==='coconut' && state.has('coconut') && state.hasFlag('pacific_coconut_retrieved'))
       return state.hasFlag('coconut_cracked')?'pour milk into cauldron':'pour coconut into cauldron';
     if(heldItem==='garlic' && state.has('garlic'))return 'put garlic in cauldron';
+    if(heldItem==='honey' && state.has('honey'))return 'put honey in cauldron';
     return seen||object.kind==='cauldron_rim'?'look in cauldron':'examine cauldron';
   }
   if(object.kind==='cauldron_steam')return 'examine steam';

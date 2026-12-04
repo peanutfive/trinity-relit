@@ -1,3 +1,4 @@
+import {hiveOpeningView} from './hive-opening.js';
 import {cageView} from './cottage-cage.js';
 
 const words=(en,cn)=>en+'\n\n'+cn;
@@ -23,7 +24,7 @@ const clues=[
 export function hiveObservationView(s){
   const cliff=s?.room==='under_cliff';
   const cage=s?.room==='cottage'?cageView(s):null;
-  return {hiveVisible:cliff,beesVisible:false,buzzAudible:cliff,
+  return {hiveVisible:cliff,beesVisible:hiveOpeningView(s).beeVisible,buzzAudible:cliff,
     magpieAudible:Boolean(cage?.magpie&&(cage.here||cage.held))};
 }
 
@@ -74,7 +75,8 @@ export function handleHiveObservation(s,e,cmd){
   const familiar=s.room==='under_cliff' && cmd?.verb==='examine' && ['hive','bees'].includes(cmd.noun);
   if(!familiar && cmd?.verb!=='observe_hive_story')return false;
   const view=hiveObservationView(s);
-  if(view.hiveVisible && Object.hasOwn(observations,cmd.noun))e.print(observations[cmd.noun]);
+  if(view.beesVisible && cmd.noun==='bees')e.print(words('You see only one bee here.','这里看得见的蜜蜂只有一只。'));
+  else if(view.hiveVisible && Object.hasOwn(observations,cmd.noun))e.print(observations[cmd.noun]);
   else if(view.magpieAudible&&cmd.noun==='magpie'){
     const index=s.cnt('magpie_listened_lines')%clues.length;
     e.print(clues[index]);s.setCnt('magpie_listened_lines',index+1);

@@ -45,6 +45,16 @@ function roomEvent(id, verb, noun, text) {
   return {id, match: {verb: [verb], noun}, text};
 }
 export const cauldronEvents = [
+  {id:'put_hand_in_cauldron', match:{verb:['immerse_hand'],noun:pots}, text:'', act(s,eng) {
+    const coated=s.has('honey');
+    const en='You plunge your hand into the boiling liquid. Ouch!';
+    const cn='你把手伸进翻滚的锅里。好烫！';
+    eng.print(coated?bil(en+' At least you got that honey off your fingers.',cn+' 至少指头上的蜂蜜洗掉了。'):bil(en,cn));
+    if(coated){
+      s.destroy('honey');
+      award(s,eng,'cottage_honey_offered');
+    }
+  }},
   roomEvent('examine_cauldron', 'examine', pots, bil("White coils of steam writhe mysteriously from the cauldron's depths.", '白色蒸汽从锅底升起，诡异地盘旋着。')),
   roomEvent('look_in_cauldron', 'look_inside', pots, bil('The cauldron is filled to the brim with dark, boiling liquid.', '黑沉沉的液体一直盛到锅沿，正翻腾着。')),
   roomEvent('examine_steam', 'examine', ['steam','coils of steam','蒸汽'], bil('The coils of steam twist in unspeakable shapes as they rise out of the cauldron.', '蒸汽从锅里袅袅升起，扭曲成难以形容的模样。')),
@@ -81,6 +91,8 @@ export function parseCauldronCommand(room, text) {
     if ((search && heaps.includes(search[1])) || /^(?:搜索|翻找|翻开|翻看)(?:杂物堆|枯枝堆|枯茎堆)$/.test(text)) return simple('search', 'refuse');
   }
   if (room === 'cottage') {
+    if (/^(?:put (?:your |my |the )?hand (?:in|into) (?:the )?(?:pot|cauldron)|把手伸进(?:铁锅|锅里))$/.test(text))
+      return simple('immerse_hand','cauldron');
     const inner = text.match(/^(?:look|peer) (?:in|into|inside) (?:the )?(.+)$/);
     if ((inner && pots.includes(inner[1])) || /^(?:查看|看|往)(?:铁锅|大锅|锅)(?:里|内|里面)(?:看)?$/.test(text)) return simple('look_inside', 'cauldron');
     if (inner && inner[1] === 'liquid') return simple('examine', 'liquid');

@@ -2,6 +2,7 @@ import {ORBIT_ENDING,orbitEndingIntro} from './orbit-story.js';
 import {ORBIT_GLARE,orbitGlareEnding} from './orbit-return.js';
 import {BARROW_ENDING,barrowEndingIntro} from './barrow-story.js';
 import {prologueEndingTransition} from './prologue-ending-story.js';
+import {HIVE_ENDING,hiveEndingIntro} from './hive-opening.js';
 
 // These endings use the original terminal River, separate from the
 // navigable Wabe shore. Reading these pages never boards a boat or spends a coin.
@@ -56,6 +57,8 @@ function rankFor(score) {
 export function riverEndingResult(before, after) {
   if (!before || !after || before.dead || !after.dead) return null;
   let transition=prologueEndingTransition(before,after);
+  if (!transition && before.chapter==='wabe' && after.chapter==='wabe' && hasFlag(after,HIVE_ENDING))
+    transition={cause:'hive',intro:hiveEndingIntro(after)};
   if (!transition && before.chapter==='ranch' && after.chapter==='ranch'
     && hasFlag(before,bitten) && hasFlag(after,RANCH_RIVER_ENDING) && rooms.has(after.room)) {
     transition={cause:'ranch',intro:sceneIntro(after.room)};

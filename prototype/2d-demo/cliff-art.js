@@ -17,6 +17,12 @@ function stamp(c,key,x,y,width,height,flip=false){
 const hive=new Image();
 hive.src=new URL('./assets/cliff-hive-gray-v1.webp',import.meta.url).href;
 
+export function drawGiantBee(c,point,time,index=0){
+  const flap=Math.sin(time*34+index*2.4)>0;
+  return stamp(c,flap?'beeA':'beeB',point.x,point.y+2.7,6.8,5.5,
+    Math.sin(time*2.35+index)>0);
+}
+
 export const METAL_COOLING_SECONDS=1.25;
 
 // Elapsed time belongs to a single pour. A cooled lump at rest produces no steam.

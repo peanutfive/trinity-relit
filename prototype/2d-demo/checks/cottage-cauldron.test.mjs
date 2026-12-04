@@ -118,3 +118,18 @@ test('仅访问过园子的旧档保留搜索流程；已观察的旧蒜、已�
     await reload(game);
   }
 });
+
+test('手上的蜂蜜可舔去或带进锅里，只有带蜜入锅得一分', async()=>{
+  for (const taste of [false,true]) {
+    const g=await atCottage();
+    g.engine.state.take('honey');
+    await g.step('put honey in cauldron',/sticks stubbornly/);
+    const saved=await reload(g);
+    if(taste)await saved.step('eat honey',/lick all the honey/);
+    await saved.step('put hand in cauldron',taste?/boiling liquid\. Ouch!\n\n/:/got that honey off/,1,taste?0:1);
+    assert.equal(saved.engine.state.has('honey'),false);
+    const done=await reload(saved);
+    await done.step('把手伸进锅里',/boiling liquid\. Ouch!\n\n/);
+    assert.equal(done.engine.state.hasFlag('cottage_honey_offered'),!taste);
+  }
+});
