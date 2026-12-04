@@ -66,6 +66,7 @@ export function vertexShadowView(state) {
 }
 
 const projectedSites = {
+  moor:{sector:10,spent:'moor_door_spent'},
   herb_garden:{sector:8,spent:'herb_door_spent'},
   waterfall:{sector:2,spent:'waterfall_door_spent'},
   ossuary:{sector:4,spent:'ossuary_door_spent'},
@@ -112,4 +113,17 @@ export function advanceShadow(state, moves) {
 // published chapter-to-symbol mapping remain available in their own states.
 export function moorDoorHidden(state) {
   return flag(state,'vertex_gnomon_scored') && !vertexGnomonView(state).controls;
+}
+
+// A save which already visited the original two-room 2D slice retains its
+// first-symbol return route. An old save still approaching Japan uses Thin Air.
+export function legacyJapanPassage(state) {
+  return !flag(state,'japan_air_entered') && (flag(state,'wabe_to_japan_used') ||
+    flag(state,'chapter_japan_entered') || state.chapter==='japan');
+}
+
+export function moorDoorOpen(state) {
+  if (moorDoorHidden(state)) return false;
+  if (legacyJapanPassage(state)) return state.sundialSymbol===1;
+  return projectedDoorView(state,'moor').open;
 }

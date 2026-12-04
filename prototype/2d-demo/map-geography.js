@@ -18,7 +18,7 @@ const wilds={
   herb_garden:[1035,110,'flower'],moor:[925,305,'bog'],the_bend:[760,305,'water'],the_river:[805,375,'water'],
   craters_edge:[875,212,'hill'],crater:[965,252,'hill'],
 };
-const japan={playground:[365,340,'hill'],shelter:[730,340,'house']};
+const japan={japan_thin_air:[360,135,'orbit'],playground:[365,340,'hill'],shelter:[730,340,'house']};
 const underground={underground_1:[220,340,'place'],underground_2:[540,340,'place'],underground_3:[860,340,'arch']};
 const orbit={orbit_satellite:[380,282,'satellite'],orbit_space:[720,205,'orbit']};
 // The mesa is a separate Wabe viewpoint in the current chapter adapter. Keep

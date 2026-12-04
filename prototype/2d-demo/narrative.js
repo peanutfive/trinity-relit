@@ -139,7 +139,7 @@ export function createNarrativeDirector() {
       const motion=createJapanMotion(type,before);
       push(type,{id:`${type}:${after.turns}`,room,motion,duration:motion.duration});
     };
-    if(before.chapter!=='japan'&&after.chapter==='japan')japan('japan_entry');
+    if(before.chapter!=='japan'&&after.room==='playground')japan('japan_entry');
     if(gained('girl_found_playground'))japan('japan_girl_approach','playground');
     if(gained('umbrella_given_to_girl'))japan('japan_give_umbrella','playground');
     if(before.room==='shelter'&&has(before,'bird_unfolded')&&!has(after,'bird_unfolded'))japan('japan_refold','shelter');

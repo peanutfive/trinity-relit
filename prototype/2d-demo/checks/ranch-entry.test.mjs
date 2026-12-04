@@ -1,4 +1,4 @@
-import {installCarriedGnomon} from './vertex-install-fixture.mjs';
+import {returnWithJapanSpade} from './japan-route-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createPrologueSession } from '../engine-adapter.js';
@@ -25,10 +25,8 @@ test('正常进度从浅坑进牧场并原路返回，两程各走一回合且�
     'wait','throw ball at tree','take umbrella','push pram','open pram','enter pram',
     'open umbrella','take paper bird','take gnomon','enter water','enter door','e','u']);
   assert.equal(engine.state.room, 'vertex');
-  await installCarriedGnomon(engine);
-  for (let i=0; i<7 && engine.state.sundialSymbol!==1; i++) await play(['turn ring']);
-  await play(['d','e','e','in','wait','give umbrella to girl','e','take spade',
-    'give paper to girl','w','ride bird','n','ne','se','sw','w','n']);
+  await returnWithJapanSpade(engine);
+  await play(['n','ne','se','sw','w','n']);
   assert.equal(engine.state.room,'cemetery');
   await play(['open crypt with spade','take shroud','wear shroud','take bandage','take silver coin',
     's','e','e','u','push lever','turn ring to seventh symbol','d','se']);

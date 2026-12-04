@@ -1,8 +1,8 @@
+import {returnWithJapanSpade} from './japan-route-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPrologueSession} from '../engine-adapter.js';
 import {icicleView} from '../icicle-story.js';
-import {installCarriedGnomon} from './vertex-install-fixture.mjs';
 
 function session(){
   const lines=[];
@@ -76,9 +76,8 @@ test('公园原有的伞可在冰穴打落一根冰锥，撑伞和收伞都可�
 test('日本游乐场取得的铲经过土冢滑坡到冰穴，投铲后铲和单根冰可分别捡起',async()=>{
   const t=session(),s=t.game.state;t.game.moveTo(s.room);
   await t.go([...early,'move log','take splinter','e','u']);
-  await installCarriedGnomon(t.game);
-  for(let n=0;n<7 && s.sundialSymbol!==1;n++)await t.go(['turn ring']);
-  await t.go(['d','e','e','in','wait','give umbrella to girl','e','take spade','give paper to girl','w','ride bird','n','ne','se','sw','w','n','n','n','search bones','take key','s','put key in hole','turn key','d']);
+  await returnWithJapanSpade(t.game);
+  await t.go(['n','ne','se','sw','w','n','n','n','search bones','take key','s','put key in hole','turn key','d']);
   assert.equal(s.room,'ice_cavern');
   await t.step('hit icicles with spade',/spade isn't long enough/);
   assert.equal(s.carrying('spade'),true);

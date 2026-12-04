@@ -13,6 +13,9 @@ export const JAPAN_POINTS=Object.freeze({
   girl:{x:260,y:166},shelterGirl:{x:255,y:158},children:{x:240,y:85},teachers:{x:240,y:244},
 });
 export const JAPAN_ROUTE_LAYOUT={
+  japan_thin_air:{chapter:'japan',objectId:208,image:'./assets/japan-thin-air-v1.webp',spawn:[240,150],
+    walkablePolygons:[[[220,137],[260,137],[260,163],[220,163]]],
+    blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{},exitApproaches:{}},
   the_bend:{chapter:'wabe',objectId:557,image:'./assets/wabe-bend-v1.png',spawn:[233,139],
     walkablePolygons:[strip([[0,130],[110,129],[231,131],[355,132],[480,130]],31),
       strip([[239,0],[236,72],[233,139],[255,220],[244,288]],32),
@@ -29,6 +32,7 @@ export const JAPAN_ROUTE_LAYOUT={
     blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{n:[250,16],nw:[57,16],w:[16,121],in:[351,110]},
     exitApproaches:{n:[0,-1],nw:[-1,-.7],w:[-1,0],in:[1,0]},showUnmadeExits:true},
   playground:{chapter:'japan',objectId:127,image:'./assets/japan-playground-v2.png',spawn:[226,166],
+    sourceArrivals:{japan_thin_air:{x:226,y:166,face:'down'}},
     walkablePolygons:[[[134,115],[308,114],[330,179],[292,209],[145,211],[117,176]],
       strip([[240,0],[240,116],[239,198],[240,288]],30),strip([[0,150],[140,151],[238,160],[331,150],[459,150]],30)],
     blockedPolygons:[],obstacles:[],occluders:[],

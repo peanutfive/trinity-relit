@@ -4,6 +4,7 @@ import { fitGnomonFixture } from './browser-vertex-gnomon.mjs';
 import assert from 'node:assert/strict';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {createPrologueSession} from '../engine-adapter.js';
+import {ROOMS as oldWabe} from '../../js/data/wabe.js';
 import {makeVisualSave,VISUAL_SAVE_KEY} from '../save.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const out=process.env.QA_OUTPUT||'/tmp/trinity-japan-qa';await mkdir(out,{recursive:true});
@@ -25,7 +26,13 @@ try{
  await page.goto(process.env.DEMO_URL||'http://127.0.0.1:8080/2d-demo/?reviewRoutes=1');
  await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).art==='loaded'&&JSON.parse(window.render_game_to_text()).japanSprites==='loaded');
  await page.click('#start');await drain();
- const e=createPrologueSession();e.moveTo(e.state.room);for(const c of first)await e.processInput(c);await fitGnomonFixture(e);for(let i=0;e.state.sundialSymbol!==1&&i<7;i++)await e.processInput('turn ring');await e.processInput('d');
+ const e=createPrologueSession();e.moveTo(e.state.room);for(const c of first)await e.processInput(c);await fitGnomonFixture(e);for(let i=0;e.state.sundialSymbol!==1&&i<7;i++)await e.processInput('turn ring');
+ // This receipt exercises the published two-room chapter after loading a
+ // previous visitor. Fresh visits use the sixth-symbol airborne route.
+ for(const c of ['d','e','e'])await e.processInput(c);
+ await oldWabe.moor.exits(e.state).in.act(e.state,e);
+ for(const c of ['out','w','w'])await e.processInput(c);
+ assert.equal(e.state.room,'bottom_of_stairs');
  await importSave(makeVisualSave(e,{room:e.state.room,x:438,y:178,face:'right',knowledge:{observed:[],paper:{observed:[],identified:[]}}}));
  // First new route runs on normal animation frames before deterministic samples.
  await page.keyboard.down('d');await page.waitForTimeout(750);await page.keyboard.up('d');await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).room==='the_bend');await drain();await shot('bend');

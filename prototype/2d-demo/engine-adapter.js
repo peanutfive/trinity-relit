@@ -32,8 +32,9 @@ import {freeBogAction,initializeBogLog,parseBogAction,restoreBogLog} from './bog
 import {burnLantern, freeLanternAction, handleLantern, lanternAction, lanternWaitMoves, parseLanternCommand,
   initializeUndergroundItems, restoreLantern} from './lantern-story.js';
 import { advanceShadow, completeProjectedReturn, initializeShadow, restoreShadow, initializeVertexInstallation, vertexShadowView, waterfallDoorView,
-  restoreVertexInstallation, recordVertexMirrorCrossing } from './islet-shadow.js';
+  restoreVertexInstallation, recordVertexMirrorCrossing,legacyJapanPassage,moorDoorOpen } from './islet-shadow.js';
 import {freeProjectedAction, projectedWaitMoves, reportProjectedMotion} from './projected-doors.js';
+import {JAPAN_AIR,AIR_ENDING,advanceJapanAir,freeJapanAirAction,handleJapanAirAction,parseJapanAir} from './japan-air-story.js';
 import {fadeUndergroundDoor} from './underground-story.js';
 import { GameEngine } from '../js/engine.js';
 import { ferryView, startFerry } from './ferry-state.js';
@@ -52,7 +53,7 @@ import { ROOMS, TIMERS } from '../js/data/prologue.js';
 
 const VISUAL_CHAPTER_LOADERS = Object.freeze({
   wabe: () => import('./cemetery-story.js'),
-  japan: () => import('../js/data/japan.js'),
+  japan: () => import('./japan-air-story.js'),
   underground: () => import('./underground-story.js'),
   orbit: () => import('./orbit-story.js'),
   pacific: () => import('./pacific-mesa-story.js'),
@@ -74,6 +75,8 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
+    const air=parseJapanAir(state,text);
+    if(air)return air;
     const herbs=parseGardenHerbs(state,text);
     if(herbs)return herbs;
     const wallMap=parseCottageMap(state,text);
@@ -130,6 +133,8 @@ class ExplorationParser extends Parser {
     if (/^脱下裹尸布$/.test(text))return super.parse('remove shroud');
     if (/^(?:board (?:the )?(?:dory|boat)|登艇|登船|上船)$/.test(text))return super.parse('enter dory');
     if (/^(?:get out of (?:the )?(?:dory|boat)|离艇|下船)$/.test(text))return super.parse('exit dory');
+    if(/^(?:(?:turn|rotate) (?:the )?(?:brass )?ring to (?:the )?mars symbol|(?:把)?(?:铜环|符号环)(?:转至|转到|对准)火星符号)$/.test(text))
+      return {type:'compound',verb:'turn',noun:'ring',prep:'to',noun2:'sixth symbol'};
     const symbol=text.match(/^(?:turn|rotate) (?:the )?(?:brass )?ring to (?:the )?(first|second|third|fourth|fifth|sixth|seventh) symbol$/);
     if(symbol)return {type:'compound',verb:'turn',noun:'ring',prep:'to',noun2:symbol[1]+' symbol'};
     const cnSymbol=text.match(/^(?:把)?(?:铜环|符号环)(?:转至|转到|对准)第([一二三四五六七])个?符号$/);
@@ -233,6 +238,9 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     const state = this.state;
     this._shadowTurnStart=state.turns;
+    this._turnStartRoom=state.room;
+    const skyRefusal=freeJapanAirAction(state,command);
+    if(skyRefusal){this.print(skyRefusal);return true;}
     if(darkTunnel(state) && (command.cmd==='look' || ['examine','look','take','reach','inspect_skink','take_skink','listen_skink'].includes(command.verb)
       || (command.noun==='lantern' && !state.has('lantern') && command.verb?.startsWith('lantern_')))){
       this.print("It's too dark to see.\n\n四下漆黑，什么也看不见。");
@@ -388,6 +396,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleJapanAirAction(this.state,this,command))return true;
     if(handleSkinkCauldron(this.state,this,command))return true;
     if(handleSkinkCapture(this.state,this,command) || handleFlytrapAction(this.state,this,command))return true;
     if(handleGardenHerbs(this.state,this,command))return true;
@@ -433,7 +442,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   _handleMetaCmd(command) {
-    if(command==='wait' && (coconutView(this.state).milk || hiveOpeningView(this.state).beeVisible)){
+    if(command==='wait' && (this.state.room===JAPAN_AIR || coconutView(this.state).milk || hiveOpeningView(this.state).beeVisible)){
       this.print('Time passes.\n\n时间流逝。');return true;
     }
     if(command==='wait' && waitAtPacificShore(this.state,this))return true;
@@ -483,7 +492,7 @@ class ExplorationEngine extends GameEngine {
     const awaitingRanchEnding=this.state.chapter==='ranch' && this.state.hasFlag('ranch_snake_bitten');
     const inArbor=this.state.chapter==='wabe' && ['arboretum','north_arbor','south_arbor','top_of_arbor','trellises'].includes(this.state.room);
     const lampRoute=this.state.itemAt('lantern') && this.state.itemAt('lantern')!=='destroyed';
-    const localFreeChecks=skinkCaptureView(this.state).active || ['under_cliff','north_bog'].includes(this.state.room) || hiveOpeningView(this.state).disturbed || coconutView(this.state).remaining>0 || atModernScaffoldLanding(this.state) || atModernPacificBeach(this.state) || ['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden','chasms_brink',WABE_MESA,'scaffold'].includes(this.state.room);
+    const localFreeChecks=this.state.room===JAPAN_AIR || skinkCaptureView(this.state).active || ['under_cliff','north_bog'].includes(this.state.room) || hiveOpeningView(this.state).disturbed || coconutView(this.state).remaining>0 || atModernScaffoldLanding(this.state) || atModernPacificBeach(this.state) || ['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden','chasms_brink',WABE_MESA,'scaffold'].includes(this.state.room);
     const trackingIce=this.state.itemAt('icicle') && this.state.itemAt('icicle')!=='destroyed';
     if(this.state.chapter==='prologue' || ((orbitView(this.state).modern || this.state.room==='promontory' || giantFilmView(this.state).wrapped || this.state.chapter==='tundra' || birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || this.state.has('cage') || localFreeChecks)
       && ['i','inventory','score','物品','背包','分数'].includes(input.toLowerCase()))) this.state.turns--;
@@ -491,6 +500,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleDirection(dir) {
+    if(this.state.room==='moor' && dir==='in' && !legacyJapanPassage(this.state) && moorDoorOpen(this.state) && !(await this.activateChapter('japan')))return false;
     if(dir==='in' && this.state.room===WABE_MESA && mesaDoorView(this.state).open && !(await this.activateChapter('pacific')))return false;
     if(dir==='in' && this.state.room==='scaffold' && mesaDoorView(this.state).insideOpen && !(await this.activateChapter('wabe')))return false;
     if(giantFilmView(this.state).inDish){
@@ -560,7 +570,8 @@ class ExplorationEngine extends GameEngine {
     reportCraterMagnet(this.state,this);
     advanceGiantFilm(this.state,this);
     advanceOrbit(this.state,this);
-    if(this.state.dead && (this.state.hasFlag(BARROW_ENDING) || this.state.hasFlag(HIVE_ENDING) || this.state.hasFlag('orbit_terminal_river')))this.state.turns=this._shadowTurnStart;
+    advanceJapanAir(this.state,this,this._turnStartRoom);
+    if(this.state.dead && (this.state.hasFlag(AIR_ENDING) || this.state.hasFlag(BARROW_ENDING) || this.state.hasFlag(HIVE_ENDING) || this.state.hasFlag('orbit_terminal_river')))this.state.turns=this._shadowTurnStart;
     // The original ends inside this room's turn handler, before posting the
     // pending move. Keep normal living turns and unrelated endings intact.
     const pendingRanchEnding=ranchCollapseDue(this.state);

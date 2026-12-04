@@ -1,7 +1,8 @@
 import { ITEMS } from '../js/data/items.js';
 import { JAPAN_POINTS as P } from './japan-route-layout.js';
+import {JAPAN_AIR,sandpileItems} from './japan-air-story.js';
 
-export const JAPAN_SLICE_ROOMS = Object.freeze(['playground', 'shelter']);
+export const JAPAN_SLICE_ROOMS = Object.freeze(['playground', 'shelter',JAPAN_AIR]);
 const supported = new Set(JAPAN_SLICE_ROOMS);
 const action = (label, command) => ({ label, command });
 function object(id, x, y, label, kind, actions, extra = {}) {
@@ -13,11 +14,12 @@ function object(id, x, y, label, kind, actions, extra = {}) {
 export function getJapanHotspots(state) {
   if (!supported.has(state.room)) return [];
   const objects = [];
+  if(state.room===JAPAN_AIR)return objects;
   if (state.room === 'playground') {
     objects.push(object('playground:children', P.children.x, P.children.y, '孩子们', 'japan_children',
       [action('等候片刻', 'wait')], {radius: 43,
         pointerShape: {kind: 'ellipse', x: P.children.x, y: P.children.y-9, rx: 13, ry: 13, priority: 1}}));
-    objects.push(object('playground:white-door', P.door.x, P.door.y, '白门', 'japan_door',
+    if(!state.hasFlag('japan_air_landed'))objects.push(object('playground:white-door', P.door.x, P.door.y, '白门', 'japan_door',
       [action('观察此处', 'look'), action('穿过白门', 'enter door')], {
         pointerShape: {kind: 'ellipse', x: P.door.x, y: P.door.y-21, rx: 11, ry: 23, priority: 1},
       }));
@@ -40,13 +42,17 @@ export function getJapanHotspots(state) {
       {visualOptions: {umbrella: true},pointerShape:{kind:'ellipse',x:P.shelterGirl.x,y:P.shelterGirl.y-11,rx:5,ry:12,priority:1}}));
   }
 
-  state.roomItems().filter(id => ITEMS[id]).forEach((id, index) => {
+  const sand=state.room==='playground'?sandpileItems(state):[];
+  [...state.roomItems(),...sand].filter(id => ITEMS[id]).forEach((id, index) => {
     const item = ITEMS[id], noun = item.aliases?.[0] || id;
-    const [x, y] = id === 'spade' && state.room === 'shelter'
+    const slot=state.cnt('japan_sand_slot_'+id);
+    const [x, y] = sand.includes(id) ? (id==='umbrella'?[213,157]:[178+(slot%5)*24,175+Math.floor(slot/5)*13])
+      : id === 'spade' && state.room === 'shelter'
       ? [305, 203] : [170 + (index % 5) * 31, 218 + Math.floor(index / 5) * 14];
     const actions = [action('查看', `examine ${noun}`)];
     if (!item.fixed) actions.push(action('拿取', `take ${noun}`));
     objects.push(object(`japan:item:${id}`, x, y, item.cn, id, actions, {itemId: id,
+      ...(sand.includes(id)&&id==='umbrella'?{visualOptions:{open:true},pointerShape:{kind:'ellipse',x,y:y-10,rx:15,ry:11,priority:3}}:{}),
       ...(id==='spade'?{pointerShape:{kind:'ellipse',x:x+4,y:y-12,rx:10,ry:13,priority:2}}:{}),
       eventId: id === 'spade' && state.room === 'shelter' ? 'take_spade_shelter' : undefined}));
   });

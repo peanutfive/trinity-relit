@@ -1,5 +1,5 @@
 import {bogLogView} from './bog-log-story.js';
-import { vertexShadowView, vertexGnomonView, moorDoorHidden } from './islet-shadow.js';
+import { vertexShadowView, vertexGnomonView, moorDoorHidden, moorDoorOpen } from './islet-shadow.js';
 import {ARBOR_WABE_ROOMS,getArborHotspots,getArborInventoryActions} from './arbor-actions.js';
 import {COMPLETION_WABE_ROOMS,getCompletionHotspots,getCompletionInventoryActions} from './wabe-completion-actions.js';
 import {UG_WABE_ROOMS,getUndergroundHotspots,getUndergroundInventoryActions} from './underground-actions.js';
@@ -56,7 +56,7 @@ export function getWabeHotspots(state) {
   if (room === 'moor' && !moorDoorHidden(state)) {
     objects.push(object('moor:mushroom-gate', P.gate.x, P.gate.y, '蘑菇门', 'mushroom_gate', undefined,
       [action('观察此处', 'look'), action('穿过蘑菇门', 'in')]));
-    Object.assign(objects.at(-1), {visualOptions: {open: state.sundialSymbol === 1}, pointerShape: {
+    Object.assign(objects.at(-1), {visualOptions: {open: moorDoorOpen(state)}, pointerShape: {
       kind: 'ellipse', x: P.gate.x, y: P.gate.y-29, rx: 28, ry: 32, priority: 1,
     }});
   }

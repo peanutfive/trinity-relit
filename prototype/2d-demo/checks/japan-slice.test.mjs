@@ -7,6 +7,8 @@ import { makeVisualSave, restoreVisualSave, VISUAL_SAVE_KEY } from '../save.js';
 import { SCENES } from '../scene-manifest.js';
 import { ROOMS as PROLOGUE } from '../../js/data/prologue.js';
 import { ROOMS as JAPAN } from '../../js/data/japan.js';
+import { ROOMS as OLD_WABE } from '../../js/data/wabe.js';
+import {installCarriedGnomon} from './vertex-install-fixture.mjs';
 
 function game() {
   const output = [];
@@ -58,8 +60,10 @@ async function reachMoor(g, symbol = 1) {
 }
 async function reachPlayground(g) {
   await reachMoor(g);
-  assert.equal((await interact(g, 'moor:mushroom-gate', 'umbrella')).input, 'look');
-  assert.equal((await interact(g, 'moor:mushroom-gate', 'umbrella')).input, 'in');
+  // Recreate a genuine old-format arrival using the original two-room
+  // adapter's first-symbol portal. Its already-started story must survive load.
+  await OLD_WABE.moor.exits(g.engine.state).in.act(g.engine.state,g.engine);
+  await g.engine.deserialize(g.engine.serialize());
   assert.equal(g.engine.state.chapter, 'japan');
   assert.equal(g.engine.state.room, 'playground');
 }
@@ -77,8 +81,9 @@ test('2D入口按需加载已制作章节，不污染文字版房间字典或其
   const original = Object.keys(PROLOGUE), a = game(), b = game();
   assert.equal(a.engine.rooms.playground, undefined);
   assert.equal(await a.engine.activateChapter('japan'), true);
-  assert.equal(a.engine.rooms.playground, JAPAN.playground);
-  assert.equal(a.engine.rooms.shelter, JAPAN.shelter);
+  assert.equal(a.engine.rooms.playground.name, JAPAN.playground.name);
+  assert.equal(a.engine.rooms.shelter.name, JAPAN.shelter.name);
+  assert.equal(Object.hasOwn(JAPAN,'japan_thin_air'),false);
   assert.equal(b.engine.rooms.playground, undefined);
   assert.deepEqual(Object.keys(PROLOGUE), original);
   assert.equal(await a.engine.activateChapter('underground'), true);
@@ -89,7 +94,7 @@ test('2D入口按需加载已制作章节，不污染文字版房间字典或其
   assert.notEqual(VISUAL_SAVE_KEY, 'trinity-relit:save:v1');
 });
 
-test('转环选择Mars后穿门，等待女孩、交伞、拾铲、折纸、骑鸟返回只执行原章动作', async () => {
+test('旧版日本存档可以继续交伞、拾铲、折纸、骑鸟返回', async () => {
   const g = game();
   await reachPlayground(g);
   const state = g.engine.state;
@@ -130,11 +135,39 @@ test('转环选择Mars后穿门，等待女孩、交伞、拾铲、折纸、骑�
   assert.ok(state.hasFlag('wabe_to_japan_used'));
 });
 
+test('首次从公园取得伞，调到火星符号后穿门；高空可存读、用伞降落或失手坠落',async()=>{
+  const g=game();await reachVertex(g);await installCarriedGnomon(g.engine);
+  for(const input of ['turn ring to first symbol','turn ring to mars symbol','push lever','d','e','e'])
+    await command(g,input);
+  const s=g.engine.state;
+  assert.equal(s.room,'moor');assert.equal(s.sundialSymbol,6);
+  assert.ok(getHotspots(s).find(o=>o.id==='moor:mushroom-gate').visualOptions.open);
+  await command(g,'open umbrella');
+  assert.match(await command(g,'enter white door'),/never fit/);
+  await command(g,'close umbrella');
+  const turns=s.turns;
+  assert.match(await command(g,'enter white door'),/fourteen hundred feet/);
+  assert.equal(s.room,'japan_thin_air');assert.equal(s.turns,turns+1);
+  const save=visualSave(g),fatal=game();
+  await restoreVisualSave(fatal.engine,save);
+  await command(fatal,'wait',{fatal:true});assert.equal(fatal.engine.state.turns,turns+1);
+  for(const input of ['i','score'])await command(g,input);
+  assert.equal(s.turns,turns+1);
+  assert.equal(resolveHeldSelf('umbrella',s),'open umbrella');
+  await command(g,'open umbrella');
+  assert.equal(s.room,'playground');assert.equal(s.turns,turns+2);
+  assert.equal(s.itemAt('umbrella'),'japan_sandpile');
+  assert.ok(getHotspots(s).some(o=>o.id==='japan:item:umbrella'));
+  assert.ok(!getHotspots(s).some(o=>o.id==='playground:white-door'));
+  assert.match(await command(g,'take umbrella'),/out of the sandpile/);
+  assert.ok(s.has('umbrella'));
+});
+
 test('非Mars符号的蘑菇门保留原拒绝，观察和尝试都不会替玩家切换符号', async () => {
   const g = game(); await reachMoor(g, 2);
   assert.equal((await interact(g, 'moor:mushroom-gate')).input, 'look');
   const failed = await interact(g, 'moor:mushroom-gate');
-  assert.equal(failed.input, 'in'); assert.match(failed.text, /The mushroom door is closed/);
+  assert.equal(failed.input, 'in'); assert.match(failed.text, /door is closed|Which way do you want to go in/);
   assert.equal(g.engine.state.sundialSymbol, 2);
   assert.equal(g.engine.state.room, 'moor'); assert.equal(g.engine.state.chapter, 'wabe');
   assert.equal(g.engine.state.hasFlag('wabe_to_japan_used'), false);

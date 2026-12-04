@@ -1,3 +1,4 @@
+import {landInJapan} from './japan-route-fixture.mjs';
 import {lockPortalShadow} from './vertex-install-fixture.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -157,9 +158,7 @@ test('旧轨道存档持斧F使用泡膜、指向白门F通行；查询不破泡
 test('游乐场孩子的等待动作在空手和持伞时均显示等候，查询不提交回合', async () => {
   const engine = await stairs();
   await run(engine, ['u']);
-  for (let count = 0; engine.state.sundialSymbol !== 1 && count < 7; count++)
-    await run(engine, ['turn ring']);
-  await run(engine, ['d', 'e', 'e', 'in']);
+  await landInJapan(engine);
   assert.equal(engine.state.room, 'playground');
   assert.ok(engine.state.has('umbrella'));
   const children = target(engine, 'japan_children');

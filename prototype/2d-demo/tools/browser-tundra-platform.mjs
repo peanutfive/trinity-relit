@@ -19,6 +19,8 @@ const recordLegacy = process.argv.includes('--record-legacy');
 const lemmingRoutes = process.argv.includes('--lemming');
 // The historical 2D passage entered the playground directly at symbol one.
 const cagedJapan=process.argv.includes('--caged-japan-legacy');
+const cagedJapanAir=process.argv.includes('--caged-japan-air');
+const hillsideCage=process.argv.includes('--hillside-cage');
 const gardenRelease = process.argv.includes('--garden-lemming');
 const surveyFields = process.argv.includes('--survey-fields');
 const mushroom = 'herb_garden:mushroom';
@@ -81,11 +83,18 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     await click(prop.pointerShape?pointerCenter(prop):[prop.x,prop.y-5]);
   }
 
-  async function act(expected,input,{to,turns=1,score=0,mayInspect=false,matched=true}={}) {
+  async function act(expected,input,{to,turns=1,score=0,mayInspect=false,matched=true,choice}={}) {
     const before=await state();
     await input();
     await until(s=>!s.processing&&(s.room!==before.room||s.turns>before.turns||s.mode==='dialogue'),'执行 '+expected);
-    const {s,text}=await drain();
+    let s,text=[];
+    if(choice){
+      for(let i=0;i<20&&!await page.locator(choice).isVisible();i++){
+        const current=await state();assert.equal(current.mode,'dialogue',choice);
+        text.push(current.dialogue.text);await press(page.locator('#next'));
+      }
+      assert.ok(await page.locator(choice).isVisible(),choice);s=await state();text.push(s.dialogue.text);
+    }else ({s,text}=await drain());
     assert.match(s.lastCommand,expected instanceof RegExp?expected:new RegExp('^'+expected+'$'));
     const inspecting=mayInspect && /^(look|examine )/.test(s.lastCommand);
     assert.equal(s.room,inspecting?before.room:to??before.room,s.lastCommand);
@@ -304,6 +313,93 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     assert.equal((await saveState()).itemLoc.lemming,'destroyed');
   }
 
+  async function followHillside(){
+    const fromGarden=await state();await secureLemming(fromGarden,true);
+    await crossHouse('back','cottage');await crossHouse('front','bluff');
+    const road=[['se','craters_edge'],['w','under_cliff'],['sw','bottom_of_stairs'],['e','the_bend'],['e','moor']];
+    let branch;
+    async function inspect(){
+      const begin=await state();await secureLemming(begin,true);
+      const look=await act('look in cage',()=>bagControl('#inventory-cage-look'),{choice:'#cage-observe-lemming'});
+      assert.match(look.text.join(' '),/旅鼠|lemming/i);
+      const animal=await act('examine lemming',()=>press(page.locator('#cage-observe-lemming')),{choice:'#cage-reach-lemming'});
+      assert.match(animal.text.join(' '),/小圆眼|beady eyes/i);
+      if(begin.room==='moor')await shot('caged-at-moor');
+      const reach=await act('take lemming',()=>press(page.locator('#cage-reach-lemming')));
+      assert.match(reach.text.join(' '),/笼门关着|closed/i);await secureLemming(reach.s,true);
+      if(reach.s.room===(touch?'the_bend':'under_cliff')){
+        branch=join(output,name+'-closed-en-route.json');
+        await writeFile(branch,await page.evaluate(key=>localStorage.getItem(key),VISUAL_SAVE_KEY));
+      }
+    }
+    await inspect();
+    for(const [dir,to] of road){await route(dir,to);await inspect();}
+    await secureLemming(await reload('arrived-at-moor'),true);
+    await writeFile(join(output,name+'-moor-with-secure-cage.json'),await page.evaluate(key=>localStorage.getItem(key),VISUAL_SAVE_KEY));
+    await menu();await press(page.locator('#tab-progress'));await page.locator('#save-file').setInputFiles(branch);
+    const original=JSON.parse(await readFile(branch)).engine.state;
+    await until(s=>s.mode!=='paused'&&s.room===original.room&&s.turns===original.turns,'恢复放生分支');await drain();
+    const opened=await act('open cage',()=>bagControl('#inventory-cage-door'));
+    assert.match(opened.text.join(' '),/一溜烟跑没了影|scurries out of sight/i);
+    assert.ok(opened.s.cottageCage.open&&!opened.s.cottageCage.lemming);
+    assert.equal((await saveState()).itemLoc.lemming,'destroyed');await shot('released');
+    await reload('open-and-empty');
+    await route(touch?'e':'sw',touch?'moor':'bottom_of_stairs');
+    await route(touch?'w':'ne',original.room);
+    const peek=await act('look in cage',()=>bagControl('#inventory-cage-look'));
+    assert.match(peek.text.join(' '),/空|没什么特别|nothing|empty/i);
+    assert.ok(!peek.s.cottageCage.lemming);assert.equal(peek.s.score,fromGarden.score);
+    assert.ok(!await page.locator('#cage-observe-lemming').isVisible());
+  }
+
+  async function enterJapanByAir(){
+    const approach=await state();assert.equal(approach.room,'bottom_of_stairs');await secureLemming(approach,true);
+    await through('bottom_of_stairs:stairs','u','vertex');
+    await setIslandDial({state,tap:(xy,cmd)=>act(cmd,()=>click(xy))},6);
+    assert.equal((await state()).dialShadow.symbol,6);
+    await through('vertex:stairs','d','bottom_of_stairs');await route('e','the_bend');await route('e','moor');
+    const gate='moor:mushroom-gate',before=await state();await secureLemming(before,true);
+    if(!before.observed.includes(gate))await act('look',()=>tap(gate));
+    const air='japan_thin_air';
+    const flight=await act('in',()=>tap(gate),{to:air,matched:null});
+    await secureLemming(flight.s,true);await shot('thin-air');
+    const checkpoint=join(output,name+'-in-thin-air.json');
+    await writeFile(checkpoint,await page.evaluate(key=>localStorage.getItem(key),VISUAL_SAVE_KEY));
+    await reload('mid-fall');await tick(6500);
+    const waiting=await state();assert.equal(waiting.turns,flight.s.turns);assert.equal(waiting.room,air);
+    assert.ok(!waiting.dead);
+    await openBag();await press(page.getByRole('button',{name:'雨伞',exact:true}));
+    assert.equal((await state()).turns,waiting.turns);
+    const landed=await act('open umbrella',touch?()=>press(page.locator('#held-item')):()=>page.keyboard.press('f'),{to:'playground',matched:null});
+    await shot('landing');await tick(3500);await shot('sandpile');
+    const dropped=await saveState();assert.equal(dropped.itemLoc.cage,'japan_sandpile');
+    assert.equal(dropped.itemLoc.lemming,'cage');assert.equal(dropped.itemLoc.umbrella,'japan_sandpile');
+    await secureLemming(landed.s,false);assert.ok(!(landed.s.inventory.includes('umbrella')));
+    await reload('landed');
+    const items=touch?['cage','umbrella']:['umbrella','cage'];
+    for(const id of items){
+      const prop=id==='cage'?cageId:'japan:item:umbrella';
+      if(!(await state()).observed.includes(prop))await act('examine '+id,()=>tap(prop));
+      const pickup=await act('take '+id,()=>tap(prop));
+      assert.ok(pickup.s.inventory.includes(id));assert.ok(!object(pickup.s,prop));
+      const pile=(await saveState()).itemLoc;
+      assert.equal(pile.lemming,'cage');assert.equal(pile.paper_bird,'japan_sandpile');
+      if(id===items[0])assert.equal(pile[items[1]],'japan_sandpile');
+    }
+    const safe=await reload('recovered-cage-and-umbrella');
+    await secureLemming(safe,true);assert.ok(safe.inventory.includes('umbrella'));
+    await writeFile(join(output,name+'-playground-secure.json'),await page.evaluate(key=>localStorage.getItem(key),VISUAL_SAVE_KEY));
+    await shot('recovered');
+    if(!touch){
+      await menu();await press(page.locator('#tab-progress'));await page.locator('#save-file').setInputFiles(checkpoint);
+      await until(s=>s.room===air&&s.mode!=='paused','恢复高空待命');await drain();
+      await page.keyboard.press('r');await until(s=>!s.processing&&(s.dead||s.mode==='ending'),'等候后的高空结局');
+      await drain();const end=await state();assert.ok(end.dead);assert.equal(end.score,safe.score);
+      records.push({command:'wait',from:air,ending:end.ending,dead:end.dead,turns:end.turns});
+      await shot('wait-ending');
+    }
+  }
+
   async function goToJapan(){
     const garden=await state();await secureLemming(garden,true);
     assert.ok(garden.inventory.includes('paper_bird')&&garden.inventory.includes('umbrella'));
@@ -421,6 +517,8 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     let s=(await drain()).s;
     assert.equal(s.turns,original.turns);
     assert.equal(s.score,original.score);
+    if(cagedJapanAir){await enterJapanByAir();return;}
+    if(hillsideCage){await followHillside();return;}
     if(cagedJapan){await goToJapan();return;}
     if(release){await releaseAtDoor(release);return;}
     if(lemming==='old-caged'){
@@ -594,7 +692,13 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
 }
 
 try{
-  if(cagedJapan){
+  if(cagedJapanAir){
+    const checkpoints=process.env.PLAYED_VERTEX_APPROACH_DIR||join(evidence,'t102-legacy-japan');
+    for(const touch of [false,true]){
+      const name=touch?'touch':'desktop',file=join(checkpoints,name+'-caged-before-vertex.json');
+      await replay({name,touch,file,lemming:'secured'});
+    }
+  }else if(cagedJapan||hillsideCage){
     const checkpoints=process.env.PLAYED_LEMMING_GARDEN_DIR||join(evidence,'t99-secure-sources');
     for(const touch of [false,true]){
       const name=touch?'touch':'desktop',file=join(checkpoints,name+'-secure-herb-garden.json');

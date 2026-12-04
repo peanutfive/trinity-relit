@@ -58,6 +58,8 @@ import {giantFilmView} from './promontory-film.js';
 import {craterMetalView} from './crater-metal.js';
 import {rememberMetalDrop} from './cliff-actions.js';
 import {orbitView} from './orbit-story.js';
+import {drawJapanFall,drawJapanLanding} from './japan-air-art.js';
+import {JAPAN_AIR} from './japan-air-story.js';
 import {orbitReturnView} from './orbit-return.js';
 import {hullContact} from './orbit-return-layout.js';
 import {COMPLETION_POINTS} from './wabe-completion-points.js';
@@ -86,6 +88,7 @@ import {gardenHerbChoices} from './garden-herbs.js';
 import {drawCottageWallMap,drawCottageMapDetail} from './cottage-wall-map-art.js';
 import {drawCottageTome} from './cottage-tome-layout.js';
 import {beginGardenLemmingFlight,gardenLemmingPose,drawGardenLemming} from './garden-lemming-flight.js';
+import {lemmingAction} from './lemming-story.js';
 import {beginCageFlight,beginCageSkinkExit,cageSkinkPose,drawCageSkinkExit,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,lemmingCageControl,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
 import {barrowView} from './barrow-story.js';
 import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundLighting,tunnelEmitters,undergroundArtStatus} from './underground-art.js';
@@ -193,6 +196,8 @@ let walkExit = null;
 let previousScene = null;
 let lastArrival = null;
 let orbitArrivalTime = -Infinity;
+let japanAirTime = -Infinity;
+let japanLandingTime = -Infinity;
 let orbitContactTime = -Infinity;
 let busy = false;
 let applyingCommand = false;
@@ -272,6 +277,7 @@ function reset() {
   resetBookmarkMotion();
   gardenFlight=null;
   resetCageFlight();
+  japanLandingTime=japanAirTime=-Infinity;
   coconutBreak=null;
   hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;
   coconutTossTime=-Infinity;
@@ -536,6 +542,8 @@ async function command(input, actions = [], observedId = null) {
       actions=oakPushChoices();
     }
     if(moved && orbitView(destination).modern)orbitArrivalTime=clock;
+    if(moved && destination.room===JAPAN_AIR)japanAirTime=clock;
+    if(moved)japanLandingTime=before.room===JAPAN_AIR && destination.room==='playground'?clock:-Infinity;
     if(!moved && orbitReturnView(destination).attached && !orbitReturnView(before).attached){
       orbitContactTime=clock;
       Object.assign(player,hullContact);
@@ -674,6 +682,12 @@ async function command(input, actions = [], observedId = null) {
       }
       if(/^(?:examine (?:cage|birdcage|magpie)|look in cage)$/.test(input))
         actions=[...actions,...cageControls(destination)];
+      const cage=cageView(destination);
+      if(cage.lemming && (cage.held || cage.here)
+        && lemmingAction(destination,{verb:'examine',noun:'lemming'})){
+        if(input==='look in cage')actions.push({id:'cage-observe-lemming',label:'仔细看看旅鼠',run:()=>command('examine lemming')});
+        if(input==='examine lemming')actions.push({id:'cage-reach-lemming',label:'伸手去拿',run:()=>command('take lemming')});
+      }
       if(destination.room==='north_bog' && /\bflytrap$/.test(input)){
         for(const choice of northBogTrapChoices(destination))
           actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
@@ -767,6 +781,7 @@ async function restoreProgress(input) {
     $('#save-message').textContent = restored.repositioned ? '已恢复进度，角色已移至附近安全位置。' : '已恢复探索进度。';
     $('#title-save-message').textContent = '';
     started = true; director = createNarrativeDirector(); portrait = null; resetWabeArt();
+    japanLandingTime=japanAirTime=-Infinity;
     resetBookmarkMotion();
     gardenFlight=null;
     resetCageFlight();
@@ -1121,7 +1136,7 @@ function updateDarkRoutes(){
 }
 
 function canMovePlayer() {
-  return started && !pages.length && !busy && !paused && !cryptInspection.open && !chapterMap.isOpen()
+  return started && engine.state.room!==JAPAN_AIR && !pages.length && !busy && !paused && !cryptInspection.open && !chapterMap.isOpen()
     && !engine.state.dead && !director.getState().busy && !engine.state.hasFlag('in_pram') && !giantFilmView(engine.state).inDish && !orbitView(engine.state).modern && !aboard()
     && $('#quest').hidden;
 }
@@ -1317,6 +1332,12 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom===JAPAN_AIR){
+    drawJapanFall(ctx,Number.isFinite(japanAirTime)?clock-japanAirTime:2,preferences.video.effects);
+    return;
+  }
+  if(renderRoom==='playground' && Number.isFinite(japanLandingTime)
+    && drawJapanLanding(ctx,clock-japanLandingTime,propImage(scenes[JAPAN_AIR].background.image),preferences.video.effects))return;
   if(renderRoom==='bottom_scaffold'||renderRoom==='south_beach'){
     drawPacificShoreDoor(ctx,renderRoom,pacificCoastView(renderState),propImage,
       preferences.video.effects && !crossing?clock-coastPressTime:Infinity);
@@ -1576,6 +1597,7 @@ function activateCanvasPoint(event){
   stopMovement();
   const point=pointerPoint(event),padding=event.pointerType==='touch'?Math.min(10,12*480/canvas.clientWidth):0;
   const target=pointedObject(point,padding);
+  if(engine.state.room===JAPAN_AIR)return;
   if(giantFilmView(engine.state).inDish){
     if(target?.kind==='completion_dish')interactWith(target);
     return;

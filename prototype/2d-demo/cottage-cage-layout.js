@@ -6,6 +6,7 @@ import {drawLizard,skinkArt} from './underground-skink-art.js';
 
 const CAGE_ID='cottage:cage';
 const CAGE_DOOR_ID='cottage:cage-door';
+const JAPAN_CAGE_POINT={x:258,y:160};
 const wall={x:302,y:10,width:36,height:51};
 const sources={wall:'./assets/cottage-cage-wall-v1.webp',full:'./assets/cottage-cage-full-v1.webp',
   closed:'./assets/cottage-cage-closed-v1.webp',open:'./assets/cottage-cage-open-v1.webp',
@@ -40,8 +41,9 @@ export function placeCageHotspots(state,objects){
   const other=objects.filter(object=>object.id!==CAGE_ID && (object.itemId!=='cage'||!view.here));
   if(!view.here)return other;
   const former=objects.find(object=>object.itemId==='cage');
-  const x=view.originalSpot?321:(state.cnt(floorKey(state.room)+'_x')||former?.x||240);
-  const y=view.originalSpot?119:(state.cnt(floorKey(state.room)+'_y')||former?.y||185);
+  const inSand=view.location==='japan_sandpile';
+  const x=view.originalSpot?321:inSand?JAPAN_CAGE_POINT.x:(state.cnt(floorKey(state.room)+'_x')||former?.x||240);
+  const y=view.originalSpot?119:inSand?JAPAN_CAGE_POINT.y:(state.cnt(floorKey(state.room)+'_y')||former?.y||185);
   const artCenter=view.originalSpot?40:y-11;
   const art={x,y:artCenter,width:view.originalSpot?30:26,height:view.originalSpot?34:27};
   return [...other,{

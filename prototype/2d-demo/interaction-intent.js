@@ -164,6 +164,7 @@ export function resolveHeldSelf(id,state) {
   if(id==='lantern' && state.has('lantern'))return lanternSwitchCommand(state);
   if(id==='paper_bird'&&state.room==='round_pond')return state.hasFlag('bird_unfolded')?'read paper bird':'open paper bird';
   if(id==='paper_bird'&&state.room==='playground')return 'ride bird';
+  if(id==='umbrella'&&['japan_thin_air','moor'].includes(state.room))return state.hasFlag('umbrella_open')?'close umbrella':'open umbrella';
   if(id==='umbrella'&&['lancaster_gate','lancaster_walk'].includes(state.room))return 'open umbrella';
   return `examine ${ITEMS[id]?.aliases?.[0]||id}`;
 }

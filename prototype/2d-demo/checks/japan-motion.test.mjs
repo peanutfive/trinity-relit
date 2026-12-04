@@ -8,6 +8,7 @@ import {GIRL_SCALE,GIRL_FRAMES,JAPAN_GROUPS,JAPAN_PROPS} from '../japan-art-layo
 import {createPrologueSession} from '../engine-adapter.js';
 import {createNarrativeDirector} from '../narrative.js';
 import {JAPAN_POINTS as P} from '../japan-route-layout.js';
+import {ROOMS as oldWabe} from '../../js/data/wabe.js';
 import {roomArrival} from '../arrivals.js';
 import {terrainMarkup} from '../chapter-map-art.js';
 import {buildChapterMap} from '../chapter-map.js';
@@ -16,7 +17,9 @@ async function japan(){
  const engine=createPrologueSession();engine.moveTo(engine.state.room);
  for(const c of route)await engine.processInput(c);
  for(let i=0;engine.state.sundialSymbol!==1&&i<7;i++)await engine.processInput('turn ring');
- for(const c of ['d','e','e','in'])await engine.processInput(c);
+ for(const c of ['d','e','e'])await engine.processInput(c);
+ await oldWabe.moor.exits(engine.state).in.act(engine.state,engine);
+ await engine.deserialize(engine.serialize());
  assert.equal(engine.state.room,'playground');
  return engine;
 }

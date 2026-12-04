@@ -117,6 +117,27 @@ test('旧握鼠档保留物位，旧已捕获的鼠在读入时安全合笼',asy
   }
 });
 
+test('从小屋携笼往荒野的六处道路，观察和伸手后仍可携笼；开笼后旅鼠立即跑远',async()=>{
+  const journey=await atCliff();
+  for(const input of ['examine fissure','take lemming','put lemming in cage','close cage','sw','sw','u','enter white door','open back door','enter back door','open front door','enter front door'])
+    await journey.step(input);
+  for(const [direction,room] of [[null,'bluff'],['se','craters_edge'],['w','under_cliff'],['sw','bottom_of_stairs'],['e','the_bend'],['e','moor']]){
+    if(direction)await journey.step(direction);
+    assert.equal(journey.e.state.room,room);
+    await journey.step('examine lemming',/eyes that glare at you/);
+    await journey.step('take lemming',/reach into the birdcage/);
+    const fork=await reload(journey.e);
+    if(room==='the_bend')await fork.step('drop cage');
+    await fork.step('open cage',/scrambles out of the cage and scurries out of sight/);
+    assert.equal(fork.e.state.itemAt('lemming'),'destroyed');
+    assert.equal(fork.e.state.score,journey.e.state.score);
+    const restored=await reload(fork.e);
+    await restored.step('examine lemming',/can't see any lemming/,0);
+    await restored.step('look in cage',/nothing unusual/);
+    assert.ok(lemmingView(journey.e.state).secure);
+  }
+});
+
 test('旧视觉存档的裂缝发现只还原到同一只仍在岩缝里的旅鼠',async()=>{
   const {makeVisualSave,restoreVisualSave}=await import('../save.js');
   for(const known of [false,true]){

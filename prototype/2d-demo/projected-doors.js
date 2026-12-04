@@ -1,6 +1,6 @@
 // The room description, door and F target all read the same shadow clock.
 import {waterfallOrbitExit} from './orbit-story.js';
-import {projectedDoorSector, projectedDoorView, vertexShadowView, waterfallDoorView} from './islet-shadow.js';
+import {legacyJapanPassage,projectedDoorSector, projectedDoorView, vertexShadowView, waterfallDoorView} from './islet-shadow.js';
 
 const names=['door','white door','mushroom door','白门','门','蘑菇门'];
 const shadows=['shadow','shadow tip','影子','影尖'];
@@ -9,6 +9,7 @@ const gone='The white door you saw here before is gone now.\n\n你先前在这�
 const closed='The white door is closed.\n\n白门关着。';
 
 function direction(state,room,leaving=false) {
+  if(room==='moor')return ['southward','向南'];
   if(room==='wabe_mesa')return state.flipped?['westward','向西']:['eastward','向东'];
   if(room==='herb_garden')return state.flipped?['southwestward','向西南']:['southeastward','向东南'];
   if(room==='waterfall' && !leaving)return ['northward','向北'];
@@ -111,6 +112,7 @@ export function reportProjectedMotion(state,eng,before,moves) {
   const room=state.room;
   if(!before.leverUp || projectedDoorSector(room)===undefined)return;
   if(room==='herb_garden' && state.hasFlag('tundra_legacy_ground'))return;
+  if(room==='moor' && legacyJapanPassage(state))return;
   const local=projectedDoorSector(room)*13, view=projectedDoorView(state,room);
   for(let n=1;n<=moves;n++) {
     const tick=(before.sector*13+before.phase+n)%169;
