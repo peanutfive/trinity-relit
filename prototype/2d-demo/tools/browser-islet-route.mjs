@@ -1,4 +1,27 @@
 import assert from 'node:assert/strict';
+import {pointerTarget} from '../interaction-targets.js';
+
+// A route marker or the travelling bird can cover a road sample. Use normal
+// movement keys there so the benchmark walks to the same painted point.
+export async function walkCoveredPoint({state,tick,keyboard},before,x,y) {
+  const marker=before.routeMarker;
+  const sign=marker?.exit && x>=marker.left && x<=marker.left+marker.width
+    && y>=marker.top && y<=marker.top+marker.height;
+  if(!sign && !pointerTarget(before.objects,{x,y}))return false;
+  for(let i=0;i<160;i++) {
+    const current=await state();
+    assert.equal(current.room,before.room);
+    assert.equal(current.turns,before.turns);
+    const dx=x-current.player.x, dy=y-current.player.y;
+    if(Math.hypot(dx,dy)<=4)return true;
+    const keys=[];
+    if(Math.abs(dx)>2)keys.push(dx>0?'d':'a');
+    if(Math.abs(dy)>2)keys.push(dy>0?'s':'w');
+    for(const key of keys)await keyboard.down(key);
+    try{await tick(35);}finally{for(const key of keys)await keyboard.up(key);}
+  }
+  throw Error(before.room+' 无法沿路面走到 '+[x,y]);
+}
 
 export function pointerCenter(object) {
   const shape = object?.pointerShape;

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { SCENES } from '../scene-manifest.js';
 import { VISUAL_SAVE_KEY } from '../save.js';
 import { playedFerryCheckpoint } from './played-ferry-checkpoint.mjs';
+import {walkCoveredPoint} from './browser-islet-route.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url = process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
@@ -64,14 +65,7 @@ async function clickAt([x, y], touch = false) {
 async function walkTo(point) {
   const before = await state();
   const [x, y] = point;
-  const marker = before.routeMarker;
-  if (marker?.exit && x >= marker.left && x <= marker.left + marker.width
-      && y >= marker.top && y <= marker.top + marker.height) {
-    // When a route sign covers this sample, walk the last stretch on the ground.
-    await walkUnderSign(point, before.room);
-  } else {
-    await clickAt(point);
-  }
+  if (!await walkCoveredPoint({state,tick,keyboard:page.keyboard},before,x,y)) await clickAt(point);
   const after = await until(s => {
     assert.equal(s.room, before.room, `中途路点 ${point} 引发意外换房`);
     return !s.processing && !s.navigation.path.length;
@@ -79,22 +73,6 @@ async function walkTo(point) {
   assert.ok(Math.hypot(after.player.x - point[0], after.player.y - point[1]) <= 7,
     `${before.room} 没有到达地面点 ${point}，停在 ${feet(after)}`);
   assert.equal(after.turns, before.turns);
-}
-
-async function walkUnderSign([x, y], room) {
-  for (let i = 0; i < 160; i++) {
-    const current = await state();
-    assert.equal(current.room, room);
-    const dx = x - current.player.x, dy = y - current.player.y;
-    if (Math.hypot(dx, dy) <= 4) return;
-    const keys = [];
-    if (Math.abs(dx) > 2) keys.push(dx > 0 ? 'd' : 'a');
-    if (Math.abs(dy) > 2) keys.push(dy > 0 ? 's' : 'w');
-    for (const key of keys) await page.keyboard.down(key);
-    try { await tick(35); }
-    finally { for (const key of keys) await page.keyboard.up(key); }
-  }
-  throw Error(`${room} 无法步行到标识下的 ${x},${y}`);
 }
 
 async function pointerAction(objectId, point, command, target, touch = false) {

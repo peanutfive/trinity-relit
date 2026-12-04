@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { playedFerryCheckpoint } from './played-ferry-checkpoint.mjs';
-import { pointerCenter, setIslandDial, shackPassages, shackRoads } from './browser-islet-route.mjs';
+import { pointerCenter, setIslandDial, shackPassages, shackRoads, walkCoveredPoint } from './browser-islet-route.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url = new URL(process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/');
@@ -81,8 +81,9 @@ async function canvasPoint(x, y) {
 }
 
 async function walkTo(x, y) {
-  const from = (await state()).room;
-  await page.mouse.click(...await canvasPoint(x, y));
+  const before=await state(), from=before.room;
+  if(!await walkCoveredPoint({state,tick,keyboard:page.keyboard},before,x,y))
+    await page.mouse.click(...await canvasPoint(x,y));
   const current = await until(s => {
     assert.equal(s.room, from, '中途路点不得误切房');
     return !s.navigation.path.length && !s.processing;
