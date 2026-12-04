@@ -1,3 +1,5 @@
+import {skinkView,darkTunnel} from './underground-skink.js';
+import {skinkMotion,skinkPose,flightPage,drawTunnelSkink,drawSkinkDetail} from './underground-skink-art.js';
 import {northBogTrapView,northBogTrapChoices} from './north-bog-flytrap.js';
 import {trapRoot,flytrapTarget,trapMotion,flytrapPose,drawNorthBogFlytrap} from './north-bog-flytrap-art.js';
 import {drawHoneyDip,HONEY_DIP_SECONDS} from './cottage-honey-hand-art.js';
@@ -81,7 +83,7 @@ import {tomeView} from './cottage-tome.js';
 import {drawCottageTome} from './cottage-tome-layout.js';
 import {beginCageFlight,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,lemmingCageControl,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
 import {barrowView} from './barrow-story.js';
-import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundArtStatus} from './underground-art.js';
+import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundLighting,tunnelEmitters,undergroundArtStatus} from './underground-art.js';
 import {renderCliffSprite,drawGiantBee,cliffArtStatus,drawMetalCoolingSteam,METAL_COOLING_SECONDS} from './cliff-art.js';
 import { createPrologueSession } from './engine-adapter.js';
 import { GameState } from '../js/engine.js';
@@ -170,7 +172,7 @@ let director = createNarrativeDirector();
 let portrait = null;
 let exitLock = 0;
 let player;
-let hiveMoment=null, honeyDip=null, flytrapMoment=null;
+let hiveMoment=null, honeyDip=null, flytrapMoment=null, tunnelMoment=null;
 let motion;
 let started = false;
 let discovery = createDiscovery();
@@ -263,7 +265,7 @@ function reset() {
   resetBookmarkMotion();
   resetCageFlight();
   coconutBreak=null;
-  hiveMoment=null;honeyDip=null;flytrapMoment=null;
+  hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;
   coconutTossTime=-Infinity;
   coastPressTime = -Infinity;
   cauldronPourTime = milkPourTime = -Infinity;
@@ -293,7 +295,7 @@ function updateLabels(roomId=engine.state.room) {
   const room = engine.rooms[roomId];
   const labelState=previousScene?.room===roomId && engine.state.room!==roomId ? previousScene : engine.state;
   const aboard=roomId==='the_river' && ferryView(labelState).onboard;
-  const dark = roomId === 'top_of_arbor' && !arborLight(labelState);
+  const dark = (roomId === 'top_of_arbor' && !arborLight(labelState)) || darkTunnel(labelState);
   const name = dark ? '黑暗' : aboard ? '河流 · 平底船上' : scenes[roomId]?.mapLabel || room.cn;
   const english = dark ? 'Darkness' : aboard ? 'The River, in the dory' : room.name;
   if ($('#room').textContent !== name) $('#room').textContent = name;
@@ -331,7 +333,7 @@ function updateHud() {
   const darkTouch=decision?.command==='u' && engine.state.room==='underwater'
     && navigator.maxTouchPoints>0 && !reservoirBottomLit(engine.state);
   $('#surface-water').hidden=!darkTouch;
-  $('#arbor-dark-routes').hidden = !canMovePlayer() || !darkArbor();
+  updateDarkRoutes();
   const control=near?.actorRelative && matchMedia('(pointer: coarse)').matches ? '轻触人物' : keyLabel(preferences.bindings.interact);
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
   $('#hand-kit').hidden = !heldItem || !started || paused || reading || cryptInspection.open || director.getState().currentEvent==='bird_optics';
@@ -394,6 +396,8 @@ function paintDialog() {
   $('#text').textContent = pages[pageIndex];
   $('#choices').replaceChildren();
   const last = pageIndex === pages.length - 1;
+  if(tunnelMoment && tunnelMoment.time===null && flightPage(tunnelMoment.kind,pages[pageIndex],last))
+    tunnelMoment.time=clock;
   if (last) for (const action of dialogActions) {
     const button = document.createElement('button');
     if(action.id)button.id=action.id;
@@ -407,6 +411,7 @@ function paintDialog() {
 
 function closeDialog() {
   focusedItem = null;
+  if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
   $('#dialogue').hidden = true;
   pages = [];
   dialogActions = [];
@@ -491,7 +496,7 @@ async function command(input, actions = [], observedId = null) {
     const destination = engine.state;
     const moved = before.room !== destination.room;
     const hiveBefore=hiveOpeningView(before),hiveAfter=hiveOpeningView(destination);
-    if(moved){hiveMoment=null;honeyDip=null;flytrapMoment=null;}
+    if(moved){hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;}
     if(!moved && destination.room==='cottage' && input==='put hand in cauldron' && destination.turns===before.turns+1)
       honeyDip={time:clock,coated:hiveBefore.honeyHeld};
     if(hiveAfter.ending && !hiveBefore.ending)hiveMoment={kind:hiveAfter.ending,time:clock};
@@ -587,6 +592,8 @@ async function command(input, actions = [], observedId = null) {
       stopMovement(); motion.blend = 0; player.walk = 0; exitLock = 0.5;
     }
     normalizePlayerLocation();
+    const sighting=skinkMotion(before,destination);
+    if(sighting)tunnelMoment={kind:sighting,time:null,room:destination.room};
     const bogMotion=trapMotion(northBogTrapView(before),northBogTrapView(destination));
     if(bogMotion)flytrapMoment={kind:bogMotion,time:clock,from:beePoint(player,clock)};
     let companion=null;
@@ -706,7 +713,7 @@ async function restoreProgress(input) {
     const restored = await saveStore.restore(engine, input);
     if (!restored.ok) throw restored.error;
     coconutBreak=null;
-    hiveMoment=null;honeyDip=null;flytrapMoment=null;
+    hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;
     coconutTossTime=-Infinity;
     coastPressTime=-Infinity;
     ending.close();
@@ -760,12 +767,16 @@ function orbitalPose(progress){
   if(progress===1)return player;
   return {...player,x:240+(player.x-240)*progress,y:160+(player.y-160)*progress};
 }
+function skinkAge(){
+  return tunnelMoment?.time==null ? 0 : clock-tunnelMoment.time;
+}
 function currentBeePoint(){
   const effects=preferences.video.effects;
   const emerging=hiveMoment?.kind==='first-sting' && effects?clock-hiveMoment.time:Infinity;
   return beePoint(player,effects?clock:0,emerging);
 }
 function objects() {
+  if(darkTunnel(engine.state))return [];
   const listed=discovery.mapHotspots(engine.state,getHotspots(engine.state,{observed:observedObjects,heldItem,scene:activeSceneLayout(engine.state.room,engine.state)}));
   if(northBogTrapView(engine.state).here && !engine.state.dead)listed.push(flytrapTarget());
   const hive=hiveOpeningView(engine.state);
@@ -857,6 +868,11 @@ function interactWith(object) {
   }
   if(object.itemId==='lantern' && input==='examine lantern'){
     actions.push({label:'拨动开关',run:()=>command(lanternSwitchCommand(engine.state))});
+  }
+  if(object.kind==='ug_crevice' && input==='examine crevice'){
+    for(const choice of object.actions.slice(1))
+      actions.push({id:choice.command==='take skink'?'skink-reach':'skink-listen',
+        label:choice.label,run:()=>command(choice.command)});
   }
   if(object.kind==='ug_cauldron'||object.kind==='cauldron_rim'){
     if(input==='put honey in cauldron' || ((input==='look in cauldron'||input==='examine cauldron') &&
@@ -1026,6 +1042,26 @@ function darkArbor() {
   return engine.state.room === 'top_of_arbor' && !arborLight(engine.state);
 }
 
+function darkDirections(){
+  if(darkArbor())return ['n','s'];
+  if(!darkTunnel(engine.state))return [];
+  return engine.state.room==='underground_2'?['w','e']:['e'];
+}
+function updateDarkRoutes(){
+  const group=$('#arbor-dark-routes'),dirs=darkDirections();
+  group.hidden=!dirs.length || !canMovePlayer();
+  if(!dirs.length || group.dataset.routes===dirs.join(''))return;
+  group.dataset.routes=dirs.join('');
+  group.setAttribute('aria-label',darkArbor()?'摸索下坡的方向':'沿隧道摸索');
+  const labels={n:'向北摸索',s:'向南摸索',w:'向西摸索',e:'向东摸索'};
+  [...group.querySelectorAll('button')].forEach((button,i)=>{
+    const dir=dirs[i];
+    button.hidden=!dir;
+    if(dir){button.dataset.dir=dir;button.textContent=labels[dir];}
+    else delete button.dataset.dir;
+  });
+}
+
 function canMovePlayer() {
   return started && !pages.length && !busy && !paused && !cryptInspection.open && !chapterMap.isOpen()
     && !engine.state.dead && !director.getState().busy && !engine.state.hasFlag('in_pram') && !giantFilmView(engine.state).inDish && !orbitView(engine.state).modern && !aboard()
@@ -1124,7 +1160,7 @@ function pointedPaperDetail(point) {
 }
 
 function visibleRouteMarker() {
-  if (reviewRoutes || !canMovePlayer() || darkArbor()) return null;
+  if (reviewRoutes || !canMovePlayer() || darkArbor() || darkTunnel(engine.state)) return null;
   const routes = exits();
   let route = null, exit = null, bestDistance = Infinity;
   for (const candidate of routes) {
@@ -1207,6 +1243,9 @@ function render() {
   updateLabels(renderRoom);
   const crossing=renderRoom!==engine.state.room;
   const renderState=crossing&&previousScene?.room===renderRoom?previousScene:engine.state;
+  if(darkTunnel(renderState)){
+    ctx.fillStyle='#030405';ctx.fillRect(0,0,480,288);return;
+  }
   if(renderRoom==='the_river' && ferryView(renderState).onboard){
     renderFerryAboard(ctx,{shrouded:renderState.itemLoc.shroud==='worn',phase:ferryView(renderState).phase},preferences.video.effects?clock:0);
     if(story.currentEvent==='ferry_crossing')director.draw(ctx,renderRoom,engine.state,clock);
@@ -1266,6 +1305,12 @@ function render() {
   drawUndergroundAtmosphere(ctx,renderRoom,renderState,player,preferences.video.effects?clock:0,renderObjects);
   const inPram=engine.state.hasFlag('in_pram');
   const actors = renderObjects.filter(object => object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
+  const skink=!crossing && renderRoom===tunnelMoment?.room?tunnelMoment:null;
+  if(skink){
+    const age=skinkAge(),still=!preferences.video.effects;
+    const pose=skinkPose(skink.kind,age,still);
+    if(pose)actors.push({y:pose.y,draw:()=>drawTunnelSkink(ctx,skink.kind,age,propImage,still)});
+  }
   const bog=northBogTrapView(renderState);
   const bogBeat=bog.here && !crossing && preferences.video.effects ? flytrapMoment : null;
   const bogPose=bog.here ? flytrapPose(bog.open,bogBeat?.kind,clock-(bogBeat?.time??0),bogBeat?.from) : null;
@@ -1376,6 +1421,8 @@ function render() {
     }
     return;
   }
+  if(skink)drawSkinkDetail(ctx,skink.kind,skinkAge(),propImage,
+    undergroundLighting(renderState).lantern?'lantern':'splinter',!preferences.video.effects);
   if(renderRoom==='under_cliff' && !crossing && hiveMoment &&
     ['first-sting','honey'].includes(hiveMoment.kind) && clock-hiveMoment.time<HIVE_REACH_SECONDS)
     drawHiveReach(ctx,hiveMoment.kind==='honey'?'honey':'sting',clock-hiveMoment.time,propImage,!preferences.video.effects);
@@ -1429,6 +1476,12 @@ function activateCanvasPoint(event){
     next();return;
   }
   if(director.getState().busy)return;
+  if(darkTunnel(engine.state)){
+    const point=pointerPoint(event),directions=darkDirections();
+    const exit=exits().find(e=>directions.includes(e.dir) && exitDistance(e,point)<13);
+    if(exit)command(exit.dir);
+    return;
+  }
   stopMovement();
   const point=pointerPoint(event),padding=event.pointerType==='touch'?Math.min(10,12*480/canvas.clientWidth):0;
   const target=pointedObject(point,padding);
@@ -1668,6 +1721,11 @@ window.addEventListener('keydown', event => {
       updateHud();
       return;
     }
+    if(canMovePlayer() && darkTunnel(engine.state)){
+      if([preferences.bindings.right,'ArrowRight'].includes(key))command('e');
+      if([preferences.bindings.left,'ArrowLeft'].includes(key) && darkDirections().includes('w'))command('w');
+      return;
+    }
     if (canMovePlayer() && darkArbor()) {
       if ([preferences.bindings.up,'ArrowUp'].includes(key)) command('n');
       if ([preferences.bindings.down,'ArrowDown'].includes(key)) command('s');
@@ -1687,7 +1745,7 @@ $('#held-item').onclick = useHeldItem;
 $('#clear-hand').onclick = () => {heldItem=null;$('#hand-status').textContent='';updateHud();canvas.focus({preventScroll:true});};
 $('#arbor-dark-routes').onclick = event => {
   const dir=event.target.closest('button')?.dataset.dir;
-  if ((dir==='n'||dir==='s') && darkArbor() && canMovePlayer()) command(dir);
+  if (canMovePlayer() && darkDirections().includes(dir)) command(dir);
 };
 $('#continue-save').onclick = loadSavedProgress;
 $('#load-save').onclick = loadSavedProgress;
@@ -1771,6 +1829,11 @@ window.render_game_to_text = () => JSON.stringify({
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
   chasmBridge:chasmBridgeView(engine.state),mesaDoor:mesaDoorView(engine.state),
   pacificWatch:pacificWatchView(engine.state),pacificCoast:pacificCoastView(engine.state),pacificTide:pacificTideView(engine.state),coconut:coconutView(engine.state),
+  skink:skinkView(engine.state),skinkMotion:tunnelMoment && !darkTunnel(engine.state)
+    && skinkPose(tunnelMoment.kind,skinkAge())?
+    {kind:tunnelMoment.kind,active:true,phase:tunnelMoment.time===null?'sighting':'flight',
+      age:skinkAge()}:null,
+  tunnelLights:engine.state.room.startsWith('underground_')?tunnelEmitters(engine.state,player,objects()):[],
   hiveOpening:hiveOpeningView(engine.state),northBogTrap:northBogTrapView(engine.state),
   orbitReturn:orbitReturnView(engine.state),
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),

@@ -31,6 +31,7 @@ test('every marked removal still matches actual chapter wording and an actual vi
   if(chapter==='underground')e.rooms.underground_3.onEnter(e.state,e);
   if(r.rooms[0]==='shelter'){await e.activateChapter('japan');e.state.chapter='japan';e.state.setFlag('umbrella_given_to_girl');e.state.placeItem('spade','shelter');}
   e.state.room=r.rooms[0];
+  if(r.id==='underground-radio-presence')e.state.take('splinter');
   if(r.id.startsWith('south-door-')||r.id==='west-offshore-islet')e.state.setFlag('mesa_scaffold_crossed');
   if(r.id==='south-door-open')e.state.setFlag('pacific_sliding_doors_open');
   if(['underground-returned-lantern','underground-glowing-lantern'].includes(r.id)){

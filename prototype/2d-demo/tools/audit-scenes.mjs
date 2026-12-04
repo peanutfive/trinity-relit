@@ -62,7 +62,10 @@ for (const [id,scene] of Object.entries(SCENES)) {
       assert.ok(isSegmentWalkable(scene,[ax,ay],[bx,by]),`${id}.${exit.dir} 敞口端点之间被挡住`);
     }
   }
-  for(const object of scene.objects) {
+  // Also walk the interactable geometry that only appears with a light.
+  const tunnel=id==='underground_1' || id==='underground_2';
+  if(tunnel)state.take('splinter');
+  for(const object of tunnel?getHotspots(state):scene.objects) {
     assert.ok(!objectIds.has(object.id),`重复互动 ID ${object.id}`);objectIds.add(object.id);
     if(object.eventId) assert.ok(rooms[id].events.some(event=>event.id===object.eventId),`${id} 事件缺失 ${object.eventId}`);
     if(object.itemId)assert.ok(ITEMS[object.itemId],`${id} 物品缺失`);

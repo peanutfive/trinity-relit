@@ -8,7 +8,19 @@ const flag=(s,id)=>s.hasFlag?.(id)??(s.flags instanceof Set?s.flags.has(id):(s.f
 const at=(s,id)=>s.itemAt?.(id)??s.itemLoc?.[id];
 const held=(s,id)=>['inventory','worn','pocket'].includes(at(s,id));
 function stamp(c,key,x,y,h,w){if(!sheet.complete||!sheet.naturalWidth)return false;const r=UG_PROP_REGIONS[key];c.drawImage(sheet,...r,x-w/2,y-h,w,h);return true;}
-export function undergroundLighting(s){return {lantern:flag(s,'lantern_on')&&(held(s,'lantern')||at(s,'lantern')===s.room),splinter:held(s,'splinter')};}
+export function undergroundLighting(s){
+  const near=id=>held(s,id)||Boolean(s.room && at(s,id)===s.room);
+  return {lantern:flag(s,'lantern_on')&&near('lantern'),splinter:near('splinter')};
+}
+export function tunnelEmitters(s,player,objects){
+  const lit=undergroundLighting(s);
+  return ['lantern','splinter'].filter(id=>lit[id]).map(id=>{
+    const floor=at(s,id)===s.room?objects.find(o=>o.itemId===id):null;
+    const p=floor?.visualOptions?.drawAt||floor||player;
+    const y=p.y-(floor?(id==='lantern'?9:3):11);
+    return {id,x:p.x+(floor?0:4),y};
+  });
+}
 export function renderUndergroundSprite(c,o,s,time=0){
   const p=o.visualOptions?.drawAt||o;
   if(o.kind==='ossuary_key'||o.kind==='key_barrow'||o.itemId==='key_barrow'){
@@ -55,13 +67,20 @@ export function drawUndergroundAtmosphere(c,room,s,player,time=0,objects=[]){
   }
   if(!room.startsWith('underground_'))return;
   const light=undergroundLighting(s);c.save();
-  const lamp=objects.find(o=>o.itemId==='lantern'),local=light.lantern&&at(s,'lantern')===room;
-  const x=local&&lamp?lamp.x:player.x,y=local&&lamp?lamp.y-9:player.y-11;
-  const shade=c.createRadialGradient(x,y,20,x,y,235);
-  shade.addColorStop(0,'rgba(2,8,10,0)');shade.addColorStop(1,`rgba(2,8,10,${s.dead ? .78 : light.lantern ? .22 : .42})`);c.fillStyle=shade;c.fillRect(0,0,480,288);
-  if(light.lantern||light.splinter){
-    c.globalCompositeOperation='screen';const glow=c.createRadialGradient(x,y,0,x,y,light.lantern?72:42);
-    glow.addColorStop(0,light.lantern?'rgba(238,177,67,.18)':'rgba(128,205,136,.13)');glow.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=glow;c.fillRect(0,0,480,288);
-  }c.restore();
+  const sources=tunnelEmitters(s,player,objects);
+  const primary=sources[0]||player;
+  const shade=c.createRadialGradient(primary.x,primary.y,17,primary.x,primary.y,235);
+  shade.addColorStop(0,'rgba(2,8,10,0)');
+  shade.addColorStop(1,`rgba(2,8,10,${s.dead ? .78 : light.lantern ? .29 : .52})`);
+  c.fillStyle=shade;c.fillRect(0,0,480,288);
+  c.globalCompositeOperation='screen';
+  for(const {id,x,y} of sources){
+    const lamp=id==='lantern';
+    const glow=c.createRadialGradient(x,y,0,x,y,lamp?80:43);
+    glow.addColorStop(0,lamp?'rgba(238,177,67,.23)':'rgba(150,202,138,.21)');
+    glow.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=glow;c.fillRect(0,0,480,288);
+  }
+  c.restore();
 }
 export const undergroundArtStatus=()=>sheet.complete&&sheet.naturalWidth?'loaded':'loading';

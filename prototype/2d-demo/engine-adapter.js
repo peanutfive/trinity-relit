@@ -1,3 +1,4 @@
+import {darkTunnel,freeSkinkAction,parseSkinkAction} from './underground-skink.js';
 import {advanceFlytrap,freeFlytrapAction,handleFlytrapAction,northBogTrapView,parseFlytrapAction} from './north-bog-flytrap.js';
 import {advanceHiveBee,freeHiveOpening,handleHiveOpening,HIVE_ENDING,hiveOpeningView,parseHiveOpening} from './hive-opening.js';
 import {parseHiveObservation,freeHiveObservation,handleHiveObservation} from './hive-observation.js';
@@ -69,6 +70,8 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
+    const skink=parseSkinkAction(state,text);
+    if(skink)return skink;
     const observation=parseFlytrapAction(state,text) || parseHiveOpening(state,text) || parseHiveObservation(state,text);
     if(observation)return observation;
     const coconut=parseCottageMilk(state,text) || parseCoconut(state,text);
@@ -168,6 +171,11 @@ class ExplorationEngine extends GameEngine {
   }
 
   describeRoom() {
+    if(darkTunnel(this.state)){
+      this.ui.location('Darkness','黑暗');
+      this.print("It's completely dark.\n\n四周一片漆黑。");
+      return;
+    }
     if(this.state.room==='barrow' && barrowView(this.state).dark && !this.state.hasFlag('barrow_gate_falling')){
       this.ui.location('Darkness','黑暗');
       this.print("It's too dark to see.\n\n四下漆黑，什么也看不见。");
@@ -215,6 +223,13 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     const state = this.state;
     this._shadowTurnStart=state.turns;
+    if(darkTunnel(state) && (command.cmd==='look' || ['examine','look','take','reach'].includes(command.verb)
+      || (command.noun==='lantern' && !state.has('lantern') && command.verb?.startsWith('lantern_')))){
+      this.print("It's too dark to see.\n\n四下漆黑，什么也看不见。");
+      return true;
+    }
+    const skinkRefusal=freeSkinkAction(state,command);
+    if(skinkRefusal){this.print(skinkRefusal);return true;}
     const hiveRefusal=freeHiveOpening(state,command) || freeHiveObservation(state,command);
     if(hiveRefusal){
       this.print(hiveRefusal);
@@ -380,7 +395,12 @@ class ExplorationEngine extends GameEngine {
     if(ice)return performIcicleAction(this.state,this,ice);
     if(handleSkeletonKey(this.state,this,command))return true;
     const lamp=lanternAction(this.state,command);
-    if(lamp)return handleLantern(this.state,this,lamp);
+    if(lamp){
+      const wasDark=darkTunnel(this.state);
+      const handled=handleLantern(this.state,this,lamp);
+      if(handled && wasDark && !darkTunnel(this.state))this.describeRoom();
+      return handled;
+    }
     const birdAction=roadrunnerAction(this.state,command);
     if(birdAction) {
       performRoadrunnerAction(this.state,this,birdAction,command);
@@ -413,7 +433,8 @@ class ExplorationEngine extends GameEngine {
       const lamp=lanternWaitMoves(this.state);
       const trap=northBogTrapView(this.state);
       const waitingAtTrap=trap.here && !trap.open;
-      let moves=projected ?? (waitingAtTrap || atModernScaffoldLanding(this.state)?4:lamp);
+      const quietWait=waitingAtTrap || atModernScaffoldLanding(this.state) || darkTunnel(this.state);
+      let moves=projected ?? (quietWait?4:lamp);
       if(projected!==null && this.state.hasFlag('lantern_on') && this.state.room!=='waterfall')moves=Math.min(moves,lamp);
       if(!this.currentRoom().onWait && roadrunnerWait(this.state))moves++;
       const ice=icicleWaitMoves(this.state);

@@ -20,10 +20,11 @@ test('合法序章与光源进入地下，拿取/点亮/留下灯笼后返回，
  assert.ok(getHotspots(e.state).some(o=>o.itemId==='lantern'));await e.processInput('take lantern');for(const c of ['e','e'])await e.processInput(c);
  assert.equal(e.state.room,'ossuary');assert.equal(e.state.chapter,'wabe');assert.equal(e.state.score,23);assert.ok(e.state.has('walkie_talkie'));assert.ok(e.state.has('lantern'));
 });
-test('纳骨堂白门与无光致命条件按游玩状态决定，表现层不能跳过',async()=>{
+test('纳骨堂白门取决于日晷，无光时仍可沿原路折返',async()=>{
  const e=await ready();for(const dir of ['search bones','take key','s','put key in hole','turn key','d','e','e','e','u'])await e.processInput(dir);
  assert.equal(e.state.room,'vertex');await e.processInput('turn ring');for(const c of ['d','w','w','n','n','n','in'])await e.processInput(c);assert.equal(e.state.room,'ossuary');
- const dark=await ready();await dark.processInput('drop splinter');await dark.processInput('in');assert.equal(dark.state.dead,false);await dark.processInput('w');assert.equal(dark.state.dead,true);
+ const dark=await ready();await dark.processInput('drop splinter');await dark.processInput('in');assert.equal(dark.state.dead,false);await dark.processInput('w');assert.equal(dark.state.dead,false);assert.equal(dark.state.room,'underground_2');
+ for(const dir of ['w','e','e'])await dark.processInput(dir);assert.equal(dark.state.room,'underground_3');assert.equal(dark.state.dead,false);
 });
 test('全部8房出入口有真实安全落点；通行别名共用物理口，西端塌方不画假门',async()=>{
  const e=await ready();await e.processInput('in');

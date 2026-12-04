@@ -1,3 +1,4 @@
+import {describeSkinkTunnel,enterSkinkTunnel,settleWestSkink,skinkEvents} from './underground-skink.js';
 import {ROOMS as underground} from '../js/data/underground.js';
 import {initializeUndergroundItems, withUndergroundLantern} from './lantern-story.js';
 import {completeProjectedReturn,projectedDoorView} from './islet-shadow.js';
@@ -103,7 +104,12 @@ const exitToOssuary={
 };
 
 export const ROOMS={...litRooms,
-  [west]:{...litRooms[west],exits() {
+  underground_2:{...litRooms.underground_2,desc:describeSkinkTunnel,onEnter(s,e){
+    initializeUndergroundItems(s);enterSkinkTunnel(s,e);
+  }},
+  [west]:{...litRooms[west],desc:describeSkinkTunnel,onEnter(s,e){
+    initializeUndergroundItems(s);enterSkinkTunnel(s,e);
+  },onTurn:settleWestSkink,events:[...skinkEvents,...litRooms[west].events.filter(event=>event.id!=='examine_crevice')],exits() {
     return {e:'underground_2',out:'underground_2',w:blocked(west,landslide),in:blocked(west,landslide)};
   }},
   [east]:{...litRooms[east],

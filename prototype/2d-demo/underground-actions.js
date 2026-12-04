@@ -1,4 +1,5 @@
 import {undergroundDoorView} from './underground-story.js';
+import {darkTunnel,skinkView} from './underground-skink.js';
 import {lanternSwitchCommand} from './lantern-story.js';
 import {ITEMS} from './exploration-items.js';
 import {cemeteryView} from './cemetery-state.js';
@@ -16,7 +17,7 @@ const a=(label,command)=>({label,command});
 const prop=(id,p,label,kind,actions,extra={})=>({id,...p,label,kind,radius:38,actions,...extra});
 const ellipse=(x,y,rx,ry)=>({kind:'ellipse',x,y,rx,ry,priority:1});
 export function getUndergroundHotspots(s){
-  if(!supported.has(s.room))return [];
+  if(!supported.has(s.room)||darkTunnel(s))return [];
   const objects=cottageHotspots(s);
   if(s.room==='cottage')objects.push(
     ...cottageTomeHotspots(),
@@ -79,7 +80,9 @@ export function getUndergroundHotspots(s){
     if(insideClosed)objects.push(prop('underground_3:closed-white-door',P.whiteDoor,'白门','door',[a('观察白门','look')],doorShape));
   }
   if(s.room==='underground_1')objects.push(
-    prop('underground_1:crevice',P.crevice,'裂缝','ug_crevice',[a('观察裂缝','examine crevice')],{baked:true,eventId:'examine_crevice',pointerShape:ellipse(240,231,48,20)}),
+    prop('underground_1:crevice',P.crevice,'裂缝','ug_crevice',[a('观察裂缝','examine crevice'),
+      ...(skinkView(s).inCrevice?[a('听听缝里的动静','listen to skink'),a('试着够它','take skink')]:[])],
+      {baked:true,eventId:'examine_crevice',pointerShape:ellipse(240,231,48,20)}),
     prop('underground_1:landslide',P.landslide,'塌方','ug_landslide',[a('观察塌方','examine landslide')],{baked:true,eventId:'examine_landslide',radius:33,pointerShape:ellipse(31,110,29,25)})
   );
   if(s.room==='underground_3')objects.push(prop('underground_3:cylinder',P.cylinder,'金属圆筒','ug_cylinder',[a('观察圆筒','examine cylinder')],{baked:true,eventId:'examine_cylinder',pointerShape:ellipse(350,145,22,22)}));

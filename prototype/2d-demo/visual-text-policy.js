@@ -26,7 +26,7 @@ export const VISUAL_PRESENCE_RULES=Object.freeze([
     '一个男孩坐在附近，戴着耳机听音乐，百无聊赖地吹着肥皂泡。他身旁放着一碟肥皂水。'),sentence:true},
   {...rule('herb-mushroom-presence','herb_garden','completion_mushroom|tundra_gate',
     'Another giant toadstool has taken root in a patch of thyme.','又一株巨菌扎根在百里香圃中。'),sentence:true},
-  rule('underground-radio-presence','underground_2','walkie_talkie','A walkie-talkie is here.','这里有一部对讲机。'),
+  rule('underground-radio-presence','underground_2','walkie_talkie','Some careless technician has left a walkie-talkie lying in the dirt.','某个粗心的技术员把一部对讲机落在了泥地上。'),
   rule('underground-lantern-presence','underground_3','lantern','A lantern is lying in the dirt at your feet.','你脚边的泥地上躺着一盏灯笼。'),
   rule('underground-returned-lantern','underground_3','lantern',"There's a lantern here.",'地上有一盏灯笼。'),
   rule('underground-glowing-lantern','underground_3','lantern',"There's a lantern (providing light) here.",'地上有一盏亮着的灯笼。'),
