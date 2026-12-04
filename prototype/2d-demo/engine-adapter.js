@@ -1,3 +1,4 @@
+import {advanceFlytrap,freeFlytrapAction,handleFlytrapAction,northBogTrapView,parseFlytrapAction} from './north-bog-flytrap.js';
 import {advanceHiveBee,freeHiveOpening,handleHiveOpening,HIVE_ENDING,hiveOpeningView,parseHiveOpening} from './hive-opening.js';
 import {parseHiveObservation,freeHiveObservation,handleHiveObservation} from './hive-observation.js';
 import {parseCottageMilk,freeCottageMilk,handleCottageMilk} from './cottage-coconut-milk.js';
@@ -68,7 +69,7 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
-    const observation=parseHiveOpening(state,text) || parseHiveObservation(state,text);
+    const observation=parseFlytrapAction(state,text) || parseHiveOpening(state,text) || parseHiveObservation(state,text);
     if(observation)return observation;
     const coconut=parseCottageMilk(state,text) || parseCoconut(state,text);
     if(coconut)return coconut;
@@ -222,7 +223,7 @@ class ExplorationEngine extends GameEngine {
       }
       return true;
     }
-    const freeResponse=freeCottageMilk(state,command) || freeCoconutAction(state,command) || freeChasmAction(state,command) || freePacificTideAction(state,command) || freePacificCoastAction(state,command,()=>this._autosave()) || freePacificWatchAction(state,command);
+    const freeResponse=freeFlytrapAction(state,command) || freeCottageMilk(state,command) || freeCoconutAction(state,command) || freeChasmAction(state,command) || freePacificTideAction(state,command) || freePacificCoastAction(state,command,()=>this._autosave()) || freePacificWatchAction(state,command);
     if(freeResponse){this.print(freeResponse);return true;}
     if(state.room==='scaffold' && command.dir==='in' && mesaDoorView(state).insideOpen){
       await this._handleDirection('in');this._autosave();return true;
@@ -362,6 +363,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleFlytrapAction(this.state,this,command))return true;
     if(handleHiveOpening(this.state,this,command) || handleHiveObservation(this.state,this,command) || handleCottageMilk(this.state,this,command) || handleCoconutAction(this.state,this,command) || handlePacificWatchAction(this.state,this,command) || handlePacificTideAction(this.state,this,command))return true;
     if(handleChasmAction(this.state,this,command))return true;
     if(await handleOrbitReturn(this.state,this,command))return true;
@@ -409,7 +411,9 @@ class ExplorationEngine extends GameEngine {
     if(command==='wait'){
       const projected=projectedWaitMoves(this.state);
       const lamp=lanternWaitMoves(this.state);
-      let moves=projected ?? (atModernScaffoldLanding(this.state)?4:lamp);
+      const trap=northBogTrapView(this.state);
+      const waitingAtTrap=trap.here && !trap.open;
+      let moves=projected ?? (waitingAtTrap || atModernScaffoldLanding(this.state)?4:lamp);
       if(projected!==null && this.state.hasFlag('lantern_on') && this.state.room!=='waterfall')moves=Math.min(moves,lamp);
       if(!this.currentRoom().onWait && roadrunnerWait(this.state))moves++;
       const ice=icicleWaitMoves(this.state);
@@ -418,6 +422,7 @@ class ExplorationEngine extends GameEngine {
           && !['barrow','the_river'].includes(this.state.room) && projected===null;
         moves=Math.min(quietWabe ? 4 : moves,ice);
       }
+      if(waitingAtTrap)moves=Math.min(moves,trap.remaining+1);
       this.state.turns+=moves-1;
     }
     return super._handleMetaCmd(command);
@@ -438,7 +443,7 @@ class ExplorationEngine extends GameEngine {
     const awaitingRanchEnding=this.state.chapter==='ranch' && this.state.hasFlag('ranch_snake_bitten');
     const inArbor=this.state.chapter==='wabe' && ['arboretum','north_arbor','south_arbor','top_of_arbor','trellises'].includes(this.state.room);
     const lampRoute=this.state.itemAt('lantern') && this.state.itemAt('lantern')!=='destroyed';
-    const localFreeChecks=this.state.room==='under_cliff' || hiveOpeningView(this.state).disturbed || coconutView(this.state).remaining>0 || atModernScaffoldLanding(this.state) || atModernPacificBeach(this.state) || ['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden','chasms_brink',WABE_MESA,'scaffold'].includes(this.state.room);
+    const localFreeChecks=['under_cliff','north_bog'].includes(this.state.room) || hiveOpeningView(this.state).disturbed || coconutView(this.state).remaining>0 || atModernScaffoldLanding(this.state) || atModernPacificBeach(this.state) || ['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden','chasms_brink',WABE_MESA,'scaffold'].includes(this.state.room);
     const trackingIce=this.state.itemAt('icicle') && this.state.itemAt('icicle')!=='destroyed';
     if(this.state.chapter==='prologue' || ((orbitView(this.state).modern || this.state.room==='promontory' || giantFilmView(this.state).wrapped || this.state.chapter==='tundra' || birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || this.state.has('cage') || localFreeChecks)
       && ['i','inventory','score','物品','背包','分数'].includes(input.toLowerCase()))) this.state.turns--;
@@ -507,6 +512,7 @@ class ExplorationEngine extends GameEngine {
     advanceCoconut(this.state,this);
     advancePacificTide(this.state,this);
     advanceHiveBee(this.state,this);
+    advanceFlytrap(this.state,this);
     advanceRoadrunner(this.state,this,islandWasOpen);
     burnLantern(this.state,this,Math.max(0,this.state.turns-this._shadowTurnStart));
     advanceBarrow(this.state,this,this._barrowWasDark);

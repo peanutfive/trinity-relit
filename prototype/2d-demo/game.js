@@ -1,3 +1,5 @@
+import {northBogTrapView,northBogTrapChoices} from './north-bog-flytrap.js';
+import {trapRoot,flytrapTarget,trapMotion,flytrapPose,drawNorthBogFlytrap} from './north-bog-flytrap-art.js';
 import {drawHoneyDip,HONEY_DIP_SECONDS} from './cottage-honey-hand-art.js';
 import {hiveOpeningView,hiveOpeningChoices} from './hive-opening.js';
 import {beePoint,beeTarget,hiveSwarmPoint,drawHoneyHand,drawHiveReach,HIVE_REACH_SECONDS} from './hive-encounter-art.js';
@@ -168,7 +170,7 @@ let director = createNarrativeDirector();
 let portrait = null;
 let exitLock = 0;
 let player;
-let hiveMoment=null, honeyDip=null;
+let hiveMoment=null, honeyDip=null, flytrapMoment=null;
 let motion;
 let started = false;
 let discovery = createDiscovery();
@@ -261,7 +263,7 @@ function reset() {
   resetBookmarkMotion();
   resetCageFlight();
   coconutBreak=null;
-  hiveMoment=null;honeyDip=null;
+  hiveMoment=null;honeyDip=null;flytrapMoment=null;
   coconutTossTime=-Infinity;
   coastPressTime = -Infinity;
   cauldronPourTime = milkPourTime = -Infinity;
@@ -489,7 +491,7 @@ async function command(input, actions = [], observedId = null) {
     const destination = engine.state;
     const moved = before.room !== destination.room;
     const hiveBefore=hiveOpeningView(before),hiveAfter=hiveOpeningView(destination);
-    if(moved){hiveMoment=null;honeyDip=null;}
+    if(moved){hiveMoment=null;honeyDip=null;flytrapMoment=null;}
     if(!moved && destination.room==='cottage' && input==='put hand in cauldron' && destination.turns===before.turns+1)
       honeyDip={time:clock,coated:hiveBefore.honeyHeld};
     if(hiveAfter.ending && !hiveBefore.ending)hiveMoment={kind:hiveAfter.ending,time:clock};
@@ -585,6 +587,8 @@ async function command(input, actions = [], observedId = null) {
       stopMovement(); motion.blend = 0; player.walk = 0; exitLock = 0.5;
     }
     normalizePlayerLocation();
+    const bogMotion=trapMotion(northBogTrapView(before),northBogTrapView(destination));
+    if(bogMotion)flytrapMoment={kind:bogMotion,time:clock,from:beePoint(player,clock)};
     let companion=null;
     if(['desert','ranch','islet'].includes(destination.chapter)){
       const priorBird=roadrunnerView(before),currentBird=roadrunnerView(destination);
@@ -622,6 +626,10 @@ async function command(input, actions = [], observedId = null) {
       }
       if(/^(?:examine (?:cage|birdcage|magpie)|look in cage)$/.test(input))
         actions=[...actions,...cageControls(destination)];
+      if(destination.room==='north_bog' && /\bflytrap$/.test(input)){
+        for(const choice of northBogTrapChoices(destination))
+          actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
+      }
       if(destination.room==='under_cliff' && input==='examine hive'){
         for(const choice of hiveObservationChoices(destination))
           actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
@@ -698,7 +706,7 @@ async function restoreProgress(input) {
     const restored = await saveStore.restore(engine, input);
     if (!restored.ok) throw restored.error;
     coconutBreak=null;
-    hiveMoment=null;honeyDip=null;
+    hiveMoment=null;honeyDip=null;flytrapMoment=null;
     coconutTossTime=-Infinity;
     coastPressTime=-Infinity;
     ending.close();
@@ -759,6 +767,7 @@ function currentBeePoint(){
 }
 function objects() {
   const listed=discovery.mapHotspots(engine.state,getHotspots(engine.state,{observed:observedObjects,heldItem,scene:activeSceneLayout(engine.state.room,engine.state)}));
+  if(northBogTrapView(engine.state).here && !engine.state.dead)listed.push(flytrapTarget());
   const hive=hiveOpeningView(engine.state);
   if(hive.beeVisible){
     const point=currentBeePoint();
@@ -1257,6 +1266,10 @@ function render() {
   drawUndergroundAtmosphere(ctx,renderRoom,renderState,player,preferences.video.effects?clock:0,renderObjects);
   const inPram=engine.state.hasFlag('in_pram');
   const actors = renderObjects.filter(object => object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
+  const bog=northBogTrapView(renderState);
+  const bogBeat=bog.here && !crossing && preferences.video.effects ? flytrapMoment : null;
+  const bogPose=bog.here ? flytrapPose(bog.open,bogBeat?.kind,clock-(bogBeat?.time??0),bogBeat?.from) : null;
+  if(bogPose)actors.push({y:trapRoot.y,draw:()=>drawNorthBogFlytrap(ctx,bogPose.aperture,propImage)});
   if(renderRoom==='chasms_brink'){
     const {phase}=chasmBridgeView(renderState);
     const pose=({bridged:'bridge',teetering:'swaying'})[phase] || phase;
@@ -1332,6 +1345,7 @@ function render() {
   actors.sort((a, b) => a.y - b.y).forEach(actor => {actor.draw();drawOcclusion(ctx,renderRoom,actor.y,renderState);});
   const hive=hiveOpeningView(renderState);
   const hiveTime=preferences.video.effects?clock:0;
+  if(bogPose?.bee)drawGiantBee(ctx,bogPose.bee,hiveTime);
   if(!crossing && (hive.beeVisible || hive.ending==='sting'))
     drawGiantBee(ctx,currentBeePoint(),hiveTime);
   if(!crossing && hive.ending==='swarm'){
@@ -1757,7 +1771,7 @@ window.render_game_to_text = () => JSON.stringify({
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
   chasmBridge:chasmBridgeView(engine.state),mesaDoor:mesaDoorView(engine.state),
   pacificWatch:pacificWatchView(engine.state),pacificCoast:pacificCoastView(engine.state),pacificTide:pacificTideView(engine.state),coconut:coconutView(engine.state),
-  hiveOpening:hiveOpeningView(engine.state),
+  hiveOpening:hiveOpeningView(engine.state),northBogTrap:northBogTrapView(engine.state),
   orbitReturn:orbitReturnView(engine.state),
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   cottageMilk:cottageMilkView(engine.state),gardenGarlic:garlicView(engine.state),

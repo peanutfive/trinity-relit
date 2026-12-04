@@ -1,3 +1,5 @@
+import {captureHiveBee,northBogTrapView} from './north-bog-flytrap.js';
+
 // The hive's swarm stays inside. Only the bee dislodged by the player's
 // hand pursues them. Travelling and standing still advance different beats.
 export const HIVE_ENDING='hive_terminal_river';
@@ -8,14 +10,13 @@ const sticky=bil('The honey sticks stubbornly to your hand.','蜂蜜牢牢黏在
 const sweetHand=bil("It's all over your hand.",'你的手上沾满了蜂蜜。');
 export const honeyItem={cn:'蜂蜜',aliases:['honey','handful of honey','蜂蜜'],start:null,desc:sweetHand};
 // Indices are saved. Keep existing entries in order when extending coverage.
-// Both normal retreats lead indoors at the cottage. Further paths have
-// separate encounters (including the flytrap) and need their own timing.
-const outdoors=['under_cliff','chasms_brink','bluff','craters_edge'];
+// Pursuit along both cliff paths reaches the north bog trap. The cottage is indoors.
+const outdoors=['under_cliff','chasms_brink','bluff','craters_edge','north_bog'];
 export function hiveOpeningView(s){
   const stings=s?.counters?.[stingCount]||0;
   const ending=flag(s,HIVE_ENDING)?(flag(s,'hive_swarm')?'swarm':'sting'):null;
   const beeRoom=outdoors[(s?.counters?.[location]||0)-1];
-  return {disturbed:stings>0,beeVisible:stings>0 && !ending && beeRoom===s.room,stings,
+  return {disturbed:stings>0,beeVisible:stings>0 && !ending && beeRoom===s.room && !northBogTrapView(s).beeCaught,stings,
     honeyHeld:s?.itemLoc?.honey==='inventory',honeyTaken:flag(s,'hive_honey_taken'),ending};
 }
 export function hiveOpeningChoices(s){
@@ -125,13 +126,15 @@ function beeCue(s,e,sequence,counter){
 }
 export function advanceHiveBee(s,e){
   const v=hiveOpeningView(s);
-  if(!v.disturbed || s.dead)return;
+  if(!v.disturbed || s.dead || northBogTrapView(s).beeCaught)return;
   const here=s.chapter==='wabe'?outdoors.indexOf(s.room)+1:0;
   if(!here){s.setFlag(circle);return;}
   if(here!==s.cnt(location)){
     s.setCnt(location,here);s.setFlag(circle);
-    beeCue(s,e,arriving,'hive_bee_arrivals');return;
+    beeCue(s,e,arriving,'hive_bee_arrivals');
+    captureHiveBee(s,e,{arrived:true});return;
   }
+  if(captureHiveBee(s,e))return;
   if(s.hasFlag(circle)){
     s.clearFlag(circle);
     beeCue(s,e,circling,'hive_bee_circles');return;
