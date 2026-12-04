@@ -37,7 +37,8 @@ import {basinContents} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
 import {drawBedroomMarkDetail} from './ranch-bedroom-layout.js';
 import {ranchDoorDetailNoun,ranchDoorObservationChoices,drawRanchDoorDetail} from './ranch-door-inspection.js';
-import {ranchRoadTurns} from './ranch-road-time.js';
+import {desertClockView,desertFlarePageStage} from './desert-clock.js';
+import {drawDesertFlare,desertSkyPlate} from './desert-flare-art.js';
 import {drawDoorMarks,drawDoorWritingDetail} from './ranch-door-writing.js';
 import { rememberIndoorDrops } from './ranch-floor-items.js';
 import {rememberSkeletonKeyDrop} from './ossuary-key-layout.js';
@@ -205,6 +206,7 @@ let boatSelection = 'oarsman';
 const wallMapPortrait=window.matchMedia('(max-aspect-ratio: 3/4)');
 let focusedItem = null;
 let basinDrain=null;
+let desertFlare=null;
 const sceneDetails=new Set(['cottage-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate']);
 let walkPath = [];
 let walkTarget = null;
@@ -341,9 +343,14 @@ function updateLabels(roomId=engine.state.room) {
   }
 }
 
+function hasLocalWatchControls(state) {
+  return state.chapter==='desert' || state.chapter==='ranch' || Boolean(pacificWatchView(state));
+}
+
 function updateHud() {
   if (applyingCommand) return;
   const reading = pages.length > 0;
+  $('.location').hidden = reading && Boolean(desertFlare);
   const hintOpen = !$('#quest').hidden;
   $('.game-shell').classList.toggle('is-reading', reading);
   $('.game-shell').classList.toggle('is-title', !started);
@@ -351,7 +358,7 @@ function updateHud() {
   $('#menu-bag').disabled = !started || busy;
   $('#menu-help').disabled = !started || busy;
   $('#menu-map').disabled = !started || busy;
-  const watchMenu=started && paused && pacificWatchView(engine.state);
+  const watchMenu=started && paused && hasLocalWatchControls(engine.state);
   for(const id of ['menu-time','menu-wait']){
     const button=document.getElementById(id);
     button.hidden=!watchMenu;
@@ -370,7 +377,7 @@ function updateHud() {
   const control=near?.actorRelative && matchMedia('(pointer: coarse)').matches ? '轻触人物' : keyLabel(preferences.bindings.interact);
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
   $('#hand-kit').hidden = !heldItem || !started || paused || reading || cryptInspection.open || director.getState().currentEvent==='bird_optics';
-  const watchPlace=heldItem==='watch' && pacificWatchView(engine.state) && engine.state.itemAt('watch');
+  const watchPlace=heldItem==='watch' && hasLocalWatchControls(engine.state) && engine.state.itemAt('watch');
   const inPocket=heldItem && engine.state.inPocket(heldItem);
   const equippedLabel=watchPlace==='worn'?'腕上':inPocket?'口袋':'手中';
   $('#held-item').textContent = heldItem ? equippedLabel+' · '+ITEMS[heldItem].cn : '';
@@ -426,7 +433,13 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
-  $('.stage').classList.toggle('reading-wall-map',sceneDetails.has(focusedItem));
+  const flareStage=desertFlarePageStage(pages[pageIndex]);
+  if(!flareStage)desertFlare=null;
+  else if(desertFlare?.stage!==flareStage){
+    propImage(desertSkyPlate);
+    desertFlare={stage:flareStage,start:null};
+  }
+  $('.stage').classList.toggle('reading-wall-map',sceneDetails.has(focusedItem)||Boolean(desertFlare));
   $('#dialogue').hidden = false;
   $('#speaker').textContent = engine.rooms[engine.state.room].cn;
   $('#page').textContent = `${pageIndex + 1} / ${pages.length}`;
@@ -448,7 +461,7 @@ function paintDialog() {
 
 function closeDialog() {
   $('.stage').classList.remove('reading-wall-map','watching-lemming','viewing-scene-detail');
-  focusedItem = null;basinDrain=null;
+  focusedItem = null;basinDrain=null;desertFlare=null;
   if(gripMoment?.kind==='hold')gripMoment=null;
   if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
   $('#dialogue').hidden = true;
@@ -535,9 +548,6 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
-    if(moved && ranchRoadTurns(before.room,destination.room)>1 && !output.some(line=>line.includes('for several minutes.'))){
-      output.unshift('You walk along for several minutes.\n\n你沿路走了几分钟。');
-    }
     gardenFlight=null;
     if(preferences.video.effects && !moved && ['herb_garden','cottage'].includes(destination.room)
       && before.itemLoc.lemming==='cage' && destination.itemAt('lemming')==='destroyed'){
@@ -606,7 +616,8 @@ async function command(input, actions = [], observedId = null) {
     }
     if(!moved && before.itemLoc.key_barrow!==destination.itemAt('key_barrow'))
       rememberSkeletonKeyDrop(before,destination,navigationScene());
-    if(!moved && destination.inRoom('watch') && before.itemLoc.watch!==destination.room && pacificWatchView(destination))
+    if(!moved && destination.inRoom('watch') && before.itemLoc.watch!==destination.room
+      && hasLocalWatchControls(destination))
       rememberPossessionDrop(before,destination,navigationScene(),'watch','watch_floor');
     if(!moved && before.itemLoc.garlic!==destination.itemAt('garlic'))rememberGarlicDrop(before,destination,navigationScene());
     if(!moved && before.itemLoc.lump!==destination.itemAt('lump'))rememberMetalDrop(before,destination,navigationScene());
@@ -621,6 +632,7 @@ async function command(input, actions = [], observedId = null) {
       rememberBookmarkDrop(before,destination,navigationScene());
     if (moved) {
       cryptInspection.hide();
+      if(desertClockView(destination))propImage(desertSkyPlate);
       // Keep the source room and live timer available while its destination loads.
       const source = GameState.deserialize(before);
       if (source.timer) source.timer.perTurn = timerCallback;
@@ -845,6 +857,7 @@ async function restoreProgress(input) {
   try {
     const restored = await saveStore.restore(engine, input);
     if (!restored.ok) throw restored.error;
+    if(desertClockView(engine.state))propImage(desertSkyPlate);
     coconutBreak=null;
     hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;
     coconutTossTime=-Infinity;
@@ -1103,7 +1116,7 @@ function inventory() {
     button.onclick=()=>{closeDialog();command(coconutTool);};
     $('#choices').append(button);
   }
-  if(heldItem==='watch' && engine.state.has('watch') && pacificWatchView(engine.state)){
+  if(heldItem==='watch' && engine.state.has('watch') && hasLocalWatchControls(engine.state)){
     const place=engine.state.itemAt('watch');
     const commands=place==='worn'?[['remove','摘下手表','remove watch']]
       :place==='pocket'?[['take','从口袋取出','take watch']]
@@ -1634,6 +1647,13 @@ function render() {
     drawHoneyDip(ctx,clock-honeyDip.time,honeyDip.coated,propImage,!preferences.video.effects);
   if(pouringMilk)drawCauldronMilk(ctx,clock-milkPourTime,propImage,!preferences.video.effects);
   if (portrait && pages.length) drawStoryPortrait(ctx, portrait, 25, 45, 85, 95);
+  if(desertFlare && pages.length){
+    const age=desertFlare.start===null?0:clock-desertFlare.start;
+    if(drawDesertFlare(ctx,propImage,desertFlare.stage,age,preferences.video.effects,wallMapPortrait.matches)){
+      if(desertFlare.start===null)desertFlare.start=clock;
+      return;
+    }
+  }
   if(focusedItem==='cottage-wall-map' && renderRoom==='cottage' && pages.length)
     drawCottageMapDetail(ctx,propImage,engine.state.hasFlag('cottage_wall_map_additions'),wallMapPortrait.matches);
   if(focusedItem==='bedroom-mark' && renderRoom==='bedroom' && pages.length)
@@ -1853,7 +1873,7 @@ function actionKey(key) {
   else if (key === bindings.inventory) inventory();
   else if (key === bindings.look) describe();
   else if (key === bindings.watch) {
-    const quickTime=engine.state.chapter==='prologue' || pacificWatchView(engine.state);
+    const quickTime=engine.state.chapter==='prologue' || hasLocalWatchControls(engine.state);
     command(quickTime?'time':'examine watch');
   }
   else if (key === bindings.wait) command('wait');
@@ -2088,6 +2108,8 @@ window.render_game_to_text = () => JSON.stringify({
   removedPresence:[...new Set(removedPresence)], objects: ending.open?[]:objects(), obstacles: ending.open?[]:obstacles(), exits: ending.open?[]:exits(), routeMarker:ending.open?null:visibleRouteMarker(), boundaries:sceneBoundaries(engine.state.room,engine.state,engine.rooms), narrative: director.getState(), nearby: ending.open?null:nearby()?.label,
   flags: [...engine.state.flags], turns: engine.state.turns, chapter: engine.state.chapter, dead:engine.state.dead,processing:busy,
   storyClock:prologueClock(engine.state),
+  desertClock:desertClockView(engine.state),desertFlare:desertFlare?.stage||0,
+  desertFlareDrawn:desertFlare?.start!=null,
   inventory: engine.state.inventoryList().map(item => item.id), heldItem, lastCommand, discovery:discovery.snapshot(), observed:[...observedObjects], navigation:{path:walkPath,target:walkTarget?.id??null,exit:walkExit,arrival:lastArrival}, score: engine.state.score, sundialSymbol:engine.state.sundialSymbol, flipped:engine.state.flipped,
   controls: { ...preferences.bindings, pause: 'Escape' },
   settings: { video: { ...preferences.video }, audio: sound.getState(), captureBinding },

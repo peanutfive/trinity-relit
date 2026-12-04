@@ -406,11 +406,12 @@ async function courtyardRoute() {
   const oldScore=(await state()).score;
   const crater=await road('se','shallow_crater','nw',[[408,256]]);
   assertBird(crater.state,true,'shallow_crater');
+  await checkpoint('crater-first-arrival',false);
   const base=await road('nw','base_of_tower','se',[[43,129]],['w','d']);
   assertBird(base.state,true,'base_of_tower');
   assert.equal(base.state.score,oldScore);
   assert.ok(!base.state.roadrunner.rubyOnBox && !item(base.state,'ruby'));
-  await road('se','shallow_crater','nw',[[408,256]]);
+  await importPlayed(join(output,'crater-first-arrival.json'));
   for (const [dir,destination,entrance,waypoints] of [
     ['se','nw_ranch','nw',craterToRanch],
     ['e','ne_ranch','w',ranchEast],

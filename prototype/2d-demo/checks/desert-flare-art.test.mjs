@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {drawDesertFlare,desertSkyPlate} from '../desert-flare-art.js';
+
+function frame(stage,age,effects,portrait=false,loaded=true) {
+  const calls=[], image={naturalWidth:1440,naturalHeight:864};
+  const ctx={
+    save(){},restore(){},beginPath(){},lineTo(){},moveTo(){},stroke(){},strokeRect(){},fillRect(){},fill(){},
+    scale(){},translate(){},drawImage(...args){calls.push(['plate',...args.slice(1)]);},
+    createRadialGradient(){return {addColorStop(){}};},
+    arc(x,y){calls.push(['light',x,y]);},
+  };
+  const shown=drawDesertFlare(ctx,url=>{
+    assert.equal(url,desertSkyPlate);
+    return loaded?image:null;
+  },stage,age,effects,portrait);
+  return {shown,calls};
+}
+
+test('只在三条已见警光的叙述页取章内真实地平线；原画未就绪不会报告已绘出',()=>{
+  assert.deepEqual(frame(0,.7,true),{shown:false,calls:[]});
+  assert.deepEqual(frame(1,0,true,false,false),{shown:false,calls:[]});
+  for(const portrait of [false,true]){
+    assert.deepEqual(frame(1,.7,true,portrait).calls[0],['plate',6,9,624,258,0,0,208,86]);
+  }
+});
+test('每道远光有不同的轨迹，第二道先熄灭，低动态阅读可一直看见静帧',()=>{
+  const lights=[1,2,3].map(stage=>frame(stage,.72,true).calls[1]);
+  assert.equal(new Set(lights.map(v=>v.slice(1).join(','))).size,3);
+  assert.notDeepEqual(frame(1,.4,true),frame(1,1,true));
+  assert.equal(frame(1,1.55,true).calls.length,2);
+  assert.equal(frame(2,1.55,true).calls.length,1);
+  assert.equal(frame(3,2.5,true).calls.length,1);
+  for(const stage of [1,2,3]){
+    assert.deepEqual(frame(stage,0,false),frame(stage,10,false));
+    assert.equal(frame(stage,10,false).calls[1][0],'light');
+  }
+});

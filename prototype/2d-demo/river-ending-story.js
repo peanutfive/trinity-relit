@@ -5,6 +5,7 @@ import {prologueEndingTransition} from './prologue-ending-story.js';
 import {HIVE_ENDING,hiveEndingIntro} from './hive-opening.js';
 import {AIR_ENDING,JAPAN_AIR,airEndingIntro} from './japan-air-story.js';
 import {BIRD_ENDING,birdEndingText} from './japan-bird-return.js';
+import {DESERT_ENDING,desertEndingIntro} from './desert-clock.js';
 
 // These endings use the original terminal River, separate from the
 // navigable Wabe shore. Reading these pages never boards a boat or spends a coin.
@@ -61,6 +62,7 @@ export function riverEndingResult(before, after) {
   let transition=prologueEndingTransition(before,after);
   if(before.room===JAPAN_AIR && hasFlag(after,AIR_ENDING))transition={cause:'fall',intro:airEndingIntro};
   if(hasFlag(after,BIRD_ENDING))transition={cause:'japan_bird',intro:birdEndingText(after)};
+  if(hasFlag(after,DESERT_ENDING))transition={cause:'desert_time',intro:desertEndingIntro(after)};
   if (!transition && before.chapter==='wabe' && after.chapter==='wabe' && hasFlag(after,HIVE_ENDING))
     transition={cause:'hive',intro:hiveEndingIntro(after)};
   if (!transition && before.chapter==='ranch' && after.chapter==='ranch'

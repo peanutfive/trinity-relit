@@ -35,7 +35,8 @@ import { advanceShadow, completeProjectedReturn, initializeShadow, restoreShadow
   restoreVertexInstallation, recordVertexMirrorCrossing,legacyJapanPassage,moorDoorOpen } from './islet-shadow.js';
 import {freeProjectedAction, projectedWaitMoves, reportProjectedMotion} from './projected-doors.js';
 import {reservoirBottomLit,tickBreath} from './ranch-story.js';
-import {ranchRoadTurns} from './ranch-road-time.js';
+import {departingRanchRoad} from './ranch-road-time.js';
+import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handleDesertWatch,interruptDesertRoad} from './desert-clock.js';
 import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation} from './ranch-bedroom-observation.js';
 import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
 import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
@@ -261,6 +262,8 @@ class ExplorationEngine extends GameEngine {
     this._shadowTurnStart=state.turns;
     this._turnStartRoom=state.room;
     this._darkCageTurn=false;
+    const clockReply=freeDesertWatch(state,command);
+    if(clockReply){this.print(clockReply);return true;}
     if(state.room==='windmill' && command.verb==='take'){
       const reach=this.currentRoom().events.find(event=>event.id==='windmill_reach_binoculars');
       if(reach && reach.when(state) && this._matchCommand(command,reach.match)){
@@ -429,6 +432,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleDesertWatch(this.state,this,command))return true;
     if(handleBasin(this.state,this,command)||handleRanchBedroomObservation(this.state,this,command))return true;
     if(handleRanchScreenObservation(this.state,this,command))return true;
     if(handleRanchBirdOffer(this.state,this,command))return true;
@@ -511,7 +515,7 @@ class ExplorationEngine extends GameEngine {
           moves=Math.min(moves,lamp);
       }
       if(waitingAtTrap)moves=Math.min(moves,trap.remaining+1);
-      this.state.turns+=moves-1;
+      this.state.turns+=desertWaitMoves(this.state,this._shadowTurnStart,moves)-1;
     }
     return super._handleMetaCmd(command);
   }
@@ -580,12 +584,16 @@ class ExplorationEngine extends GameEngine {
     }
     const flipped=this.state.flipped, carried=this.state.has('gnomon');
     const descendingWithIce=this.state.room==='vertex' && dir==='d' && this.state.has('icicle');
-    const origin=this.state.room;
-    const moved=await super._handleDirection(dir);
-    if(moved && this.state.room!==origin){
-      // The ordinary direction already charged the first move.
-      this.state.turns+=ranchRoadTurns(origin,this.state.room)-1;
+    const road=departingRanchRoad(this.state,this.currentRoom(),dir);
+    if(road){
+      this.print(road.text);
+      if(interruptDesertRoad(this.state,this,road.turns,this._shadowTurnStart))return true;
+      if(road.act)await road.act(this.state,this);
+      this.state.turns+=road.turns-1;
+      this.moveTo(road.to);
+      return true;
     }
+    const moved=await super._handleDirection(dir);
     // The drawn descent crosses both original flights in a single move.
     if(descendingWithIce && this.state.room==='bottom_of_stairs')advanceIcicle(this.state,this,1);
     recordVertexMirrorCrossing(this.state,flipped,carried);
@@ -593,6 +601,8 @@ class ExplorationEngine extends GameEngine {
   }
 
   _postTurn() {
+    beginDesertClock(this.state,this._turnStartRoom);
+    if(finishDesertClock(this.state,this,this._shadowTurnStart))return;
     if (this.state.chapter==='wabe') initializeShadow(this.state);
     const islandWasOpen=this._birdDoorOpenAtStart || birdAtOpenDoor(this.state);
     const before=vertexShadowView(this.state), moves=Math.max(1,this.state.turns-this._shadowTurnStart);

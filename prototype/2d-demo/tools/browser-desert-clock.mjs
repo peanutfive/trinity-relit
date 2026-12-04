@@ -1,0 +1,224 @@
+import assert from 'node:assert/strict';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
+import {pointerCenter,shackPassages} from './browser-islet-route.mjs';
+
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const evidence=fileURLToPath(new URL('../../../artifacts/agent-team/evidence/',import.meta.url));
+const source=process.env.PLAYED_ISLET || join(evidence,'t104-optics-bird/aligned-islet-before-door.json');
+const output=process.env.QA_OUTPUT || join(tmpdir(),'trinity-desert-clock');
+const url=process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
+const entryOnly=process.argv.includes('--entry-only');
+const browser=await chromium.launch();
+const results=[],errors=[];
+await mkdir(output,{recursive:true});
+
+async function play(touch){
+  const device=touch?'touch':'desktop',records=[],flares=new Set();
+  results.push({device,source,records});
+  const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});
+  page.setDefaultTimeout(5000);
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+  page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
+  const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()));
+  const tick=ms=>page.evaluate(ms=>window.advanceTime(ms),ms);
+  const press=el=>touch?el.tap():el.click();
+  const click=id=>press(page.locator(id));
+  const shot=name=>page.screenshot({path:join(output,device+'-'+name+'.png')});
+  async function until(test,label){
+    for(let i=0;i<250;i++){
+      const s=await state();if(!s.processing&&test(s))return s;
+      await tick(60);
+    }
+    const {room,mode,lastCommand,turns,nearby}=await state();
+    throw Error(label+' '+JSON.stringify({room,mode,lastCommand,turns,nearby}));
+  }
+  async function drain(){
+    const lines=[];
+    for(let i=0;i<180;i++){
+      const s=await until(()=>true,'等待反馈');
+      if(s.narrative.busy)await tick(180);
+      else if(s.mode==='dialogue'){
+        lines.push(s.dialogue.text);
+        if(s.desertFlare&&!flares.has(s.desertFlare)){
+          flares.add(s.desertFlare);
+          await page.waitForFunction(stage=>{
+            const game=JSON.parse(window.render_game_to_text());
+            return game.desertFlare===stage&&game.desertFlareDrawn;
+          },s.desertFlare);
+          await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+          await tick(680);await shot('sky-warning-'+s.desertFlare);
+        }
+        await click('#next');
+      }
+      else return {s,lines};
+    }
+    throw Error('叙事未结束');
+  }
+  async function menu(){
+    if(!touch)return page.keyboard.press('Escape');
+    const b=await page.locator('canvas').boundingBox(),cdp=await page.context().newCDPSession(page);
+    try{
+      await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[.35,.65].map((x,id)=>({id,x:b.x+x*b.width,y:b.y+b.height*.45}))});
+      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }finally{await cdp.detach();}
+  }
+  async function point(x,y){
+    const b=await page.locator('canvas').boundingBox(),coords=[b.x+x*b.width/480,b.y+y*b.height/288];
+    if(touch)await page.touchscreen.tap(...coords);else await page.mouse.click(...coords);
+  }
+  async function prop(id){
+    const o=(await state()).objects.find(o=>o.id===id);assert.ok(o,id);await point(...pointerCenter(o));
+  }
+  async function progressTab(){await menu();await press(page.getByRole('tab',{name:'探索进度'}));}
+  async function load(file){
+    const saved=JSON.parse(await readFile(file)).engine.state;
+    await progressTab();await page.locator('#save-file').setInputFiles(file);
+    await until(s=>s.mode!=='paused'&&s.room===saved.room&&s.turns===saved.turns,'导入实际进度');await drain();
+    assert.equal((await state()).score,saved.score);
+    return saved;
+  }
+  async function checkpoint(name){
+    const before=await state();await progressTab();await click('#save-now');
+    const download=page.waitForEvent('download');await click('#export-save');
+    const file=join(output,device+'-'+name+'.json');await(await download).saveAs(file);
+    const data=JSON.parse(await readFile(file)).engine.state;
+    assert.equal(data.room,before.room);assert.equal(data.turns,before.turns);
+    await page.reload();await click('#continue-save');
+    const after=await until(s=>s.room===before.room&&s.turns===before.turns,'续玩');await drain();
+    assert.deepEqual(after.inventory,before.inventory);assert.equal(after.score,before.score);
+    assert.deepEqual(after.desertClock,before.desertClock);assert.equal(after.desertFlareDrawn,false);
+    records.push({checkpoint:name,room:after.room,turns:after.turns});
+    return data;
+  }
+  async function perform(command,trigger,{to,delta,screenshot}={}){
+    const before=await state();await trigger();
+    const after=await until(s=>s.lastCommand===command&&(s.mode==='dialogue'||s.narrative.busy||s.turns!==before.turns||s.mode==='ending'),command);
+    if(to)assert.equal(after.room,to);
+    if(delta!==undefined)assert.equal(after.turns-before.turns,delta,command);
+    if(screenshot)await shot(screenshot);
+    const {s,lines}=await drain();
+    records.push({command,from:before.room,to:s.room,turns:[before.turns,s.turns],score:s.score,lines});
+    return {s,lines};
+  }
+  async function road(dir,to,options={}){
+    const before=await state();const exit=before.exits.find(e=>e.dir===dir&&e.target===to);assert.ok(exit,dir+' → '+to);
+    await tick(550);return perform(dir,()=>point(exit.x,exit.y),options);
+  }
+  async function clockShortcut(wait=false){
+    if(!touch)return page.keyboard.press(wait?'r':'t');
+    await menu();await click('#tab-controls');await click(wait?'#menu-wait':'#menu-time');
+  }
+  async function watch(seconds,screenshot){
+    const format=n=>String(n).padStart(2,'0');
+    const display=Math.floor(seconds/3600)+':'+format(Math.floor(seconds/60)%60)+':'+format(seconds%60);
+    const {lines}=await perform('time',()=>clockShortcut(),{delta:0,screenshot});
+    assert.ok(lines.some(line=>line.includes(display)),display+' '+lines.join(' '));
+  }
+  async function inspectWornWatch(){
+    const before=await state();
+    if(touch){await menu();await click('#tab-controls');await click('#menu-bag');}
+    else await page.keyboard.press('i');
+    await press(page.getByRole('button',{name:'手表',exact:true}));
+    assert.equal((await state()).turns,before.turns);
+    const reply=await perform('examine watch',()=>click('#held-item'),{delta:1});
+    await click('#clear-hand');return reply.lines.join(' ');
+  }
+  async function enter(){
+    const saved=await load(source);assert.equal(saved.room,'islet');assert.equal(saved.itemLoc.watch,'worn');
+    const gate=(await state()).objects.find(o=>o.id==='islet:gate');
+    assert.ok(gate.actions.some(a=>a.command==='enter door'),'本次进度的白门应已对准');
+    if(!(await state()).observed.includes(gate.id)){
+      await perform('examine door',()=>point(363,135),{to:'islet'});
+    }
+    const {s}=await perform('enter door',()=>point(363,135),{to:'shack'});
+    assert.equal(s.navigation.arrival?.fromRoom,'islet');
+    return s;
+  }
+  try{
+    await page.goto(url);await click('#start');await drain();
+    const first=await enter();
+    if(entryOnly){await checkpoint('shack-entry');return;}
+    await runClock(first);
+    await checkLegacy();
+  }catch(e){await shot('failure');records.push({error:e.message,state:await state()});throw e;}
+  finally{await page.close();}
+
+  async function runClock(first){
+    const startSeconds=4*3600+58*60+45;
+    const expected=s=>startSeconds+(s.turns-first.turns)*15;
+    await watch(startSeconds,'first-watch');await checkpoint('shack-entry');await watch(startSeconds);
+    assert.match(await inspectWornWatch(),/4:58:45/);await watch(expected(await state()));
+    for(const {from,dir,to,entrance} of shackPassages){
+      const {s}=await perform(dir,()=>prop(from+':passage:'+dir),{to,delta:1});
+      assert.equal(s.navigation.arrival?.entrance,entrance);
+    }
+    for(const [dir,to] of [['se','shallow_crater'],['se','nw_ranch'],['e','ne_ranch'],['w','nw_ranch'],['s','sw_ranch']]){
+      await road(dir,to,{to,delta:20});await watch(expected(await state()));
+      if(to==='shallow_crater')await checkpoint('shallow-crater-first-arrival');
+    }
+    await checkpoint('southwest-before-last-road');
+    const southwest=join(output,device+'-southwest-before-last-road.json');
+    // A full road lasts 20 moves, and the final move is not recorded after death.
+    for(const [extra,finalRoom] of [[1,'nw_ranch'],[2,'sw_ranch']]){
+      const interruption=await perform('wait',()=>clockShortcut(true),{delta:1});
+      assert.equal(interruption.s.desertClock.display,'5:25:00 am');
+      if(extra===2)await inspectWornWatch();
+      const departure=await state();
+      const {s,lines}=await road('n','nw_ranch',{delta:20-extra});
+      assert.equal(s.mode,'ending');assert.equal(s.room,finalRoom);
+      assert.equal(s.turns,first.turns+124);assert.equal(s.score,departure.score);
+      assert.deepEqual(s.inventory,departure.inventory);
+      const announcesArrival=lines.some(line=>/西北角|西北隅/.test(line));
+      assert.equal(announcesArrival,extra===1,lines.join(' '));
+      await finishEnding(s,departure,'road-'+extra);
+      await load(southwest);
+    }
+    // The earliest departure still arrives before the deadline.
+    await road('n','nw_ranch',{to:'nw_ranch',delta:20});
+    const last=await state();assert.equal(expected(last),5*3600+29*60+45);
+    await watch(expected(last),'last-watch');await checkpoint('last-actionable');
+    await tick(6500);await watch(expected(last));
+    const {s:ended}=await road('e','ne_ranch',{delta:0});
+    assert.equal(ended.mode,'ending');assert.equal(ended.room,'nw_ranch');
+    assert.equal(ended.score,last.score);assert.deepEqual(ended.inventory,last.inventory);
+    await finishEnding(ended,last,'last-minute');
+    assert.deepEqual([...flares].sort(),[1,2,3]);
+  }
+  async function finishEnding(ended,last,label){
+    for(const phase of ['bank','boat','aboard']){
+      assert.equal((await state()).ending.phase,phase);
+      if(phase==='aboard')await shot(label+'-river-crossing');
+      if(touch)await click('#ending-next');else await page.keyboard.press('f');
+    }
+    const summary=await state();assert.equal(summary.ending.phase,'menu');assert.equal(summary.ending.turns,ended.turns);
+    await shot(label+'-ending-restore');await click('#ending-restore');
+    await until(s=>!s.ending&&s.room===last.room&&!s.dead,'终局恢复');
+    const {s:restored}=await drain();assert.equal(restored.mode,'exploring');
+    assert.equal(restored.room,last.room);assert.equal(restored.turns,last.turns);
+    await watch(last.desertClock.seconds);
+  }
+  async function checkLegacy(){
+    for(const [file,dir,to,turns] of [[join(evidence,'t108t110-accepted',device+'-bathroom-entry.json'),'s','spare_room',1],
+      [join(evidence,'t115a-road-time',device+'-returned-northwest.json'),'e','ne_ranch',20]]){
+      const original=await load(file);
+      const old=await state();assert.equal(old.desertClock,null);
+      const quick=await perform('time',()=>clockShortcut(),{delta:0});
+      assert.match(quick.lines.join(' '),/旧存档没有记录沙漠当地时间/);
+      assert.match(await inspectWornWatch(),/旧存档没有记录沙漠当地时间/);
+      const {s}=await road(dir,to,{to,delta:turns});assert.equal(s.desertClock,null);
+      assert.equal(s.score,original.score);await checkpoint('legacy-'+old.room);
+    }
+  }
+}
+try{
+  for(const touch of [false,true])await play(touch);
+  assert.deepEqual(errors,[]);
+  await writeFile(join(output,'result.json'),JSON.stringify({results,errors},null,2));
+}catch(e){
+  await writeFile(join(output,'failure.json'),JSON.stringify({error:e.message,results,errors},null,2));throw e;
+}finally{await browser.close();}

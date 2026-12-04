@@ -365,9 +365,27 @@ async function exerciseStairs(visited) {
   await reopen('south-steps-reopened');
 }
 
-async function verifyReservoir() {
+async function resumeNorthwest(file) {
+  const saved=JSON.parse(await readFile(file,'utf8')).engine.state;
+  await page.keyboard.press('Escape');
+  await page.getByRole('tab', {name:'探索进度'}).click();
+  await page.locator('#save-file').setInputFiles(file);
+  await until(s=>s.mode!=='paused' && !s.processing && s.room==='nw_ranch' && s.turns===saved.turns,'未回到首次抵达的西北角');
+  await drain();
+}
+
+async function verifyReservoir(firstArrival) {
   const visited = new Set();
   const travelled = new Set();
+  // Play the southwest return separately. Both branches start with the same
+  // unedited arrival, so exploring every road doesn't require surviving past dawn.
+  await resumeNorthwest(firstArrival);
+  const south=(await state()).exits.find(exit=>exit.target==='sw_ranch');
+  const north=await crossRanchRoad(south);
+  await crossRanchRoad((await state()).exits.find(exit=>exit.dir===north && exit.target==='nw_ranch'));
+  travelled.add('nw_ranch:'+south.dir);
+  travelled.add('sw_ranch:'+north);
+  await resumeNorthwest(firstArrival);
   await exploreRanch(visited, travelled);
   assert.deepEqual([...visited].sort(), [...ranchRooms].sort());
   assert.equal(travelled.size, 22);
@@ -476,6 +494,8 @@ try {
   let windmillPreset;
   if (windmillCheckpoint) await exportWindmillCheckpoint();
   else {
+    const firstArrival=join(output,'first-northwest-arrival.json');
+    if (!gatewayOnly) await exportProgress(firstArrival);
     await mapAt('ranch', ['nw_ranch'], 'ranch-map');
     await reopen('ranch-reopened');
     await cross(returnRoad);
@@ -484,7 +504,7 @@ try {
     await reopen('crater-reopened');
     await cross({ ...entry, screenshot: 'ranch-reentry' });
     if (!gatewayOnly) {
-      await verifyReservoir();
+      await verifyReservoir(firstArrival);
       windmillPreset = await verifyWindmillVariant();
     }
   }

@@ -1,7 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createPrologueSession} from '../engine-adapter.js';
-import {riverEndingResult, RANCH_RIVER_ENDING} from '../river-ending-story.js';
+import {riverEndingResult,riverEndingLead,RANCH_RIVER_ENDING} from '../river-ending-story.js';
+import {DESERT_ENDING,desertEndingIntro} from '../desert-clock.js';
+
+test('沙漠长途中断按最后可行动回合计分，保留抵达前两道警光并只呈现一次河岸前文',()=>{
+  const before={chapter:'ranch',room:'nw_ranch',turns:266,dead:false,flags:[],itemLoc:{},score:33};
+  const after={...before,turns:279,dead:true,flags:[DESERT_ENDING]};
+  const result=riverEndingResult(before,after);
+  assert.equal(result.cause,'desert_time');assert.equal(result.turns,279);
+  assert.equal(result.score,33);assert.equal(result.pages.length,3);
+  assert.match(result.pages[2],/coin you didn't know you had/);
+  assert.match(result.summary,/in 279 moves/);
+  const intro=desertEndingIntro(after),travel='你沿路走了几分钟。',first='又一道亮光划过夜空。',next='第三道亮光消失了。';
+  assert.deepEqual(riverEndingLead([travel,first,next,intro],result),[travel,first,next,intro]);
+  assert.equal(riverEndingResult(after,after),null);
+});
 
 async function lastLivingTurn() {
   const engine=createPrologueSession();

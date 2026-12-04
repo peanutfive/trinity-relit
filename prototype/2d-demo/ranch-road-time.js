@@ -11,3 +11,14 @@ export function ranchRoadTurns(fromRoom, toRoom) {
   const key = [fromRoom, toRoom].sort().join('/');
   return longRoads.has(key) ? 20 : 1;
 }
+
+export function departingRanchRoad(state,room,direction) {
+  if(state.chapter!=='ranch' && state.chapter!=='desert')return null;
+  const exits=typeof room.exits==='function'?room.exits(state):room.exits;
+  const route=exits?.[direction];
+  if(!route)return null;
+  const to=typeof route==='string'?route:route.to;
+  const turns=ranchRoadTurns(state.room,to);
+  if(turns===1 || (route.when && !route.when(state)))return null;
+  return {to,turns,act:route.act,text:route.text ?? 'You walk along for several minutes.\n\n你沿路走了几分钟。'};
+}
