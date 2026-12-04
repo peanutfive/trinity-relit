@@ -633,6 +633,9 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T92 木片照亮裂缝，中室地面上的灯截住石龙子。桌面先布灯，手机先塞木片再补灯；已验证逃脱、重抓、装入口袋、捡回亮灯与白门返程。[地下捕捉实走](prototype/2d-demo/tools/browser-skink-capture.mjs)
 - [x] T93 从纳骨堂转动墙孔钥匙，经滑坡、冰洞、沼泽回到小屋。已从双端正常存档实走闭笼脱手与开笼后穿出柳条两种结果，刷新后保留去向。[返程与鸟笼实走](prototype/2d-demo/tools/browser-cottage-skink.mjs)
 - [x] T94 从同一回屋存档分别试过鸟笼与铁锅。口袋中的石龙子须先取出，入锅冒汽，刷新后仍已消失；活石龙子不计作配方，不加分。[双端实走](prototype/2d-demo/tools/browser-cottage-skink.mjs)
+- [x] T105 前院土坯屋、石墙、池壁和池水均可从画面观察并举镜取景。桌面和触屏从同一个南岸存档实走。[前院景物](prototype/2d-demo/checks/ranch-yard-layout.test.mjs)
+- [x] T106 角色沿石墙缺口的木坡上下前平台。右门内外的通行状态、开关时门板上的字迹及听门均已核对。[前院往返实走](prototype/2d-demo/tools/browser-ranch-yard-view.mjs)
+- [x] T107 从右门进组装室，遇蛇立即向东可安全撤回，重新进入会再次听到警告。已核对平台上走鹃衔物、交换落地、取回与读档。[走鹃与旅鼠](prototype/2d-demo/checks/ranch-bird-offer.test.mjs)
 - [x] T104 南岸可举镜观察水面与风车。键盘与触屏均已从真实进度验证，连续看同一目标会保留焦点。[观察水面与风车](prototype/2d-demo/tools/browser-windmill.mjs) · [观察走鹃](prototype/2d-demo/tools/browser-roadrunner.mjs)
 - [x] T103 携闭笼从浅坑进入牧场、上风车后落水。已验证有光时潜水拾镜、捞笼上岸，以及无光时空手返岸。岸上放生、木台开笼、闭笼沉底分别按原版处理。[水库实走](prototype/2d-demo/tools/browser-windmill.mjs)
 - [x] T102 从冻原携闭笼回园后前往日本，取铲并回到荒野。

@@ -33,6 +33,7 @@ import { drawCemeteryTomb, renderCemeteryItem, cemeteryShroudAtlas } from './cem
 import { drawSwimmer, drawBottomVisibility, drawRanchProp, warmWindmillArt, drawClosetThreshold, drawClosetLight } from './ranch-art.js';
 import { closetView } from './ranch-closet-story.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
+import {drawDoorMarks,drawDoorWritingDetail} from './ranch-door-writing.js';
 import { rememberIndoorDrops } from './ranch-floor-items.js';
 import {rememberSkeletonKeyDrop} from './ossuary-key-layout.js';
 import { restoreKitchenState, restoreWindmillState, reservoirBottomLit, reservoirLanternLit } from './ranch-story.js';
@@ -45,7 +46,7 @@ import {ferryView} from './ferry-state.js';
 import {isletDoorView,vertexShadowView} from './islet-shadow.js';
 import {shackDoorOpen} from './shack-story.js';
 import { roadrunnerView } from './roadrunner-story.js';
-import { recordCompanionArrival, rememberRubyDrop, TOWER_BOX } from './roadrunner-layout.js';
+import { recordCompanionArrival, rememberCompanionDrops, TOWER_BOX } from './roadrunner-layout.js';
 import { drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox } from './roadrunner-art.js';
 import {riverEndingResult,riverEndingLead} from './river-ending-story.js';
 import {createRiverEndingView} from './river-ending-view.js';
@@ -418,7 +419,7 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
-  $('.stage').classList.toggle('reading-wall-map',focusedItem==='cottage-wall-map');
+  $('.stage').classList.toggle('reading-wall-map',['cottage-wall-map','ranch-door-writing'].includes(focusedItem));
   $('#dialogue').hidden = false;
   $('#speaker').textContent = engine.rooms[engine.state.room].cn;
   $('#page').textContent = `${pageIndex + 1} / ${pages.length}`;
@@ -531,7 +532,7 @@ async function command(input, actions = [], observedId = null) {
       && before.itemLoc.lemming==='cage' && destination.itemAt('lemming')==='destroyed'){
       gardenFlight=beginGardenLemmingFlight(before,destination,navigationScene(),clock);
     }
-    if(focusedItem==='cottage-wall-map')focusedItem=null;
+    if(['cottage-wall-map','ranch-door-writing'].includes(focusedItem))focusedItem=null;
     const hiveBefore=hiveOpeningView(before),hiveAfter=hiveOpeningView(destination);
     if(moved){hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;}
     if(!moved && destination.room==='cottage' && input==='put hand in cauldron' && destination.turns===before.turns+1)
@@ -598,8 +599,8 @@ async function command(input, actions = [], observedId = null) {
     if(input==='put skink in cage' && before.itemLoc.skink==='inventory' && cageView(before).open
       && destination.itemAt('skink')==='destroyed' && preferences.video.effects)beginCageSkinkExit(before,clock);
     if(!moved && destination.chapter==='desert')rememberDesertBookDrop(before,destination,navigationScene());
-    if(!moved && ['ranch','desert','islet'].includes(destination.chapter) && before.itemLoc.ruby!==destination.itemAt('ruby'))
-      rememberRubyDrop(before,destination,navigationScene());
+    if(!moved && ['ranch','desert','islet'].includes(destination.chapter))
+      rememberCompanionDrops(before,destination,navigationScene());
     if(!moved && before.itemLoc.slip!==destination.itemAt('slip') && destination.inRoom('slip'))
       rememberBookmarkDrop(before,destination,navigationScene());
     if (moved) {
@@ -683,6 +684,15 @@ async function command(input, actions = [], observedId = null) {
       output=riverEndingLead(output,conclusion);
     }
     if (output.length) {
+      if(destination.room==='front_deck'){
+        const door=/^(read|examine|open|close) (right|left) door$/.exec(input);
+        if(door){
+          const side=door[2],isReading=side==='right' && ['read','examine'].includes(door[1]);
+          if(isReading)focusedItem='ranch-door-writing';
+          if(side==='right' && !isReading)actions.push({id:'yard-read',label:'辨认门上的字',run:()=>command('read right door')});
+          actions.push({id:'yard-listen',label:'贴门听听',run:()=>command('listen to '+side+' door')});
+        }
+      }
       if(destination.room==='cottage' && ['examine map','read map'].includes(input) && destination.hasFlag('cottage_wall_map_studied')){
         focusedItem='cottage-wall-map';
         actions.push({id:'wall-map-behind',label:'看看背面',run:()=>command('look behind map')});
@@ -1368,6 +1378,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='front_deck')drawDoorMarks(ctx,ranchDoorOpen(renderState,{flag:'front_deck_right_door_open'}));
   if(renderRoom===JAPAN_BIRD_AIR){
     const elapsed=clock-japanTakeoffTime;
     if(!drawJapanBirdTakeoff(ctx,elapsed,propImage(scenes.playground.background.image),preferences.video.effects,japanTakeoffOrigin))
@@ -1584,6 +1595,8 @@ function render() {
   if (portrait && pages.length) drawStoryPortrait(ctx, portrait, 25, 45, 85, 95);
   if(focusedItem==='cottage-wall-map' && renderRoom==='cottage' && pages.length)
     drawCottageMapDetail(ctx,propImage,engine.state.hasFlag('cottage_wall_map_additions'),wallMapPortrait.matches);
+  if(focusedItem==='ranch-door-writing' && renderRoom==='front_deck' && pages.length)
+    drawDoorWritingDetail(ctx,propImage('./assets/ranch-front-deck-v1.png'));
   if(focusedItem==='paper_bird'&&pages.length){
     const box=paperDetailLayout();
     ctx.save();ctx.fillStyle='#192820f5';ctx.strokeStyle='#bfa46e';ctx.fillRect(box.left,box.top,box.width,box.height);ctx.strokeRect(box.left,box.top,box.width,box.height);
@@ -1652,7 +1665,7 @@ function activateCanvasPoint(event){
     if(target)interactWith(target);
     return;
   }
-  const touchedDoor=['ranch_outside_door','cottage_door','cottage_threshold','coast_button','coast_box'].includes(target?.kind)||target?.id.endsWith(':opening');
+  const touchedDoor=['ranch_door_writing','ranch_outside_door','cottage_door','cottage_threshold','coast_button','coast_box'].includes(target?.kind)||target?.id.endsWith(':opening');
   const labelExit=touchedDoor?null:pointedExitLabel(point);
   // A ferry's shore point is for approaching its hull. Clicking the sand walks there.
   const layout=activeSceneLayout(engine.state.room,engine.state);

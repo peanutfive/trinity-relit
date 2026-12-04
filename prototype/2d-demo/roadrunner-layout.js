@@ -1,11 +1,11 @@
-import { roadrunnerView } from './roadrunner-story.js';
-import { nearbyDrop } from './ranch-floor-items.js';
+import { carriedByRoadrunner,roadrunnerView } from './roadrunner-story.js';
+import { rememberPossessionDrop,positionPossessionDrop } from './loose-items.js';
 import { findPath, isSegmentWalkable } from './world.js';
 
 export const TOWER_BOX={x:185,y:171,width:34,height:14,perch:[178,161],gem:[190,161],stand:[193,179],sand:[164,179]};
 const islandPerch=[374,52];
 const birdId='companion:roadrunner';
-const inHand=location=>['inventory','pocket','worn'].includes(location);
+const beakItems=['ruby','credit_card','dead_lemming'];
 const inspect={label:'观察',command:'examine roadrunner'};
 const gemActions=[{label:'观察',command:'examine ruby'},{label:'拿取',command:'take ruby'}];
 const ellipse=(x,y,rx,ry)=>({kind:'ellipse',x,y,rx,ry,priority:4});
@@ -27,7 +27,7 @@ export function companionHotspots(state,layout,{heldItem=null}={}){
     const [x,y]=perch ? [335,163] : rememberedFeet(state,layout);
     const [px,py]=perch?islandPerch:[x,y];
     objects.push({id:birdId,kind:'companion_bird',label:'走鹃',x,y,radius:18,drawAt:[px,py],
-      pointerShape:ellipse(px,py-9,13,9),depthY:perch?152:py,visualOptions:{carrying:perch && bird.rubyInBeak},
+      pointerShape:ellipse(px,py-9,13,9),depthY:perch?152:py,visualOptions:{carrying:bird.rubyInBeak,beakItem:perch?null:carriedByRoadrunner(state)},
       actions:[inspect]});
     if(perch && bird.rubyInBeak)objects.push({id:'islet:beak-ruby',kind:'beak_ruby',itemId:'ruby',label:'红宝石',
       x:338,y:163,radius:18,baked:true,pointerOnly:true,pointerShape:{...ellipse(px+9,py-14,3,3),priority:5},actions:gemActions});
@@ -78,19 +78,20 @@ export function recordCompanionArrival(before,state,scene,player,entrance,object
   if(!path.length && !meeting)path=findPath(scene,player,at);
   if(!path.length)return null;
   if(meeting && now.rubyOnBox)return {kind:'drop',room:state.room,dropAt:TOWER_BOX.gem,path:[TOWER_BOX.perch,...path]};
-  return {kind:'follow',room:state.room,path};
+  return {kind:'follow',room:state.room,path,beakItem:carriedByRoadrunner(state)};
 }
 
-export function rememberRubyDrop(before,state,scene){
-  if(!inHand(before.itemLoc.ruby) || !state.inRoom('ruby') || state.room==='underwater')return;
-  const occupied=before.visual.hotspots.filter(o=>o.itemId && before.itemLoc[o.itemId]===state.room);
-  const p=nearbyDrop(before.visual.player,scene,occupied) || before.visual.player;
-  state.setCnt('ruby_floor_x_'+state.room,Math.round(p.x));
-  state.setCnt('ruby_floor_y_'+state.room,Math.round(p.y));
+export function rememberCompanionDrops(before,state,scene){
+  if(state.room==='underwater')return;
+  for(const id of beakItems){
+    if(before.itemLoc[id]!==state.itemAt(id) && state.inRoom(id))
+      rememberPossessionDrop(before,state,scene,id,id+'_floor',['roadrunner_beak']);
+  }
 }
-export function positionLooseRuby(state,o){
-  if(o.itemId!=='ruby' || !state.inRoom('ruby') || state.room==='underwater')return o;
-  const x=state.cnt('ruby_floor_x_'+state.room),y=state.cnt('ruby_floor_y_'+state.room);
-  if(!x||!y)return o;
-  return {...o,x,y,drawAt:[x,y],depthY:y,radius:16,pointerShape:ellipse(x,y-2,5,4)};
+export function positionCompanionDrop(state,object){
+  const id=object.itemId;
+  if(!beakItems.includes(id) || !state.inRoom(id) || state.room==='underwater')return object;
+  const placed=positionPossessionDrop(state,object,id+'_floor');
+  if(id!=='ruby' || placed===object)return placed;
+  return {...placed,radius:16,pointerShape:ellipse(placed.x,placed.y-2,5,4)};
 }

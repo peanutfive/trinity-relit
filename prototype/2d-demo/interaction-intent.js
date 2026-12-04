@@ -28,7 +28,16 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   }
   if(object.kind==='mushroom_gate' && object.visualOptions?.gone)return find('examine ');
   if(object.id==='south_bog:log')return seen?find('move log'):find('examine log');
-  if(object.kind==='companion_bird')return heldItem==='binoculars'?'look at roadrunner through binoculars':'examine roadrunner';
+  if(object.kind==='companion_bird'){
+    const beakItem=object.visualOptions?.beakItem;
+    const gift=heldItem==='dead_lemming' || ((state.room==='front_deck'||beakItem==='dead_lemming') && ['ruby','credit_card'].includes(heldItem));
+    if(gift && ['ranch','desert'].includes(state.chapter) && state.has(heldItem))return 'give '+ITEMS[heldItem].aliases[0]+' to roadrunner';
+    if(heldItem==='binoculars')return 'look at roadrunner through binoculars';
+    if(beakItem)return 'take '+ITEMS[beakItem].aliases[0]+' from roadrunner';
+    return 'examine roadrunner';
+  }
+  if(object.kind==='ranch_snake' && heldItem==='dead_lemming' && state.carrying('dead_lemming'))
+    return 'give dead lemming to rattlesnake';
   if(object.kind==='ruby_box_lid')return heldItem==='ruby'?'put ruby on box':null;
   if(object.kind==='tower_ruby' || object.kind==='beak_ruby')return seen?'take ruby':'examine ruby';
   if(object.kind==='shack_door' || object.kind==='sundial_lever')return actions[0]?.command;
@@ -63,6 +72,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='ranch_tableware')return find('take ');
   if(object.kind==='ranch_sink'||object.kind==='ranch_pipes')return seen?find('take ')||find('examine '):find('examine ');
   if(object.kind==='ranch_water_view')return actions[0]?.command;
+  if(object.kind==='ranch_yard_view' || object.kind==='ranch_door_writing')return actions[0]?.command;
   if(object.kind==='ranch_view')return find('look at ');
   if(object.kind==='waterfall_spray')return actions[0].command;
   if(object.kind==='cottage_threshold')return find('enter ');

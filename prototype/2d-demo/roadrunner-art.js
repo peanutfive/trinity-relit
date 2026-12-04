@@ -1,3 +1,4 @@
+import {drawStillLemming} from './tundra-art.js';
 const story = './assets/story-sprites-cutout.png';
 const detail = './assets/story-detail.png';
 const poses = './assets/companion-roadrunner-poses-v1.png';
@@ -61,6 +62,7 @@ export function sampleRoadrunnerBeat(kind, elapsed, options={}) {
   const firstHop=drops && moving && position.segment===1;
   const descending=atDoor && moving;
   result.bird={...position,carrying:atDoor,pose:moving ? 'run' : 'idle',stride:position.travelled};
+  if(options.beakItem)result.bird.beakItem=options.beakItem;
   if (firstHop || descending) {
     result.bird.pose=descending ? 'flutter' : 'hop';
     result.bird.lift=(firstHop ? 3.8 : 1.8)*Math.sin(Math.PI*(firstHop ? position.t : progress));
@@ -130,7 +132,7 @@ export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=image
   if (!usable(bird)) return false;
   const pose=bird.pose || 'idle', lift=bird.lift || 0;
   const idleClock=reducedMotion ? 0 : (time + (bird.phase || 0)) % 8.7;
-  const scratch=pose==='idle' && !bird.carrying && idleClock>7.48 && idleClock<8.33;
+  const scratch=pose==='idle' && !bird.carrying && !bird.beakItem && idleClock>7.48 && idleClock<8.33;
   let frame=idleFrames[0];
   if (pose==='run') frame=running[Math.floor((bird.stride || 0)/6.3)%2];
   else if (pose==='flutter') frame=flight;
@@ -145,7 +147,12 @@ export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=image
   ctx.translate(0,-lift);
   if (pose==='offer') ctx.rotate(.055*(bird.bend || 0));
   const painted=stamp(ctx,frame,resolve);
-  if (bird.carrying && pose!=='flutter') {
+  if(bird.beakItem==='dead_lemming')drawStillLemming(ctx,9.8,-9,6.6);
+  if(bird.beakItem==='credit_card'){
+    ctx.save();ctx.translate(9.7,-11.6);ctx.rotate(-.22);ctx.fillStyle='#bea97d';ctx.fillRect(-1,-.5,3.5,2.3);
+    ctx.fillStyle='#624d39';ctx.fillRect(-1,.1,3.5,.45);ctx.restore();
+  }
+  if ((bird.carrying || bird.beakItem==='ruby') && pose!=='flutter') {
     const dipped=frame===idleFrames[1];
     jewel(ctx,dipped ? 11.5 : 9,dipped ? -3.3 : -12.5,3.5,resolve);
   }

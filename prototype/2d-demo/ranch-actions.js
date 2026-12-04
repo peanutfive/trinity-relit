@@ -14,6 +14,7 @@ import { CUPBOARD_ITEM_NAMES, cupboardSlots, ROOMS, reservoirBottomLit, windmill
 import { groundItems } from './loose-items.js';
 import { indoorFloorPoint } from './ranch-floor-items.js';
 import { passageHotspots } from './scene-passages.js';
+import {yardViewHotspots} from './ranch-yard-layout.js';
 
 const layouts = {...RANCH_PERIMETER_LAYOUT,...RANCH_RESERVOIR_LAYOUT,
   ...RANCH_WINDMILL_LANDING_LAYOUT,...RANCH_WATER_LAYOUT,...RANCH_DECK_LAYOUT,...RANCH_EAST_YARDS_LAYOUT,
@@ -93,6 +94,7 @@ export function getRanchHotspots(state,{heldItem=null}={}) {
   const layout = layouts[state.room];
   if (!layout) return [];
   const objects = passageHotspots(state,layout,ROOMS[state.room]);
+  objects.push(...yardViewHotspots(state,heldItem));
   objects.push(...companionHotspots(state,layout));
   for(const door of ranchDoors(layout)) objects.push(...doorHotspots(state,layout,door));
   // The player can feel for the only door in the dark. Loose objects have

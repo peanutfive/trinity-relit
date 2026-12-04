@@ -4,6 +4,9 @@ import { propImage } from './art.js';
 import { closetView } from './ranch-closet-story.js';
 import {TUNDRA_LEMMING_FRAMES} from './tundra-art.js';
 import {RANCH_WINDMILL_LANDING_LAYOUT} from './ranch-windmill-landing-layout.js';
+import {RANCH_DECK_LAYOUT} from './ranch-deck-layout.js';
+import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
+import {yardLensMotion} from './ranch-yard-layout.js';
 import {findPath,isBlocked} from './world.js';
 
 const art = new Map();
@@ -97,6 +100,7 @@ export function drawBottomVisibility(c,player,lit,bottomLight,lantern) {
 const clamp=t=>Math.max(0,Math.min(1,t));
 function at(a,b,t){return a+(b-a)*clamp(t);}
 const cellarCut=.23;
+const rampCut=.5;
 const deck={...RANCH_WINDMILL_LANDING_LAYOUT.windmill,footprint:{rx:1.8,ry:1}};
 const jumpEdge=[165,92],splashPoint=[66,135];
 const climbOut=.23,jumpTime=.53,rippleTime=.52,runSpeed=104;
@@ -124,11 +128,34 @@ function lemmingJump(before,after,start,end){
     start,end,source:{x,y},path,distances,launch};
 }
 
+function rampLeg(scene,from,to){
+  const path=findPath(scene,from,to);
+  if(!path.length)return null;
+  const distances=[0];
+  for(let i=1;i<path.length;i++)distances.push(distances[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
+  return {path,distances,length:distances.at(-1)};
+}
+
+function yardRamp(before,after,start,end){
+  if(after.visual.effects===false)return null;
+  const yard=RANCH_PERIMETER_LAYOUT.front_yard,porch=RANCH_DECK_LAYOUT.front_deck;
+  const up=before.room==='front_yard';
+  const first=up?rampLeg(yard,start,[115,108]):rampLeg(porch,start,[Math.max(start.x,384),148]);
+  const last=up?rampLeg(porch,[316,136],end):rampLeg(yard,[133,113],end);
+  if(!first||!last)return null;
+  return {kind:'yard_ramp',duration:2.1,from:before.room,to:after.room,start,end,first,last,
+    shrouded:before.itemLoc?.shroud==='worn'};
+}
+
 export function ranchMotion(before,after,command) {
   if(before.chapter!=='ranch')return null;
   const from=before.room,to=after.room;
   const start=before.visual?.player, end=after.visual?.player;
   if(!start||!end)return null;
+  const lens=yardLensMotion(before,after,command);
+  if(lens)return lens;
+  if((from==='front_yard' && to==='front_deck')||(from==='front_deck' && to==='front_yard'))
+    return yardRamp(before,after,start,end);
   let kind,duration;
   if(from==='windmill' && to==='reservoir'){kind='fall';duration=2.25;}
   else if(from==='windmill' && to===from)return lemmingJump(before,after,start,end);
@@ -144,9 +171,26 @@ export function ranchMotion(before,after,command) {
     shrouded:before.itemLoc?.shroud==='worn'};
 }
 export function ranchMotionRoom(m,t) {
+  if(m.kind==='yard_ramp')return t<rampCut?m.from:m.to;
   if(m.kind==='cellar_stairs')return (m.from==='hallway'?t:1-t)<cellarCut?'hallway':'icehouse';
   if(m.kind==='ladder')return t<.9 ? 'under_windmill' : m.to;
   return m.kind==='fall' && t<.7 ? 'windmill' : m.to;
+}
+function drawYardRamp(c,m,t,costumeAtlas){
+  const first=t<rampCut,leg=first?m.first:m.last;
+  const f=first?t/rampCut:(t-rampCut)/(1-rampCut);
+  const distance=clamp(f)*leg.length;
+  let [x,y]=leg.path.at(-1);
+  const i=leg.distances.findIndex(d=>d>distance);
+  if(i>0){
+    const a=leg.path[i-1],b=leg.path[i],fraction=(distance-leg.distances[i-1])/(leg.distances[i]-leg.distances[i-1]);
+    x=at(a[0],b[0],fraction);y=at(a[1],b[1],fraction);
+  }
+  const walked=distance+(first?0:m.first.length),phase=(m.start.walk||0)+walked/46*Math.PI*2;
+  paintCharacter(c,x,y,'#bca071',m.from==='front_yard'?'left':'right',phase,false,
+    {moving:true,blend:1,time:t*m.duration,costumeAtlas});
+  const fade=clamp(1-Math.abs(t-rampCut)/.06);
+  if(fade){c.fillStyle=`rgba(35,31,24,${fade})`;c.fillRect(0,0,480,288);}
 }
 function drawCellarStairs(c,m,t,costumeAtlas){
   const down=m.from==='hallway',step=down?t:1-t;
@@ -200,19 +244,23 @@ export function drawRanchMotion(c,m,t) {
   c.save();
   if(m.kind==='cellar_stairs'){
     drawCellarStairs(c,m,t,costumeAtlas);
+  }else if(m.kind==='yard_ramp'){
+    drawYardRamp(c,m,t,costumeAtlas);
   }else if(m.kind==='lemming_jump'){
     drawLemmingJump(c,m,t*m.duration);
   }else if(m.kind==='focus'){
     const water=m.target==='reservoir';
     // Focus on the water just inside the coping visible on the south bank.
     // Sample the loaded south-bank plate so the lens retains its reflections and perspective.
-    const image=water?propImage('./assets/ranch-reservoir-south_reservoir-v1.png'):plate('ranch-reservoir-under_windmill-damaged');
+    const src=m.plateURL || (water?'./assets/ranch-reservoir-south_reservoir-v1.png':null);
+    const image=src?propImage(src):plate('ranch-reservoir-under_windmill-damaged');
     if(image){
       c.fillStyle='#0c1211';c.fillRect(0,0,480,288);
       c.beginPath();c.arc(185,140,91,0,2*Math.PI);c.moveTo(295+91,140);c.arc(295,140,91,0,2*Math.PI);c.clip();
-      const zoom=m.still?2.2:1.8+clamp(t/.32)*.4;
+      const finalZoom=m.zoom??2.2,zoom=m.still?finalZoom:finalZoom-.4*(1-clamp(t/.32));
       c.translate(240,143);c.scale(zoom,zoom);
-      c.drawImage(image,water?-153:-279,water?-53:-89,480,288);
+      const [cx,cy]=m.focusAt??(water?[153,53]:[279,89]);
+      c.drawImage(image,-cx,-cy,480,288);
     }
   }else if(m.kind==='ladder'){
     if(t<.9){

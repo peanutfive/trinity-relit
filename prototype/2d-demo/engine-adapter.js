@@ -35,6 +35,8 @@ import { advanceShadow, completeProjectedReturn, initializeShadow, restoreShadow
   restoreVertexInstallation, recordVertexMirrorCrossing,legacyJapanPassage,moorDoorOpen } from './islet-shadow.js';
 import {freeProjectedAction, projectedWaitMoves, reportProjectedMotion} from './projected-doors.js';
 import {reservoirBottomLit,tickBreath} from './ranch-story.js';
+import {parseRanchYardObservation,freeRanchYardObservation,handleRanchYardObservation} from './ranch-yard-observation.js';
+import {parseRanchBirdOffer,freeRanchBirdOffer,handleRanchBirdOffer} from './ranch-bird-offer.js';
 import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
 import {JAPAN_AIR,AIR_ENDING,advanceJapanAir,freeJapanAirAction,handleJapanAirAction,parseJapanAir} from './japan-air-story.js';
 import {JAPAN_BIRD_AIR,BIRD_ENDING,advanceJapanBird,freeJapanBird,parseJapanBird,waitJapanBird} from './japan-bird-return.js';
@@ -78,6 +80,10 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
+    const offer=parseRanchBirdOffer(state,text);
+    if(offer)return offer;
+    const yard=parseRanchYardObservation(state,text);
+    if(yard)return yard;
     const ranchCarry=parseRanchCarry(state,text);
     if(ranchCarry)return ranchCarry;
     const birdReturn=parseJapanBird(state,text);
@@ -296,7 +302,7 @@ class ExplorationEngine extends GameEngine {
       this._autosave();
       return true;
     }
-    const carryRefusal=freeRanchCarry(state,command);
+    const carryRefusal=freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||freeRanchCarry(state,command);
     if(carryRefusal){this.print(carryRefusal);return true;}
     this._darkCageTurn=darkCageTurn(state,command);
     const missingGarlic=unavailableGarlic(state,garlicAction(state,command));
@@ -417,6 +423,8 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleRanchBirdOffer(this.state,this,command))return true;
+    if(handleRanchYardObservation(this.state,this,command))return true;
     if(handleRanchCarry(this.state,this,command))return true;
     if(handleJapanAirAction(this.state,this,command))return true;
     if(handleSkinkCauldron(this.state,this,command))return true;

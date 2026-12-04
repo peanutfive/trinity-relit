@@ -77,7 +77,7 @@ export function freeRanchCarry(s,cmd){
   }
   if(cmd.verb==='ranch_sink_cage'&&!s.carrying(cage))
     return cageHere(s)?bil("You're not holding the birdcage.",'你手里没有鸟笼。'):bil("You can't see any cage here.",'这里看不到鸟笼。');
-  if(isDeadCommand(cmd)&&!reachable(s))return missing;
+  if(isDeadCommand(cmd)&&['take','examine','drop','put'].includes(cmd.verb)&&!reachable(s))return missing;
   if(ranch(s)&&cmd.noun===live&&['take','examine'].includes(cmd.verb)&&s.itemAt(live)!==s.room&&!s.has(live)&&!(s.itemAt(live)===cage&&cageHere(s)))
     return bil("You can't see any lemming here.",'这里看不到旅鼠。');
   return null;

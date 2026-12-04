@@ -5,7 +5,7 @@ import {placedMetal} from './cliff-actions.js';
 import { getRanchHotspots } from './ranch-actions.js';
 import { shackRouteHotspots, positionDesertBook, positionBookmark } from './shack-route-actions.js';
 import { carriedItemActions,positionPossessionDrop } from './loose-items.js';
-import { positionLooseRuby } from './roadrunner-layout.js';
+import { positionCompanionDrop } from './roadrunner-layout.js';
 import {positionIceItem} from './icicle-layout.js';
 import {positionDroppedSkeletonKey} from './ossuary-key-layout.js';
 import {cageDoorControl,placeCageHotspots} from './cottage-cage-layout.js';
@@ -41,7 +41,7 @@ export function getHotspots(state,options={}) {
     if(object.itemId==='lump')return placedMetal(state,object);
     if(object.itemId==='garlic')return placedGarlic(state,object);
     if(object.itemId==='key_barrow')return positionDroppedSkeletonKey(state,object);
-    return positionIceItem(state,positionLooseRuby(state,positionBookmark(state,object)));
+    return positionIceItem(state,positionCompanionDrop(state,positionBookmark(state,object)));
   });
   const view=coconutView(state);
   if(view.milk && !view.held && view.retrieved){
