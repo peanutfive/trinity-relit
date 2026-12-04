@@ -106,7 +106,33 @@ async function journey(input){
     assert.match(lines.join(' '),reply);assert.ok(!s.cottageWallMap.detail);assert.equal(s.score,saved.score);
     records.push({label,cmd,turn:s.turns,score:s.score,lines});
   }
-  async function stepOutside(side='front'){
+  async function studyBeds(){
+    const plants=[
+      ['herbs',[166,81]],['thyme',[301,166]],['refuse',[414,123]],
+    ];
+    for(const [noun,position] of plants){
+      const before=await state();
+      await point(...position);
+      await waitFor(s=>s.lastCommand==='examine '+noun && s.mode==='dialogue');
+      for(let pageNumber=0;pageNumber<12 && !await page.locator('#garden-smell').isVisible();pageNumber++)
+        await button('#next');
+      if(!touch && noun==='herbs'){
+        // A return to the dialogue's physical controls is also possible by keyboard.
+        for(let tabs=0;tabs<24 && !await page.locator('#garden-smell').evaluate(el=>el===document.activeElement);tabs++)
+          await page.keyboard.press('Tab');
+        assert.ok(await page.locator('#garden-smell').evaluate(el=>el===document.activeElement));
+        await page.keyboard.press('f');
+      }else await button('#garden-smell');
+      await waitFor(s=>s.lastCommand==='smell '+noun);
+      await shot('smelling-'+noun);
+      const {s,lines}=await settle();
+      assert.match(lines.join(' '),({herbs:/酸败/,thyme:/芳香/,refuse:/废弃|杂物|枯茎/})[noun]);
+      assert.equal(s.turns,before.turns+2);assert.equal(s.score,before.score);
+      assert.deepEqual(s.inventory,before.inventory);
+      records.push({label:'smell-'+noun,lines,turn:s.turns});
+    }
+  }
+  async function stepOutside(side='front',onVisit=null){
     const other=side==='front'?'bluff':'herb_garden';
     const entered=await state();
     if(side==='back'&&!entered.cottageDoors.backOpen){
@@ -122,6 +148,7 @@ async function journey(input){
       assert.equal(s.turns,before.turns+1);assert.equal(s.score,saved.score);
       assert.deepEqual(s.inventory,before.inventory);assert.ok(!s.cottageWallMap.detail);
       records.push({label:other==='bluff'?'known-room':'new-garden',to,turn:s.turns,lines});
+      if(to===other && onVisit)await onVisit();
     }
   }
   async function chapterMap(){
@@ -148,6 +175,10 @@ async function journey(input){
     await waitFor(s=>s.room==='cottage'&&s.turns===saved.turns&&s.mode!=='paused');await settle();
     const entry=await state();assert.equal(entry.cottageWallMap.studied,false);assert.ok(!entry.cottageWallMap.detail);
     if(entry.heldItem)await button('#clear-hand');
+    if(process.argv.includes('--herbs')){
+      await stepOutside('back',studyBeds);
+      return;
+    }
     await chapterMap();await shot('wall');
     if(!touch)await approach();
     const first=await read('first-look');

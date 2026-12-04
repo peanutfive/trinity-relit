@@ -16,9 +16,14 @@ const doors={
 function isOpen(view,side){return side==='front'?view.frontOpen:view.backOpen;}
 export const doorImage=d=>'./assets/'+d.image+'-v1.webp';
 export const cottagePanels=room=>doors[room]||[];
-export function visibleCottagePanels(room,state){
+export function visibleCottagePanels(room,state,fleeing=null){
   const view=cottageDoorView(state);
-  return cottagePanels(room).filter(d=>isOpen(view,d.side)===Boolean(d.showOpen));
+  return cottagePanels(room).flatMap(door=>{
+    if(fleeing?.side!==door.side)return isOpen(view,door.side)===Boolean(door.showOpen)?[door]:[];
+    const open=fleeing.doorOpenness ?? (fleeing.doorHeldClosed?0:1);
+    const opacity=door.showOpen?open:1-open;
+    return opacity>0?[{...door,opacity}]:[];
+  });
 }
 export function closedCottageBodies(room,state){
   const view=cottageDoorView(state);

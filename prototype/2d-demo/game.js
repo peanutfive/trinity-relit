@@ -82,8 +82,10 @@ import {cageView,cageAction,parseCageCommand} from './cottage-cage.js';
 import {drawCauldronSurface,rememberGarlicDrop} from './cottage-cauldron-layout.js';
 import {garlicView} from './cottage-cauldron.js';
 import {tomeView} from './cottage-tome.js';
+import {gardenHerbChoices} from './garden-herbs.js';
 import {drawCottageWallMap,drawCottageMapDetail} from './cottage-wall-map-art.js';
 import {drawCottageTome} from './cottage-tome-layout.js';
+import {beginGardenLemmingFlight,gardenLemmingPose,drawGardenLemming} from './garden-lemming-flight.js';
 import {beginCageFlight,beginCageSkinkExit,cageSkinkPose,drawCageSkinkExit,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,lemmingCageControl,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
 import {barrowView} from './barrow-story.js';
 import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundLighting,tunnelEmitters,undergroundArtStatus} from './underground-art.js';
@@ -175,6 +177,7 @@ let director = createNarrativeDirector();
 let portrait = null;
 let exitLock = 0;
 let player;
+let gardenFlight=null;
 let hiveMoment=null, honeyDip=null, flytrapMoment=null, tunnelMoment=null, gripMoment=null;
 let motion;
 let started = false;
@@ -267,6 +270,7 @@ function reset() {
   director = createNarrativeDirector();
   resetWabeArt();
   resetBookmarkMotion();
+  gardenFlight=null;
   resetCageFlight();
   coconutBreak=null;
   hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;
@@ -383,6 +387,7 @@ function stopMovement() {
 }
 
 function show(text, actions = []) {
+  $('.stage').classList.toggle('watching-lemming',Boolean(gardenFlight));
   closeQuest();
   dialogSource = text;
   dialogActions = actions;
@@ -416,7 +421,7 @@ function paintDialog() {
 }
 
 function closeDialog() {
-  $('.stage').classList.remove('reading-wall-map');
+  $('.stage').classList.remove('reading-wall-map','watching-lemming');
   focusedItem = null;
   if(gripMoment?.kind==='hold')gripMoment=null;
   if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
@@ -503,6 +508,11 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    gardenFlight=null;
+    if(preferences.video.effects && !moved && ['herb_garden','cottage'].includes(destination.room)
+      && before.itemLoc.lemming==='cage' && destination.itemAt('lemming')==='destroyed'){
+      gardenFlight=beginGardenLemmingFlight(before,destination,navigationScene(),clock);
+    }
     if(focusedItem==='cottage-wall-map')focusedItem=null;
     const hiveBefore=hiveOpeningView(before),hiveAfter=hiveOpeningView(destination);
     if(moved){hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;}
@@ -678,6 +688,8 @@ async function command(input, actions = [], observedId = null) {
       }
       if(input==='examine magpie' && hiveObservationView(destination).magpieAudible)
         actions.push({id:'magpie-listen',label:'听它说话',run:()=>command('listen to magpie')});
+      for(const choice of gardenHerbChoices(destination,input))
+        actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
       for(const choice of coconutChoices(destination,input)){
         actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
       }
@@ -756,6 +768,7 @@ async function restoreProgress(input) {
     $('#title-save-message').textContent = '';
     started = true; director = createNarrativeDirector(); portrait = null; resetWabeArt();
     resetBookmarkMotion();
+    gardenFlight=null;
     resetCageFlight();
     cauldronPourTime = milkPourTime = -Infinity;
     metalCoolingTime = -Infinity;
@@ -1113,6 +1126,10 @@ function canMovePlayer() {
     && $('#quest').hidden;
 }
 
+function currentGardenLemming(room=engine.state.room){
+  return gardenFlight && preferences.video.effects ? gardenLemmingPose(gardenFlight,room,clock) : null;
+}
+
 function waitForArrivalBeat(){
   const event=director.getState().currentEvent;
   return event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
@@ -1122,6 +1139,7 @@ function update(dt) {
   if (paused || chapterMap.isOpen() || applyingCommand) return;
   if(ending.open){ending.tick(dt);return;}
   clock += dt;
+  if(gardenFlight && !currentGardenLemming())gardenFlight=null;
   director.update(dt);
   if(climbArrivalText && !waitForArrivalBeat()){
     const {text,actions}=climbArrivalText;
@@ -1342,15 +1360,22 @@ function render() {
   }
   if(renderRoom==='cottage')drawCottageWallMap(ctx,propImage,(renderState.hasFlag?.('cottage_wall_map_additions') ?? renderState.flags.includes('cottage_wall_map_additions')));
   drawCageWall(ctx,renderRoom,propImage);
-  for(const panel of visibleCottagePanels(renderRoom,renderState)){
+  const fleeing=currentGardenLemming(renderRoom);
+  for(const panel of visibleCottagePanels(renderRoom,renderState,fleeing)){
     const image=propImage(cottagePanelImage(panel));
-    if(image)ctx.drawImage(image,...panel.bounds);
+    if(image){
+      ctx.save();
+      ctx.globalAlpha*=panel.opacity??1;
+      ctx.drawImage(image,...panel.bounds);
+      ctx.restore();
+    }
   }
   if(renderRoom==='ice_cavern')drawCeilingIce(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='closet')drawClosetThreshold(ctx,renderState,scenes[renderRoom]);
   drawUndergroundAtmosphere(ctx,renderRoom,renderState,player,preferences.video.effects?clock:0,renderObjects);
   const inPram=engine.state.hasFlag('in_pram');
   const actors = renderObjects.filter(object => object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
+  if(fleeing)actors.push({y:fleeing.depthY,draw:()=>drawGardenLemming(ctx,fleeing)});
   if(renderRoom==='cliff_edge'){
     for(const pose of cliffHerdPoses(preferences.video.effects?clock:0))
       actors.push({y:pose.y,draw:()=>drawCliffHerdMember(ctx,pose)});
@@ -1439,7 +1464,7 @@ function render() {
       if(heldItem==='coconut' && coconutView(renderState).retrieved)
         drawHeldCoconut(ctx,player,coconutView(renderState),preferences.video.effects?clock:0,propImage);
       if(hiveOpeningView(renderState).honeyHeld)drawHoneyHand(ctx,player);
-      if(heldItem==='cage')drawHeldCage(ctx,renderState,player,clock,preferences.video.effects,propImage);
+      if(heldItem==='cage' || fleeing)drawHeldCage(ctx,renderState,player,clock,preferences.video.effects,propImage);
       ctx.restore();
     }});
   }
@@ -1776,6 +1801,11 @@ window.addEventListener('keydown', event => {
     }
     return;
   }
+  if(pages.length && key===preferences.bindings.interact && event.target.matches('#choices button')){
+    event.preventDefault();
+    if(!event.repeat && !busy)event.target.click();
+    return;
+  }
   if (event.target.closest('button') && ['Enter', ' '].includes(key)) return;
   if (arrowKeys.includes(key) || key === ' ') event.preventDefault();
   // Held keys already have an entry. A repeat must never restore one cleared
@@ -1908,6 +1938,7 @@ window.render_game_to_text = () => JSON.stringify({
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   cottageMilk:cottageMilkView(engine.state),gardenGarlic:garlicView(engine.state),
   cauldronSteam:engine.state.room==='cottage' && preferences.video.effects && clock-cauldronPourTime<1.15?'surge':'idle',
+  gardenLemming:currentGardenLemming(),
   cageSkinkExit:preferences.video.effects?cageSkinkPose(engine.state.room,clock):null,
   cottageCage:cageView(engine.state),cottageTome:tomeView(engine.state),
   cageFlight:preferences.video.effects?cageFlightView(engine.state.room,clock):null,

@@ -128,3 +128,28 @@ test('旧视觉存档的裂缝发现只还原到同一只仍在岩缝里的旅�
     await g.step('take lemming',known?/out of the fissure/:/struggles away/);
   }
 });
+
+test('携闭笼回到小屋再开笼，旅鼠始终经前门逃走，后门保持原状',async()=>{
+  for(const frontOpen of [false,true]){
+    for(const backOpen of [false,true]){
+      const {e,step}=await atCliff();
+      for(const cmd of ['examine fissure','take lemming','put lemming in cage','close cage','sw','sw','u','enter white door','open back door','enter back door'])
+        await step(cmd);
+      assert.equal(e.state.room,'cottage');
+      if(!backOpen)await step('close back door');
+      if(frontOpen)await step('open front door');
+      if(frontOpen!==backOpen)await step('drop cage');
+      const score=e.state.score;
+      await step('open cage',frontOpen?/out the open front door/:/nudges open the front door/);
+      assert.equal(cageView(e.state).open,true);
+      assert.equal(e.state.hasFlag('cottage_front_open'),true);
+      assert.equal(e.state.hasFlag('cottage_back_open'),backOpen);
+      const restored=await reload(e);
+      await restored.step('examine lemming',/can't see any lemming/,0);
+      await restored.step('enter front door');
+      assert.equal(restored.e.state.room,'bluff');
+      assert.equal(restored.e.state.score,score);
+      assert.ok(lemmingView(restored.e.state).escaped);
+    }
+  }
+});
