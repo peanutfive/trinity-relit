@@ -44,7 +44,7 @@ async function play(touch){
       else if(s.mode==='dialogue'){
         lines.push(s.dialogue.text);
         if(s.desertFlare&&!flares.has(s.desertFlare)){
-          flares.add(s.desertFlare);
+          flares.add(s.desertFlare);assert.equal(await page.locator('.location').isVisible(),false);
           await page.waitForFunction(stage=>{
             const game=JSON.parse(window.render_game_to_text());
             return game.desertFlare===stage&&game.desertFlareDrawn;
@@ -102,6 +102,7 @@ async function play(touch){
     if(delta!==undefined)assert.equal(after.turns-before.turns,delta,command);
     if(screenshot)await shot(screenshot);
     const {s,lines}=await drain();
+    if(s.mode==='exploring')assert.ok(await page.locator('.location').isVisible());
     records.push({command,from:before.room,to:s.room,turns:[before.turns,s.turns],score:s.score,lines});
     return {s,lines};
   }
