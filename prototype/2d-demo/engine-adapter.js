@@ -1,3 +1,5 @@
+import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
+import {advanceSkinkCapture,freeSkinkCapture,handleSkinkCapture,parseSkinkCapture,skinkCaptureView,skinkWaitMoves} from './skink-capture.js';
 import {darkTunnel,freeSkinkAction,parseSkinkAction} from './underground-skink.js';
 import {advanceFlytrap,freeFlytrapAction,handleFlytrapAction,northBogTrapView,parseFlytrapAction} from './north-bog-flytrap.js';
 import {advanceHiveBee,freeHiveOpening,handleHiveOpening,HIVE_ENDING,hiveOpeningView,parseHiveOpening} from './hive-opening.js';
@@ -70,7 +72,7 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
-    const skink=parseSkinkAction(state,text);
+    const skink=parseSkinkCauldron(state,text) || parseSkinkCapture(state,text) || parseSkinkAction(state,text);
     if(skink)return skink;
     const observation=parseFlytrapAction(state,text) || parseHiveOpening(state,text) || parseHiveObservation(state,text);
     if(observation)return observation;
@@ -223,12 +225,12 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     const state = this.state;
     this._shadowTurnStart=state.turns;
-    if(darkTunnel(state) && (command.cmd==='look' || ['examine','look','take','reach'].includes(command.verb)
+    if(darkTunnel(state) && (command.cmd==='look' || ['examine','look','take','reach','inspect_skink','take_skink','listen_skink'].includes(command.verb)
       || (command.noun==='lantern' && !state.has('lantern') && command.verb?.startsWith('lantern_')))){
       this.print("It's too dark to see.\n\n四下漆黑，什么也看不见。");
       return true;
     }
-    const skinkRefusal=freeSkinkAction(state,command);
+    const skinkRefusal=freeSkinkCauldron(state,command) || freeSkinkCapture(state,command) || freeSkinkAction(state,command);
     if(skinkRefusal){this.print(skinkRefusal);return true;}
     const hiveRefusal=freeHiveOpening(state,command) || freeHiveObservation(state,command);
     if(hiveRefusal){
@@ -378,7 +380,8 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
-    if(handleFlytrapAction(this.state,this,command))return true;
+    if(handleSkinkCauldron(this.state,this,command))return true;
+    if(handleSkinkCapture(this.state,this,command) || handleFlytrapAction(this.state,this,command))return true;
     if(handleHiveOpening(this.state,this,command) || handleHiveObservation(this.state,this,command) || handleCottageMilk(this.state,this,command) || handleCoconutAction(this.state,this,command) || handlePacificWatchAction(this.state,this,command) || handlePacificTideAction(this.state,this,command))return true;
     if(handleChasmAction(this.state,this,command))return true;
     if(await handleOrbitReturn(this.state,this,command))return true;
@@ -433,7 +436,8 @@ class ExplorationEngine extends GameEngine {
       const lamp=lanternWaitMoves(this.state);
       const trap=northBogTrapView(this.state);
       const waitingAtTrap=trap.here && !trap.open;
-      const quietWait=waitingAtTrap || atModernScaffoldLanding(this.state) || darkTunnel(this.state);
+      const skinkWait=skinkWaitMoves(this.state);
+      const quietWait=waitingAtTrap || skinkWait!==null || atModernScaffoldLanding(this.state) || darkTunnel(this.state);
       let moves=projected ?? (quietWait?4:lamp);
       if(projected!==null && this.state.hasFlag('lantern_on') && this.state.room!=='waterfall')moves=Math.min(moves,lamp);
       if(!this.currentRoom().onWait && roadrunnerWait(this.state))moves++;
@@ -442,6 +446,11 @@ class ExplorationEngine extends GameEngine {
         const quietWabe=this.state.chapter==='wabe' && !this.currentRoom().onWait
           && !['barrow','the_river'].includes(this.state.room) && projected===null;
         moves=Math.min(quietWabe ? 4 : moves,ice);
+      }
+      if(skinkWait!==null){
+        moves=Math.min(moves,skinkWait);
+        if(this.state.hasFlag('lantern_on') && ['underground_1','underground_2','underground_3','ossuary'].includes(this.state.room))
+          moves=Math.min(moves,lamp);
       }
       if(waitingAtTrap)moves=Math.min(moves,trap.remaining+1);
       this.state.turns+=moves-1;
@@ -464,7 +473,7 @@ class ExplorationEngine extends GameEngine {
     const awaitingRanchEnding=this.state.chapter==='ranch' && this.state.hasFlag('ranch_snake_bitten');
     const inArbor=this.state.chapter==='wabe' && ['arboretum','north_arbor','south_arbor','top_of_arbor','trellises'].includes(this.state.room);
     const lampRoute=this.state.itemAt('lantern') && this.state.itemAt('lantern')!=='destroyed';
-    const localFreeChecks=['under_cliff','north_bog'].includes(this.state.room) || hiveOpeningView(this.state).disturbed || coconutView(this.state).remaining>0 || atModernScaffoldLanding(this.state) || atModernPacificBeach(this.state) || ['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden','chasms_brink',WABE_MESA,'scaffold'].includes(this.state.room);
+    const localFreeChecks=skinkCaptureView(this.state).active || ['under_cliff','north_bog'].includes(this.state.room) || hiveOpeningView(this.state).disturbed || coconutView(this.state).remaining>0 || atModernScaffoldLanding(this.state) || atModernPacificBeach(this.state) || ['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden','chasms_brink',WABE_MESA,'scaffold'].includes(this.state.room);
     const trackingIce=this.state.itemAt('icicle') && this.state.itemAt('icicle')!=='destroyed';
     if(this.state.chapter==='prologue' || ((orbitView(this.state).modern || this.state.room==='promontory' || giantFilmView(this.state).wrapped || this.state.chapter==='tundra' || birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || this.state.has('cage') || localFreeChecks)
       && ['i','inventory','score','物品','背包','分数'].includes(input.toLowerCase()))) this.state.turns--;
@@ -532,6 +541,7 @@ class ExplorationEngine extends GameEngine {
     advanceFerry(this.state,this);
     advanceCoconut(this.state,this);
     advancePacificTide(this.state,this);
+    advanceSkinkCapture(this.state,this);
     advanceHiveBee(this.state,this);
     advanceFlytrap(this.state,this);
     advanceRoadrunner(this.state,this,islandWasOpen);

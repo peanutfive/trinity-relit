@@ -1,3 +1,5 @@
+import {skinkCaptureView} from './skink-capture.js';
+import {skinkGripCut,drawSkinkGrip,SKINK_POCKET_SECONDS,captureBeat,captureCue,capturePose,circlePose,drawFissureLight,heldSkinkPose,paintCaptureSkink,skinkBodyTarget} from './skink-capture-art.js';
 import {skinkView,darkTunnel} from './underground-skink.js';
 import {skinkMotion,skinkPose,flightPage,drawTunnelSkink,drawSkinkDetail} from './underground-skink-art.js';
 import {northBogTrapView,northBogTrapChoices} from './north-bog-flytrap.js';
@@ -81,7 +83,7 @@ import {drawCauldronSurface,rememberGarlicDrop} from './cottage-cauldron-layout.
 import {garlicView} from './cottage-cauldron.js';
 import {tomeView} from './cottage-tome.js';
 import {drawCottageTome} from './cottage-tome-layout.js';
-import {beginCageFlight,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,lemmingCageControl,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
+import {beginCageFlight,beginCageSkinkExit,cageSkinkPose,drawCageSkinkExit,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,lemmingCageControl,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
 import {barrowView} from './barrow-story.js';
 import {renderUndergroundSprite,drawUndergroundAtmosphere,undergroundLighting,tunnelEmitters,undergroundArtStatus} from './underground-art.js';
 import {renderCliffSprite,drawGiantBee,cliffArtStatus,drawMetalCoolingSteam,METAL_COOLING_SECONDS} from './cliff-art.js';
@@ -172,7 +174,7 @@ let director = createNarrativeDirector();
 let portrait = null;
 let exitLock = 0;
 let player;
-let hiveMoment=null, honeyDip=null, flytrapMoment=null, tunnelMoment=null;
+let hiveMoment=null, honeyDip=null, flytrapMoment=null, tunnelMoment=null, gripMoment=null;
 let motion;
 let started = false;
 let discovery = createDiscovery();
@@ -265,7 +267,7 @@ function reset() {
   resetBookmarkMotion();
   resetCageFlight();
   coconutBreak=null;
-  hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;
+  hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;
   coconutTossTime=-Infinity;
   coastPressTime = -Infinity;
   cauldronPourTime = milkPourTime = -Infinity;
@@ -338,7 +340,8 @@ function updateHud() {
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
   $('#hand-kit').hidden = !heldItem || !started || paused || reading || cryptInspection.open || director.getState().currentEvent==='bird_optics';
   const watchPlace=heldItem==='watch' && pacificWatchView(engine.state) && engine.state.itemAt('watch');
-  const equippedLabel=watchPlace==='worn'?'腕上':watchPlace==='pocket'?'口袋':'手中';
+  const inPocket=heldItem && engine.state.inPocket(heldItem);
+  const equippedLabel=watchPlace==='worn'?'腕上':inPocket?'口袋':'手中';
   $('#held-item').textContent = heldItem ? equippedLabel+' · '+ITEMS[heldItem].cn : '';
 }
 
@@ -396,7 +399,7 @@ function paintDialog() {
   $('#text').textContent = pages[pageIndex];
   $('#choices').replaceChildren();
   const last = pageIndex === pages.length - 1;
-  if(tunnelMoment && tunnelMoment.time===null && flightPage(tunnelMoment.kind,pages[pageIndex],last))
+  if(tunnelMoment && tunnelMoment.time===null && (tunnelMoment.capture?captureCue:flightPage)(tunnelMoment.kind,pages[pageIndex],last))
     tunnelMoment.time=clock;
   if (last) for (const action of dialogActions) {
     const button = document.createElement('button');
@@ -411,6 +414,7 @@ function paintDialog() {
 
 function closeDialog() {
   focusedItem = null;
+  if(gripMoment?.kind==='hold')gripMoment=null;
   if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
   $('#dialogue').hidden = true;
   pages = [];
@@ -496,7 +500,7 @@ async function command(input, actions = [], observedId = null) {
     const destination = engine.state;
     const moved = before.room !== destination.room;
     const hiveBefore=hiveOpeningView(before),hiveAfter=hiveOpeningView(destination);
-    if(moved){hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;}
+    if(moved){hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;}
     if(!moved && destination.room==='cottage' && input==='put hand in cauldron' && destination.turns===before.turns+1)
       honeyDip={time:clock,coated:hiveBefore.honeyHeld};
     if(hiveAfter.ending && !hiveBefore.ending)hiveMoment={kind:hiveAfter.ending,time:clock};
@@ -526,6 +530,8 @@ async function command(input, actions = [], observedId = null) {
       milkPourTime=clock;
     if(before.room==='cottage' && !garlicView(before).offered && garlicView(destination).offered)
       cauldronPourTime=clock;
+    if(input==='put skink in cauldron' && before.room==='cottage' &&
+      before.itemLoc.skink==='inventory' && destination.itemAt('skink')==='destroyed')cauldronPourTime=clock;
     if(before.room==='crater' && !craterMetalView(before).cooled && craterMetalView(destination).cooled)
       metalCoolingTime=clock;
     if(!moved && (destination.room==='ice_cavern'||before.itemLoc.icicle!==destination.itemAt('icicle')))
@@ -550,6 +556,8 @@ async function command(input, actions = [], observedId = null) {
     if(!moved && before.itemLoc.lump!==destination.itemAt('lump'))rememberMetalDrop(before,destination,navigationScene());
     if(!moved && before.itemLoc.cage!==destination.itemAt('cage'))rememberCageDrop(before,destination,navigationScene());
     if(cageOpening && preferences.video.effects)beginCageFlight(before,destination,clock);
+    if(input==='put skink in cage' && before.itemLoc.skink==='inventory' && cageView(before).open
+      && destination.itemAt('skink')==='destroyed' && preferences.video.effects)beginCageSkinkExit(before,clock);
     if(!moved && destination.chapter==='desert')rememberDesertBookDrop(before,destination,navigationScene());
     if(!moved && ['ranch','desert','islet'].includes(destination.chapter) && before.itemLoc.ruby!==destination.itemAt('ruby'))
       rememberRubyDrop(before,destination,navigationScene());
@@ -592,7 +600,14 @@ async function command(input, actions = [], observedId = null) {
       stopMovement(); motion.blend = 0; player.walk = 0; exitLock = 0.5;
     }
     normalizePlayerLocation();
-    const sighting=skinkMotion(before,destination);
+    const now=skinkCaptureView(destination),prior=skinkCaptureView(before);
+    const grip=skinkGripCut(prior,now);
+    gripMoment=grip?{kind:grip,time:clock,room:destination.room}:null;
+    const usedAtCottage=(input==='put skink in cage' && cageView(before).open) || input==='put skink in cauldron';
+    const beat=usedAtCottage?null:captureBeat(prior,now,destination.room);
+    if(beat)tunnelMoment={kind:beat,time:null,room:destination.room,capture:true};
+    else if(tunnelMoment?.capture)tunnelMoment=null;
+    const sighting=now.active?null:skinkMotion(before,destination);
     if(sighting)tunnelMoment={kind:sighting,time:null,room:destination.room};
     const bogMotion=trapMotion(northBogTrapView(before),northBogTrapView(destination));
     if(bogMotion)flytrapMoment={kind:bogMotion,time:clock,from:beePoint(player,clock)};
@@ -624,6 +639,12 @@ async function command(input, actions = [], observedId = null) {
       output=riverEndingLead(output,conclusion);
     }
     if (output.length) {
+      if(input==='take skink' && now.held){
+        actions.push({id:'skink-pocket',label:'收进口袋',run:()=>command('put skink in pocket')});
+        actions.push({id:'skink-inspect',label:'仔细端详',run:()=>command('examine skink')});
+      }
+      if(now.pocketed && ['examine skink','put skink in cage','put skink in cauldron'].includes(input))
+        actions.push({id:'skink-unpocket',label:'从口袋取出',run:()=>command('take skink')});
       if(destination.room==='promontory'){
         if(giantFilmView(destination).inDish){
           actions=[{id:'dish-wait',label:'静候片刻',run:()=>command('wait')},{id:'dish-exit',label:'爬出碟子',run:()=>command('exit dish')}];
@@ -713,7 +734,7 @@ async function restoreProgress(input) {
     const restored = await saveStore.restore(engine, input);
     if (!restored.ok) throw restored.error;
     coconutBreak=null;
-    hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;
+    hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;
     coconutTossTime=-Infinity;
     coastPressTime=-Infinity;
     ending.close();
@@ -789,9 +810,12 @@ function objects() {
       baked:true,pointerOnly:!hive.disturbed,pointerShape:{kind:'ellipse',x:341.8,y:87.9,rx:3.5,ry:3,priority:5},
       actions:[hive.disturbed?{label:'伸手探进洞里',command:'reach into hive'}:{label:'察看巢口',command:'examine opening'}]});
   }
+  const animal=skinkBodyTarget(engine.state.room,skinkCaptureView(engine.state),player,preferences.video.effects?clock:0);
+  if(animal)listed.push(animal);
   const ids=new Set(listed.map(object=>object.id));
   const persistent=director.getState(engine.state).persistentActors.filter(object=>object.room===engine.state.room&&!ids.has(object.id));
   return [...listed,...persistent].map(object=>{
+    if(object.kind==='skink_feet'||object.kind==='skink_hand')return object;
     if(object.kind==='orbit_membrane'){
       const {x,y}=orbitalPose(hullApproachProgress(engine.state));
       return {...object,x:player.x,y:player.y,pointerShape:{...object.pointerShape,x,y:y-17}};
@@ -810,7 +834,8 @@ function nearby() {
   const targets=objects();
   if(giantFilmView(engine.state).inDish)return targets.find(object=>object.kind==='completion_dish');
   if(aboard()) return targets.find(object=>object.id==='the_river:'+boatSelection);
-  return nearbyTarget(targets.filter(object=>!object.actorRelative),player) || targets.find(object=>object.actorRelative);
+  const skink=targets.find(object=>object.kind==='skink_feet' || (object.kind==='skink_hand' && !heldItem));
+  return skink || nearbyTarget(targets.filter(object=>!object.actorRelative),player) || targets.find(object=>object.actorRelative);
 }
 
 function interact() {
@@ -871,7 +896,7 @@ function interactWith(object) {
   }
   if(object.kind==='ug_crevice' && input==='examine crevice'){
     for(const choice of object.actions.slice(1))
-      actions.push({id:choice.command==='take skink'?'skink-reach':'skink-listen',
+      actions.push({id:choice.command==='take splinter'?'skink-wood-reach':choice.command==='take skink'?'skink-reach':'skink-listen',
         label:choice.label,run:()=>command(choice.command)});
   }
   if(object.kind==='ug_cauldron'||object.kind==='cauldron_rim'){
@@ -907,6 +932,8 @@ function cageControls(state,inventoryPanel=false){
     {id:prefix+(inventoryPanel?'look':'look-in'),label:'查看笼内',command:'look in cage'}];
   const handling=lemmingCageControl(state,view);
   if(handling?.command==='put lemming in cage')controls.unshift({id:prefix+'insert',...handling});
+  if(inventoryPanel && heldItem==='skink' && state.has('skink'))
+    controls.unshift({id:prefix+'skink',label:'放进鸟笼',command:'put skink in cage'});
   if(view.magpie&&!inventoryPanel)controls.push({id:'cage-magpie',label:'观察喜鹊',command:'examine magpie'});
   return controls.map(({id,label,command:input})=>({id,label,run:()=>{
     if(inventoryPanel)closeDialog();
@@ -928,12 +955,20 @@ function inventory() {
   $('#dialogue').hidden = false;
   $('#speaker').textContent = '随身物品';
   $('#page').textContent = '';
-  $('#text').textContent = '选择一件物品拿在手中，再点击场景尝试使用。点击手中物品可以近看。';
+  $('#text').textContent = '选好物品后，点击场景尝试使用。点击已选物品可以近看。';
   $('#choices').replaceChildren();
   for (const { id } of engine.state.inventoryList()) {
     const button = document.createElement('button');
     button.textContent = ITEMS[id].cn;
     button.onclick = () => {heldItem=id;closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);$('#hand-status').textContent='';updateHud();};
+    $('#choices').append(button);
+  }
+  if(heldItem==='skink' && engine.state.has('skink')){
+    const pocket=engine.state.inPocket('skink');
+    const button=document.createElement('button');
+    button.id=pocket?'inventory-skink-take':'inventory-skink-pocket';
+    button.textContent=pocket?'从口袋取出':'收进口袋';
+    button.onclick=()=>{closeDialog();command(pocket?'take skink':'put skink in pocket');};
     $('#choices').append(button);
   }
   const coconutTool=coconutToolCommand(engine.state,heldItem);
@@ -981,7 +1016,7 @@ function inventory() {
     button.onclick=()=>{closeDialog();command(cover?(open?'close book':'open book'):'put slip in book');};
     $('#choices').append(button);
   }
-  if((heldItem==='cage'||heldItem==='lemming'||lemmingCageControl(engine.state))&&engine.state.has('cage'))for(const control of cageControls(engine.state,true)){
+  if((heldItem==='cage'||heldItem==='lemming'||heldItem==='skink'||lemmingCageControl(engine.state))&&engine.state.has('cage'))for(const control of cageControls(engine.state,true)){
     const button=document.createElement('button');
     button.id=control.id;button.textContent=control.label;button.onclick=control.run;
     $('#choices').append(button);
@@ -1306,7 +1341,16 @@ function render() {
   const inPram=engine.state.hasFlag('in_pram');
   const actors = renderObjects.filter(object => object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
   const skink=!crossing && renderRoom===tunnelMoment?.room?tunnelMoment:null;
-  if(skink){
+  const captureView=skinkCaptureView(renderState);
+  if(renderRoom==='underground_1' && captureView.splinterFixed)
+    drawFissureLight(ctx,preferences.video.effects?clock:0);
+  if(!crossing && !darkTunnel(renderState)){
+    const time=preferences.video.effects?clock:0;
+    const moving=preferences.video.effects && skink?.capture && capturePose(skink.kind,skinkAge(),player);
+    const pose=moving||(captureView.held?heldSkinkPose(player,time):captureView.canTake?circlePose(player,time):null);
+    if(pose)actors.push({y:captureView.held?player.y+.2:pose.y,draw:()=>paintCaptureSkink(ctx,pose,propImage)});
+  }
+  if(skink && !skink.capture){
     const age=skinkAge(),still=!preferences.video.effects;
     const pose=skinkPose(skink.kind,age,still);
     if(pose)actors.push({y:pose.y,draw:()=>drawTunnelSkink(ctx,skink.kind,age,propImage,still)});
@@ -1397,7 +1441,10 @@ function render() {
     const age=preferences.video.effects && hiveMoment?clock-hiveMoment.time:Infinity;
     for(let i=0;i<16;i++)drawGiantBee(ctx,hiveSwarmPoint(player,i,hiveTime,age),hiveTime,i);
   }
-  if(preferences.video.effects)drawCageFlight(ctx,renderRoom,clock,propImage);
+  if(preferences.video.effects){
+    drawCageFlight(ctx,renderRoom,clock,propImage);
+    drawCageSkinkExit(ctx,renderRoom,clock,propImage);
+  }
   if(renderRoom==='ice_cavern')drawIceStrike(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='barrow')drawBarrowLight(ctx,renderState,renderObjects,player);
   if(renderRoom==='closet')drawClosetLight(ctx,renderState,player,renderObjects);
@@ -1421,7 +1468,9 @@ function render() {
     }
     return;
   }
-  if(skink)drawSkinkDetail(ctx,skink.kind,skinkAge(),propImage,
+  if(!crossing && gripMoment?.room===renderRoom && (pages.length || gripMoment.kind==='pocket'))
+    drawSkinkGrip(ctx,gripMoment.kind,clock-gripMoment.time,propImage,!preferences.video.effects);
+  if(skink && !skink.capture)drawSkinkDetail(ctx,skink.kind,skinkAge(),propImage,
     undergroundLighting(renderState).lantern?'lantern':'splinter',!preferences.video.effects);
   if(renderRoom==='under_cliff' && !crossing && hiveMoment &&
     ['first-sting','honey'].includes(hiveMoment.kind) && clock-hiveMoment.time<HIVE_REACH_SECONDS)
@@ -1829,8 +1878,9 @@ window.render_game_to_text = () => JSON.stringify({
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
   chasmBridge:chasmBridgeView(engine.state),mesaDoor:mesaDoorView(engine.state),
   pacificWatch:pacificWatchView(engine.state),pacificCoast:pacificCoastView(engine.state),pacificTide:pacificTideView(engine.state),coconut:coconutView(engine.state),
-  skink:skinkView(engine.state),skinkMotion:tunnelMoment && !darkTunnel(engine.state)
-    && skinkPose(tunnelMoment.kind,skinkAge())?
+  skinkGrip:gripMoment && (gripMoment.kind==='hold'?pages.length>0:clock-gripMoment.time<SKINK_POCKET_SECONDS)?gripMoment.kind:null,
+  skinkCapture:skinkCaptureView(engine.state),skink:skinkView(engine.state),skinkMotion:tunnelMoment && !darkTunnel(engine.state)
+    && (tunnelMoment.capture?capturePose(tunnelMoment.kind,skinkAge(),player):skinkPose(tunnelMoment.kind,skinkAge()))?
     {kind:tunnelMoment.kind,active:true,phase:tunnelMoment.time===null?'sighting':'flight',
       age:skinkAge()}:null,
   tunnelLights:engine.state.room.startsWith('underground_')?tunnelEmitters(engine.state,player,objects()):[],
@@ -1839,6 +1889,7 @@ window.render_game_to_text = () => JSON.stringify({
   cottageDoors:cottageDoorView(engine.state),tundraDoor:tundraDoorView(engine.state),
   cottageMilk:cottageMilkView(engine.state),gardenGarlic:garlicView(engine.state),
   cauldronSteam:engine.state.room==='cottage' && preferences.video.effects && clock-cauldronPourTime<1.15?'surge':'idle',
+  cageSkinkExit:preferences.video.effects?cageSkinkPose(engine.state.room,clock):null,
   cottageCage:cageView(engine.state),cottageTome:tomeView(engine.state),
   cageFlight:preferences.video.effects?cageFlightView(engine.state.room,clock):null,
   icicle:icicleView(engine.state),

@@ -54,6 +54,8 @@ export function cageContents(s) {
 }
 
 export function parseCageCommand(input) {
+  if (/^put (?:the )?(?:skink|lizard) (?:in|into) (?:the )?(?:bird ?cage|cage)$|^(?:把|将)?(?:石龙子|蜥蜴)(?:放进|放入|放到)(?:鸟笼|笼子)(?:里)?$/.test(input))
+    return {type:'simple', verb:'put_skink_in_cage', noun:'cage'};
   const inside = input.match(/^(?:look|peek|peer) (?:in|inside|into) (?:the )?(?:bird ?cage|cage)$|^(?:查看|看|察看)(?:鸟笼|笼子|笼)(?:内|里|里面)$/);
   if (inside) return {type:'simple', verb:'look_in_cage', noun:'cage'};
   const cn = input.match(/^(拿起|拿|拾起|放下|查看|看|观察|打开|合上|关闭|关上)(鸟笼|笼子|喜鹊)$/);
@@ -76,13 +78,15 @@ export function cageAction(s, cmd) {
   if (!cageNames.includes(cmd.noun)) return null;
   // Its own container handler keeps the cupboard's item ordering and location consistent.
   if (s.room === 'kitchen' && s.itemAt('cage') === 'cupboard' && cmd.verb === 'take') return null;
-  return ['open','close','examine','take','drop','look_in_cage'].includes(cmd.verb) ? cmd.verb : null;
+  return ['open','close','examine','take','drop','look_in_cage','put_skink_in_cage'].includes(cmd.verb) ? cmd.verb : null;
 }
 
 export function freeCageAction(s, action) {
   if (!action) return null;
   const view = cageView(s);
   const available = view.held || view.here || (s.room === 'kitchen' && view.location === 'cupboard');
+  if (action === 'put_skink_in_cage' && !s.has('skink'))
+    return bil("You're not holding that.", '你没拿着那样东西。');
   if (action.endsWith('_magpie')) return available && view.magpie ? null : bil("You can't see any magpie here.", '这里看不到喜鹊。');
   if (action === 'drop' && !view.held) return available
     ? bil("You're not holding a birdcage.", '你手里没拿着鸟笼。') : bil("You're not holding that.", '你没拿着那样东西。');
@@ -92,6 +96,17 @@ export function freeCageAction(s, action) {
 export async function handleCageAction(s, eng, action) {
   const view = cageView(s);
   switch (action) {
+    case 'put_skink_in_cage':
+      if (s.itemAt('skink') === 'pocket') {
+        eng.print(bil("You'll have to take it out of your pocket first.", '你得先把它从口袋里拿出来。'));
+      } else if (!view.open) {
+        eng.print(bil("You'd have to open the birdcage to do that.", '你得先打开鸟笼。'));
+      } else {
+        eng.print(bil('You put the skink into the birdcage. The skink squeezes out of the cage and scurries out of sight.',
+          '你把石龙子放进鸟笼。它从柳条间的缝隙钻了出来，一溜烟跑没了影。'));
+        s.destroy('skink');
+      }
+      break;
     case 'examine': eng.print(cageDescription(s)); break;
     case 'look_in_cage': {
       const animal = occupant(view);

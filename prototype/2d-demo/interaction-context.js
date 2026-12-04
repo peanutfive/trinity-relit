@@ -2,7 +2,7 @@ import {resolveInteraction} from './interaction-intent.js';
 import {lemmingCageControl} from './cottage-cage-layout.js';
 const navigation=/^(?:n|ne|e|se|s|sw|w|nw|u|d|in|out|enter (?:white |front |back )?door|enter water|enter dory|exit dory)$/;
 function physicalHint(command,target){
-  if(command==='put garlic in cauldron')return '投入锅中';
+  if(command==='put garlic in cauldron'||command==='put skink in cauldron')return '投入锅中';
   if(command==='put garlic on pile')return '放回堆上';
   if(command==='take garlic')return '拾起蒜瓣';
   if(command==='search refuse')return '翻找';
@@ -14,7 +14,7 @@ function physicalHint(command,target){
   if(command==='put slip in book')return '夹入书中';
   if(command==='take slip')return '拾起书签';
   if(command==='take lemming')return '伸手轻拿';
-  if(command==='put lemming in cage')return '放进鸟笼';
+  if(command==='put lemming in cage'||command==='put skink in cage')return '放进鸟笼';
   if(command==='take cage')return '拿起鸟笼';
   if(command==='open cage')return '打开鸟笼';
   if(command==='close cage')return '关上鸟笼';

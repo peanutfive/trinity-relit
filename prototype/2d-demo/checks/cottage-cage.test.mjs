@@ -140,3 +140,53 @@ test('原版笼程序的封闭空间例外：黑暗中只开笼，照亮的闭�
     if(!light)assert.doesNotMatch(opened,/flutters/);
   }
 });
+
+test('小屋柳条鸟笼留不住石龙子；从口袋取出的时机影响逃走方式',async()=>{
+  for(const openFirst of [false,true]){
+    const {game,step}=await cottage();
+    const state=game.state;
+    state.setFlag('underground_skink_flushed');
+    state.setFlag('underground_skink_taken');
+    state.toPocket('skink');
+    if(openFirst)await step('open cage',/soars through the open door/);
+    await step('把石龙子放进鸟笼',/out of your pocket first/);
+    assert.ok(state.inPocket('skink'));
+    await step('take skink',/squirms violently/);
+    const loaded=session();await loaded.game.deserialize(game.serialize());
+    const response=await loaded.step('put skink into the birdcage',
+      openFirst?/squeezes out of the cage/:/open the birdcage.*[\s\S]*wiggles out of your grasp/);
+    if(openFirst)assert.doesNotMatch(response,/wiggles out of your grasp/);
+    assert.equal(loaded.game.state.itemAt('skink'),'destroyed');
+    assert.equal(cageView(loaded.game.state).magpie,!openFirst);
+    await loaded.step('put skink in cage',/not holding that/,0);
+    await loaded.step('look in cage',openFirst?/nothing unusual/:/a magpie/);
+  }
+});
+
+test('石龙子从可见笼条钻出，落到笼下地面；其他房间、动画结束及读档均不显示残影',async()=>{
+  const {beginCageSkinkExit,cageSkinkPose,resetCageFlight}=await import('../cottage-cage-layout.js');
+  for(const location of ['cottage','inventory']){
+    const held=location==='inventory';
+    beginCageSkinkExit({room:'cottage',itemLoc:{cage:location},
+      visual:{player:{x:251,y:132,face:'left'},hotspots:[{id:'cottage:cage',y:119,visualOptions:{art:{x:321,y:40}}}]}},5);
+    const start=cageSkinkPose('cottage',5),ground=cageSkinkPose('cottage',5.9);
+    assert.equal(start.x,held?239:321);assert.equal(start.y,held?115:40);
+    assert.equal(ground.y,held?132:119);
+    assert.equal(cageSkinkPose('bluff',5.2),null);
+    assert.equal(cageSkinkPose('cottage',7),null);
+    resetCageFlight();assert.equal(cageSkinkPose('cottage',5.2),null);
+  }
+});
+
+test('小屋交互只在玩家选中石龙子后对笼身或锅沿使用它，笼闩仍可单独操作',async()=>{
+  const {resolveInteraction}=await import('../interaction-intent.js');
+  const {game}=await cottage();game.state.toPocket('skink');
+  const cage={id:'cottage:cage',kind:'cottage_cage',actions:[{command:'examine cage'}]};
+  const latch={id:'cottage:cage-door',kind:'cottage_cage_door',actions:[{command:'open cage'}]};
+  const rim={id:'cottage:cauldron-rim',kind:'cauldron_rim'};
+  const use=(target,heldItem)=>resolveInteraction(game.state,target,{heldItem});
+  assert.equal(use(cage,null),'examine cage');assert.equal(use(cage,'skink'),'put skink in cage');
+  assert.equal(use(latch,'skink'),'open cage');assert.equal(use(rim,null),'look in cauldron');
+  assert.equal(use(rim,'skink'),'put skink in cauldron');
+  game.state.destroy('skink');assert.equal(use(cage,'skink'),'examine cage');
+});

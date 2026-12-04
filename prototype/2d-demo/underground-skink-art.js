@@ -36,7 +36,7 @@ export function skinkPose(kind,age,still=false){
     visible:1-ease(progress-(path.length-2)),
     stride:t>.58 && !still?Math.sin(progress*16):0};
 }
-function drawLizard(c,image,pose,width){
+export function drawLizard(c,image,pose,width){
   c.save();c.translate(pose.x,pose.y);c.scale(pose.right?-1:1,1);c.rotate(pose.tilt);
   c.globalAlpha*=pose.visible;
   const h=width*image.naturalHeight/image.naturalWidth;

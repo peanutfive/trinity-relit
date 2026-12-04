@@ -1,3 +1,5 @@
+import {SKINK_CREVICE} from './skink-capture.js';
+import {litFissure} from './skink-capture-art.js';
 import {undergroundDoorView} from './underground-story.js';
 import {darkTunnel,skinkView} from './underground-skink.js';
 import {lanternSwitchCommand} from './lantern-story.js';
@@ -81,13 +83,14 @@ export function getUndergroundHotspots(s){
   }
   if(s.room==='underground_1')objects.push(
     prop('underground_1:crevice',P.crevice,'裂缝','ug_crevice',[a('观察裂缝','examine crevice'),
+      ...(s.itemLoc?.splinter===SKINK_CREVICE?[a('试着够木片','take splinter')]:[]),
       ...(skinkView(s).inCrevice?[a('听听缝里的动静','listen to skink'),a('试着够它','take skink')]:[])],
-      {baked:true,eventId:'examine_crevice',pointerShape:ellipse(240,231,48,20)}),
+      {baked:true,eventId:'examine_crevice',pointerShape:ellipse(litFissure.x,litFissure.y,19,12)}),
     prop('underground_1:landslide',P.landslide,'塌方','ug_landslide',[a('观察塌方','examine landslide')],{baked:true,eventId:'examine_landslide',radius:33,pointerShape:ellipse(31,110,29,25)})
   );
   if(s.room==='underground_3')objects.push(prop('underground_3:cylinder',P.cylinder,'金属圆筒','ug_cylinder',[a('观察圆筒','examine cylinder')],{baked:true,eventId:'examine_cylinder',pointerShape:ellipse(350,145,22,22)}));
   const dropped={bluff:[240,185],cottage:[170,210],cemetery:[260,218],barrow:[240,220],ossuary:[242,200],underground_1:[180,165],underground_2:[180,189],underground_3:[190,205]}[s.room];
-  s.roomItems().filter(id=>ITEMS[id]).forEach((id,i)=>{
+  s.roomItems().filter(id=>ITEMS[id] && id!=='skink').forEach((id,i)=>{
     const item=ITEMS[id],noun=item.aliases?.[0]||id;
     const p=s.room==='underground_2'&&id==='lantern'?{x:180,y:189}:s.room==='underground_2'&&id==='splinter'?{x:235,y:189}:id==='soap_bubble'&&s.room==='cottage'?P.bubble:id==='walkie_talkie'&&s.room==='underground_2'?P.walkie:id==='lantern'&&s.room==='underground_3'?P.lantern:{x:dropped[0]+(i%3)*9,y:dropped[1]+Math.floor(i/3)*6};
     const actions=[a('查看',`examine ${noun}`)];if(!item.fixed)actions.push(a('拿取',`take ${noun}`));

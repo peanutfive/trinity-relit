@@ -7,6 +7,8 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(!object)return null;
   const actions=object.actions||[],find=prefix=>actions.find(a=>a.command.startsWith(prefix))?.command;
   const seen=observed.has(object.id);
+  if(object.kind==='skink_feet'||object.kind==='skink_hand')return actions[0]?.command;
+  if(object.kind==='ug_crevice' && heldItem==='splinter' && state.carrying('splinter') && state.hasFlag('underground_skink_in_crevice'))return 'put splinter in crevice';
   if(object.kind==='tide_fruit')return seen?find('point at '):find('examine ');
   if(object.kind==='tide_animal'||object.kind==='tide_tree')return find('examine ');
   if(object.kind==='coconut_milk')return find('drink milk');
@@ -67,6 +69,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   }
   if(object.itemId==='garlic' && object.visualOptions?.onPile)return 'take garlic';
   if(object.kind==='ug_cauldron'||object.kind==='cauldron_rim'){
+    if(heldItem==='skink' && state.has('skink'))return 'put skink in cauldron';
     if(heldItem==='coconut' && state.has('coconut') && state.hasFlag('pacific_coconut_retrieved'))
       return state.hasFlag('coconut_cracked')?'pour milk into cauldron':'pour coconut into cauldron';
     if(heldItem==='garlic' && state.has('garlic'))return 'put garlic in cauldron';
@@ -78,7 +81,10 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='cottage_tome_leaf'||object.kind==='cottage_pedestal')return actions[0]?.command;
   if(object.kind==='tundra_fissure')return actions[0]?.command;
   if(object.kind==='tundra_lemming' && object.visual!==false)return find('take ');
-  if(object.kind==='cottage_cage')return find('put lemming ')||find('close cage')||(seen && find('take '))||find('examine ');
+  if(object.kind==='cottage_cage'){
+    if(heldItem==='skink' && state.has('skink'))return 'put skink in cage';
+    return find('put lemming ')||find('close cage')||(seen && find('take '))||find('examine ');
+  }
   if(object.kind==='cottage_cage_door')return find('open ')||find('close ');
   if(object.kind==='completion_herbs'||object.kind==='completion_thyme')return (seen && find('take '))||find('examine ');
   if(object.id==='herb_garden:mushroom')return (seen && find('enter white door'))||find('examine ')||find('look');

@@ -2,6 +2,8 @@
 import {renderJapanSprite} from './japan-art.js';
 import {propImage} from './art.js';
 import {UG_POINTS} from './underground-points.js';
+import {SKINK_CREVICE} from './skink-capture.js';
+import {litFissure} from './skink-capture-art.js';
 const sheet=new Image();sheet.src=new URL('./assets/ug-props-v1.png',import.meta.url).href;
 export const UG_PROP_REGIONS={lantern:[54,7,350,755],lit:[545,7,350,755],walkie_talkie:[1000,0,360,764],soap_bubble:[1396,175,574,565]};
 const flag=(s,id)=>s.hasFlag?.(id)??(s.flags instanceof Set?s.flags.has(id):(s.flags||[]).includes(id));
@@ -10,11 +12,13 @@ const held=(s,id)=>['inventory','worn','pocket'].includes(at(s,id));
 function stamp(c,key,x,y,h,w){if(!sheet.complete||!sheet.naturalWidth)return false;const r=UG_PROP_REGIONS[key];c.drawImage(sheet,...r,x-w/2,y-h,w,h);return true;}
 export function undergroundLighting(s){
   const near=id=>held(s,id)||Boolean(s.room && at(s,id)===s.room);
-  return {lantern:flag(s,'lantern_on')&&near('lantern'),splinter:near('splinter')};
+  const inFissure=s.room==='underground_1' && at(s,'splinter')===SKINK_CREVICE;
+  return {lantern:flag(s,'lantern_on')&&near('lantern'),splinter:near('splinter')||inFissure};
 }
 export function tunnelEmitters(s,player,objects){
   const lit=undergroundLighting(s);
   return ['lantern','splinter'].filter(id=>lit[id]).map(id=>{
+    if(id==='splinter' && at(s,id)===SKINK_CREVICE)return {id,...litFissure};
     const floor=at(s,id)===s.room?objects.find(o=>o.itemId===id):null;
     const p=floor?.visualOptions?.drawAt||floor||player;
     const y=p.y-(floor?(id==='lantern'?9:3):11);

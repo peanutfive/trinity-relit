@@ -2,6 +2,7 @@ import {cageView} from './cottage-cage.js';
 import {cottageDoorView} from './cottage-doors.js';
 import {cottagePanels} from './cottage-door-layout.js';
 import {nearbyDrop} from './ranch-floor-items.js';
+import {drawLizard,skinkArt} from './underground-skink-art.js';
 
 const CAGE_ID='cottage:cage';
 const CAGE_DOOR_ID='cottage:cage-door';
@@ -56,9 +57,38 @@ export function placeCageHotspots(state,objects){
 }
 
 let flight=null;
+let skinkExit=null;
 const duration=1.3;
-export function resetCageFlight(){flight=null;}
+export function resetCageFlight(){flight=null;skinkExit=null;}
 const handBox=player=>({x:player.x+(player.face==='left'?-12:12),y:player.y-17,width:21,height:23});
+
+export function beginCageSkinkExit(before,time){
+  const view=cageView(before);
+  const object=before.visual.hotspots.find(o=>o.id===CAGE_ID);
+  const cage=view.held?handBox(before.visual.player):object?.visualOptions?.art;
+  if(!cage)return;
+  const floor=view.held?before.visual.player.y:object.y;
+  skinkExit={room:before.room,start:time,x:cage.x,y:cage.y,floor};
+}
+
+export function cageSkinkPose(room,time){
+  if(skinkExit?.room!==room)return null;
+  const {x,y,floor,start}=skinkExit,t=(time-start)/1.45;
+  if(t<0||t>=1)return null;
+  // A brief squeeze through the wicker, then a drop and a dash along the floor.
+  const slip=Math.min(1,t/.24),fall=Math.min(1,Math.max(0,(t-.24)/.34));
+  const run=Math.max(0,(t-.58)/.42),dir=x>240?1:-1;
+  return {x:x+dir*(6*slip+3*fall+30*run),y:y+(floor-y)*fall*fall,
+    right:dir>0,tilt:fall>0&&fall<1?-.8*dir:0,stride:Math.sin(t*48),
+    visible:Math.min(1,(1-t)*6),width:3+2.7*slip};
+}
+
+export function drawCageSkinkExit(ctx,room,time,loadImage){
+  const pose=cageSkinkPose(room,time);
+  if(!pose)return;
+  const image=loadImage(skinkArt);
+  if(image)drawLizard(ctx,image,pose,pose.width);
+}
 
 export function beginCageFlight(before,after,time){
   if(before.room!==after.room||before.turns>=after.turns)return;
