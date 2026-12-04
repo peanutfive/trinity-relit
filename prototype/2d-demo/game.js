@@ -75,6 +75,8 @@ import {COMPLETION_POINTS} from './wabe-completion-points.js';
 import {filterVisualPresence} from './visual-text-policy.js';
 import {renderNotice,noticeArtStatus} from './notice-art.js';
 import { nearbyTarget, pointerTarget, withinReach } from './interaction-targets.js';
+import {JEEP_CABIN,SNAPSHOT_ART,cabinFocus,drawCabinFocus,drawSnapshot,snapshotLayout,snapshotContains} from './jeep-interior-view.js';
+import {parkedWalletOpen} from './parked-jeep-story.js';
 import { createChapterMapView } from './chapter-map.js';
 import { renderStorySprite, drawStoryPortrait, spriteArtStatus } from './story-atlas.js';
 import { animateVertexMount, renderWabeSprite, resetWabeArt, wabeArtStatus } from './wabe-art.js';
@@ -126,6 +128,16 @@ const ctx = canvas.getContext('2d');
 // walkthroughs must follow the scene itself. This never changes game rules.
 const reviewRoutes = new URLSearchParams(location.search).get('reviewRoutes') === '1';
 setStorySpriteRenderer((ctx,object,state,time)=>{
+  if(['wallet','snapshot'].includes(object.itemId)){
+    const src=object.itemId==='wallet'?scenes[JEEP_CABIN].cabin.wallet.image:SNAPSHOT_ART;
+    const sprite=propImage(src);
+    if(sprite){
+      const [x,y]=object.drawAt||[object.x,object.y],width=object.itemId==='wallet'?14:11;
+      const height=width*sprite.naturalHeight/sprite.naturalWidth;
+      ctx.drawImage(sprite,x-width/2,y-height,width,height);
+      return true;
+    }
+  }
   if((object.itemId==='coconut'||object.kind==='coconut_milk') && coconutView(state).retrieved)
     return drawGroundCoconut(ctx,object,coconutView(state),time,propImage);
   if(object.kind==='mushroom_gate' && object.visualOptions?.gone){
@@ -203,11 +215,12 @@ let discovery = createDiscovery();
 let observedObjects = new Set();
 let heldItem = null;
 let boatSelection = 'oarsman';
+let cabinSelection=null;
 const wallMapPortrait=window.matchMedia('(max-aspect-ratio: 3/4)');
 let focusedItem = null;
 let basinDrain=null;
 let desertFlare=null;
-const sceneDetails=new Set(['cottage-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate']);
+const sceneDetails=new Set(['cottage-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate','snapshot']);
 let walkPath = [];
 let walkTarget = null;
 let walkExit = null;
@@ -376,6 +389,8 @@ function updateHud() {
   updateDarkRoutes();
   const control=near?.actorRelative && matchMedia('(pointer: coarse)').matches ? '轻触人物' : keyLabel(preferences.bindings.interact);
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
+  if(engine.state.room===JEEP_CABIN && decision)
+    $('#hint').textContent=matchMedia('(pointer: coarse)').matches?'':`← → 环顾 · ${control} ${decision.hint}`;
   $('#hand-kit').hidden = !heldItem || !started || paused || reading || cryptInspection.open || director.getState().currentEvent==='bird_optics';
   const watchPlace=heldItem==='watch' && hasLocalWatchControls(engine.state) && engine.state.itemAt('watch');
   const inPocket=heldItem && engine.state.inPocket(heldItem);
@@ -548,6 +563,7 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    if(moved)cabinSelection=null;
     gardenFlight=null;
     if(preferences.video.effects && !moved && ['herb_garden','cottage'].includes(destination.room)
       && before.itemLoc.lemming==='cage' && destination.itemAt('lemming')==='destroyed'){
@@ -712,6 +728,19 @@ async function command(input, actions = [], observedId = null) {
       output=riverEndingLead(output,conclusion);
     }
     if (output.length) {
+      const walletHere=destination.carrying('wallet') || destination.inRoom('wallet');
+      const photoInside=walletHere && parkedWalletOpen(destination) && destination.itemAt('snapshot')==='wallet';
+      if((input==='examine wallet' && walletHere) || (input==='open wallet' && destination.inRoom('wallet'))){
+        const open=parkedWalletOpen(destination);
+        actions.push({id:'wallet-fold',label:open?'合上钱包':'翻开钱包',run:()=>command(open?'close wallet':'open wallet')});
+      }
+      if(['examine snapshot','examine boy in snapshot'].includes(input) && (photoInside || destination.carrying('snapshot') || destination.inRoom('snapshot'))){
+        focusedItem='snapshot';
+        if(input==='examine snapshot')actions.push({id:'wallet-recognize-boy',label:'细看男孩',run:()=>command('examine boy in snapshot')});
+        if(photoInside)actions.push({id:'wallet-take-photo',label:'取出照片',run:()=>command('take snapshot')});
+      }
+      if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
+        actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
       const doorDetail=ranchDoorDetailNoun(destination,input);
       if(doorDetail)focusedItem=doorDetail;
       for(const choice of ranchDoorObservationChoices(destination,input)){
@@ -881,6 +910,7 @@ async function restoreProgress(input) {
     climbArrivalText=null;
     boatSelection='oarsman';
     previousScene=null;
+    cabinSelection=null;
     lastArrival=null;
     cryptInspection.hide();
     discovery=createDiscovery(restored.visual.knowledge.paper);observedObjects=new Set(restored.visual.knowledge.observed);heldItem=null;
@@ -959,6 +989,7 @@ function pendingObject(){
 
 function nearby() {
   const targets=objects();
+  if(engine.state.room===JEEP_CABIN)return cabinFocus(targets,cabinSelection);
   if(engine.state.room===JAPAN_BIRD_AIR)return targets.find(o=>o.kind==='japan_air_threshold');
   if(giantFilmView(engine.state).inDish)return targets.find(object=>object.kind==='completion_dish');
   if(aboard()) return targets.find(object=>object.id==='the_river:'+boatSelection);
@@ -985,7 +1016,9 @@ function interactWith(object) {
     if(object.kind==='completion_dish')command('wait');
     return;
   }
-  if(aboard()){
+  if(engine.state.room===JEEP_CABIN){
+    cabinSelection=object.id;
+  }else if(aboard()){
     boatSelection=object.kind==='islet_oarsman'?'oarsman':'ferry';
   }else{
     if(!withinReach(player,object))return;
@@ -1092,6 +1125,25 @@ function inventory() {
     button.textContent = ITEMS[id].cn;
     button.onclick = () => {heldItem=id;closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);$('#hand-status').textContent='';updateHud();};
     $('#choices').append(button);
+  }
+  if(['wallet','snapshot'].includes(heldItem) && engine.state.has(heldItem)){
+    const pocket=engine.state.inPocket(heldItem),item=heldItem;
+    const button=document.createElement('button');
+    button.id='inventory-'+item+'-pocket';button.textContent=pocket?'从口袋取出':'收进口袋';
+    button.onclick=()=>{closeDialog();command(pocket?'take '+item+' from pocket':'put '+item+' in pocket');};
+    $('#choices').append(button);
+  }
+  if(heldItem==='wallet' && engine.state.carrying('wallet')){
+    const open=parkedWalletOpen(engine.state);
+    const controls=[['toggle',open?'合上钱包':'打开钱包',open?'close wallet':'open wallet']];
+    if(open)controls.push(['look','查看夹层','look in wallet']);
+    if(open && engine.state.has('snapshot'))controls.push(['insert','放回照片','put snapshot in wallet']);
+    for(const [id,label,input] of controls){
+      const button=document.createElement('button');
+      button.id='inventory-wallet-'+id;button.textContent=label;
+      button.onclick=()=>{closeDialog();command(input);};
+      $('#choices').append(button);
+    }
   }
   if(heldItem==='skink' && engine.state.has('skink')){
     const pocket=engine.state.inPocket('skink');
@@ -1237,7 +1289,7 @@ function updateDarkRoutes(){
 function canMovePlayer() {
   return started && engine.state.room!==JAPAN_AIR && engine.state.room!==JAPAN_BIRD_AIR && !pages.length && !busy && !paused && !cryptInspection.open && !chapterMap.isOpen()
     && !engine.state.dead && !director.getState().busy && !engine.state.hasFlag('in_pram') && !giantFilmView(engine.state).inDish && !orbitView(engine.state).modern && !aboard()
-    && $('#quest').hidden;
+    && engine.state.room!==JEEP_CABIN && $('#quest').hidden;
 }
 
 function currentGardenLemming(room=engine.state.room){
@@ -1551,7 +1603,7 @@ function render() {
     const metal=renderObjects.find(object=>object.itemId==='lump');
     if(metal)actors.push({y:metal.y+.1,draw:()=>drawMetalCoolingSteam(ctx,metal.x,metal.y,clock-metalCoolingTime)});
   }
-  if (!story.hidePlayer&&!inPram) {
+  if (!story.hidePlayer&&!inPram&&renderRoom!==JEEP_CABIN) {
     actors.push({y:player.y,draw:()=>{
       const time=preferences.video.effects?clock:0;
       // The binoculars take the traveller's viewpoint. Fade the outside
@@ -1600,6 +1652,8 @@ function render() {
   if(coconutBreak?.point && !crossing && preferences.video.effects)
     actors.push({y:coconutBreak.point.y,draw:()=>drawShatteredCoconut(ctx,clock-coconutBreak.time,coconutBreak.point,coconutBreak.wet)});
   actors.sort((a, b) => a.y - b.y).forEach(actor => {actor.draw();drawOcclusion(ctx,renderRoom,actor.y,renderState);});
+  if(renderRoom===JEEP_CABIN && cabinSelection && !pages.length && !paused && !crossing)
+    drawCabinFocus(ctx,cabinFocus(renderObjects,cabinSelection));
   const hive=hiveOpeningView(renderState);
   const hiveTime=preferences.video.effects?clock:0;
   if(bogPose?.bee)drawGiantBee(ctx,bogPose.bee,hiveTime);
@@ -1656,6 +1710,10 @@ function render() {
   }
   if(focusedItem==='cottage-wall-map' && renderRoom==='cottage' && pages.length)
     drawCottageMapDetail(ctx,propImage,engine.state.hasFlag('cottage_wall_map_additions'),wallMapPortrait.matches);
+  if(focusedItem==='snapshot' && pages.length){
+    const photo=propImage(SNAPSHOT_ART);
+    if(photo)drawSnapshot(ctx,photo,snapshotLayout(photo,wallMapPortrait.matches));
+  }
   if(focusedItem==='bedroom-mark' && renderRoom==='bedroom' && pages.length)
     drawBedroomMarkDetail(ctx,propImage,wallMapPortrait.matches);
   if((focusedItem==='screen door'||focusedItem==='iron gate') && pages.length && !crossing)
@@ -1698,15 +1756,21 @@ function pointedOpenPassage(point){
   if(!outlines)return null;
   return exits().find(exit=>!exit.locked && outlines[exit.dir] && pointInPolygon(point.x,point.y,outlines[exit.dir]));
 }
+function pointedSnapshot(point){
+  if(focusedItem!=='snapshot'||lastCommand!=='examine snapshot')return false;
+  const photo=propImage(SNAPSHOT_ART);
+  return photo && snapshotContains(point,snapshotLayout(photo,wallMapPortrait.matches));
+}
 canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&!director.getState().busy;
-  canvas.style.cursor=active&&(pages.length?pointedPaperDetail(p):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
+  canvas.style.cursor=active&&(pages.length?(pointedPaperDetail(p)||pointedSnapshot(p)):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
 function activateCanvasPoint(event){
   if(ending.open)return;
   if(!started||paused||busy||chapterMap.isOpen()||event.button!==0)return;
   if(pages.length){
     const point=pointerPoint(event);
+    if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
     if(pointedPaperDetail(point)){command(resolveHeldSelf('paper_bird',engine.state));return;}
     next();return;
   }
@@ -1729,7 +1793,7 @@ function activateCanvasPoint(event){
     if(target?.kind==='completion_dish')interactWith(target);
     return;
   }
-  if(aboard()){
+  if(engine.state.room===JEEP_CABIN || aboard()){
     if(target)interactWith(target);
     return;
   }
@@ -1961,6 +2025,11 @@ window.addEventListener('keydown', event => {
   // by a room change, dialogue, map, pause or loss of focus.
   if (event.repeat) return;
   if (isMovementKey(key)) {
+    if(engine.state.room===JEEP_CABIN && !busy && !pages.length && !director.getState().busy && $('#quest').hidden){
+      const backward=['ArrowLeft','ArrowUp',preferences.bindings.left,preferences.bindings.up].includes(key);
+      cabinSelection=cabinFocus(objects(),cabinSelection,backward?-1:1)?.id;
+      updateHud();return;
+    }
     if(aboard()&&!pages.length&&!busy&&$('#quest').hidden){
       boatSelection=['ArrowLeft','ArrowDown',preferences.bindings.left,preferences.bindings.down].includes(key)?'ferry':'oarsman';
       updateHud();

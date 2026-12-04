@@ -1,6 +1,9 @@
 import {across,along} from './desert-trails-layout.js';
 
 const outerJeepDoorArt='./assets/desert-outer-road-jeep-open-v1.webp';
+const cabinDoorArt='./assets/parked-jeep-door-open-v1.webp';
+const floorWalletArt='./assets/parked-jeep-wallet-v1.webp';
+const openWalletArt='./assets/parked-jeep-wallet-open-v1.webp';
 
 // Background-space coordinates are 480 × 288. The guide points follow the
 // two edges of each strip. Each object has its own standing point on the soil.
@@ -88,10 +91,14 @@ export const TOWER_WEST_LAYOUT = {
       [[258,155],[288,149],[310,146],[325,149],[342,156],[368,155],[390,149],
         [402,153],[398,163],[375,173],[345,178],[321,181],[289,178],[260,172]],
     ],
-    exitAnchors:{se:[449,252],nw:[86,106],sw:[20,176]},
+    exitAnchors:{se:[449,252],nw:[86,106],sw:[20,176],in:[387,158]},
+    interactionExitDirs:['in'],propOnlyExitDirs:['in'],exitRadii:{in:10},
     exitApproaches:{se:[1,.6],nw:[-1,-.48],sw:[-1,.25]},
     exitLabels:{nw:'西北 · 远处的房舍'},exitLabelAnchors:{nw:[90,52]},unfinishedDirections:['sw'],
-    sourceArrivals:{tower_nw_road:{x:393,y:223,face:'left',entrance:'se'}},
+    sourceArrivals:{
+      tower_nw_road:{x:393,y:223,face:'left',entrance:'se'},
+      parked_jeep_interior:{x:360,y:168,face:'down',entrance:'in'},
+    },
     lookouts:{
       shelters:{approach:[117,119],points:[[23,84],[37,82],[57,82],[67,86],[61,91],[26,91]]},
       mountains:{approach:[302,187],points:[[309,84],[346,80],[381,80],[415,77],[448,76],[479,77],[479,88],[443,87],[404,89],[351,89],[308,89]]},
@@ -104,6 +111,33 @@ export const TOWER_WEST_LAYOUT = {
       closed:[[367,132],[383,130],[380,143],[368,146]],
       open:[[366,139],[382,137],[381,153],[366,148]],
       rect:[360,126,30,30],
+    },
+    jeepSeat:{approach:[387,158],points:[[372,124],[375,122],[380,123],[381,128],[379,131],[371,131]]},
+  },
+  parked_jeep_interior:{
+    chapter:'desert',objectId:493,image:'./assets/parked-jeep-interior-v1.webp',
+    preloadArt:[cabinDoorArt,floorWalletArt,openWalletArt],spawn:[235,193],looseAnchor:[248,223],
+    walkablePolygons:[[[225,186],[265,186],[265,230],[225,230]]],
+    exitAnchors:{out:[235,193]},interactionExitDirs:['out'],propOnlyExitDirs:['out'],
+    sourceArrivals:{tower_outer_road:{x:235,y:193,face:'up',entrance:'out'}},
+    cabin:{
+      door:{
+        closed:[[0,107],[112,75],[119,76],[115,194],[2,273]],
+        open:[[12,46],[21,47],[116,73],[119,180],[113,186],[20,130]],
+      },
+      // The fixed sill still affords an attempt to get out when the door is closed.
+      exit:[[0,277],[110,198],[123,193],[128,200],[54,275],[38,287],[0,287]],
+      seat:[[319,253],[343,209],[356,171],[364,153],[379,146],[457,155],[479,182],[479,287],[365,283],[324,268]],
+      radio:[[279,130],[321,126],[358,127],[354,149],[338,205],[333,213],[318,211],[263,203],[258,198]],
+      wallet:{
+        image:floorWalletArt,rect:[185,187,52,31],
+        points:[[187,195],[226,187],[237,207],[235,210],[194,217]],
+        openImage:openWalletArt,openRect:[169,185,84,31],
+        openPoints:[[170,209],[172,189],[176,187],[209,187],[212,189],[217,187],
+          [248,187],[250,189],[252,211],[250,214],[172,214]],
+        insidePhotoRect:[221,190,16,20],foldPoint:[191,201],
+      },
+      doorLayer:{image:cabinDoorArt,rect:[0,36,129,252],whenOpen:true},
     },
   },
 };

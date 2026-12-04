@@ -40,6 +40,10 @@ function physicalHint(command,target){
 // The nearby prompt and the F handler consume this same read-only decision.
 // A selected prop must never relabel a passage as a puzzle-item combination.
 export function keyboardInteraction(state,target,{heldItem=null,observed=new Set()}={}){
+  if(['jeep_cabin_part','jeep_floor_wallet','jeep_boarding'].includes(target?.kind)){
+    const command=resolveInteraction(state,target,{heldItem,observed});
+    return {type:'target',target,command,hint:target.actions.find(action=>action.command===command).label};
+  }
   if(state.room==='japan_thin_air' && heldItem==='umbrella' && state.has('umbrella'))
     return {type:'self',command:'open umbrella',hint:'撑开雨伞'};
   const passage=['passage','mushroom_gate','pacific_gate','tundra_gate','islet_gate','islet_ferry','japan_door','japan_air_threshold','giant_paper_bird','stairs','door','water_edge'].includes(target?.kind);

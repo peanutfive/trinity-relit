@@ -1,3 +1,6 @@
+import {outerJeepDoorOpen,parkedDoorEvents,parkedJeepEntrance,parkedJeepRoom} from './parked-jeep-story.js';
+export {outerJeepDoorOpen};
+
 const towerView='The tower is a gray finger on the horizon.\n\n高塔像一根灰色的手指，竖在地平线上。';
 const mountainView='The mountains loom on the eastern horizon.\n\n群山的轮廓隐现在东方的地平线上。';
 const westernTrail='The dirt trail bends north and south around the tower.\n\n土路向南北两头弯去，绕着高塔延伸。';
@@ -7,14 +10,9 @@ const linesView="You don't see anything unusual about the instrument lines.\n\n�
 const roadLines=['lines','instrument lines','poles','线缆','矮杆','杆子'];
 const roadNouns=['road','paved road','路','公路'];
 const outerRoad='tower_outer_road';
-const jeepDoor='tower_outer_jeep_door_open';
-const jeepDoorNouns=['door','jeep door','车门','吉普车门','门'];
 const warned='tower_outer_shelters_recognized';
 const warning='Perhaps you should take a moment to examine the shelters.\n\n也许你该先花点时间，看看远处那几座房舍。';
 const shelters='The area around the shelters is brightly illuminated by light spilling from the searchlights. Anyone looking this way will probably see you if you get much closer.\n\n探照灯的光把房舍四周照得透亮。你要是再往前走，朝这边看的人多半会发现你。';
-export function outerJeepDoorOpen(s){
-  return s.hasFlag?.(jeepDoor)??s.flags?.has?.(jeepDoor)??s.flags?.includes?.(jeepDoor)??false;
-}
 function jeepView(s){
   const open=outerJeepDoorOpen(s);
   return "The body of the jeep is caked with mud; it's obviously been used a lot lately. The door facing you is "+
@@ -60,6 +58,7 @@ function landscapeEvents(room,trail){
 }
 
 export const TOWER_WEST_ROOMS={
+  parked_jeep_interior:parkedJeepRoom,
   west_of_tower:{
     name:'West of Tower',cn:'塔西',
     desc:()=> 'A tall framework of steel has been erected here, cousin to the larger tower visible not far to the east. A dirt trail curves north and south.\n\n这里竖着一座高高的钢架，东边不远处能望见一座与它相似、更高大的塔。一条土路向南北两头弯去。',
@@ -98,24 +97,13 @@ export const TOWER_WEST_ROOMS={
   [outerRoad]:{
     name:'Paved Road',cn:'灯光公路',
     desc:()=> 'Your eyes follow the instrument lines northwest, where a cluster of shelters and searchlights is visible on the horizon. The paved road continues in that direction, and also leads southwest. An abandoned jeep is parked nearby.\n\n你顺着线缆朝西北望去，地平线上能看见几座房舍和探照灯。铺面公路继续伸向西北，也通往西南。附近停着一辆弃置的吉普车。',
-    exits:()=>({se:'tower_nw_road',nw:{to:outerRoad,when:()=>false,fail:warning}}),
+    exits:()=>({se:'tower_nw_road',in:parkedJeepEntrance,nw:{to:outerRoad,when:()=>false,fail:warning}}),
     events:[
       ...horizonEvents(outerRoad),
       examine('tower_outer_road_pavement',roadNouns,pavedRoad),
       examine('tower_outer_road_lines',roadLines,linesView),
       examine('tower_outer_road_jeep',['jeep','吉普','吉普车'],jeepView),
-      examine('tower_outer_jeep_door',jeepDoorNouns,s=>outerJeepDoorOpen(s)
-        ?'It looks as if the door is open.\n\n车门开着。':'It looks as if the door is closed.\n\n车门关着。'),
-      {id:'tower_outer_jeep_open',match:{verb:['open'],noun:jeepDoorNouns},
-        act(s,e){
-          if(outerJeepDoorOpen(s)){e.print("It's already open.\n\n车门已经开着了。");return;}
-          s.setFlag(jeepDoor);e.print('You open the door.\n\n你打开了车门。');
-        },text:''},
-      {id:'tower_outer_jeep_close',match:{verb:['close'],noun:jeepDoorNouns},
-        act(s,e){
-          if(!outerJeepDoorOpen(s)){e.print("It's already closed.\n\n车门已经关着了。");return;}
-          s.clearFlag(jeepDoor);e.print('You close the door.\n\n你关上了车门。');
-        },text:''},
+      ...parkedDoorEvents('tower_outer_jeep'),
       {id:'tower_outer_road_shelters',match:{verb:['examine'],noun:['shelters','shelter','searchlights','lights','房舍','远处房舍','探照灯','灯光']},
         act(s){s.setFlag(warned);},text:shelters},
     ],

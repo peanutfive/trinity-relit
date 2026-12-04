@@ -59,6 +59,46 @@ test('车身和车门各有站脚处，开门后仍能在实物上点中门板',
   }
 });
 
+test('公路上从泥泞车身移到座位可上车，下车落在门旁的砾石路肩',async()=>{
+  const e=createPrologueSession();await e.activateChapter('desert');
+  const outer='tower_outer_road',cabin='parked_jeep_interior';
+  const scene=SCENES[outer],seat=scene.objects.find(o=>o.kind==='jeep_boarding');
+  assert.ok(seat && findPath(scene,scene.spawn,seat).length);
+  const body=pointerTarget(scene.objects,{x:342,y:137});
+  assert.equal(body.kind,'parked_jeep');
+  assert.equal(pointerTarget(scene.objects,{x:376,y:126})?.id,seat.id);
+  assert.equal(nearbyTarget(scene.objects,{x:seat.x,y:seat.y,face:'up'})?.id,seat.id);
+  const arrival=roomArrival(scene,{fromRoom:cabin,direction:'out',exits:scene.exits});
+  assert.ok(arrival.matched && !isBlocked(scene,arrival.x,arrival.y));
+  assert.ok(Math.hypot(arrival.x-seat.x,arrival.y-seat.y)<36);
+  assert.ok(scene.exits.find(exit=>exit.dir==='in')?.interactionOnly);
+  assert.ok(SCENES[cabin].exits.find(exit=>exit.dir==='out')?.interactionOnly);
+});
+
+test('从座位望去能分别触到地板收音机、钱包和车门，拾起钱包后该处露出地板',async()=>{
+  const e=createPrologueSession();await e.activateChapter('desert');
+  const s=e.state;s.chapter='desert';s.room='parked_jeep_interior';
+  for(const open of [false,true]){
+    if(open)s.setFlag('tower_outer_jeep_door_open');
+    const hits=getHotspots(s);
+    for(const [part,[x,y]] of Object.entries({radio:[309,167],wallet:[210,202],seat:[388,183],exit:[82,235],door:open?[54,102]:[42,139]}))
+      assert.equal(pointerTarget(hits,{x,y})?.id,s.room+':'+part);
+    assert.ok(!pointerTarget(hits,{x:337,y:84}));
+  }
+  await e.processInput('open wallet');
+  const wallet=SCENES[s.room].cabin.wallet;
+  const [left,top,width,height]=wallet.insidePhotoRect;
+  const corner={x:left+width/2,y:top+height/2};
+  assert.equal(pointerTarget(getHotspots(s),corner)?.id,s.room+':snapshot');
+  assert.equal(pointerTarget(getHotspots(s),{x:wallet.foldPoint[0],y:wallet.foldPoint[1]})?.id,s.room+':fold');
+  await e.processInput('take snapshot');
+  assert.equal(pointerTarget(getHotspots(s),corner)?.id,s.room+':wallet');
+  await e.processInput('close wallet');
+  assert.ok(!getHotspots(s).some(o=>o.id===s.room+':fold'));
+  s.take('wallet');
+  assert.ok(!pointerTarget(getHotspots(s),{x:210,y:202}));
+});
+
 test('两段梯子上下共用同一组梯级，经过中点时双脚仍在对应实景',()=>{
   for(const [upper,lower] of [['tower_platform','tower_landing'],['tower_landing','base_of_tower']]){
     const pose=room=>({room,visual:{player:{x:SCENES[room].spawn.x,y:SCENES[room].spawn.y,face:'up'}}});

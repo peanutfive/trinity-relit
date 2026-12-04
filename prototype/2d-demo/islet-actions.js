@@ -5,7 +5,8 @@ import { ferryShoreGeometry, FERRY_ABOARD_POINTS } from './ferry-visual-layout.j
 import { ISLET_LAYOUT, ISLET_POINTS } from './islet-layout.js';
 import { DESERT_ARRIVAL_LAYOUT } from './desert-arrival-layout.js';
 import { companionHotspots } from './roadrunner-layout.js';
-import { outerJeepDoorOpen } from './tower-west-story.js';
+import { outerJeepDoorOpen } from './parked-jeep-story.js';
+import {cabinHotspots} from './jeep-interior-view.js';
 
 const action = (label, command) => ({ label, command });
 const examineBoat = action('观察渡船', 'examine dory');
@@ -54,6 +55,7 @@ export function getIsletHotspots(state,options={}) {
   const { room, chapter } = state;
   const layout = ISLET_LAYOUT[room] || DESERT_ARRIVAL_LAYOUT[room];
   if (!layout) return [];
+  if(layout.cabin)return [...cabinHotspots(state,layout),...groundItems(state,layout.looseAnchor,['wallet'])];
   const objects = [];
   if (chapter === 'desert' && layout.lookouts) {
     const labels = {tower:'远塔', mountains:'山脊', trail:'土路', road:'铺面公路', framework:'钢架',
@@ -76,6 +78,12 @@ export function getIsletHotspots(state,options={}) {
       pointerShape:{kind:'polygon',points:open?door.open:door.closed,priority:3,touchPadding:3},
       actions:[action('观察','examine door'),open?action('关门','close door'):action('开门','open door')],
     });
+  }
+  if(layout.jeepSeat){
+    const {approach:[x,y],points}=layout.jeepSeat;
+    objects.push({id:room+':jeep-seat',kind:'jeep_boarding',label:'车座',x,y,radius:13,baked:true,
+      pointerShape:{kind:'polygon',points,priority:3,touchPadding:2},
+      physicalHint:'上车',actions:[action('上车','enter jeep')]});
   }
   if (chapter === 'islet') {
     const points = ISLET_POINTS[room];

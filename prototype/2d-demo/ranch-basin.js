@@ -1,13 +1,10 @@
+import {basinItemMasses as weight} from './item-mass.js';
 import {ITEMS} from './exploration-items.js';
 import {CUPBOARD_ITEM_NAMES} from './ranch-story.js';
 
 const basin='ranch_basin';
 const bil=(en,cn)=>en+'\n\n'+cn;
 const names={...CUPBOARD_ITEM_NAMES,dead_lemming:'dead lemming'};
-const weight={binoculars:4,cage:6,dead_lemming:3,shroud:4,splinter:3,spade:7,paper_bird:1,
-  umbrella:7,bag:2,bandage:2,gnomon:4,ball:5,knife:2,lantern:4,garlic:2,coconut:4,icicle:5,
-  axe:7,screwdriver:3,watch:1,ruby:1,credit_card:0,small_coin:0,coin:0,silver_coin:0,
-  key_barrow:1,key_padlock:1,emerald:1,slip:1};
 const narrow=new Set(['watch','ruby','credit_card','small_coin','coin','silver_coin','key_barrow','key_padlock','emerald','slip']);
 const washNouns='(?:sink|basin|bowl|washbasin|drain|mildew|洗手池|洗池|水池|排水口|霉斑)';
 const nounIds=new Map(Object.keys(weight).flatMap(id=>[names[id],...ITEMS[id].aliases].map(noun=>[noun,id])));

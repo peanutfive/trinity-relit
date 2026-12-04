@@ -30,6 +30,21 @@ test('塔西与塔西北逐次揭名，三角路的六个方向与章节地图�
   }
 });
 
+test('坐进车内后地图才揭示吉普，车门与同名旧公路各有各的位置',()=>{
+  const road='tower_outer_road',jeep='parked_jeep_interior';
+  const scenes=Object.fromEntries([road,jeep].map(id=>[id,{chapter:'desert'}]));
+  function openedMap(visited){
+    return buildChapterMap({rooms:DESERT_ROOMS,scenes,state:{
+      chapter:'desert',room:visited.at(-1),visited,flags:new Set(['tower_outer_jeep_door_open']),
+    }});
+  }
+  assert.equal(illustratedMapNodes(openedMap([road])).length,1);
+  const explored=openedMap([road,jeep]),nodes=illustratedMapNodes(explored);
+  assert.equal(nodes.length,2);
+  assert.ok(nodes[0].x!==nodes[1].x || nodes[0].y!==nodes[1].y);
+  assert.deepEqual(explored.edges.map(e=>e.direction).sort(),['in','out']);
+});
+
 test('沙漠地形逐地揭名，东西沙路与南北山麓保留方向，折向支路作为示意', () => {
   const {model,nodes} = chart(rooms);
   const at = Object.fromEntries(nodes.map(node => [node.id,node]));

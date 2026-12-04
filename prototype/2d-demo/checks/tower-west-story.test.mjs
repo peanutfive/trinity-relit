@@ -165,3 +165,96 @@ test('534的车门可开可关，重复尝试照常耗时，门态在返回与�
   assert.match(await act('nw',road,0),/take a moment to examine the shelters/);
   assert.ok(!engine.state.visited.has('jeep'));
 });
+
+test('534从关门上车会先把门打开，493内外是一扇门，闭门方向与主动下车各按原版计时',async()=>{
+  const {engine,act}=await atOuterRoad();
+  const road='tower_outer_road',inside='parked_jeep_interior';
+  const start=desertClockView(engine.state).seconds;
+  assert.match(await act('enter jeep',inside),/opening the door first[\s\S]*climb into the jeep/);
+  assert.equal(desertClockView(engine.state).seconds,start+15);
+  assert.ok(!roadrunnerView(engine.state).visible);
+  assert.match(await act('in',inside,0),/as far as you can go/);
+  assert.match(await act('enter jeep',inside),/already in the jeep/);
+  assert.match(await act('examine seat',inside),/seat is narrow and hard/);
+  assert.match(await act('examine radio',inside),/firmly bolted/);
+  await act('close door',inside);await engine.deserialize(engine.serialize());
+  assert.match(await act('out',inside,0),/door is closed/);
+  assert.match(await act('exit jeep',inside),/door is closed/);
+  await act('open door',inside);
+  assert.match(await act('out',road),/clamber out/);
+  assert.ok(roadrunnerView(engine.state).visible);
+  const again=await act('in',inside);
+  assert.doesNotMatch(again,/opening the door first/);
+  assert.match(again,/climb into the jeep/);
+  assert.ok(!engine.state.visited.has('jeep'));
+});
+
+test('493钱包与夹在其中的相片各自持久化，携出、分离后重看、原地放回均按物位',async()=>{
+  const {engine,act}=await atOuterRoad();
+  const road='tower_outer_road',inside='parked_jeep_interior';
+  const legacy=engine.serialize();delete legacy.state.itemLoc.wallet;delete legacy.state.itemLoc.snapshot;
+  await engine.deserialize(legacy);
+  assert.match(await act('open wallet',road,0),/any wallet here/);
+  assert.match(await act('in',inside),/wallet on the floor/);
+  assert.match(await act('examine wallet',inside),/wallet is closed/);
+  assert.match(await act('examine photograph',inside,0),/any photograph here/);
+  assert.match(await act('look in wallet',inside),/wallet is closed/);
+  assert.match(await act('打开钱包',inside),/see a snapshot inside/);
+  assert.match(await act('open wallet',inside),/already open/);
+  assert.match(await act('look in wallet',inside),/a snapshot in the wallet/);
+  assert.match(await act('观察黑白照片',inside),/boy staring at the camera/);
+  await act('take wallet',inside);await engine.deserialize(engine.serialize());
+  assert.doesNotMatch(await act('look',inside),/wallet on the floor/);
+  await act('out',road);
+  assert.match(await act('take snapshot',road),/out of the wallet/);
+  assert.match(await act('look inside wallet',road),/nothing unusual/);
+  await act('close wallet',road);
+  assert.match(await act('put snapshot in wallet',road),/isn't open/);
+  assert.match(await act('examine photo',road),/black-and-white/);
+  await act('open wallet',road);await act('put snapshot in wallet',road);
+  assert.match(await act('put wallet in pocket',road),/closing the wallet first/);
+  assert.match(await act('examine wallet',road),/out of your pocket first/);
+  await act('take wallet',road);await act('drop wallet',road);
+  await act('enter jeep',inside);await engine.deserialize(engine.serialize());
+  assert.match(await act('examine wallet',inside,0),/any wallet here/);
+  assert.match(await act('examine photo',inside,0),/any photo here/);
+  await act('out',road);
+  await act('open wallet',road);assert.match(await act('examine photo',road),/boy staring/);
+  assert.equal(engine.state.itemAt('snapshot'),'wallet');
+  assert.equal(engine.state.itemAt('wallet'),road);
+});
+
+test('闭笼旅鼠与钱包内的照片都占负重，放下红宝石仍重，再放下绷带恰能拾起',async()=>{
+  const {engine,act}=await atOuterRoad(),inside='parked_jeep_interior';
+  await act('in',inside);
+  const s=engine.state;
+  for(const id of ['ruby','bandage','splinter','spade','cage'])s.take(id);
+  s.placeItem('lemming','cage');s.wear('watch');s.wear('shroud');s.toPocket('credit_card');
+  await act('close door',inside);
+  assert.match(await act('take wallet',inside),/Your load is too heavy/);
+  s.drop('ruby');
+  assert.match(await act('take wallet',inside),/Your load is too heavy/);
+  s.drop('bandage');
+  assert.match(await act('take wallet',inside),/You take the wallet/);
+  assert.equal(s.itemAt('snapshot'),'wallet');
+});
+
+test('车内能从相片细看眼熟的男孩，带出后明确指向照片才触发，合上钱包藏住线索',async()=>{
+  const {engine,act}=await atOuterRoad();
+  const road='tower_outer_road',inside='parked_jeep_interior';
+  await act('in',inside);
+  assert.match(await act('examine boy',inside,0),/any boy here/);
+  assert.match(await act('examine wand',inside,0),/any wand here/);
+  await act('open wallet',inside);
+  assert.match(await act('examine boy',inside),/boy in the snapshot seems familiar/);
+  assert.match(await act('观察魔杖',inside),/wand he's holding/);
+  await act('take wallet',inside);await act('out',road);
+  await engine.deserialize(engine.serialize());
+  assert.match(await act('examine boy in snapshot',road),/boy in the snapshot seems familiar/);
+  assert.match(await act('查看照片里的魔杖',road),/wand he's holding/);
+  await act('close wallet',road);
+  assert.match(await act('examine boy in snapshot',road,0),/any boy here/);
+  const {parseParkedJeep}=await import('../parked-jeep-story.js');
+  assert.equal(parseParkedJeep(engine.state,'examine boy'),null);
+  assert.equal(parseParkedJeep(engine.state,'examine wand'),null);
+});

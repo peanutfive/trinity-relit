@@ -7,6 +7,10 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(!object)return null;
   const actions=object.actions||[],find=prefix=>actions.find(a=>a.command.startsWith(prefix))?.command;
   const seen=observed.has(object.id);
+  if(object.kind==='jeep_boarding')return actions[0].command;
+  if(object.kind==='jeep_floor_wallet')return (seen && find('take ')) || find('examine ');
+  if(object.kind==='jeep_cabin_part')return actions[0].command;
+  if(object.itemId==='wallet'||object.itemId==='snapshot')return (seen && find('take ')) || find('examine ');
   if(object.id==='moor:toadstools')return find('examine ');
   if(object.kind==='giant_paper_bird' || object.kind==='japan_air_threshold')return actions[0]?.command;
   if(object.kind==='skink_feet'||object.kind==='skink_hand')return actions[0]?.command;

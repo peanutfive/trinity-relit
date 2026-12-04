@@ -1,5 +1,6 @@
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
+import {parseParkedJeep,freeParkedJeep,handleParkedWallet} from './parked-jeep-story.js';
 import {advanceSkinkCapture,freeSkinkCapture,handleSkinkCapture,parseSkinkCapture,skinkCaptureView,skinkWaitMoves} from './skink-capture.js';
 import {darkTunnel,freeSkinkAction,parseSkinkAction} from './underground-skink.js';
 import {advanceFlytrap,freeFlytrapAction,handleFlytrapAction,northBogTrapView,parseFlytrapAction} from './north-bog-flytrap.js';
@@ -96,6 +97,8 @@ class ExplorationParser extends Parser {
     if(ranchCarry)return ranchCarry;
     const birdReturn=parseJapanBird(state,text);
     if(birdReturn)return birdReturn;
+    const jeep=parseParkedJeep(state,text);
+    if(jeep)return jeep;
     const air=parseJapanAir(state,text);
     if(air)return air;
     const herbs=parseGardenHerbs(state,text);
@@ -264,6 +267,8 @@ class ExplorationEngine extends GameEngine {
     this._turnStartRoom=state.room;
     this._darkCageTurn=false;
     if(handleTowerOuterApproach(state,this,command))return true;
+    const jeepRefusal=freeParkedJeep(state,command);
+    if(jeepRefusal){this.print(jeepRefusal);return true;}
     const clockReply=freeDesertWatch(state,command);
     if(clockReply){this.print(clockReply);return true;}
     if(state.room==='windmill' && command.verb==='take'){
@@ -434,6 +439,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleParkedWallet(this.state,this,command))return true;
     if(handleDesertWatch(this.state,this,command))return true;
     if(handleBasin(this.state,this,command)||handleRanchBedroomObservation(this.state,this,command))return true;
     if(handleRanchScreenObservation(this.state,this,command))return true;

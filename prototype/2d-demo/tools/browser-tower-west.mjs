@@ -9,6 +9,8 @@ import {exitDistance} from '../world.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const evidence=fileURLToPath(new URL('../../../artifacts/agent-team/evidence/',import.meta.url));
 const outerRoad=process.argv.includes('--outer-road');
+const parkedJeep=process.argv.includes('--parked-jeep');
+const cabin='parked_jeep_interior';
 const output=process.env.QA_OUTPUT || join(tmpdir(),'trinity-tower-west');
 const url=process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
 const base='base_of_tower',west='west_of_tower',northwest='nw_of_tower',road='tower_nw_road',outer='tower_outer_road';
@@ -31,10 +33,11 @@ await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[];
-  const source=outerRoad?join(process.env.PLAYED_INNER_ROAD_DIR || join(evidence,'t117t119-accepted'),device+'-pavement-tower_nw_road-on-nw.json')
+  const source=parkedJeep?join(process.env.PLAYED_OUTER_ROAD_DIR || join(evidence,'t120t122-accepted'),device+'-outer-road-arrival.json')
+    :outerRoad?join(process.env.PLAYED_INNER_ROAD_DIR || join(evidence,'t117t119-accepted'),device+'-pavement-tower_nw_road-on-nw.json')
     :process.env.PLAYED_TOWER || join(evidence,'t117-source/tower-box-ruby-collected.json');
   const original=JSON.parse(await readFile(source)).engine.state;
-  assert.equal(original.room,outerRoad?road:base);
+  assert.equal(original.room,parkedJeep?outer:outerRoad?road:base);
   assert.equal(original.itemLoc.watch,'worn');assert.equal(original.itemLoc.ruby,'inventory');
   assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
@@ -85,15 +88,23 @@ async function play(touch){
     await progress();await page.locator('#save-file').setInputFiles(file);
     await until(s=>s.mode!=='paused'&&s.room===saved.room&&s.turns===saved.turns,'读取已走过的存档');await drain();
     const s=await state();
-    assert.equal(s.score,saved.score);assert.equal(s.roadrunner.visible,true);
+    assert.equal(s.score,saved.score);assert.equal(s.roadrunner.visible,saved.room!==cabin);
     assert.equal(s.desertClock.seconds,4*3600+58*60+45+(saved.turns-saved.counters.desert_clock_arrival_turn)*15);
   }
-  async function saveReload(name){
+  async function saveReload(name,expectedWallet){
     const before=await state();await progress();await click('#save-now');
     const download=page.waitForEvent('download');await click('#export-save');
     const file=join(output,device+'-'+name+'.json');await(await download).saveAs(file);
     const saved=JSON.parse(await readFile(file)).engine.state;
-    assert.deepEqual(saved.itemLoc,original.itemLoc);
+    const {wallet,snapshot,...possessions}=saved.itemLoc;
+    const {wallet:priorWallet,snapshot:priorSnapshot,...priorPossessions}=original.itemLoc;
+    assert.deepEqual(possessions,priorPossessions);
+    if(expectedWallet){
+      assert.equal(wallet,expectedWallet);
+      assert.equal(snapshot,'wallet');
+    }else if(priorWallet!==undefined||priorSnapshot!==undefined){
+      assert.equal(wallet,priorWallet);assert.equal(snapshot,priorSnapshot);
+    }
     assert.equal(saved.room,before.room);assert.equal(saved.turns,before.turns);
     await page.reload();await click('#continue-save');await until(s=>s.room===saved.room&&s.turns===saved.turns,'恢复中');await drain();
     const after=await state();
@@ -241,6 +252,97 @@ async function play(touch){
       return pixels;
     });
   }
+  async function bag(){
+    if(touch){await menu();await click('#tab-controls');await click('#menu-bag');}
+    else await page.keyboard.press('i');
+  }
+  async function part(suffix,paintedPoint){
+    const s=await state(),id=s.room+':'+suffix,target=s.objects.find(o=>o.id===id);
+    assert.ok(target,id);
+    if(touch){await point(...(paintedPoint||pointerCenter(target)));return;}
+    if(s.room===cabin){
+      for(let i=0;i<s.objects.length&&((await state()).nearby!==target.label);i++)await page.keyboard.press('ArrowRight');
+    }else{
+      await point(target.x,target.y);await until(v=>!v.navigation.path.length,'走近 '+id);
+    }
+    assert.equal((await state()).nearby,target.label);await page.keyboard.press('f');
+  }
+  async function cabinAction(command,trigger,{moves=1,to,reply,shotName,choice}={}){
+    const before=await state();await trigger();
+    const after=await until(s=>s.lastCommand===command&&(s.mode==='dialogue'||s.room!==before.room||s.turns!==before.turns),command);
+    assert.equal(after.turns,before.turns+moves);
+    assert.equal(after.desertClock.seconds,before.desertClock.seconds+15*moves);
+    assert.equal(after.score,before.score);assert.equal(after.room,to||before.room);
+    if(shotName)await shot(shotName);
+    let lines=[];
+    if(choice){
+      for(let i=0;i<12;i++){
+        const s=await state();assert.equal(s.mode,'dialogue');lines.push(s.dialogue.text);
+        if(await page.locator(choice).isVisible())break;
+        await click('#next');
+      }
+      assert.ok(await page.locator(choice).isVisible(),choice);
+    }else lines=await drain();
+    if(reply)assert.match(lines.join(' '),reply);
+    records.push({command,room:after.room,turns:[before.turns,after.turns],lines});
+    return after;
+  }
+  async function selectWallet(){
+    if((await state()).heldItem==='wallet')return;
+    await bag();await press(page.getByRole('button',{name:'钱包',exact:true}));
+  }
+  async function walletOption(id,command,options={}){
+    await selectWallet();await bag();return cabinAction(command,()=>click(id),options);
+  }
+  async function playParkedJeep(){
+    await load();await watch();
+    let s=await state();
+    assert.ok(!s.flags.includes('tower_outer_jeep_door_open'));assert.ok(s.roadrunner.visible);
+    s=await cabinAction('enter jeep',()=>part('jeep-seat'),{to:cabin});
+    const entry=records.at(-1).lines.join(' ');
+    assert.match(entry,/开车的人走得十分匆忙/);assert.doesNotMatch(entry,/钱包/);
+    assert.ok(s.flags.includes('tower_outer_jeep_door_open'));assert.equal(s.roadrunner.visible,false);
+    await saveReload('first-inside-jeep',cabin);await shot('cabin-open');await watch();
+    await cabinAction('examine seat',()=>part('seat'),{reply:/座|椅/});
+    await cabinAction('examine radio',()=>part('radio',[309,167]),{reply:/固定在车厢地板/,shotName:'radio-at-feet'});
+    await cabinAction('close door',()=>part('door'),{reply:/关/});
+    await cabinAction('out',()=>part('exit'),{moves:0,reply:/关|开/});
+    await saveReload('inside-closed-jeep',cabin);await shot('cabin-closed');
+    await cabinAction('open door',()=>part('door'),{reply:/开/});
+    const beforeWallet=await saveReload('before-first-wallet',cabin);
+    await cabinAction('examine wallet',()=>part('wallet',[210,202]),{reply:/钱包/,choice:'#wallet-fold'});
+    await cabinAction('open wallet',()=>click('#wallet-fold'),{reply:/照片/});
+    await saveReload('opened-floor-wallet',cabin);await shot('photo-visible-on-floor');
+    await cabinAction('examine snapshot',()=>part('snapshot',[229,199]),{reply:/男孩.*镜头/});
+    await cabinAction('close wallet',()=>part('fold',[191,201]),{reply:/合上/});
+    assert.ok(!(await state()).objects.some(o=>o.id===cabin+':snapshot'));
+    await load(beforeWallet);
+    await cabinAction('examine wallet',()=>part('wallet',[210,202]),{reply:/钱包/,choice:'#wallet-fold'});
+    await cabinAction('open wallet',()=>click('#wallet-fold'),{reply:/照片/,choice:'#wallet-fold'});
+    s=await cabinAction('close wallet',()=>click('#wallet-fold'),{reply:/合上/});
+    assert.ok(!s.inventory.includes('wallet'));assert.ok(s.objects.some(o=>o.id===cabin+':wallet'));
+    await cabinAction('examine seat',()=>part('seat'),{reply:/开车的人走得十分匆忙/});
+    assert.doesNotMatch(records.at(-1).lines.join(' '),/钱包/);
+    s=await cabinAction('take wallet',()=>part('wallet'));
+    assert.ok(s.inventory.includes('wallet'),'原有背包能否装下钱包');
+    assert.ok(!s.objects.some(o=>o.id===cabin+':wallet'));
+    await selectWallet();await cabinAction('examine wallet',()=>click('#held-item'),{reply:/钱包/});
+    await walletOption('#inventory-wallet-toggle','open wallet');
+    await walletOption('#inventory-wallet-look','look in wallet',{reply:/照片|相片/,choice:'#wallet-see-photo'});
+    await cabinAction('examine snapshot',()=>click('#wallet-see-photo'),{reply:/男孩.*镜头/,choice:'#wallet-recognize-boy',shotName:'photo-in-wallet'});
+    await cabinAction('examine boy in snapshot',touch?()=>point(240,130):()=>click('#wallet-recognize-boy'),{reply:/泡泡|吹泡/,choice:'#wallet-take-photo',shotName:'recognize-boy'});
+    s=await cabinAction('take snapshot',()=>click('#wallet-take-photo'));assert.ok(s.inventory.includes('snapshot'));
+    await walletOption('#inventory-wallet-insert','put snapshot in wallet');
+    await saveReload('opened-wallet-in-jeep','inventory');
+    await walletOption('#inventory-wallet-toggle','close wallet');
+    await saveReload('closed-wallet-in-jeep','inventory');
+    s=await cabinAction('out',()=>part('exit'),{to:outer});
+    assert.ok(s.roadrunner.visible);assert.equal(s.roadrunner.birdRoom,outer);assert.ok(s.inventory.includes('wallet'));
+    assert.equal(s.navigation.arrival?.fromRoom,cabin);
+    await saveReload('beside-jeep-with-wallet','inventory');await watch();
+    if((await state()).heldItem)await click('#clear-hand');
+    await walk('se',road,'nw');await saveReload('returned-road-with-wallet','inventory');
+  }
   async function playOuterRoad(){
     const known=new Set([base,west,northwest,road,outer].filter(id=>original.visited.includes(id)));
     await load();await watch();await map(known,'road-before-exploring');
@@ -265,6 +367,7 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(parkedJeep){await playParkedJeep();return;}
     if(outerRoad){
       await playOuterRoad();
       return;

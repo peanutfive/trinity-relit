@@ -6,7 +6,8 @@ import { ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import { doorwayLayer } from './shack-route-art.js';
 import { ROADRUNNER_ART } from './roadrunner-art.js';
 import { roadrunnerView } from './roadrunner-story.js';
-import { outerJeepDoorOpen } from './tower-west-story.js';
+import {outerJeepDoorOpen,parkedWalletOpen} from './parked-jeep-story.js';
+import {SNAPSHOT_ART} from './jeep-interior-view.js';
 // The atlas has three independent landscape paintings, stacked vertically.
 const backgrounds = new Map(), pending = new Map();
 const sceneArtError = message => Object.assign(new Error(message), { name: 'SceneArtError' });
@@ -100,6 +101,24 @@ export function drawScene(c,room,time,effects=true,state={}){
   if(jeepDoor && outerJeepDoorOpen(state)){
     const openDoor=propImage(jeepDoor.image);
     if(openDoor)c.drawImage(openDoor,...jeepDoor.rect);
+  }
+  const cabin=SCENES[room]?.cabin;
+  if(cabin){
+    const {doorLayer,wallet}=cabin;
+    if(outerJeepDoorOpen(state)===doorLayer.whenOpen){
+      const doorArt=propImage(doorLayer.image);
+      if(doorArt)c.drawImage(doorArt,...doorLayer.rect);
+    }
+    if(state.itemLoc?.wallet===room){
+      const open=parkedWalletOpen(state),walletArt=propImage(open?wallet.openImage:wallet.image);
+      if(walletArt)c.drawImage(walletArt,...(open?wallet.openRect:wallet.rect));
+      if(open && state.itemLoc.snapshot==='wallet'){
+        const photo=propImage(SNAPSHOT_ART);
+        if(photo)c.drawImage(photo,...wallet.insidePhotoRect);
+      }
+    }
+    shadeSceneEdges(c);
+    return;
   }
   drawProjectedShadow(c,room,state,time,effects);
   for(const door of ranchDoors(SCENES[room])){
