@@ -23,6 +23,8 @@ export function getTundraHotspots(state){
   if(state.room==='cliff_edge')objects.push({id:'cliff_edge:fissure',kind:'tundra_fissure',label:'岩缝',baked:true,
     ...P.fissure,radius:35,actions:[a('观察裂缝','examine fissure')],
     pointerOnly:seenFissure&&state.inRoom('lemming'),pointerShape:P.fissure.pointerShape||ellipse(P.fissure.x,P.fissure.y-5,16,9)});
+  if(state.room==='cliff_edge')objects.push({id:'cliff_edge:sea',kind:'tundra_sea',label:'崖下的海面',baked:true,
+    x:233,y:149,radius:27,pointerShape:ellipse(258,53,75,20),actions:[a('俯看海面','examine sea')]});
   const [bx,by]=layout.looseAnchor||layout.spawn;
   state.roomItems().filter(id=>ITEMS[id]).forEach((id,index)=>{
     const item=ITEMS[id],noun=item.aliases?.[0]||id;

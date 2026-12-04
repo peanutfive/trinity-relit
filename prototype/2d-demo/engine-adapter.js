@@ -4,6 +4,7 @@ import {darkTunnel,freeSkinkAction,parseSkinkAction} from './underground-skink.j
 import {advanceFlytrap,freeFlytrapAction,handleFlytrapAction,northBogTrapView,parseFlytrapAction} from './north-bog-flytrap.js';
 import {advanceHiveBee,freeHiveOpening,handleHiveOpening,HIVE_ENDING,hiveOpeningView,parseHiveOpening} from './hive-opening.js';
 import {parseHiveObservation,freeHiveObservation,handleHiveObservation} from './hive-observation.js';
+import {parseCottageMap,freeCottageMap,handleCottageMap,noteCottageMapRoom,restoreCottageMap} from './cottage-wall-map.js';
 import {parseCottageMilk,freeCottageMilk,handleCottageMilk} from './cottage-coconut-milk.js';
 import {advanceCoconut,coconutView,freeCoconutAction,handleCoconutAction,parseCoconut} from './coconut-story.js';
 import {freeCraterMetal,handleCraterMetal,parseCraterMetal,reportCraterMagnet,restoreCraterMetal} from './crater-metal.js';
@@ -72,6 +73,8 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
+    const wallMap=parseCottageMap(state,text);
+    if(wallMap)return wallMap;
     const skink=parseSkinkCauldron(state,text) || parseSkinkCapture(state,text) || parseSkinkAction(state,text);
     if(skink)return skink;
     const observation=parseFlytrapAction(state,text) || parseHiveOpening(state,text) || parseHiveObservation(state,text);
@@ -188,11 +191,13 @@ class ExplorationEngine extends GameEngine {
       this.print(unlitArbor);
       return;
     }
+    noteCottageMapRoom(this.state);
     super.describeRoom();
   }
 
   async deserialize(save, {observed = []} = {}) {
     await super.deserialize(save);
+    restoreCottageMap(this.state,observed);
     this.tomeInputs=tomeInputs(save.tomeInputs);
     restoreGarlic(this.state,save.state,observed,this.tomeInputs);
     restoreOrbit(this.state,save.state,observed,this.tomeInputs);
@@ -276,7 +281,7 @@ class ExplorationEngine extends GameEngine {
     if (tundra?.dir) {await this._handleDirection(tundra.dir);this._autosave();return true;}
     const missingCage=freeCageAction(state,cageAction(state,command));
     if(missingCage){this.print(missingCage);return true;}
-    const cottage=freeCottageAction(state,command);
+    const cottage=freeCottageMap(state,command) || freeCottageAction(state,command);
     if(cottage){this.print(cottage);return true;}
     const passage=freeBarrowAction(state,command);
     if(passage){this.print(passage);return true;}
@@ -382,6 +387,7 @@ class ExplorationEngine extends GameEngine {
   async _handleAction(command) {
     if(handleSkinkCauldron(this.state,this,command))return true;
     if(handleSkinkCapture(this.state,this,command) || handleFlytrapAction(this.state,this,command))return true;
+    if(handleCottageMap(this.state,this,command))return true;
     if(handleHiveOpening(this.state,this,command) || handleHiveObservation(this.state,this,command) || handleCottageMilk(this.state,this,command) || handleCoconutAction(this.state,this,command) || handlePacificWatchAction(this.state,this,command) || handlePacificTideAction(this.state,this,command))return true;
     if(handleChasmAction(this.state,this,command))return true;
     if(await handleOrbitReturn(this.state,this,command))return true;

@@ -8,6 +8,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   const actions=object.actions||[],find=prefix=>actions.find(a=>a.command.startsWith(prefix))?.command;
   const seen=observed.has(object.id);
   if(object.kind==='skink_feet'||object.kind==='skink_hand')return actions[0]?.command;
+  if(object.kind==='ug_map' || object.kind==='tundra_sea')return find('examine ');
   if(object.kind==='ug_crevice' && heldItem==='splinter' && state.carrying('splinter') && state.hasFlag('underground_skink_in_crevice'))return 'put splinter in crevice';
   if(object.kind==='tide_fruit')return seen?find('point at '):find('examine ');
   if(object.kind==='tide_animal'||object.kind==='tide_tree')return find('examine ');

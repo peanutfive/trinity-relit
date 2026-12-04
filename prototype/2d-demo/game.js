@@ -52,7 +52,7 @@ import {createRiverEndingView} from './river-ending-view.js';
 import {drawRiverEnding,warmRiverEndingArt} from './river-ending-art.js';
 import {rememberDesertBookDrop,rememberBookmarkDrop} from './shack-route-actions.js';
 import {shackRouteCharacterScale} from './shack-route-layout.js';
-import {renderTundraSprite,tundraArtStatus} from './tundra-art.js';
+import {renderTundraSprite,tundraArtStatus,cliffHerdPoses,drawCliffHerdMember} from './tundra-art.js';
 import {renderArborOrbitSprite,renderOrbitPlayer,renderTravelFilm,arborOrbitArtStatus} from './arbor-orbit-art.js';
 import {giantFilmView} from './promontory-film.js';
 import {craterMetalView} from './crater-metal.js';
@@ -82,6 +82,7 @@ import {cageView,cageAction,parseCageCommand} from './cottage-cage.js';
 import {drawCauldronSurface,rememberGarlicDrop} from './cottage-cauldron-layout.js';
 import {garlicView} from './cottage-cauldron.js';
 import {tomeView} from './cottage-tome.js';
+import {drawCottageWallMap,drawCottageMapDetail} from './cottage-wall-map-art.js';
 import {drawCottageTome} from './cottage-tome-layout.js';
 import {beginCageFlight,beginCageSkinkExit,cageSkinkPose,drawCageSkinkExit,cageDoorControl,cageFlightView,drawCageFlight,drawCageObject,drawCageWall,drawHeldCage,lemmingCageControl,rememberCageDrop,resetCageFlight} from './cottage-cage-layout.js';
 import {barrowView} from './barrow-story.js';
@@ -181,6 +182,7 @@ let discovery = createDiscovery();
 let observedObjects = new Set();
 let heldItem = null;
 let boatSelection = 'oarsman';
+const wallMapPortrait=window.matchMedia('(max-aspect-ratio: 3/4)');
 let focusedItem = null;
 let walkPath = [];
 let walkTarget = null;
@@ -393,6 +395,7 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
+  $('.stage').classList.toggle('reading-wall-map',focusedItem==='cottage-wall-map');
   $('#dialogue').hidden = false;
   $('#speaker').textContent = engine.rooms[engine.state.room].cn;
   $('#page').textContent = `${pageIndex + 1} / ${pages.length}`;
@@ -413,6 +416,7 @@ function paintDialog() {
 }
 
 function closeDialog() {
+  $('.stage').classList.remove('reading-wall-map');
   focusedItem = null;
   if(gripMoment?.kind==='hold')gripMoment=null;
   if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
@@ -499,6 +503,7 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    if(focusedItem==='cottage-wall-map')focusedItem=null;
     const hiveBefore=hiveOpeningView(before),hiveAfter=hiveOpeningView(destination);
     if(moved){hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;}
     if(!moved && destination.room==='cottage' && input==='put hand in cauldron' && destination.turns===before.turns+1)
@@ -639,6 +644,11 @@ async function command(input, actions = [], observedId = null) {
       output=riverEndingLead(output,conclusion);
     }
     if (output.length) {
+      if(destination.room==='cottage' && ['examine map','read map'].includes(input) && destination.hasFlag('cottage_wall_map_studied')){
+        focusedItem='cottage-wall-map';
+        actions.push({id:'wall-map-behind',label:'看看背面',run:()=>command('look behind map')});
+        actions.push({id:'wall-map-take',label:'试着取下',run:()=>command('take map')});
+      }
       if(input==='take skink' && now.held){
         actions.push({id:'skink-pocket',label:'收进口袋',run:()=>command('put skink in pocket')});
         actions.push({id:'skink-inspect',label:'仔细端详',run:()=>command('examine skink')});
@@ -1330,6 +1340,7 @@ function render() {
       if(panel)ctx.drawImage(panel,118,60,61,90);
     }
   }
+  if(renderRoom==='cottage')drawCottageWallMap(ctx,propImage,(renderState.hasFlag?.('cottage_wall_map_additions') ?? renderState.flags.includes('cottage_wall_map_additions')));
   drawCageWall(ctx,renderRoom,propImage);
   for(const panel of visibleCottagePanels(renderRoom,renderState)){
     const image=propImage(cottagePanelImage(panel));
@@ -1340,6 +1351,10 @@ function render() {
   drawUndergroundAtmosphere(ctx,renderRoom,renderState,player,preferences.video.effects?clock:0,renderObjects);
   const inPram=engine.state.hasFlag('in_pram');
   const actors = renderObjects.filter(object => object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
+  if(renderRoom==='cliff_edge'){
+    for(const pose of cliffHerdPoses(preferences.video.effects?clock:0))
+      actors.push({y:pose.y,draw:()=>drawCliffHerdMember(ctx,pose)});
+  }
   const skink=!crossing && renderRoom===tunnelMoment?.room?tunnelMoment:null;
   const captureView=skinkCaptureView(renderState);
   if(renderRoom==='underground_1' && captureView.splinterFixed)
@@ -1479,6 +1494,8 @@ function render() {
     drawHoneyDip(ctx,clock-honeyDip.time,honeyDip.coated,propImage,!preferences.video.effects);
   if(pouringMilk)drawCauldronMilk(ctx,clock-milkPourTime,propImage,!preferences.video.effects);
   if (portrait && pages.length) drawStoryPortrait(ctx, portrait, 25, 45, 85, 95);
+  if(focusedItem==='cottage-wall-map' && renderRoom==='cottage' && pages.length)
+    drawCottageMapDetail(ctx,propImage,engine.state.hasFlag('cottage_wall_map_additions'),wallMapPortrait.matches);
   if(focusedItem==='paper_bird'&&pages.length){
     const box=paperDetailLayout();
     ctx.save();ctx.fillStyle='#192820f5';ctx.strokeStyle='#bfa46e';ctx.fillRect(box.left,box.top,box.width,box.height);ctx.strokeRect(box.left,box.top,box.width,box.height);
@@ -1873,6 +1890,8 @@ for (const button of document.querySelectorAll('[data-key]')) {
 }
 
 window.render_game_to_text = () => JSON.stringify({
+  cottageWallMap:{studied:engine.state.hasFlag('cottage_wall_map_studied'),
+    detail:focusedItem==='cottage-wall-map' && pages.length>0 && !paused && !chapterMap.isOpen()},
   craterMetal:craterMetalView(engine.state),
   craterSteam:engine.state.room==='crater' && preferences.video.effects && clock-metalCoolingTime<METAL_COOLING_SECONDS,
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),

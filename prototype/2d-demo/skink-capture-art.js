@@ -102,10 +102,8 @@ export function drawSkinkGrip(c,kind,age,propImage,still=false){
   c.strokeStyle='#b6a477';c.lineWidth=.74;c.strokeRect(-1,-1,w+2,h+2);
   const frame=i=>c.drawImage(sheet,0,i*frameHeight,sheet.naturalWidth,frameHeight,0,0,w,h);
   if(kind==='hold')frame(0);
-  else if(still || age>=.85)frame(2);
-  else{
-    frame(1);
-    if(age>.57){c.globalAlpha*=smooth((age-.57)/.28);frame(2);}
-  }
+  // Cut on the pocket closing. Overlapping the two hand poses would
+  // double the thumb and fingertips while the animal is going inside.
+  else frame(still || age>=.78 ? 2 : 1);
   c.restore();return true;
 }

@@ -6,7 +6,7 @@ import {TUNDRA_LANDMARKS_LAYOUT as L,TUNDRA_POINTS as P} from '../tundra-landmar
 import {isBlocked,findPath,isSegmentWalkable} from '../world.js';
 
 globalThis.Image=class{complete=true;naturalWidth=2172;};
-const {renderTundraSprite,tundraLemmingMotion,TUNDRA_LEMMING_SCALE,TUNDRA_LEMMING_FRAMES}=await import('../tundra-art.js');
+const {cliffHerdPoses,renderTundraSprite,tundraLemmingMotion,TUNDRA_LEMMING_SCALE,TUNDRA_LEMMING_FRAMES}=await import('../tundra-art.js');
 function context(){const calls=[];return{calls,globalAlpha:1,save(){},restore(){},beginPath(){},ellipse(){},fill(){},drawImage(...args){calls.push(args);}};}
 async function image(){
   const bytes=await readFile(new URL('../assets/tundra-props-v1.png',import.meta.url));
@@ -61,4 +61,18 @@ test('平台只在窄金属地面行走，悬崖/裂缝站位和梯脚使用完�
   assert.equal(isBlocked(L.cliff_edge,235,90),true,'北冰洋与崖壁不是地面');
   assert.equal(isBlocked(L.cliff_edge,P.fissure.x,P.fissure.y),false);
   assert.equal(isBlocked(L.cliff_edge,P.lemming.x,P.lemming.y),false);
+});
+
+test('崖面鼠群随时间移动，远端缩小，关闭动态时姿态固定',()=>{
+  const still=cliffHerdPoses(0);
+  assert.deepEqual(still,cliffHerdPoses(0));
+  assert.notDeepEqual(still,cliffHerdPoses(.5));
+  for(const time of [0,.5,27,3600]){
+    const poses=cliffHerdPoses(time).sort((a,b)=>a.y-b.y);
+    assert.ok(poses[0].scale<poses.at(-1).scale);
+    for(const pose of poses){
+      assert.ok(pose.x>175 && pose.x<285 && pose.y>=106 && pose.y<=302);
+      assert.ok(pose.alpha>=0 && pose.alpha<=1);
+    }
+  }
 });

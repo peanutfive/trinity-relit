@@ -82,6 +82,8 @@ export function tundraWhiteDoorEvents(room) {
 }
 
 export function parseTundraPassage(room,text) {
+  if(room==='cliff_edge' && /^(?:look down|往下看|向下看|俯看海面)$/.test(text))
+    return {type:'simple',verb:'examine',noun:'sea'};
   if(!['herb_garden','platform','under_platform'].includes(room))return null;
   if(room!=='under_platform' && /^(?:go through (?:the )?white door|穿过白门)$/.test(text))
     return {type:'simple',verb:'enter',noun:'white door'};

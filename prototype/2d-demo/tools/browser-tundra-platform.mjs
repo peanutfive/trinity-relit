@@ -17,6 +17,7 @@ const output = process.env.QA_OUTPUT || join(tmpdir(),'trinity-tundra-platform')
 const url = process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
 const recordLegacy = process.argv.includes('--record-legacy');
 const lemmingRoutes = process.argv.includes('--lemming');
+const surveyFields = process.argv.includes('--survey-fields');
 const mushroom = 'herb_garden:mushroom';
 const passageDoor = 'platform:passage:s';
 const fissureId = 'cliff_edge:fissure';
@@ -410,6 +411,33 @@ async function replay({name, file, touch, symbol, movingPhase, lemming}) {
     ({s}=await ladder('d','under_platform'));
     verifyCage(s);
     await shot('under-platform');
+    if(surveyFields){
+      const fields=[
+        ['n','tundra_5','s','横贯东西'],['ne','tundra_4','sw','哨兵'],
+        ['e','tundra_2','w','要塞'],['se','tundra_7','nw','西北方'],
+        ['s','tundra_8','n','北方地平线'],['sw','tundra_1','ne','粗电缆'],
+        ['w','tundra_3','e','刺骨'],['nw','tundra_6','se','东南方'],
+      ];
+      for(const [direction,room,back,landmark] of fields){
+        const visit=await route(direction,room);
+        assert.ok(visit.text.join('').includes(landmark),room+' '+visit.text.join(' '));
+        if(room==='tundra_4'){
+          await route('ne','cliff_edge');
+          if(!touch){await walkTo([233,163]);await face('w');}
+          const sea=await act('examine sea',touch?()=>tap('cliff_edge:sea'):()=>page.keyboard.press('f'));
+          assert.match(sea.text.join(''),/礁石.*旅鼠/);
+          assert.ok(object(sea.s,fissureId));
+          await shot('sea-overlook');
+          await route('sw',room);
+        }
+        await route(back,'under_platform');
+      }
+      await ladder('u','platform');
+      const home=await act('enter white door',()=>tap(passageDoor),{to:'herb_garden',matched:false});
+      verifyCage(home.s);
+      await reload('returned-garden');
+      return;
+    }
     await route('ne','tundra_4',touch?{}:{points:[[270,137],[281,95],[299,54],[307,38]],keys:['w']});
     await shot('riverbed');
     await route('ne','cliff_edge',touch?{}:{points:[[234,123],[238,110]],keys:['w','d']});
@@ -449,6 +477,9 @@ async function replay({name, file, touch, symbol, movingPhase, lemming}) {
 try{
   if(recordLegacy){
     await replay({name:'record-legacy',file:source,touch:false,symbol:5});
+  }else if(surveyFields){
+    await replay({name:'desktop-survey',file:source,touch:false,symbol:5});
+    await replay({name:'touch-survey',file:source,touch:true,symbol:5});
   }else if(lemmingRoutes){
     await replay({name:'desktop-carry',file:source,touch:false,symbol:5,lemming:'held'});
     await replay({name:'touch-ground',file:source,touch:true,symbol:5,lemming:'ground'});

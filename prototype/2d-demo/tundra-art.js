@@ -29,3 +29,46 @@ export function renderTundraSprite(c,object,state={},time=0){
   c.restore();return true;
 }
 export const tundraArtStatus=()=>ready()?'loaded':'loading';
+
+// The herd follows the exposed river bed to the notch between the far rocks.
+// Its members are scenery; the catchable animal has its own position and state.
+const cliffTrail=[[243,302],[263,247],[246,212],[217,187],[203,164],[222,135],[246,118],[265,106]];
+const trailDistances=[0];
+for(let i=1;i<cliffTrail.length;i++){
+  trailDistances.push(trailDistances[i-1]+Math.hypot(
+    cliffTrail[i][0]-cliffTrail[i-1][0],cliffTrail[i][1]-cliffTrail[i-1][1]));
+}
+
+export function cliffHerdPoses(time){
+  const distance=trailDistances.at(-1),poses=[];
+  for(let i=0;i<16;i++){
+    const lane=Math.sin(i*2.41),speed=30+(i%4)*2.3;
+    const travel=(i*67+Math.max(0,time)*speed)%distance;
+    const end=trailDistances.findIndex(length=>length>travel);
+    const t=(travel-trailDistances[end-1])/(trailDistances[end]-trailDistances[end-1]);
+    const [x0,y0]=cliffTrail[end-1],[x1,y1]=cliffTrail[end];
+    const depth=1-travel/distance;
+    const x=x0+(x1-x0)*t+lane*(5+depth*14);
+    const y=y0+(y1-y0)*t;
+    const stride=Math.sin(time*(16+i%3)+i*1.9);
+    poses.push({x,y,scale:.60+depth*.48,facing:x1>=x0?1:-1,stride,alpha:Math.min(1,(distance-travel)/4)});
+  }
+  return poses;
+}
+
+export function drawCliffHerdMember(c,pose){
+  if(!ready())return;
+  const {x,y,scale,facing,stride,alpha}=pose;
+  const [sx,sy,sw,sh]=TUNDRA_LEMMING_FRAMES[0].source;
+  c.save();
+  c.translate(x,y);
+  c.scale(scale,scale);
+  c.globalAlpha*=alpha;
+  c.fillStyle='rgba(30,25,20,.28)';
+  c.beginPath();c.ellipse(0,0,3.2,.9,0,0,Math.PI*2);c.fill();
+  c.scale(-facing,1);
+  const lift=Math.max(0,stride)*.85;
+  const height=5.1+stride*.45,width=7.4-stride*.3;
+  c.drawImage(sheet,sx,sy,sw,sh,-width/2,.45-lift-height,width,height);
+  c.restore();
+}
