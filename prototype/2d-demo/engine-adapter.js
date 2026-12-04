@@ -35,6 +35,7 @@ import { advanceShadow, completeProjectedReturn, initializeShadow, restoreShadow
   restoreVertexInstallation, recordVertexMirrorCrossing,legacyJapanPassage,moorDoorOpen } from './islet-shadow.js';
 import {freeProjectedAction, projectedWaitMoves, reportProjectedMotion} from './projected-doors.js';
 import {JAPAN_AIR,AIR_ENDING,advanceJapanAir,freeJapanAirAction,handleJapanAirAction,parseJapanAir} from './japan-air-story.js';
+import {JAPAN_BIRD_AIR,BIRD_ENDING,advanceJapanBird,freeJapanBird,parseJapanBird,waitJapanBird} from './japan-bird-return.js';
 import {fadeUndergroundDoor} from './underground-story.js';
 import { GameEngine } from '../js/engine.js';
 import { ferryView, startFerry } from './ferry-state.js';
@@ -53,7 +54,7 @@ import { ROOMS, TIMERS } from '../js/data/prologue.js';
 
 const VISUAL_CHAPTER_LOADERS = Object.freeze({
   wabe: () => import('./cemetery-story.js'),
-  japan: () => import('./japan-air-story.js'),
+  japan: () => import('./japan-story.js'),
   underground: () => import('./underground-story.js'),
   orbit: () => import('./orbit-story.js'),
   pacific: () => import('./pacific-mesa-story.js'),
@@ -75,6 +76,8 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
+    const birdReturn=parseJapanBird(state,text);
+    if(birdReturn)return birdReturn;
     const air=parseJapanAir(state,text);
     if(air)return air;
     const herbs=parseGardenHerbs(state,text);
@@ -239,7 +242,7 @@ class ExplorationEngine extends GameEngine {
     const state = this.state;
     this._shadowTurnStart=state.turns;
     this._turnStartRoom=state.room;
-    const skyRefusal=freeJapanAirAction(state,command);
+    const skyRefusal=freeJapanBird(state,command)||freeJapanAirAction(state,command);
     if(skyRefusal){this.print(skyRefusal);return true;}
     if(darkTunnel(state) && (command.cmd==='look' || ['examine','look','take','reach','inspect_skink','take_skink','listen_skink'].includes(command.verb)
       || (command.noun==='lantern' && !state.has('lantern') && command.verb?.startsWith('lantern_')))){
@@ -442,6 +445,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   _handleMetaCmd(command) {
+    if(command==='wait' && waitJapanBird(this.state,this))return true;
     if(command==='wait' && (this.state.room===JAPAN_AIR || coconutView(this.state).milk || hiveOpeningView(this.state).beeVisible)){
       this.print('Time passes.\n\n时间流逝。');return true;
     }
@@ -492,7 +496,7 @@ class ExplorationEngine extends GameEngine {
     const awaitingRanchEnding=this.state.chapter==='ranch' && this.state.hasFlag('ranch_snake_bitten');
     const inArbor=this.state.chapter==='wabe' && ['arboretum','north_arbor','south_arbor','top_of_arbor','trellises'].includes(this.state.room);
     const lampRoute=this.state.itemAt('lantern') && this.state.itemAt('lantern')!=='destroyed';
-    const localFreeChecks=this.state.room===JAPAN_AIR || skinkCaptureView(this.state).active || ['under_cliff','north_bog'].includes(this.state.room) || hiveOpeningView(this.state).disturbed || coconutView(this.state).remaining>0 || atModernScaffoldLanding(this.state) || atModernPacificBeach(this.state) || ['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden','chasms_brink',WABE_MESA,'scaffold'].includes(this.state.room);
+    const localFreeChecks=this.state.hasFlag('japan_air_entered') && this.state.chapter==='japan' || skinkCaptureView(this.state).active || ['under_cliff','north_bog'].includes(this.state.room) || hiveOpeningView(this.state).disturbed || coconutView(this.state).remaining>0 || atModernScaffoldLanding(this.state) || atModernPacificBeach(this.state) || ['ice_cavern','barrow','ossuary','waterfall','underground_3','cemetery','cottage','bluff','herb_garden','chasms_brink',WABE_MESA,'scaffold'].includes(this.state.room);
     const trackingIce=this.state.itemAt('icicle') && this.state.itemAt('icicle')!=='destroyed';
     if(this.state.chapter==='prologue' || ((orbitView(this.state).modern || this.state.room==='promontory' || giantFilmView(this.state).wrapped || this.state.chapter==='tundra' || birdRoute || awaitingRanchEnding || inArbor || lampRoute || trackingIce || this.state.has('cage') || localFreeChecks)
       && ['i','inventory','score','物品','背包','分数'].includes(input.toLowerCase()))) this.state.turns--;
@@ -500,6 +504,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleDirection(dir) {
+    if(this.state.room===JAPAN_BIRD_AIR && dir==='in' && !(await this.activateChapter('wabe')))return false;
     if(this.state.room==='moor' && dir==='in' && !legacyJapanPassage(this.state) && moorDoorOpen(this.state) && !(await this.activateChapter('japan')))return false;
     if(dir==='in' && this.state.room===WABE_MESA && mesaDoorView(this.state).open && !(await this.activateChapter('pacific')))return false;
     if(dir==='in' && this.state.room==='scaffold' && mesaDoorView(this.state).insideOpen && !(await this.activateChapter('wabe')))return false;
@@ -571,7 +576,8 @@ class ExplorationEngine extends GameEngine {
     advanceGiantFilm(this.state,this);
     advanceOrbit(this.state,this);
     advanceJapanAir(this.state,this,this._turnStartRoom);
-    if(this.state.dead && (this.state.hasFlag(AIR_ENDING) || this.state.hasFlag(BARROW_ENDING) || this.state.hasFlag(HIVE_ENDING) || this.state.hasFlag('orbit_terminal_river')))this.state.turns=this._shadowTurnStart;
+    advanceJapanBird(this.state,this,this._turnStartRoom);
+    if(this.state.dead && (this.state.hasFlag(BIRD_ENDING) || this.state.hasFlag(AIR_ENDING) || this.state.hasFlag(BARROW_ENDING) || this.state.hasFlag(HIVE_ENDING) || this.state.hasFlag('orbit_terminal_river')))this.state.turns=this._shadowTurnStart;
     // The original ends inside this room's turn handler, before posting the
     // pending move. Keep normal living turns and unrelated endings intact.
     const pendingRanchEnding=ranchCollapseDue(this.state);

@@ -26,6 +26,9 @@ export async function returnWithJapanSpade(engine){
   for(let i=0;i<8 && !engine.state.hasFlag('girl_found_playground');i++)
     await play(engine,['wait']);
   await play(engine,['give umbrella to girl','e','take spade','give paper to girl','w','ride bird']);
+  assert.equal(engine.state.room,'japan_bird_air');
+  await play(engine,['enter white door']);
   assert.equal(engine.state.room,'moor');
+  assert.equal(engine.state.itemAt('paper_bird'),'destroyed');
   assert.ok(engine.state.has('spade'));
 }

@@ -20,6 +20,7 @@ const lemmingRoutes = process.argv.includes('--lemming');
 // The historical 2D passage entered the playground directly at symbol one.
 const cagedJapan=process.argv.includes('--caged-japan-legacy');
 const cagedJapanAir=process.argv.includes('--caged-japan-air');
+const cagedJapanBird=process.argv.includes('--caged-japan-bird');
 const hillsideCage=process.argv.includes('--hillside-cage');
 const gardenRelease = process.argv.includes('--garden-lemming');
 const surveyFields = process.argv.includes('--survey-fields');
@@ -400,6 +401,71 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     }
   }
 
+  async function returnOnPaperBird(){
+    const start=await state();assert.equal(start.room,'playground');await secureLemming(start,true);
+    assert.ok(start.inventory.includes('umbrella')&&start.flags.includes('bird_unfolded'));
+    async function equip(label){
+      const before=await state();await openBag();await press(page.getByRole('button',{name:label,exact:true}));
+      assert.equal((await state()).turns,before.turns);
+    }
+    const origin=(await saveState()).itemLoc.paper_bird;
+    if(origin==='japan_sandpile'){
+      const paper='japan:item:paper_bird';
+      if(!(await state()).observed.includes(paper))await act('examine paper bird',()=>tap(paper));
+      await act('take paper bird',()=>tap(paper));
+    }else assert.equal(origin,'pocket');
+    let waits=0;
+    while(!object(await state(),'playground:girl')&&waits<8){
+      const before=await state();const result=await act('wait',()=>tap('playground:children'),{turns:null});
+      assert.ok(result.s.turns>before.turns&&result.s.turns<=before.turns+3);waits++;
+    }
+    assert.ok(object(await state(),'playground:girl'));
+    await equip('雨伞');await act('give umbrella to girl',()=>tap('playground:girl'));
+    await act('e',()=>tap('playground:shelter-entry'),{to:'shelter'});
+    if(!touch){await walkTo([290,203]);await face('d');}
+    const spade=touch?()=>tap('japan:item:spade'):()=>page.keyboard.press('f');
+    await act('examine spade',spade);await act('take spade',spade,{score:1});
+    assert.ok((await state()).inventory.includes('spade'));await secureLemming(await state(),true);
+    await equip('纸鸟');
+    if(origin==='pocket'){
+      await openBag();await act('take paper from pocket',()=>press(page.locator('#inventory-paper-take')));
+    }
+    await act('give paper to girl',()=>tap('shelter:girl'),{score:3});
+    assert.ok(!(await state()).flags.includes('bird_unfolded'));
+    const west=(await state()).exits.find(exit=>exit.target==='playground'&&!exit.locked);
+    await act(/^(out|w)$/,()=>click([west.x,west.y]),{to:'playground'});
+    const giant='playground:giant-bird',flight='japan_bird_air',door=flight+':door';
+    assert.ok(object(await state(),giant));assert.ok(!(await state()).inventory.includes('paper_bird'));
+    const beforeGrowth=(await state()).turns;
+    await tick(1600);assert.equal((await state()).turns,beforeGrowth);
+    await shot('giant-on-sand');await act('ride bird',()=>tap(giant),{to:flight,matched:null});
+    await secureLemming(await state(),true);
+    const airborne=join(output,name+'-riding-at-white-door.json');
+    await writeFile(airborne,await page.evaluate(key=>localStorage.getItem(key),VISUAL_SAVE_KEY));
+    await reload('riding-at-white-door');await tick(3500);
+    assert.ok(object(await state(),door));await shot('riding-at-white-door');
+    await act('enter white door',touch?()=>tap(door):()=>page.keyboard.press('f'),{to:'moor',matched:null});
+    const moor=await reload('returned-with-cage-and-spade');await secureLemming(moor,true);
+    assert.ok(moor.inventory.includes('spade')&&!moor.inventory.includes('paper_bird'));
+    assert.ok(!moor.exits.some(exit=>!exit.locked&&[flight,'playground','japan_thin_air'].includes(exit.target)));
+    assert.equal(moor.score,start.score+4);await shot('return-to-moor');
+    await writeFile(join(output,name+'-moor-with-cage-and-spade.json'),await page.evaluate(key=>localStorage.getItem(key),VISUAL_SAVE_KEY));
+    if(!touch){
+      async function loadFlight(){
+        await menu();await press(page.locator('#tab-progress'));await page.locator('#save-file').setInputFiles(airborne);
+        await until(s=>s.mode!=='paused'&&s.room===flight,'恢复高空白门');await drain();
+      }
+      await loadFlight();
+      await act('wait',()=>page.keyboard.press('r'));assert.ok(object(await state(),door));
+      await act('enter white door',()=>page.keyboard.press('f'),{to:'moor',matched:null});
+      assert.equal((await state()).score,moor.score);
+      await loadFlight();await act('wait',()=>page.keyboard.press('r'));
+      await page.keyboard.press('r');await until(s=>!s.processing&&(s.dead||s.mode==='ending'),'错过空中白门');
+      await drain();const end=await state();assert.ok(end.dead);assert.equal(end.score,moor.score);
+      records.push({command:'wait',from:flight,ending:end.ending,dead:end.dead,turns:end.turns});await shot('missed-window');
+    }
+  }
+
   async function goToJapan(){
     const garden=await state();await secureLemming(garden,true);
     assert.ok(garden.inventory.includes('paper_bird')&&garden.inventory.includes('umbrella'));
@@ -517,6 +583,7 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     let s=(await drain()).s;
     assert.equal(s.turns,original.turns);
     assert.equal(s.score,original.score);
+    if(cagedJapanBird){await returnOnPaperBird();return;}
     if(cagedJapanAir){await enterJapanByAir();return;}
     if(hillsideCage){await followHillside();return;}
     if(cagedJapan){await goToJapan();return;}
@@ -692,7 +759,13 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
 }
 
 try{
-  if(cagedJapanAir){
+  if(cagedJapanBird){
+    const checkpoints=process.env.PLAYED_JAPAN_LANDING_DIR||join(evidence,'t102-air-final');
+    for(const touch of [false,true]){
+      const name=touch?'touch':'desktop',file=join(checkpoints,name+'-playground-secure.json');
+      await replay({name,touch,file,lemming:'secured'});
+    }
+  }else if(cagedJapanAir){
     const checkpoints=process.env.PLAYED_VERTEX_APPROACH_DIR||join(evidence,'t102-legacy-japan');
     for(const touch of [false,true]){
       const name=touch?'touch':'desktop',file=join(checkpoints,name+'-caged-before-vertex.json');

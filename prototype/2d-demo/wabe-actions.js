@@ -53,7 +53,10 @@ export function getWabeHotspots(state) {
     'bottom_of_stairs:stairs', 245, 112, '崖壁石阶', 'stairs', undefined,
     [action('查看此处', 'look'), action('登上石阶', 'u')],
   ));
-  if (room === 'moor' && !moorDoorHidden(state)) {
+  if(room==='moor' && state.hasFlag('moor_door_spent')){
+    objects.push({...object('moor:toadstools',P.gate.x,P.gate.y,'毒菌','mushroom_gate',undefined,
+      [action('观察毒菌','examine toadstool')]),visualOptions:{gone:true}});
+  }else if (room === 'moor' && !moorDoorHidden(state)) {
     objects.push(object('moor:mushroom-gate', P.gate.x, P.gate.y, '蘑菇门', 'mushroom_gate', undefined,
       [action('观察此处', 'look'), action('穿过蘑菇门', 'in')]));
     Object.assign(objects.at(-1), {visualOptions: {open: moorDoorOpen(state)}, pointerShape: {

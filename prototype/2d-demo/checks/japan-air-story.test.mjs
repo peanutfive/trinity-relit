@@ -60,3 +60,21 @@ test('原版允许不带伞入门，缺席的伞免费拒绝，下一次有耗�
   assert.match(await cmd('open umbrella'),/see any umbrella/);assert.equal(e.state.turns,before);
   assert.equal(e.state.dead,false);await cmd('wait');assert.ok(e.state.hasFlag(AIR_ENDING));
 });
+
+test('沙堆中的笼只能隔栏看，取到手上才能细看旅鼠；在地面两室开笼都会跑走',async()=>{
+  const {e,cmd}=await atMoor();
+  await cmd('enter white door');await cmd('open umbrella');
+  const landed=e.serialize();
+  for(const action of ['examine lemming','take lemming'])
+    assert.match(await cmd(action),/see any lemming/);
+  assert.match(await cmd('look in cage'),/lemming/);
+  assert.match(await cmd('open cage'),/scurries out of sight/);
+  for(const room of ['playground','shelter']){
+    await e.deserialize(landed);await cmd('take cage');
+    if(room==='shelter')await cmd('e');
+    assert.match(await cmd('examine lemming'),/beady eyes/);
+    assert.match(await cmd('take lemming'),/closed/);
+    assert.match(await cmd('open cage'),/scurries out of sight/);
+    assert.equal(e.state.itemAt('lemming'),'destroyed');
+  }
+});

@@ -166,12 +166,12 @@ export function withVertexMoor(room) {
     const heading=s.flipped?'westward':'eastward',cnHeading=s.flipped?'西':'东';
     const terrain='Tall, solemn cattails line the banks of a great river that flows '+heading+' across the silent moor. A dense fog on the water obscures your view of the opposite shore. A pair of giant toadstools is growing among the cattails.';
     const cn='大河静静流过荒野，向'+cnHeading+'而去。两岸高高的香蒲肃立着，水上浓雾遮住了对岸。香蒲丛中长着两株巨大的毒菌。';
-    const door=moorDoorHidden(s)?'':' The larger one has '+(moorDoorOpen(s)?'an open':'a closed')+' white door set into the stem.';
+    const door=moorDoorHidden(s)||s.hasFlag('moor_door_spent')?'':' The larger one has '+(moorDoorOpen(s)?'an open':'a closed')+' white door set into the stem.';
     const cnDoor=door?'较大那株的菌柄上嵌着一扇'+(moorDoorOpen(s)?'敞开':'紧闭')+'的白门。':'';
     return [terrain+door+'\n\n'+cn+cnDoor,projectedShadowText(s,'moor',true)].filter(Boolean).join('\n\n');
   },exits(s){
     const exits=room.exits(s);
-    if(moorDoorHidden(s)){delete exits.in;return exits;}
+    if(moorDoorHidden(s)||s.hasFlag('moor_door_spent')){delete exits.in;return exits;}
     if(!legacyJapanPassage(s))exits.in=moorJapanExit(s);
     return exits;
   },events:[{id:'moor_absent_door_after_gnomon',when:moorDoorHidden,
@@ -180,5 +180,7 @@ export function withVertexMoor(room) {
     {id:'moor_enter_white_door',match:{verb:['enter'],noun:['white door','door','白门','门']},text:'',
       async act(s,e){await e._handleDirection('in');}},
     {id:'moor_read_shadow',match:{verb:['examine'],noun:['shadow','shadow tip','影子','影尖']},text:s=>projectedShadowText(s,'moor')},
+    {id:'moor_examine_toadstool',match:{verb:['examine'],noun:['toadstool','mushroom','毒菌','蘑菇']},
+      text:'The larger toadstool must be at least twelve feet from base to crown.\n\n较大的那株毒菌从根部到菌盖，少说也有十二英尺高。'},
     ...room.events]};
 }

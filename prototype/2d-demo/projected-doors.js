@@ -74,6 +74,7 @@ export function withWaterfallDoor(room) {
 export function freeProjectedAction(state,command) {
   const room=state.room;
   if(projectedDoorSector(room)===undefined)return null;
+  if(room==='moor' && state.hasFlag('moor_door_spent') && (command?.dir==='in' || names.includes(command?.noun)))return gone;
   if(command?.verb==='examine' && shadows.includes(command.noun) && vertexShadowView(state).sector!==projectedDoorSector(room))return missing;
   if(room!=='waterfall')return null;
   const view=waterfallDoorView(state);

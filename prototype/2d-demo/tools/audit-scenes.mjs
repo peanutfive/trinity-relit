@@ -11,7 +11,7 @@ import {initializeBogLog} from '../bog-log-story.js';
 import { ranchDoors } from '../ranch-actions.js';
 const chapters = ['prologue', 'wabe', 'japan', 'underground', 'orbit', 'pacific', 'tundra', 'islet', 'desert', 'ranch', 'finale'];
 const modules = await Promise.all(chapters.map(id => {
-  if (id === 'japan') return import('../japan-air-story.js');
+  if (id === 'japan') return import('../japan-story.js');
   if (id === 'pacific') return import('../pacific-mesa-story.js');
   if (id === 'wabe') return import('../cemetery-story.js');
   if (id === 'tundra') return import('../tundra-story.js');

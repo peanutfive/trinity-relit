@@ -60,6 +60,8 @@ import {rememberMetalDrop} from './cliff-actions.js';
 import {orbitView} from './orbit-story.js';
 import {drawJapanFall,drawJapanLanding} from './japan-air-art.js';
 import {JAPAN_AIR} from './japan-air-story.js';
+import {JAPAN_BIRD_AIR} from './japan-bird-return.js';
+import {drawJapanBirdAir,drawJapanBirdTakeoff} from './japan-bird-air-art.js';
 import {orbitReturnView} from './orbit-return.js';
 import {hullContact} from './orbit-return-layout.js';
 import {COMPLETION_POINTS} from './wabe-completion-points.js';
@@ -120,6 +122,11 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
     return drawGroundCoconut(ctx,object,coconutView(state),time,propImage);
   if(object.kind==='mushroom_gate' && object.visualOptions?.gone){
     return drawOssuaryToadstool(ctx,object.x,object.y,propImage);
+  }
+  if(object.id==='playground:giant-bird'){
+    const growth=preferences.video.effects?Math.max(0,Math.min(1,(time-japanGrowthTime)/1.25)):1;
+    const scale=.16+.84*growth*growth*(3-2*growth);
+    return renderJapanSprite(ctx,{...object,visualOptions:{scale,flap:growth>.35&&growth<.75}},state,time);
   }
   if(object.kind==='companion_bird'){
     const [x,y]=object.drawAt||[object.x,object.y];
@@ -198,6 +205,9 @@ let lastArrival = null;
 let orbitArrivalTime = -Infinity;
 let japanAirTime = -Infinity;
 let japanLandingTime = -Infinity;
+let japanTakeoffTime = -Infinity;
+let japanGrowthTime = -Infinity;
+let japanTakeoffOrigin = null;
 let orbitContactTime = -Infinity;
 let busy = false;
 let applyingCommand = false;
@@ -277,7 +287,7 @@ function reset() {
   resetBookmarkMotion();
   gardenFlight=null;
   resetCageFlight();
-  japanLandingTime=japanAirTime=-Infinity;
+  japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
   coconutBreak=null;
   hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;
   coconutTossTime=-Infinity;
@@ -543,6 +553,10 @@ async function command(input, actions = [], observedId = null) {
     }
     if(moved && orbitView(destination).modern)orbitArrivalTime=clock;
     if(moved && destination.room===JAPAN_AIR)japanAirTime=clock;
+    if(moved && destination.room===JAPAN_BIRD_AIR){
+      japanTakeoffTime=clock;
+      japanTakeoffOrigin=before.visual.hotspots.find(o=>o.id==='playground:giant-bird')||before.visual.player;
+    }
     if(moved)japanLandingTime=before.room===JAPAN_AIR && destination.room==='playground'?clock:-Infinity;
     if(!moved && orbitReturnView(destination).attached && !orbitReturnView(before).attached){
       orbitContactTime=clock;
@@ -622,6 +636,11 @@ async function command(input, actions = [], observedId = null) {
       }
       stopMovement(); motion.blend = 0; player.walk = 0; exitLock = 0.5;
     }
+    if(destination.room==='playground' && destination.itemAt('paper_bird')==='japan_giant_bird' && before.itemLoc.paper_bird!=='japan_giant_bird'){
+      const point=nearestWalkable(navigationScene(),{x:player.x+(player.x>240?-17:17),y:player.y+2},{from:player})||player;
+      japanGrowthTime=clock;
+      destination.setCnt('japan_giant_x',Math.round(point.x));destination.setCnt('japan_giant_y',Math.round(point.y));
+    }
     normalizePlayerLocation();
     const now=skinkCaptureView(destination),prior=skinkCaptureView(before);
     const grip=skinkGripCut(prior,now);
@@ -683,7 +702,7 @@ async function command(input, actions = [], observedId = null) {
       if(/^(?:examine (?:cage|birdcage|magpie)|look in cage)$/.test(input))
         actions=[...actions,...cageControls(destination)];
       const cage=cageView(destination);
-      if(cage.lemming && (cage.held || cage.here)
+      if(cage.lemming && cage.location!=='japan_sandpile' && (cage.held || cage.here)
         && lemmingAction(destination,{verb:'examine',noun:'lemming'})){
         if(input==='look in cage')actions.push({id:'cage-observe-lemming',label:'仔细看看旅鼠',run:()=>command('examine lemming')});
         if(input==='examine lemming')actions.push({id:'cage-reach-lemming',label:'伸手去拿',run:()=>command('take lemming')});
@@ -781,7 +800,7 @@ async function restoreProgress(input) {
     $('#save-message').textContent = restored.repositioned ? '已恢复进度，角色已移至附近安全位置。' : '已恢复探索进度。';
     $('#title-save-message').textContent = '';
     started = true; director = createNarrativeDirector(); portrait = null; resetWabeArt();
-    japanLandingTime=japanAirTime=-Infinity;
+    japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
     resetBookmarkMotion();
     gardenFlight=null;
     resetCageFlight();
@@ -870,6 +889,7 @@ function pendingObject(){
 
 function nearby() {
   const targets=objects();
+  if(engine.state.room===JAPAN_BIRD_AIR)return targets.find(o=>o.kind==='japan_air_threshold');
   if(giantFilmView(engine.state).inDish)return targets.find(object=>object.kind==='completion_dish');
   if(aboard()) return targets.find(object=>object.id==='the_river:'+boatSelection);
   const skink=targets.find(object=>object.kind==='skink_feet' || (object.kind==='skink_hand' && !heldItem));
@@ -1009,6 +1029,13 @@ function inventory() {
     button.onclick=()=>{closeDialog();command(pocket?'take skink':'put skink in pocket');};
     $('#choices').append(button);
   }
+  if(heldItem==='paper_bird' && engine.state.inPocket('paper_bird') && engine.state.hasFlag('japan_air_landed')
+      && ['playground','shelter'].includes(engine.state.room)){
+    const button=document.createElement('button');
+    button.id='inventory-paper-take';button.textContent='从口袋取出';
+    button.onclick=()=>{closeDialog();command('take paper from pocket');};
+    $('#choices').append(button);
+  }
   const coconutTool=coconutToolCommand(engine.state,heldItem);
   if(coconutTool && engine.state.has('coconut')){
     const button=document.createElement('button');
@@ -1136,7 +1163,7 @@ function updateDarkRoutes(){
 }
 
 function canMovePlayer() {
-  return started && engine.state.room!==JAPAN_AIR && !pages.length && !busy && !paused && !cryptInspection.open && !chapterMap.isOpen()
+  return started && engine.state.room!==JAPAN_AIR && engine.state.room!==JAPAN_BIRD_AIR && !pages.length && !busy && !paused && !cryptInspection.open && !chapterMap.isOpen()
     && !engine.state.dead && !director.getState().busy && !engine.state.hasFlag('in_pram') && !giantFilmView(engine.state).inDish && !orbitView(engine.state).modern && !aboard()
     && $('#quest').hidden;
 }
@@ -1332,6 +1359,12 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom===JAPAN_BIRD_AIR){
+    const elapsed=clock-japanTakeoffTime;
+    if(!drawJapanBirdTakeoff(ctx,elapsed,propImage(scenes.playground.background.image),preferences.video.effects,japanTakeoffOrigin))
+      drawJapanBirdAir(ctx,Number.isFinite(elapsed)?elapsed:clock,preferences.video.effects);
+    return;
+  }
   if(renderRoom===JAPAN_AIR){
     drawJapanFall(ctx,Number.isFinite(japanAirTime)?clock-japanAirTime:2,preferences.video.effects);
     return;
@@ -1598,6 +1631,10 @@ function activateCanvasPoint(event){
   const point=pointerPoint(event),padding=event.pointerType==='touch'?Math.min(10,12*480/canvas.clientWidth):0;
   const target=pointedObject(point,padding);
   if(engine.state.room===JAPAN_AIR)return;
+  if(engine.state.room===JAPAN_BIRD_AIR){
+    if(target?.kind==='japan_air_threshold')interactWith(target);
+    return;
+  }
   if(giantFilmView(engine.state).inDish){
     if(target?.kind==='completion_dish')interactWith(target);
     return;

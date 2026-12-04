@@ -141,7 +141,7 @@ export function createNarrativeDirector() {
     };
     if(before.chapter!=='japan'&&after.room==='playground')japan('japan_entry');
     if(gained('girl_found_playground'))japan('japan_girl_approach','playground');
-    if(gained('umbrella_given_to_girl'))japan('japan_give_umbrella','playground');
+    if(gained('umbrella_given_to_girl')&&before.room==='playground')japan('japan_give_umbrella','playground');
     if(before.room==='shelter'&&has(before,'bird_unfolded')&&!has(after,'bird_unfolded'))japan('japan_refold','shelter');
     if(before.chapter==='japan'&&after.chapter==='wabe')japan(/^ride\s+bird$/i.test(command)?'japan_paper_flight':'japan_return',/^ride\s+bird$/i.test(command)?'playground':after.room);
     if(gained('seen_bird_woman'))push('birds_arrive');

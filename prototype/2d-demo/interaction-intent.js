@@ -7,6 +7,8 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(!object)return null;
   const actions=object.actions||[],find=prefix=>actions.find(a=>a.command.startsWith(prefix))?.command;
   const seen=observed.has(object.id);
+  if(object.id==='moor:toadstools')return find('examine ');
+  if(object.kind==='giant_paper_bird' || object.kind==='japan_air_threshold')return actions[0]?.command;
   if(object.kind==='skink_feet'||object.kind==='skink_hand')return actions[0]?.command;
   if(object.kind==='ug_map' || object.kind==='tundra_sea')return find('examine ');
   if(object.kind==='ug_crevice' && heldItem==='splinter' && state.carrying('splinter') && state.hasFlag('underground_skink_in_crevice'))return 'put splinter in crevice';
@@ -138,8 +140,8 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='ossuary_opening')return (heldItem && find('put '+heldItem+' in opening')) || (seen ? 's' : find('examine '));
   if(heldItem){
     if(object.kind==='japan_girl') {
-      if(state.room==='playground'&&heldItem==='umbrella')return find('give umbrella');
-      if(state.room==='shelter'&&heldItem==='paper_bird'&&state.hasFlag('bird_unfolded'))return find('give paper');
+      if(heldItem==='umbrella')return find('give umbrella');
+      if(heldItem==='paper_bird'&&state.hasFlag('bird_unfolded'))return find('give paper');
     }
     if(heldItem==='coin'&&object.kind==='woman'&&state.room==='broad_walk')return find('buy ');
     if(heldItem==='bag'&&['birds','pigeons'].includes(object.kind))return find('feed ');
@@ -163,7 +165,7 @@ export function resolveHeldSelf(id,state) {
   if(id==='spade' && state.room==='orbit_space' && state.hasFlag('orbit_film_frozen'))return 'pop bubble with spade';
   if(id==='lantern' && state.has('lantern'))return lanternSwitchCommand(state);
   if(id==='paper_bird'&&state.room==='round_pond')return state.hasFlag('bird_unfolded')?'read paper bird':'open paper bird';
-  if(id==='paper_bird'&&state.room==='playground')return 'ride bird';
+  if(id==='paper_bird'&&state.room==='playground')return state.hasFlag('japan_air_landed')?'examine paper bird':'ride bird';
   if(id==='umbrella'&&['japan_thin_air','moor'].includes(state.room))return state.hasFlag('umbrella_open')?'close umbrella':'open umbrella';
   if(id==='umbrella'&&['lancaster_gate','lancaster_walk'].includes(state.room))return 'open umbrella';
   return `examine ${ITEMS[id]?.aliases?.[0]||id}`;

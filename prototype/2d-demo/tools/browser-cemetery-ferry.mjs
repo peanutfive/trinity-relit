@@ -15,18 +15,26 @@ const checkpointStage = process.argv.includes('--river-checkpoint') ? 'river' : 
 const prelude = join(output, 'fresh-prologue');
 await mkdir(output, { recursive: true });
 const smoke = fileURLToPath(new URL('./browser-smoke.mjs', import.meta.url));
-if (!process.env.PLAYED_PROLOGUE_DIR) {
-  await promisify(execFile)(process.execPath, [smoke], { env: { ...process.env, DEMO_URL: url, QA_OUTPUT: prelude } });
+const playedMoor=process.env.PLAYED_JAPAN_MOOR_SAVE;
+const sourcePrelude=process.env.PLAYED_PROLOGUE_DIR || prelude;
+if(!playedMoor){
+  if(!process.env.PLAYED_PROLOGUE_DIR){
+    await promisify(execFile)(process.execPath,[smoke],{env:{...process.env,DEMO_URL:url,QA_OUTPUT:prelude}});
+  }
+  const prologue=JSON.parse(await readFile(join(sourcePrelude,'result.json'),'utf8'));
+  assert.equal(prologue.pass,true);assert.deepEqual(prologue.errors,[]);
 }
-const sourcePrelude = process.env.PLAYED_PROLOGUE_DIR || prelude;
-const prologue = JSON.parse(await readFile(join(sourcePrelude, 'result.json'), 'utf8'));
-assert.equal(prologue.pass, true);
-assert.deepEqual(prologue.errors, []);
-const checkpoint = join(sourcePrelude, 'hd2d-export.json');
-const exported = JSON.parse(await readFile(checkpoint, 'utf8'));
-assert.equal(exported.engine.state.room, 'bottom_of_stairs');
-for (const item of ['spade','shroud','bandage','silver_coin']) {
-  assert.ok(!['inventory','pocket','worn'].includes(exported.engine.state.itemLoc[item]));
+const checkpoint=playedMoor || join(sourcePrelude,'hd2d-export.json');
+const exported=JSON.parse(await readFile(checkpoint,'utf8'));
+const origin=exported.engine.state;
+assert.equal(origin.room,playedMoor?'moor':'bottom_of_stairs');
+if(playedMoor){
+  assert.ok(origin.flags.includes('moor_door_spent'));
+  assert.equal(origin.itemLoc.paper_bird,'destroyed');
+  assert.equal(origin.itemLoc.spade,'inventory');
+}
+for(const item of [...(playedMoor?[]:['spade']),'shroud','bandage','silver_coin']){
+  assert.ok(!['inventory','pocket','worn'].includes(origin.itemLoc[item]));
 }
 
 const browser = await chromium.launch({ headless: true });
@@ -199,13 +207,49 @@ async function travel(dir,to) {
   assert.equal(landed.turns,from.turns+1);
   receipts.push({from:from.room,dir,to,arrival:landed.navigation.arrival,turn:landed.turns});
 }
-async function dial(symbol) {
-  await pointerAction('bottom_of_stairs:stairs', [245,102], 'u', 'vertex');
-  assert.ok((await state()).objects.some(o=>o.id==='vertex:lever'),'前序实走应已装针，旧版来档沿用拉杆');
-  for(let attempt=0;attempt<7&&(await state()).sundialSymbol!==symbol;attempt++)
-    await pointerAction('vertex:ring',[286,132],'turn ring');
-  assert.equal((await state()).sundialSymbol,symbol);
+async function travelTo(room){
+  const exit=(await state()).exits.find(route=>route.target===room&&!route.locked);
+  assert.ok(exit,'找不到通往 '+room+' 的有效出口');
+  await travel(exit.dir,room);
+}
+async function tapProp(id){
+  const prop=(await state()).objects.find(o=>o.id===id);
+  assert.ok(prop,'找不到互动对象 '+id);
+  await clickAt(prop.pointerShape?pointerCenter(prop):[prop.x,prop.y-5]);
+}
+async function playAtProp(id,command,target){
+  const before=await state();
+  await tapProp(id);
+  const after=await until(s=>!s.processing&&s.lastCommand===command&&s.turns>before.turns,id+' '+command);
+  assert.equal(after.room,target||before.room);
+  receipts.push({from:before.room,to:after.room,command,turn:after.turns});
+  await drain();
+}
+async function visitJapan(){
+  await pointerAction('bottom_of_stairs:stairs',[245,102],'u','vertex');
+  await setIslandDial({state,tap:(point,command)=>checkCommand(()=>clickAt(point),command)},6);
   await pointerAction('vertex:stairs',[200,222],'d','bottom_of_stairs');
+  await travelTo('the_bend');await travelTo('moor');
+  const gate='moor:mushroom-gate';
+  if(!(await state()).observed.includes(gate))await playAtProp(gate,'look');
+  await playAtProp(gate,'in','japan_thin_air');
+  await holdItem('雨伞');await pressF('open umbrella','playground');
+  for(const [id,noun] of [['umbrella','umbrella'],['paper_bird','paper bird']]){
+    const prop='japan:item:'+id;
+    if(!(await state()).objects.some(o=>o.id===prop))continue;
+    if(!(await state()).observed.includes(prop))await playAtProp(prop,'examine '+noun);
+    await playAtProp(prop,'take '+noun);
+  }
+  for(let i=0;i<8&&!(await state()).objects.some(o=>o.id==='playground:girl');i++)
+    await playAtProp('playground:children','wait');
+  await holdItem('雨伞');await playAtProp('playground:girl','give umbrella to girl');
+  await playAtProp('playground:shelter-entry','e','shelter');await record('shelter-before-spade');
+  await playAtProp('japan:item:spade','examine spade');await playAtProp('japan:item:spade','take spade');
+  await record('shelter-spade-taken');
+  await holdItem('纸鸟');await playAtProp('shelter:girl','give paper to girl');
+  await travelTo('playground');
+  await playAtProp('playground:giant-bird','ride bird','japan_bird_air');
+  await playAtProp('japan_bird_air:door','enter white door','moor');
 }
 async function record(label) {
   const s = await state();
@@ -227,49 +271,16 @@ async function reachCemetery() {
   await page.locator('#start').click();
   await importProgress(checkpoint,exported.engine.state.room);
   assert.equal((await state()).turns,exported.engine.state.turns);
-  await dial(1);
-  await travel('e','the_bend');
-  await travel('e','moor');
-  await walkTo([319,109]);
-  await tapDirection('d');
-  await pressF('look');
-  await pressF('in','playground');
-  await walkTo([240,118]);
-  await tapDirection('w');
-  await pressF('wait');
-  await holdItem('雨伞');
-  await walkTo([235,166]);
-  await tapDirection('d');
-  await pressF('give umbrella to girl');
-  await walkTo([421,151]);
-  await tapDirection('d');
-  await pressF('e','shelter');
-  await record('shelter-before-spade');
-  await walkTo([290,203]);
-  await tapDirection('d');
-  await pressF('examine spade');
-  await pressF('take spade');
-  assert.ok((await state()).inventory.includes('spade'));
-  await record('shelter-spade-taken');
-  await holdItem('纸鸟');
-  await walkTo([230,158]);
-  await tapDirection('d');
-  await pressF('give paper to girl');
-  await travel('w','playground');
-  await holdItem('纸鸟');
-  await page.locator('#held-item').click();
-  await until(s=>!s.processing && s.room==='moor' && s.lastCommand==='ride bird','纸鸟回荒野失败');
-  await drain();
-  assert.ok((await state()).inventory.includes('spade'));
+  if(!playedMoor)await visitJapan();
+  const moor=await state();
+  assert.ok(moor.inventory.includes('spade')&&moor.flags.includes('moor_door_spent'));
+  assert.ok(!moor.inventory.includes('paper_bird'));
   await record('moor-with-spade');
-  await page.locator('#clear-hand').click();
-  await travel('n','craters_edge');
-  await travel('w','under_cliff');
-  await travel('sw','bottom_of_stairs');
-  await travel('w','south_bog');
-  await travel('w','waterfall');
-  const steps = (await state()).objects.find(object=>object.id==='waterfall:steps');
-  await pointerAction(steps.id,[steps.x,steps.y],'n','cemetery');
+  if(await page.locator('#clear-hand').isVisible())await page.locator('#clear-hand').click();
+  for(const room of ['craters_edge','under_cliff','bottom_of_stairs','south_bog','waterfall'])await travelTo(room);
+  const steps=(await state()).objects.find(object=>object.id==='waterfall:steps');
+  const cemeteryDirection=(await state()).exits.find(exit=>exit.target==='cemetery'&&!exit.locked).dir;
+  await pointerAction(steps.id,[steps.x,steps.y],cemeteryDirection,'cemetery');
   await record('cemetery-with-spade');
 }
 

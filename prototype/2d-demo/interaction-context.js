@@ -15,6 +15,7 @@ function physicalHint(command,target){
   if(command==='take slip')return '拾起书签';
   if(command==='take lemming')return '伸手轻拿';
   if(command==='put lemming in cage'||command==='put skink in cage')return '放进鸟笼';
+  if(command==='ride bird')return '登上鸟背';
   if(command==='take cage')return '拿起鸟笼';
   if(command==='open cage')return '打开鸟笼';
   if(command==='close cage')return '关上鸟笼';
@@ -36,7 +37,7 @@ function physicalHint(command,target){
 export function keyboardInteraction(state,target,{heldItem=null,observed=new Set()}={}){
   if(state.room==='japan_thin_air' && heldItem==='umbrella' && state.has('umbrella'))
     return {type:'self',command:'open umbrella',hint:'撑开雨伞'};
-  const passage=['passage','mushroom_gate','pacific_gate','tundra_gate','islet_gate','islet_ferry','japan_door','stairs','door','water_edge'].includes(target?.kind);
+  const passage=['passage','mushroom_gate','pacific_gate','tundra_gate','islet_gate','islet_ferry','japan_door','japan_air_threshold','giant_paper_bird','stairs','door','water_edge'].includes(target?.kind);
   if(state.room==='orbit_space' && heldItem==='spade' && state.hasFlag('orbit_film_frozen') && state.has('spade'))
     return {type:'self',command:'pop bubble with spade',hint:'触碰泡膜'};
   const inHand=state.has?.('cage')&&lemmingCageControl(state);

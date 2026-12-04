@@ -8,6 +8,8 @@ const strip=(points,width)=>{
     left.push([x+nx*width/2,y+ny*width/2]);right.push([x-nx*width/2,y-ny*width/2]);
   });return [...left,...right.reverse()];
 };
+export const JAPAN_BIRD_AIR_DOOR=Object.freeze({x:272,y:139,
+  pointerShape:Object.freeze({kind:'ellipse',x:272,y:118,rx:14,ry:24,priority:3})});
 export const JAPAN_POINTS=Object.freeze({
   gate:{x:351,y:110},door:{x:78,y:153},entrance:{x:444,y:151},
   girl:{x:260,y:166},shelterGirl:{x:255,y:158},children:{x:240,y:85},teachers:{x:240,y:244},
@@ -15,6 +17,10 @@ export const JAPAN_POINTS=Object.freeze({
 export const JAPAN_ROUTE_LAYOUT={
   japan_thin_air:{chapter:'japan',objectId:208,image:'./assets/japan-thin-air-v1.webp',spawn:[240,150],
     walkablePolygons:[[[220,137],[260,137],[260,163],[220,163]]],
+    blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{},exitApproaches:{}},
+  japan_bird_air:{chapter:'japan',objectId:166,image:'./assets/japan-thin-air-v1.webp',spawn:[231,150],
+    sourceArrivals:{playground:{x:231,y:150,face:'right'}},
+    walkablePolygons:[[[216,135],[252,135],[252,167],[216,167]]],hiddenExitDirs:['in'],
     blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{},exitApproaches:{}},
   the_bend:{chapter:'wabe',objectId:557,image:'./assets/wabe-bend-v1.png',spawn:[233,139],
     walkablePolygons:[strip([[0,130],[110,129],[231,131],[355,132],[480,130]],31),
@@ -25,6 +31,7 @@ export const JAPAN_ROUTE_LAYOUT={
     exitAnchors:{n:[239,16],ne:[425,16],e:[464,130],s:[245,275],sw:[20,251],w:[16,130],nw:[53,16]},
     exitApproaches:{n:[0,-1],ne:[1,-.7],e:[1,0],s:[0,1],sw:[-1,.5],w:[-1,0],nw:[-1,-1]},showUnmadeExits:true},
   moor:{chapter:'wabe',objectId:471,image:'./assets/wabe-moor-v1.png',spawn:[238,130],
+    sourceArrivals:{japan_bird_air:{x:317,y:105,face:'left',entrance:'in'}},
     walkablePolygons:[strip([[0,121],[111,117],[185,114],[238,130],[296,103],[351,110]],29),
       strip([[250,0],[244,73],[238,130],[282,167],[326,207]],30),
       strip([[40,0],[140,77],[238,130]],29),

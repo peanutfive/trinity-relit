@@ -13,7 +13,8 @@ const cages=['cage','birdcage','bird cage','鸟笼','笼子'];
 // Only the tundra contains roaming wild groups. Beyond it, the animal the
 // player brought back can be seen only while it is physically accessible.
 const carriedRoute=new Set(['herb_garden','cottage','bluff','craters_edge','under_cliff','bottom_of_stairs','vertex','the_bend','moor']);
-const local=s=>s.chapter==='tundra' || carriedRoute.has(s.room);
+const japanGround=s=>['playground','shelter'].includes(s.room) && flag(s,'japan_air_landed');
+const local=s=>s.chapter==='tundra' || carriedRoute.has(s.room) || japanGround(s);
 const personal=bil('The lemming looks something like a hamster, with long brown fur and beady eyes that glare at you defiantly.','这只旅鼠有些像仓鼠，长着棕色的长毛，一双小圆眼倔强地瞪着你。');
 const groupTake=bil('You manage to grab one of the lemmings, but it relieves itself in your hands and struggles away.','你抓住了其中一只旅鼠，它却在你手上撒了尿，挣脱跑了。');
 const notHeld=bil("You're not holding a lemming.",'你手里没有旅鼠。');
@@ -69,7 +70,8 @@ export function lemmingAction(s,cmd) {
 export function freeLemmingAction(s,action,cmd) {
   if(!action)return null;
   const view=lemmingView(s),cage=cageView(s);
-  if((carriedRoute.has(s.room) || s.room==='platform') && !view.held && !(view.caged && (cage.held || cage.here)) && s.itemAt('lemming')!==s.room)
+  const visibleCage=(cage.held || cage.here) && cage.location!=='japan_sandpile';
+  if((carriedRoute.has(s.room) || japanGround(s) || s.room==='platform') && !view.held && !(view.caged && visibleCage) && s.itemAt('lemming')!==s.room)
     return ['examine','take'].includes(action)?bil("You can't see any "+(cmd?.noun==='lemmings'?'lemmings':'lemming')+" here.",'这里看不到旅鼠。'):bil("You're not holding that.",'你没拿着那样东西。');
   if(action==='cage' && !cage.held && !cage.here)return noCage;
   if(['drop','cage','pocket'].includes(action) && !view.held)return notHeld;
