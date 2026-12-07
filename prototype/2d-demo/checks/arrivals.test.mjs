@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {SCENES} from '../scene-manifest.js';
+import {GameState} from '../../js/engine.js';
+import {DESERT_ROOMS} from '../shack-story.js';
+import {SCENES,sceneExits} from '../scene-manifest.js';
 import {roomArrival} from '../arrivals.js';
 import {findPath,isBlocked} from '../world.js';
 
@@ -17,9 +19,17 @@ test('黑狮门回圆池塘从西北路口入场，不回默认南岸起点',()=
 test('相邻房间往返选择对方的真实返回口，包含楼梯与非对称方向',()=>{
   assert.equal(roomArrival(SCENES.broad_walk,{fromRoom:'palace_gate',direction:'n',exits:SCENES.broad_walk.exits}).face,'up');
   for(const [from,scene]of Object.entries(SCENES))for(const exit of scene.exits){
-    const destination=SCENES[exit.target],back=destination.exits.filter(value=>value.target===from);
+    const destination=SCENES[exit.target];
+    let exits=destination.exits;
+    // Wandering ground remembers the actual approach during transfer.
+    if(['tower_southwest_desert','tower_southern_desert'].includes(exit.target) && exit.target!==from){
+      const state=new GameState();state.chapter='desert';state.room=from;
+      DESERT_ROOMS[from].exits(state)[exit.dir]?.act?.(state);
+      state.room=exit.target;exits=sceneExits(exit.target,state);
+    }
+    const back=exits.filter(value=>value.target===from || value.possibleTargets?.includes(from));
     if(!back.length)continue;
-    const arrival=roomArrival(destination,{fromRoom:from,direction:exit.dir,exits:destination.exits});
+    const arrival=roomArrival(destination,{fromRoom:from,direction:exit.dir,exits});
     assert.ok(arrival,`${from} ${exit.dir}`);assert.equal(arrival.matched,true);
     assert.ok(back.some(value=>value.dir===arrival.entrance));
     assert.equal(isBlocked(destination,arrival.x,arrival.y),false,`${from}→${exit.target}`);

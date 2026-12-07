@@ -1253,7 +1253,7 @@ async function transition(exit) {
   const target = exit.target;
   if (!scenes[target]) return;
   await command(exit.command||exit.dir);
-  if (engine.state.room === target) {
+  if (engine.state.room === target || exit.possibleTargets?.includes(engine.state.room)) {
     stopMovement();
     motion.blend = 0;
     motion.action = 'idle';

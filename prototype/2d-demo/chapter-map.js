@@ -129,18 +129,23 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
       if ((id==='north_arbor'||id==='south_arbor') && (direction==='in'||direction==='out')) continue;
       if(view.hasFlag('mesa_scaffold_crossed') && scenes[id]?.mesaArrival?.hiddenExitDirs?.includes(direction))continue;
       const exit=exits?.[direction],closed=typeof exit?.rememberedTo==='string';
-      const to=closed?exit.rememberedTo:typeof exit==='string'?exit:exit?.to;
-      if(craterSlopeAlias(id,to,direction))continue;
-      if(typeof to!=='string'||!known.has(to)||owners[to]!==selected)continue;
+      const target=closed?exit.rememberedTo:typeof exit==='string'?exit:exit?.to;
+      const candidates=exit?.possibleTargets || [target];
+      const visible=candidates.filter(to=>known.has(to) && owners[to]===selected && !craterSlopeAlias(id,to,direction));
+      if(!visible.length)continue;
       try{if(!closed && (exit?.when===false || typeof exit?.when==='function'&&!exit.when(view)))continue;}
       catch{warnings.push({room:id,reason:'condition-unavailable'});continue;}
-      const stairAlias = id==='waterfall' && to==='cemetery' ? 'u'
-        : id==='cemetery' && to==='waterfall' ? 'd' : null;
-      if(direction===stairAlias)continue;
-      const label=stairAlias ? DIRECTIONS[direction]+' / '+DIRECTIONS[stairAlias] : DIRECTIONS[direction];
-      const doorState=closed?{closed:true,...(exit.closedLabel?{closedLabel:exit.closedLabel}:{})}:{};
-      const edge={id:`${id}:${direction}:${to}`,from:id,to,direction,label,...doorState};
-      edges.push(edge);byId.get(id).exits.push({direction,label:edge.label,to,cn:byId.get(to).cn,name:byId.get(to).name,...doorState});
+      for(const to of visible){
+        const stairAlias = id==='waterfall' && to==='cemetery' ? 'u'
+          : id==='cemetery' && to==='waterfall' ? 'd' : null;
+        if(direction===stairAlias)continue;
+        const label=stairAlias ? DIRECTIONS[direction]+' / '+DIRECTIONS[stairAlias]
+          : DIRECTIONS[direction]+(candidates.length>1?' · 可能抵达':'');
+        const doorState=closed?{closed:true,...(exit.closedLabel?{closedLabel:exit.closedLabel}:{})}:{};
+        const edge={id:`${id}:${direction}:${to}`,from:id,to,direction,label,...doorState};
+        if(candidates.length>1)edge.uncertain=true;
+        edges.push(edge);byId.get(id).exits.push({direction,label,to,cn:byId.get(to).cn,name:byId.get(to).name,...doorState});
+      }
     }
   }
   return {chapter:selected,chapterLabel:labels[selected]||'已探索章节',chapters,currentRoom:raw.room||null,

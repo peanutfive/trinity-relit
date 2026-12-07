@@ -9,6 +9,8 @@ import {exitDistance} from '../world.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const evidence=fileURLToPath(new URL('../../../artifacts/agent-team/evidence/',import.meta.url));
 const outerRoad=process.argv.includes('--outer-road');
+const southwestDesert=process.argv.includes('--southwest-desert');
+const sand='tower_southwest_desert';
 const parkedJeep=process.argv.includes('--parked-jeep');
 const cabin='parked_jeep_interior';
 const output=process.env.QA_OUTPUT || join(tmpdir(),'trinity-tower-west');
@@ -24,8 +26,9 @@ const approaches={
   [base]:{w:[[45,179],[32,184],[16,187]],nw:[[46,143],[31,136],[16,131]]},
   [west]:{e:[[431,157],[466,153]],n:[[240,140],[247,131],[243,120]]},
   [northwest]:{s:[[161,244],[156,274]],se:[[422,221],[461,236]],nw:[[72,104],[40,91]]},
-  [road]:{se:[[407,237],[451,256]],nw:[[78,122],[58,110],[43,104]]},
-  [outer]:{se:[[410,235],[449,252]],nw:[[115,118],[86,106]]},
+  [road]:{se:[[407,237],[451,256]],nw:[[78,122],[58,110],[43,104]],s:[[252,234],[228,254],[217,274]]},
+  [sand]:{n:[[225,150],[229,115]],ne:[[316,134],[353,128],[374,116]],e:[[419,177],[461,174]],w:[[57,178],[17,177]],sw:[[143,243],[114,272]],nw:[[74,132],[44,115]]},
+  [outer]:{se:[[410,235],[449,252]],nw:[[115,118],[86,106]],sw:[[67,166],[43,172],[20,176]]},
 };
 const browser=await chromium.launch();
 const reports=[],errors=[];
@@ -34,10 +37,10 @@ await mkdir(output,{recursive:true});
 async function play(touch){
   const device=touch?'touch':'desktop',records=[];
   const source=parkedJeep?join(process.env.PLAYED_OUTER_ROAD_DIR || join(evidence,'t120t122-accepted'),device+'-outer-road-arrival.json')
-    :outerRoad?join(process.env.PLAYED_INNER_ROAD_DIR || join(evidence,'t117t119-accepted'),device+'-pavement-tower_nw_road-on-nw.json')
+    :outerRoad||southwestDesert?join(process.env.PLAYED_INNER_ROAD_DIR || join(evidence,'t117t119-accepted'),device+'-pavement-tower_nw_road-on-nw.json')
     :process.env.PLAYED_TOWER || join(evidence,'t117-source/tower-box-ruby-collected.json');
   const original=JSON.parse(await readFile(source)).engine.state;
-  assert.equal(original.room,parkedJeep?outer:outerRoad?road:base);
+  assert.equal(original.room,parkedJeep?outer:outerRoad||southwestDesert?road:base);
   assert.equal(original.itemLoc.watch,'worn');assert.equal(original.itemLoc.ruby,'inventory');
   assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
@@ -93,6 +96,7 @@ async function play(touch){
   }
   async function saveReload(name,expectedWallet){
     const before=await state();await progress();await click('#save-now');
+    assert.match(await page.locator('#save-message').innerText(),/已保存当前探索进度/);
     const download=page.waitForEvent('download');await click('#export-save');
     const file=join(output,device+'-'+name+'.json');await(await download).saveAs(file);
     const saved=JSON.parse(await readFile(file)).engine.state;
@@ -113,7 +117,7 @@ async function play(touch){
     assert.deepEqual([after.player.x,after.player.y],[before.player.x,before.player.y]);
     records.push({save:name,room:saved.room,turns:saved.turns});return file;
   }
-  async function map(visited,name){
+  async function map(visited,name,sandOrigin,connections=[]){
     const before=await state();
     if(touch){await menu();await click('#tab-controls');await click('#menu-map');}
     else await page.keyboard.press('m');
@@ -121,9 +125,15 @@ async function play(touch){
     assert.equal(opened.map.selected,before.room);assert.equal(opened.map.chapter,'desert');
     const ids=await page.locator('.chapter-map [data-room-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.roomId));
     const edges=await page.locator('.chapter-map [data-from][data-to]').evaluateAll(lines=>lines.map(n=>[n.dataset.from,n.dataset.to].sort().join('|')));
-    for(const id of [base,west,northwest,road,outer])assert.equal(ids.includes(id),visited.has(id),id);
+    for(const id of [base,west,northwest,road,outer,sand])assert.equal(ids.includes(id),visited.has(id),id);
     for(const pair of [[base,west],[west,northwest],[base,northwest],[northwest,road],[road,outer]]){
       assert.equal(edges.includes([...pair].sort().join('|')),pair.every(id=>visited.has(id)),pair.join(' ↔ '));
+    }
+    for(const [from,to] of connections){
+      assert.ok(ids.includes(from)&&ids.includes(to)&&edges.includes([from,to].sort().join('|')),from+' ↔ '+to);
+    }
+    if(sandOrigin){
+      assert.ok(edges.includes([sandOrigin,sand].sort().join('|')),'已走过的公路和荒漠在地图上相连');
     }
     assert.ok(!edges.includes([northwest,'paved_road_1'].sort().join('|')));
     await shot(name);await click('.chapter-map-close');
@@ -142,7 +152,7 @@ async function play(touch){
     for(const [x,y] of points){
       for(let i=0;i<65;i++){
         const s=await state();
-        if(s.room!==room||s.processing)return [...input];
+        if(s.room!==room||s.processing||s.mode!=='exploring')return [...input];
         const dx=x-s.player.x,dy=y-s.player.y;
         if(Math.hypot(dx,dy)<=3)break;
         const keys=[];
@@ -155,8 +165,9 @@ async function play(touch){
     }
     return [...input];
   }
-  async function walk(dir,to,entrance){
-    const before=await state();const exit=before.exits.find(e=>e.dir===dir&&e.target===to);
+  async function walk(dir,to,entrance,{moves=20,interrupted=false,refused=false}={}){
+    const before=await state(),targets=[to].flat();
+    const exit=before.exits.find(e=>e.dir===dir&&(targets.includes(e.target)||refused));
     assert.ok(exit,before.room+' '+dir+' → '+to);await tick(550);
     const [[x,y],...rest]=approaches[before.room][dir];
     if(touch||!await walkCoveredPoint({state,tick,keyboard:page.keyboard},before,x,y))await point(x,y);
@@ -164,28 +175,52 @@ async function play(touch){
     assert.equal(near.room,before.room);assert.equal(near.turns,before.turns);
     assert.ok(Math.hypot(near.player.x-x,near.player.y-y)<7,'脚点没有抵达绘制的小路 '+[x,y]);
     let after,input;
+    const crossed=s=>s.room!==before.room||(interrupted&&s.dead)||(refused&&s.lastCommand===dir&&s.mode==='dialogue');
     if(touch){
-      input='touch';await point(exit.x,exit.y);after=await until(s=>s.room!==before.room,'触屏走出 '+dir);
+      input='touch';await point(exit.x,exit.y);after=await until(crossed,'触屏走出 '+dir);
     }else{
       input=await walkWithKeys(before.room,rest);
-      after=await until(s=>s.room!==before.room,'沿绘制道路持键 '+input.join(','));
+      after=await until(crossed,'沿绘制道路持键 '+input.join(','));
     }
-    assert.equal(after.room,to);assert.equal(after.turns-before.turns,20);
-    assert.equal(after.desertClock.seconds-before.desertClock.seconds,300);
-    assert.equal(after.navigation.arrival?.fromRoom,before.room);assert.equal(after.navigation.arrival?.entrance,entrance);
+    assert.deepEqual(after.inventory,before.inventory);assert.equal(after.score,before.score);
+    if(refused){
+      assert.equal(after.room,before.room);assert.equal(after.turns,before.turns);
+      const lines=await drain();assert.match(lines.join(' '),/荒漠|荒地|沙漠/);
+      records.push({refused:dir,lines,turns:after.turns});return;
+    }
+    if(interrupted){
+      assert.equal(after.room,before.room);assert.ok(after.dead);
+      assert.equal(after.turns,original.counters.desert_clock_arrival_turn+124);
+      await drain();assert.equal((await state()).ending.phase,'bank');
+      for(const phase of ['bank','boat','aboard']){
+        assert.equal((await state()).ending.phase,phase);
+        if(touch)await click('#ending-next');else await page.keyboard.press('f');
+      }
+      await shot('sand-out-of-time');await click('#ending-restore');
+      await until(s=>!s.ending&&!s.dead&&s.room===before.room,'沿途到时后恢复');await drain();
+      const restored=await state();assert.equal(restored.turns,before.turns);
+      assert.deepEqual(restored.inventory,before.inventory);
+      records.push({interrupted:dir,room:after.room,turns:after.turns,restored:before.turns});return;
+    }
+    assert.ok(targets.includes(after.room),after.room+' 应为 '+targets.join('/'));
+    assert.equal(after.turns-before.turns,moves);
+    assert.equal(after.desertClock.seconds-before.desertClock.seconds,moves*15);
+    assert.equal(after.navigation.arrival?.fromRoom,before.room);
+    const expectedEntrance=typeof entrance==='object'?entrance[after.room]:entrance;
+    if(expectedEntrance)assert.equal(after.navigation.arrival?.entrance,expectedEntrance);
     assert.ok(after.navigation.arrival.matched);
     assert.ok(after.exits.every(e=>exitDistance(e,after.player)>e.radius),'返程落点落在出口感应范围内');
-    assert.ok(after.roadrunner.joined&&after.roadrunner.visible);assert.equal(after.roadrunner.birdRoom,to);
-    assert.deepEqual(after.inventory,before.inventory);assert.equal(after.score,before.score);
+    assert.ok(after.roadrunner.joined&&after.roadrunner.visible);assert.equal(after.roadrunner.birdRoom,after.room);
     await drain();await until(s=>s.art==='loaded'&&s.mode==='exploring','抵达后显示场景');
-    records.push({from:before.room,dir,to,entrance,approach:[x,y],input,feet:[after.player.x,after.player.y],moves:[before.turns,after.turns],time:after.desertClock.display});
-    await shot(before.room+'-to-'+to);await watch();
+    records.push({from:before.room,dir,to:after.room,entrance:after.navigation.arrival?.entrance,approach:[x,y],input,feet:[after.player.x,after.player.y],moves:[before.turns,after.turns],time:after.desertClock.display});
+    await shot(before.room+'-to-'+after.room);await watch();
   }
-  async function inspect(noun,reply,paintedPoint,command='examine '+noun){
+  async function inspect(noun,reply,paintedPoint,command='examine '+noun,standingPoint){
     const before=await state(),id=before.room+':'+noun,o=before.objects.find(o=>o.id===id);assert.ok(o,id);
     if(touch)await point(...(paintedPoint||pointerCenter(o)));
     else{
-      await point(o.x,o.y);await until(s=>!s.navigation.path.length,'接近 '+id);
+      await point(...(standingPoint||[o.x,o.y]));await until(s=>!s.navigation.path.length,'接近 '+id);
+      if(standingPoint)await walkWithKeys(before.room,[[o.x,o.y]]);
       assert.equal((await state()).nearby,o.label);await page.keyboard.press('f');
     }
     const examined=await until(s=>s.lastCommand===command&&s.mode==='dialogue','查 '+id);
@@ -343,6 +378,44 @@ async function play(touch){
     if((await state()).heldItem)await click('#clear-hand');
     await walk('se',road,'nw');await saveReload('returned-road-with-wallet','inventory');
   }
+  async function playSouthwestDesert(){
+    const arrivedOuter=join(process.env.PLAYED_OUTER_ROAD_DIR||join(evidence,'t120t122-accepted'),device+'-outer-road-arrival.json');
+    const lateWallet=join(process.env.PLAYED_WALLET_DIR||join(evidence,'t123t125-accepted'),device+'-beside-jeep-with-wallet.json');
+    const entrances={[road]:'s',[outer]:'sw',[northwest]:'sw'};
+    for(const [origin,file,dir,arrival] of [[road,source,'s','n'],[outer,arrivedOuter,'sw','ne']]){
+      await load(file);const prior=JSON.parse(await readFile(file)).engine.state;
+      const known=new Set(prior.visited.filter(id=>[base,west,northwest,road,outer,sand].includes(id)));
+      await map(known,'before-sand-from-'+origin);
+      if(origin===outer){
+        await cabinAction('enter jeep',()=>part('jeep-seat'),{to:cabin});
+        await cabinAction('examine wallet',()=>part('wallet',[210,202]),{reply:/钱包/});
+        await cabinAction('take wallet',()=>part('wallet',[210,202]));
+        await cabinAction('out',()=>part('exit'),{to:outer});
+        assert.ok((await state()).inventory.includes('wallet'));
+      }
+      await walk(dir,sand,arrival);known.add(sand);
+      const wallet=origin===outer?'inventory':undefined;
+      const checkpoint=await saveReload('sand-from-'+origin,wallet);
+      await map(known,'sand-from-'+origin+'-map',origin);
+      const before=await state();
+      for(const [x,y] of [[173,185],[281,212]]){
+        await point(x,y);const s=await until(v=>!v.navigation.path.length,'走过沙面');
+        assert.ok(Math.hypot(s.player.x-x,s.player.y-y)<7);assert.equal(s.turns,before.turns);
+      }
+      for(const rejected of (origin===road?['w','nw']:['sw'])){
+        await walk(rejected,sand,undefined,{refused:true});
+      }
+      await walk('n',origin,entrances,{moves:30});await saveReload('north-return-'+origin,wallet);
+      await load(checkpoint);await walk('ne',origin,entrances,{moves:30});
+      const east=origin===outer?[northwest,road]:[road];
+      await load(checkpoint);await walk('e',east,entrances,{moves:30});
+      await load(checkpoint);await inspect('mountains',/群山/,[410,83]);
+      await walk('e',east,entrances,{moves:30});
+    }
+    await load(lateWallet);await walk('sw',sand,'ne');
+    await saveReload('sand-last-live-wallet','inventory');
+    await walk('n',outer,'sw',{interrupted:true});await watch();
+  }
   async function playOuterRoad(){
     const known=new Set([base,west,northwest,road,outer].filter(id=>original.visited.includes(id)));
     await load();await watch();await map(known,'road-before-exploring');
@@ -367,6 +440,15 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(process.argv.includes('--southern-crossroads')){
+      const {playSouthernDesert}=await import('./browser-southern-desert.mjs');
+      await playSouthernDesert({load,walk,saveReload,watch,shot,approaches,state,inspect,map,point,until,device,evidence});return;
+    }
+    if(process.argv.includes('--tower-flank')){
+      const {playTowerFlank}=await import('./browser-tower-flank.mjs');
+      await playTowerFlank({load,walk,saveReload,watch,shot,approaches,state});return;
+    }
+    if(southwestDesert){await playSouthwestDesert();return;}
     if(parkedJeep){await playParkedJeep();return;}
     if(outerRoad){
       await playOuterRoad();

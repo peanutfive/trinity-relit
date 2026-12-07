@@ -641,6 +641,8 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T119 从塔西北沿公路抵达原版 109，再折回塔脚。桌面与手机分别核对发现地图、查表、走鹃、随身物与刷新续玩。另复走旧版公路，确认两处同名地段的存档互不混淆。[双端实走](prototype/2d-demo/tools/browser-tower-west.mjs)
 - [x] T120–T122 可从塔西北公路抵达灯光公路再折返，在吉普旁观察泥痕和开关车门，也可循线缆观察西北房舍。桌面和手机各走完两种进入河岸结局的路线并读档返回；警告后可沿来路后退。[公路、车门与房舍实走](prototype/2d-demo/tools/browser-tower-west.mjs)
 - [x] T123–T125 从公路坐进吉普，查看脚边的收音机，就地翻开钱包或拿到手里，取出和放回男孩的黑白快照。桌面与触屏均从正常公路进度走过辨认照片、闭门下车受阻、读档、携钱包回到公路的流程。[吉普车内实走](prototype/2d-demo/tools/browser-tower-west.mjs)
+- [x] T126–T127 两段公路与塔西侧接入西南荒漠，塔脚西南小径和塔西土路可互通。来路、地图中可能抵达的地点、随身物与到时结局已按原机和桌面、手机实走核对。[荒漠与塔西南验收](prototype/2d-demo/tools/browser-tower-west.mjs)
+- [x] T128 南面荒地与十字路口已接通。三种路面均可主动观察，往返时间和抵达的一侧随所选方向变化。已验证看路后继续存读、区分一回合的土路和三十回合的绕行。[十字路口实走](prototype/2d-demo/tools/browser-southern-desert.mjs)
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

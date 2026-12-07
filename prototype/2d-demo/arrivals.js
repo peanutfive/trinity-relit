@@ -18,13 +18,14 @@ function atDistance(path,distance){
 // this never creates a return exit or changes the original map.
 export function roomArrival(scene,{fromRoom,direction,exits=[]}={}){
   if(fromRoom==='herb_garden' && direction==='enter white door')direction='in';
-  const landingPoint = scene.sourceArrivals?.[fromRoom];
+  const returns=exits.filter(exit=>exit.target===fromRoom || exit.possibleTargets?.includes(fromRoom));
+  const source = scene.sourceArrivals?.[fromRoom];
+  const landingPoint = source?.byDirection?.[direction] ?? source;
   if (landingPoint && !isBlocked(scene, landingPoint.x, landingPoint.y)) {
-    const exit=exits.find(e=>e.target===fromRoom && (landingPoint.matchTarget || e.dir===landingPoint.entrance));
+    const exit=returns.find(e=>landingPoint.matchTarget || e.dir===landingPoint.entrance);
     return { ...landingPoint, entrance:exit?.dir??landingPoint.entrance, fromRoom, matched:Boolean(exit) };
   }
   if(!opposite[direction])return null; // Narrative transport keeps its authored landing.
-  const returns=exits.filter(exit=>exit.target===fromRoom);
   const entrance=returns.find(exit=>exit.dir===opposite[direction])||returns[0];
   const anchor=entrance?[entrance.x,entrance.y]:edges[opposite[direction]];
   const forward=findPath(scene,scene.spawn,anchor,{nearest:true});

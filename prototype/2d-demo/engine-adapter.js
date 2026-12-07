@@ -1,4 +1,5 @@
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
+import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
 import {parseParkedJeep,freeParkedJeep,handleParkedWallet} from './parked-jeep-story.js';
 import {advanceSkinkCapture,freeSkinkCapture,handleSkinkCapture,parseSkinkCapture,skinkCaptureView,skinkWaitMoves} from './skink-capture.js';
@@ -97,6 +98,8 @@ class ExplorationParser extends Parser {
     if(ranchCarry)return ranchCarry;
     const birdReturn=parseJapanBird(state,text);
     if(birdReturn)return birdReturn;
+    const desertRoad=parseSouthDesert(state,text);
+    if(desertRoad)return desertRoad;
     const jeep=parseParkedJeep(state,text);
     if(jeep)return jeep;
     const air=parseJapanAir(state,text);
@@ -267,7 +270,7 @@ class ExplorationEngine extends GameEngine {
     this._turnStartRoom=state.room;
     this._darkCageTurn=false;
     if(handleTowerOuterApproach(state,this,command))return true;
-    const jeepRefusal=freeParkedJeep(state,command);
+    const jeepRefusal=freeSouthDesertObservation(state,command) || freeParkedJeep(state,command);
     if(jeepRefusal){this.print(jeepRefusal);return true;}
     const clockReply=freeDesertWatch(state,command);
     if(clockReply){this.print(clockReply);return true;}

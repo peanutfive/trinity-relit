@@ -59,11 +59,12 @@ export function getIsletHotspots(state,options={}) {
   const objects = [];
   if (chapter === 'desert' && layout.lookouts) {
     const labels = {tower:'远塔', mountains:'山脊', trail:'土路', road:'铺面公路', framework:'钢架',
+      'dirt road':'土路','southeast road':'东南公路','southwest road':'西南公路',
       barrel:'悬筒', lines:'线缆', shelters:'远处的房舍', jeep:'吉普车'};
     for (const [noun, spot] of Object.entries(layout.lookouts)) {
       const [x,y] = spot.approach;
       objects.push({
-        id:room+':'+noun, kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:labels[noun], baked:true,
+        id:room+':'+noun.replaceAll(' ','-'), kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:labels[noun], baked:true,
         x,y,radius:16, pointerShape:{kind:'polygon',points:spot.points,priority:1,
           touchPadding:['tower','lines','framework','barrel','shelters'].includes(noun)?4:0},
         physicalHint:'观察', actions:[action('观察','examine '+noun)],

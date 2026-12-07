@@ -216,9 +216,9 @@ export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
     const locked=typeof value==='object'&&value.when?!value.when(state):false;
     const approach=scene.exitApproaches?.[artDir];
     const span=scene.exitSpans?.[artDir];
-    const place = SCENES[target].chapter === 'desert' ? desertLabels[target] : null;
+    const place = value?.possibleTargets?.length>1 ? '荒漠深处' : SCENES[target].chapter === 'desert' ? desertLabels[target] : null;
     const command=scene.passageVisuals?.[artDir]?.command || (roomId==='herb_garden' && dir==='in'?'enter white door':null);
-    return [{dir,x,y,target,...(command?{command}:{}),radius:scene.exitRadii?.[artDir]??17,label:scene.exitLabels?.[artDir]||`${labels[dir]} · ${place||rooms[target]?.cn||SCENES[target].label}`,locked,spawn:activeSceneLayout(target,state).spawn,interactionOnly:!!scene.interactionExitDirs?.includes(artDir),...(approach?{approach:[...approach]}:{}),...(span?{span}:{})}];
+    return [{dir,x,y,target,...(value?.possibleTargets?{possibleTargets:value.possibleTargets}:{}),...(command?{command}:{}),radius:scene.exitRadii?.[artDir]??17,label:scene.exitLabels?.[artDir]||`${labels[dir]} · ${place||rooms[target]?.cn||SCENES[target].label}`,locked,spawn:activeSceneLayout(target,state).spawn,interactionOnly:!!scene.interactionExitDirs?.includes(artDir),...(approach?{approach:[...approach]}:{}),...(span?{span}:{})}];
   });
 }
 // Production boundaries remain visible roads, rather than fake traversable

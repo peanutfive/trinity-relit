@@ -397,3 +397,14 @@ test('畸形或自相矛盾的knowledge拒绝导入，不覆盖活进度和盘�
     assert.equal(storage.getItem(VISUAL_SAVE_KEY), disk);
   }
 });
+
+test('场景中已观察的目标均可随探索记录导出，包括十字路口的三条路',()=>{
+  const {engine}=session(),entry=visual(engine);
+  const observed=[...new Set(Object.values(SCENES).flatMap(scene=>scene.objects.map(o=>o.id)))];
+  for(const id of ['dirt-road','southeast-road','southwest-road']){
+    assert.ok(observed.includes('tower_desert_crossroads:'+id));
+  }
+  entry.knowledge.observed=observed;
+  const packet=makeVisualSave(engine,entry);
+  assert.deepEqual(parseVisualSave(exportVisualSave(packet)).visual.knowledge.observed,observed);
+});

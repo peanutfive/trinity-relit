@@ -45,6 +45,29 @@ test('坐进车内后地图才揭示吉普，车门与同名旧公路各有各�
   assert.deepEqual(explored.edges.map(e=>e.direction).sort(),['in','out']);
 });
 
+test('荒漠分岔只列出已经探索的可能目的地，读地图不决定这次行走的落点',()=>{
+  const sand='tower_southwest_desert',outer='tower_outer_road',inner='tower_nw_road',junction='nw_of_tower';
+  const places=[sand,outer,inner,junction];
+  const scenes=Object.fromEntries(places.map(id=>[id,{chapter:'desert'}]));
+  function map(visited,origin){
+    const state={chapter:'desert',room:sand,visited,counters:{southwest_desert_origin:origin}};
+    return buildChapterMap({state,rooms:DESERT_ROOMS,scenes});
+  }
+  const early=map([outer,sand],2);
+  assert.equal(early.edges.some(edge=>edge.from===sand && edge.direction==='e'),false);
+  const known=map(places,2),nodes=illustratedMapNodes(known);
+  const east=known.edges.filter(edge=>edge.from===sand && edge.direction==='e');
+  assert.deepEqual(new Set(east.map(edge=>edge.to)),new Set([inner,junction]));
+  for(const edge of east){
+    assert.match(edge.label,/可能抵达/);
+    assert.equal(chartConnection(edge,nodes,'desert',known.edges).schematic,true);
+  }
+  assert.deepEqual(map(places,2),known);
+  const direct=map(places,1).edges.filter(edge=>edge.from===sand && edge.direction==='e');
+  assert.deepEqual(direct.map(edge=>edge.to),[inner]);
+  assert.equal(direct[0].label,'东');
+});
+
 test('沙漠地形逐地揭名，东西沙路与南北山麓保留方向，折向支路作为示意', () => {
   const {model,nodes} = chart(rooms);
   const at = Object.fromEntries(nodes.map(node => [node.id,node]));

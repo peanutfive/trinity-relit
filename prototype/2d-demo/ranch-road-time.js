@@ -5,6 +5,8 @@ const longRoads = new Set([
   'base_of_tower/west_of_tower',
   'base_of_tower/nw_of_tower',
   'nw_of_tower/west_of_tower',
+  'sw_of_tower/west_of_tower',
+  'base_of_tower/sw_of_tower',
   'nw_of_tower/tower_nw_road',
   'tower_nw_road/tower_outer_road',
   'nw_ranch/shallow_crater',
@@ -12,18 +14,27 @@ const longRoads = new Set([
   'nw_ranch/sw_ranch',
 ]);
 
+const sand='tower_southwest_desert';
+const sandNeighbors=new Set(['tower_nw_road','tower_outer_road','nw_of_tower','west_of_tower','sw_of_tower']);
+
 export function ranchRoadTurns(fromRoom, toRoom) {
+  if(fromRoom===sand&&sandNeighbors.has(toRoom))return 30;
+  if(toRoom===sand&&sandNeighbors.has(fromRoom))return 20;
   const key = [fromRoom, toRoom].sort().join('/');
   return longRoads.has(key) ? 20 : 1;
 }
 
-export function departingRanchRoad(state,room,direction) {
+export function departingRanchRoad(state,room,direction,random=Math.random) {
   if(state.chapter!=='ranch' && state.chapter!=='desert')return null;
   const exits=typeof room.exits==='function'?room.exits(state):room.exits;
   const route=exits?.[direction];
   if(!route)return null;
-  const to=typeof route==='string'?route:route.to;
-  const turns=ranchRoadTurns(state.room,to);
-  if(turns===1 || (route.when && !route.when(state)))return null;
+  if(route.when&&!route.when(state))return null;
+  // Rendering and pathfinding read exits often. Only a committed walk chooses its destination.
+  const to=route.possibleTargets
+    ?route.possibleTargets[Math.floor(random()*route.possibleTargets.length)]
+    :typeof route==='string'?route:route.to;
+  const turns=route.walkTurns ?? ranchRoadTurns(state.room,to);
+  if(turns===1)return null;
   return {to,turns,act:route.act,text:route.text ?? 'You walk along for several minutes.\n\n你沿路走了几分钟。'};
 }
