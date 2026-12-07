@@ -2,10 +2,12 @@ import {along, DESERT_TRAILS_LAYOUT} from './desert-trails-layout.js';
 import {DESERT_ROAD_LAYOUT} from './desert-road-layout.js';
 import {SHACK_ROUTE_LAYOUT} from './shack-route-layout.js';
 import {TOWER_WEST_LAYOUT} from './tower-west-layout.js';
+import {NORTHEAST_TOWER_LAYOUT} from './northeast-tower-layout.js';
 
 // The saddles lie above the basin. The ranch trail follows a separate cut
 // through its southeastern rim and reaches the bottom of the picture.
 export const DESERT_ARRIVAL_LAYOUT = {
+  ...NORTHEAST_TOWER_LAYOUT,
   ...DESERT_TRAILS_LAYOUT,
   ...DESERT_ROAD_LAYOUT,
   ...SHACK_ROUTE_LAYOUT,
@@ -21,10 +23,16 @@ export const DESERT_ARRIVAL_LAYOUT = {
       [[388,248],[401,232],[428,227],[468,235],[480,247],[480,288],[438,288],[412,274]],
     ],
     exitAnchors:{w:[16,185],nw:[78,162],n:[207,156],ne:[354,157],e:[462,180],se:[457,214],s:[235,274],sw:[129,268]},
-    unfinishedDirections:['s','sw'],
+    unfinishedDirections:['s'],
     exitLabels:{n:'北 · 荒漠',nw:'西北 · 荒漠',ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
     exitApproaches:{nw:[-.8,-1],ne:[.9,-1],se:[1,.55]},
-    sourceArrivals:{tower_eastern_desert:{x:53,y:184,face:'right',entrance:'w'}},
+    sourceArrivals:{
+      tower_eastern_desert:{x:53,y:184,face:'right',entrance:'w'},
+      north_of_tower:{x:156,y:238,face:'up',entrance:'sw'},
+      ne_of_tower:{x:235,y:237,face:'up',entrance:'s',byDirection:{
+        ne:{x:156,y:238,face:'up',entrance:'sw'},
+      }},
+    },
     lookouts:{
       tower:{approach:[86,184],points:[[40,129],[50,129],[51,145],[40,145]]},
       mountains:{approach:[278,169],points:[[234,125],[291,101],[364,76],[408,47],[447,35],[479,38],[479,64],[414,77],[350,101],[285,123],[245,131]]},

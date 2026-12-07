@@ -40,6 +40,12 @@ test('六段铺装路的每个路口都是当前可达的出口或制作边界',
       const end=routes.find(route=>route.dir==='se');
       assert.ok(!end.target && !scene.exits.includes(end) && findPath(scene,scene.spawn,end).length);
     }
+    if(id==='paved_road_6'){
+      const north=sceneBoundaries(id,state).find(boundary=>boundary.dir==='n');
+      assert.deepEqual(north,{dir:'n',x:236,y:61});
+      assert.ok(findPath(scene,scene.spawn,north).length);
+      assert.ok(!scene.exits.some(exit=>exit.dir==='n'||exit.target==='north_of_tower'));
+    }
     for (const [dir, target] of Object.entries(DESERT_ROOMS[id].exits(state))) {
       const route = routes.find(candidate => candidate.dir === dir);
       assert.equal(route?.target, target, `${id}.${dir}`);

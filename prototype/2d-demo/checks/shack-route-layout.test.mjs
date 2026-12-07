@@ -21,10 +21,16 @@ const passages=[
   ['tower_nw_road','nw','tower_outer_road','se'],
   ['base_of_tower','sw','sw_of_tower','ne'],
   ['west_of_tower','s','sw_of_tower','n'],
+  ['base_of_tower','n','north_of_tower','s'],
+  ['base_of_tower','ne','ne_of_tower','sw'],
+  ['north_of_tower','w','nw_of_tower','e'],
+  ['north_of_tower','sw','west_of_tower','ne'],
+  ['north_of_tower','e','ne_of_tower','w'],
 ];
 
 test('西侧地标可从路上站定观察，点中远景和在出口行走不会互相抢输入',()=>{
   for(const [id,marks] of Object.entries({
+    north_of_tower:{tower:[265,90],mountains:[51,96]},
     west_of_tower:{tower:[439,66],mountains:[54,65],trail:[177,231],framework:[118,87],barrel:[140,110]},
     nw_of_tower:{tower:[385,66],mountains:[316,69],trail:[150,194],road:[140,146]},
     tower_nw_road:{tower:[370,79],mountains:[433,83],road:[174,167],lines:[237,128]},
@@ -120,9 +126,10 @@ test('两段梯子上下共用同一组梯级，经过中点时双脚仍在对�
 
 test('按画面取样，塔西岔路、塔西北公路和塔脚两条西行支路容得下双脚',()=>{
   const samples={
-    base_of_tower:{road:[[24,132],[27,187],[357,232],[201,198],[142,222],[149,243],[106,274]],off:[[303,139]]},
-    west_of_tower:{road:[[15,163],[66,155],[97,146],[432,158],[340,169],[223,187],[175,257]],off:[[140,116],[340,195]]},
-    nw_of_tower:{road:[[15,211],[78,189],[117,177],[165,208],[182,143],[422,213]],off:[[331,112],[95,196]]},
+    base_of_tower:{road:[[155,169],[171,151],[184,126],[222,176],[293,145],[303,139],[344,126],[24,132],[27,187],[357,232],[201,198],[142,222],[149,243],[106,274]],off:[[228,145],[185,168]]},
+    west_of_tower:{road:[[331,161],[364,140],[395,106],[15,163],[66,155],[97,146],[432,158],[340,169],[223,187],[175,257]],off:[[140,116],[340,195]]},
+    nw_of_tower:{road:[[348,169],[413,146],[463,141],[15,211],[78,189],[117,177],[165,208],[182,143],[422,213]],off:[[331,112],[95,196]]},
+    north_of_tower:{road:[[265,118],[389,120],[460,176],[340,270],[236,274],[118,268],[18,174]],off:[[28,247],[403,249],[51,101]]},
     tower_outer_road:{road:[[396,242],[248,172],[146,138],[97,111],[38,177],[448,149]],off:[[341,125],[303,130],[108,205]]},
   };
   for(const [id,{road,off}] of Object.entries(samples)){
@@ -130,6 +137,18 @@ test('按画面取样，塔西岔路、塔西北公路和塔脚两条西行支�
     for(const [x,y] of road)assert.equal(isBlocked(scene,x,y),false,id+' 路面 '+[x,y]);
     for(const [x,y] of off)assert.ok(isBlocked(scene,x,y),id+' 荒地 '+[x,y]);
   }
+});
+
+test('塔北面南，前方塔脚与左侧东方群山对齐',()=>{
+  const scene=SCENES.north_of_tower;
+  assert.equal(scene.northAtBottom,true);
+  const toTower=scene.exits.find(exit=>exit.dir==='s');
+  const toNorth=scene.exits.find(exit=>exit.dir==='n');
+  const toEast=scene.exits.find(exit=>exit.dir==='e');
+  const [centerX,centerY]=scene.spawn;
+  assert.ok(toTower.y<centerY && toNorth.y>centerY && toEast.x<centerX);
+  assert.ok(Math.abs(toTower.x-265)<10);
+  assert.ok(scene.lookouts.mountains.points.every(([x])=>x<centerX));
 });
 
 test('从棚屋到浅坑及塔西环路均落在来路内侧，可走回且不会误触相邻出口',()=>{

@@ -144,3 +144,15 @@ test('东面荒地到山脚逐地揭示，往返方向及两地位置对应地�
     assert.ok(chartConnection(edge,nodes,'desert',model.edges).road);
   }
 });
+
+test('两处塔旁荒地只在抵达后揭名，回塔的三个方向对应地图位置',()=>{
+  const base='base_of_tower',north='north_of_tower',east='ne_of_tower';
+  const scenes=Object.fromEntries([base,north,east].map(id=>[id,{chapter:'desert'}]));
+  const explore=visited=>buildChapterMap({state:{chapter:'desert',room:visited.at(-1),visited},rooms:DESERT_ROOMS,scenes});
+  assert.ok(!explore([base,north]).nodes.some(n=>n.id===east));
+  const model=explore([base,north,east]),nodes=illustratedMapNodes(model);
+  for(const [from,to,dir] of [[base,north,'n'],[north,east,'e'],[east,base,'sw']]){
+    const edge=model.edges.find(e=>e.from===from&&e.to===to);
+    assert.equal(edge.direction,dir);assert.ok(chartConnection(edge,nodes,'desert',model.edges).road);
+  }
+});

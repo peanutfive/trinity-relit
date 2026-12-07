@@ -1,5 +1,6 @@
 import {SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
-import {easternFoothillRooms,handleFoothillSlope,EASTERN_FOOTHILLS} from './eastern-foothills-story.js';
+import {easternFoothillRooms,enterFoothills,handleFoothillSlope,towerWalkText,EASTERN_FOOTHILLS} from './eastern-foothills-story.js';
+import {northeastTowerRooms} from './northeast-tower-story.js';
 import {outerJeepDoorOpen,parkedDoorEvents,parkedJeepEntrance,parkedJeepRoom} from './parked-jeep-story.js';
 export {outerJeepDoorOpen};
 export {EASTERN_DESERT};
@@ -23,6 +24,7 @@ function jeepView(s){
 }
 export const SOUTHWEST_DESERT='tower_southwest_desert';
 const road='tower_nw_road',northwest='nw_of_tower',west='west_of_tower',flank='sw_of_tower';
+const northTower='north_of_tower',northeastTower='ne_of_tower';
 // Saved indices identify the last non-desert ground. Append any new origins at the end.
 const approaches=[null,road,outerRoad,northwest,west,flank];
 const originCounter='southwest_desert_origin';
@@ -37,12 +39,13 @@ const northernLand='Bleak, featureless desert stretches away in every direction.
 const easternLand="You're surrounded by a vast desert landscape, utterly barren and featureless.\n\n四周是一望无际的荒漠，没有一处可以辨认的地标。";
 const trudge='You trudge for several minutes.\n\n你在沙地里跋涉了几分钟。';
 const easternRefusals=['n','ne','nw'];
-const easternOrigins=[null,outerRoad,road,northwest];
+const easternOrigins=[null,outerRoad,road,northwest,northTower,northeastTower];
 const easternOriginCounter='eastern_desert_origin';
 export const easternDesertOrigin=s=>easternOrigins[s.counters?.[easternOriginCounter]]??null;
 function enterEasternDesert(from){
   const origin=Math.max(0,easternOrigins.indexOf(from));
-  return {to:EASTERN_DESERT,walkTurns:origin?20:30,text:from===EASTERN_FOOTHILLS?sandWalk:trudge,
+  const text=[northTower,northeastTower].includes(from)?towerWalkText:from===EASTERN_FOOTHILLS?sandWalk:trudge;
+  return {to:EASTERN_DESERT,walkTurns:origin?20:30,text,
     act(s){s.setCnt(easternOriginCounter,origin);}};
 }
 function clearNorthRoadOnArrival(s,_engine,destination){
@@ -51,13 +54,13 @@ function clearNorthRoadOnArrival(s,_engine,destination){
 function easternExits(s){
   const from=easternDesertOrigin(s);
   const exits={
-    e:{to:EASTERN_FOOTHILLS,walkTurns:30,text:trudge},
-    sw:{...sandRoute(from?[from]:[road,northwest]),walkTurns:30},
+    e:enterFoothills(EASTERN_DESERT),
+    se:{...sandRoute([northTower,northeastTower].includes(from)?[from]:[northTower,northeastTower]),walkTurns:30},
+    s:{...sandRoute([northwest,road,northTower].includes(from)?[from]:[northTower,northwest]),walkTurns:30},
+    sw:{...sandRoute([outerRoad,road,northwest].includes(from)?[from]:[road,northwest]),walkTurns:30},
     w:from===outerRoad||from===road?{...sandRoute([from]),walkTurns:30}
       :{...sandRoute([outerRoad,NORTHERN_DESERT]),walkTurns:30,act:clearNorthRoadOnArrival},
   };
-  // Other approaches to the south, and all southeast walks, can reach unauthored tower terrain.
-  if(from===road||from===northwest)exits.s={...sandRoute([from]),walkTurns:30};
   for(const dir of easternRefusals)exits[dir]={to:EASTERN_DESERT,when:()=>false,fail:tracklessDesertRefusal};
   return exits;
 }
@@ -108,7 +111,7 @@ export const outerRoadEndingIntro=
 export function handleTowerOuterApproach(s,e,cmd){
   if(cmd?.type!=='direction')return false;
   if(handleFoothillSlope(s,e,cmd))return true;
-  if([SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,EASTERN_DESERT,EASTERN_FOOTHILLS].includes(s.room)){
+  if([SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,EASTERN_DESERT,EASTERN_FOOTHILLS,northTower,northeastTower].includes(s.room)){
     const trackless=s.room===NORTHERN_DESERT ? northRefusals.includes(cmd.dir)
       : s.room===EASTERN_DESERT ? easternRefusals.includes(cmd.dir)
       : (s.room===SOUTHWEST_DESERT||s.room===SOUTHERN_DESERT) && westward.has(cmd.dir);
@@ -152,7 +155,19 @@ function landscapeEvents(room,trail){
 export const TOWER_WEST_ROOMS={
   ...SOUTH_DESERT_ROOMS,
   ...easternFoothillRooms(enterEasternDesert(EASTERN_FOOTHILLS),horizonEvents),
+  ...northeastTowerRooms({enterEasternDesert,enterFoothills,horizonEvents}),
   parked_jeep_interior:parkedJeepRoom,
+  [northTower]:{
+    name:'North of Tower',cn:'塔北',
+    desc:()=>"The tower is visible not far to the south. It's the only landmark in this empty desert.\n\n向南望去，不远处便是那座高塔。这片空旷的荒漠里，只有它可以指引方向。",
+    exits:()=>({n:enterEasternDesert(northTower),ne:enterFoothills(northTower),e:{to:northeastTower,walkTurns:20},
+      s:{to:'base_of_tower',walkTurns:20},sw:{to:west,walkTurns:20},w:{to:northwest,walkTurns:20},nw:enterEasternDesert(northTower)}),
+    events:[...horizonEvents(northTower),
+      examine('north_tower_horizon',['horizon','地平线'],"Little can be seen from where you're standing.\n\n从你站的地方望去，看不清多少东西。"),
+      {id:'north_tower_look_south',match:{verb:['southern_look_direction'],noun:['s']},text:'You see the tower that way.\n\n朝那个方向能望见高塔。'},
+      {id:'north_tower_look_desert',match:{verb:['southern_look_direction']},text:'You see the desert that way.\n\n往那边看去，是一片荒漠。'},
+      {id:'north_tower_ground',match:{verb:['examine'],noun:['desert','road','trail','荒地','沙漠','土路','公路']},act(s,e){e.describeRoom();},text:''}],
+  },
   [EASTERN_DESERT]:{
     name:'Desert',cn:'东面荒地',desc:()=>easternLand,exits:easternExits,
     events:[...horizonEvents(EASTERN_DESERT),
@@ -184,7 +199,7 @@ export const TOWER_WEST_ROOMS={
   west_of_tower:{
     name:'West of Tower',cn:'塔西',
     desc:()=> 'A tall framework of steel has been erected here, cousin to the larger tower visible not far to the east. A dirt trail curves north and south.\n\n这里竖着一座高高的钢架，东边不远处能望见一座与它相似、更高大的塔。一条土路向南北两头弯去。',
-    exits:()=>({e:'base_of_tower',n:northwest,s:flank,sw:enterSouthernDesert(west),w:enterSand,nw:enterSand}),
+    exits:()=>({e:'base_of_tower',ne:{to:northTower,walkTurns:20},n:northwest,s:flank,sw:enterSouthernDesert(west),w:enterSand,nw:enterSand}),
     events:[
       ...landscapeEvents('west_of_tower',westernTrail),
       examine('west_of_tower_framework',['framework','frame','钢架','框架'],
@@ -198,7 +213,7 @@ export const TOWER_WEST_ROOMS={
   nw_of_tower:{
     name:'Northwest of Tower',cn:'塔西北',
     desc:()=> 'Stubby poles draped with instrument lines follow a paved road northwest into the desert, while a dirt trail curves away to the south. The tower is a dim outline against the southeast mountains.\n\n矮杆上垂着线缆，沿着铺面公路向西北伸入沙漠，另一条土路则弯向南方。东南面的群山前，高塔只剩一道模糊的轮廓。',
-    exits:()=>({n:enterEasternDesert(northwest),ne:enterEasternDesert(northwest),s:west,se:'base_of_tower',nw:road,sw:enterSand,w:enterSand}),
+    exits:()=>({n:enterEasternDesert(northwest),ne:enterEasternDesert(northwest),e:{to:northTower,walkTurns:20},s:west,se:'base_of_tower',nw:road,sw:enterSand,w:enterSand}),
     events:[
       ...landscapeEvents('nw_of_tower',northwesternTrail),
       examine('nw_of_tower_paved_road',roadNouns,pavedRoad),

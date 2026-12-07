@@ -382,8 +382,9 @@ test('三条塔西北公路的七个路肩都能步入东面荒地；读档后�
       assert.equal(easternDesertOrigin(engine.state),origin);
       assert.ok(engine.state.has('spade')&&roadrunnerView(engine.state).visible);
       const room=engine.currentRoom(),exits=room.exits(engine.state);
-      assert.equal(exits.se,undefined);
-      assert.equal(exits.s?.to,origin===outer?undefined:origin);
+      assert.deepEqual(exits.se.possibleTargets,['north_of_tower','ne_of_tower']);
+      if(origin===outer)assert.deepEqual(exits.s.possibleTargets,['north_of_tower',nw]);
+      else assert.equal(exits.s.to,origin);
       assert.equal(exits.sw.to,origin);
       if(origin===nw){
         assert.deepEqual(exits.w.possibleTargets,[outer,NORTHERN_DESERT]);
@@ -419,8 +420,8 @@ test('东面荒地的拒绝在刷新后继续轮换，沿西进入北面荒地�
   const exits=engine.currentRoom().exits(engine.state);
   assert.deepEqual(exits.sw.possibleTargets,['tower_nw_road','nw_of_tower']);
   assert.deepEqual(exits.w.possibleTargets,['tower_outer_road',NORTHERN_DESERT]);
-  assert.equal(exits.s,undefined);
-  assert.equal(exits.se,undefined);
+  assert.deepEqual(exits.s.possibleTargets,['north_of_tower','nw_of_tower']);
+  assert.deepEqual(exits.se.possibleTargets,['north_of_tower','ne_of_tower']);
 });
 
 test('两片荒地随机走到公路时保留上一次北面荒地的来路，实际回到北面荒地才清除',async()=>{
@@ -446,4 +447,70 @@ test('两片荒地随机走到公路时保留上一次北面荒地的来路，�
       assert.equal(engine.state.cnt('northern_desert_from_road'),remembered);
     }
   }
+});
+
+test('从塔脚抬头辨认塔北的南方地标，再绕山麓、西侧土路和塔东北返回',async()=>{
+  const {engine,act}=await atTower(),north='north_of_tower',foot='tower_eastern_foothills';
+  await act('n',north,20);
+  assert.match(await act('朝南看',north),/see the tower/);
+  assert.match(await act('look east',north),/see the desert/);
+  assert.match(await act('examine road',north),/only landmark/);
+  assert.match(await act('examine tower',north),/gray finger/);
+  assert.match(await act('examine mountains',north),/eastern horizon/);
+  assert.match(await act('out',north,0),/already outside/);
+  // Southeast leads to original room 290, which has no finished scene yet.
+  assert.equal(engine.currentRoom().exits(engine.state).se,undefined);
+  const here=engine.serialize();
+  for(const [direction,neighbor,back] of [
+    ['ne',foot,'sw'],['w','nw_of_tower','e'],['sw','west_of_tower','ne'],['e','ne_of_tower','w'],
+  ]){
+    await engine.deserialize(here);
+    await act(direction,neighbor,20);
+    assert.equal(roadrunnerView(engine.state).birdRoom,neighbor);
+    await engine.deserialize(engine.serialize());
+    if(neighbor===foot)assert.equal(engine.currentRoom().exits(engine.state).s,undefined);
+    await act(back,north,neighbor===foot?30:20);
+    await act('s','base_of_tower',20);
+    assert.ok(engine.state.has('spade')&&roadrunnerView(engine.state).visible);
+  }
+});
+
+test('从塔北或塔东北步入荒地和山麓，原版返程在读档后仍区分地形与来向',async()=>{
+  const north='north_of_tower',east='ne_of_tower',foot='tower_eastern_foothills';
+  for(const [entrance,origin,intoFlat] of [['n',north,'n'],['ne',east,'nw']]){
+    const {engine,act}=await atTower();await act(entrance,origin,20);
+    assert.match(await act('examine foothills',origin,0),/can't see any foothills/);
+    assert.match(await act('examine hills',origin,0),/can't see any hills/);
+    const towerSave=engine.serialize();
+    assert.match(await act(intoFlat,EASTERN_DESERT,20),/You walk for several minutes/);
+    await engine.deserialize(engine.serialize());
+    const flatSave=engine.serialize(),exits=engine.currentRoom().exits(engine.state);
+    assert.equal(easternDesertOrigin(engine.state),origin);
+    assert.equal(exits.se.to,origin);
+    assert.deepEqual(exits.sw.possibleTargets,['tower_nw_road','nw_of_tower']);
+    if(origin===north)assert.equal(exits.s.to,north);
+    else assert.deepEqual(exits.s.possibleTargets,[north,'nw_of_tower']);
+    await act('se',origin,30);
+    await engine.deserialize(towerSave);
+    assert.match(await act('ne',foot,20),/You walk for several minutes/);
+    await engine.deserialize(engine.serialize());
+    if(origin===east)assert.equal(engine.currentRoom().exits(engine.state).s.to,east);
+    else assert.equal(engine.currentRoom().exits(engine.state).s,undefined);
+    await act('sw',origin,30);
+    await engine.deserialize(flatSave);
+    await act('e',foot,30);
+    assert.equal(engine.currentRoom().exits(engine.state).s,undefined);
+    assert.deepEqual(engine.currentRoom().exits(engine.state).sw.possibleTargets,[north,east]);
+    await act('w',EASTERN_DESERT,30);
+    assert.equal(easternDesertOrigin(engine.state),null);
+    assert.deepEqual(engine.currentRoom().exits(engine.state).se.possibleTargets,[north,east]);
+  }
+});
+
+test('旧山脊公路存档可以沿南边原路退回，北侧不连接实际的塔北',async()=>{
+  const engine=createPrologueSession();
+  await engine.transitionChapter({to:'desert',roomCandidates:['paved_road_6']});
+  await engine.deserialize(engine.serialize());
+  assert.deepEqual(engine.currentRoom().exits(engine.state),{s:'paved_road_5'});
+  await engine.processInput('s');assert.equal(engine.state.room,'paved_road_5');
 });

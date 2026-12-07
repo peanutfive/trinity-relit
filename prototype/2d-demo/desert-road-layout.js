@@ -60,7 +60,7 @@ export const DESERT_ROAD_LAYOUT = {
       along([[43,232,244],[58,224,250],[77,216,255],[101,209,263],[129,199,271],
         [164,187,280],[196,176,290],[231,165,300],[266,153,310],[288,147,317]]),
     ],
-    exitAnchors: { n:[236,61], s:[224,275] }, showUnmadeExits: true,
+    exitAnchors: { n:[236,61], s:[224,275] }, unfinishedDirections:['n'],
   },
 };
 

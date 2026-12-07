@@ -1,6 +1,16 @@
 import {tracklessDesertRefusal} from './south-desert-story.js';
 
 export const EASTERN_FOOTHILLS='tower_eastern_foothills';
+const north='north_of_tower',northeast='ne_of_tower';
+export const towerWalkText='You walk for several minutes.\n\n你走了几分钟。';
+const approaches=[null,north,northeast];
+const sourceCounter='eastern_foothills_origin';
+export function enterFoothills(from){
+  const origin=Math.max(0,approaches.indexOf(from));
+  return {to:EASTERN_FOOTHILLS,walkTurns:origin?20:30,
+    text:origin?towerWalkText:'You trudge for several minutes.\n\n你在沙地里跋涉了几分钟。',
+    act(s){s.setCnt(sourceCounter,origin);}};
+}
 const trackless=['n','nw'];
 const steep=['ne','e','se'];
 const steepSlope='The foothills are much too steep and rugged to climb.\n\n山坡又陡又崎岖，实在爬不上去。';
@@ -24,8 +34,12 @@ export function easternFoothillRooms(westward,horizonEvents){
   return {[EASTERN_FOOTHILLS]:{
     name:'Foothills',cn:'东面山麓',
     desc:()=> 'The trackless desert slopes upward to join the foothills in the east.\n\n荒漠中无路可循。地势向东渐渐升高，一直连到山脚。',
-    exits(){
-      const exits={w:westward};
+    exits(s){
+      const origin=approaches[s.counters?.[sourceCounter]];
+      const exits={w:westward,sw:origin?{to:origin,walkTurns:30}
+        :{to:north,possibleTargets:[north,northeast],walkTurns:30}};
+      // Other approaches can still lead to the unauthored southern foothills.
+      if(origin===northeast)exits.s={to:northeast,walkTurns:30};
       for(const dir of trackless)exits[dir]={to:EASTERN_FOOTHILLS,when:()=>false,fail:tracklessDesertRefusal};
       for(const dir of steep)exits[dir]={to:EASTERN_FOOTHILLS,when:()=>false,fail:steepSlope};
       return exits;

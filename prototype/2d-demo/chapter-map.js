@@ -161,6 +161,16 @@ const VIEW_STYLE=`
 @media(max-width:700px){.chapter-map-heading{padding:8px 12px;gap:10px}.chapter-map h2{font-size:15px}.chapter-map-status{display:none}.chapter-map-close{margin-left:auto}.chapter-map-detail{padding:7px 12px;gap:12px;min-height:45px}.chapter-map-detail h3{font-size:12px}.chapter-map-detail .map-route-summary{font-size:10px;gap:3px 9px}.chapter-map .map-note{font-size:9px;max-width:150px}.chapter-map-legend{left:12px;top:10px;font-size:10px}.chapter-map .map-touch-hint{display:none}.chapter-map-tools{right:10px;bottom:10px}}
 @media(max-height:450px){.chapter-map-heading{padding:5px 12px}.chapter-map-heading button,.chapter-map-heading select{min-height:27px}.chapter-map h2{font-size:14px}.chapter-map-detail{min-height:37px;padding:5px 12px}.chapter-map-detail small{display:none}.chapter-map-legend{top:8px}.chapter-map-tools{bottom:8px}}
 @media(max-width:500px){.chapter-map-detail{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;min-height:40px;padding:5px 12px}.chapter-map-detail h3{font-size:11px}.chapter-map-detail small,.chapter-map .map-note{display:none}.chapter-map-detail .map-route-summary{font-size:10px}}
+.chapter-map{grid-template-areas:"heading" "chart" "details";grid-template-columns:minmax(0,1fr)}
+.chapter-map-heading{grid-area:heading}.chapter-map-viewport{grid-area:chart}.chapter-map-detail{grid-area:details}
+.chapter-map-tools{grid-area:chart;position:relative;align-self:end;justify-self:end}
+@media(max-width:700px) and (orientation:portrait){
+  .chapter-map{grid-template-areas:"heading heading" "chart chart" "details controls";grid-template-columns:minmax(0,1fr) auto}
+  .chapter-map-heading{gap:6px;padding-inline:8px}.chapter-map-chapter{min-width:0}.chapter-map-close{white-space:nowrap}
+  .chapter-map-tools{grid-area:controls;position:static;align-self:center;margin:4px 6px 4px 0;box-shadow:none}
+  .chapter-map-tools button{min-width:32px;padding-inline:6px}
+  .chapter-map-detail{align-content:center;overflow-y:auto;max-height:72px}
+}
 .chapter-map[data-chapter=orbit] .chapter-map-viewport{background:#18272e}.chapter-map[data-chapter=orbit] .map-connection{stroke:#c6bb95;stroke-width:1.6;stroke-dasharray:3 8}.chapter-map[data-chapter=orbit] .map-label{fill:#eee1bc;stroke:#233237;stroke-width:5}.chapter-map[data-chapter=orbit] .map-marker{fill:#2a4146;stroke:#b9c3ad}.chapter-map[data-chapter=orbit] .map-current-halo{stroke:#a2b5a4}.chapter-map[data-chapter=orbit] .chapter-map-legend,.chapter-map[data-chapter=orbit] .map-touch-hint{color:#b5bea9}.chapter-map[data-chapter=orbit] .chapter-map-legend span:first-child::before{color:#c9cfb3}.chapter-map[data-chapter=orbit] .chapter-map-legend span:last-child::before{color:#e0c58a}
 `;
 let viewSerial=0;
@@ -186,9 +196,9 @@ export function createChapterMapView({host,document:providedDocument,onClose=()=
   const tools=el('div');tools.className='chapter-map-tools';tools.setAttribute('role','group');tools.setAttribute('aria-label','地图视图控制');
   const zoomOut=el('button','−'),zoomIn=el('button','＋'),resetButton=el('button','全图'),locateButton=el('button','定位');
   for(const [button,label]of [[zoomOut,'缩小地图'],[zoomIn,'放大地图'],[resetButton,'恢复全图'],[locateButton,'定位当前位置']]){button.type='button';button.setAttribute('aria-label',label);}
-  resetButton.className=locateButton.className='map-recenter';tools.append(zoomOut,zoomIn,resetButton,locateButton);viewport.append(legend,hint,tools);
+  resetButton.className=locateButton.className='map-recenter';tools.append(zoomOut,zoomIn,resetButton,locateButton);viewport.append(legend,hint);
   const detail=el('footer');detail.className='chapter-map-detail';detail.setAttribute('aria-live','polite');
-  root.append(style,heading,viewport,detail);mount.append(root);
+  root.append(style,heading,viewport,tools,detail);mount.append(root);
   let model=null,source=null,selected=null,previousFocus=null,chart=null,nodes=[],zoom=1,pan={x:0,y:0},drag=null,frameWidth=1080,overview=false;
   function fitFrame(){
     const ratio=viewport.clientWidth/Math.max(1,viewport.clientHeight);

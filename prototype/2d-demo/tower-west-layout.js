@@ -11,7 +11,7 @@ const openWalletArt='./assets/parked-jeep-wallet-open-v1.webp';
 export const TOWER_WEST_LAYOUT = {
   ...SOUTH_DESERT_LAYOUT,
   west_of_tower:{
-    chapter:'desert',objectId:311,image:'./assets/desert-west-tower-v2.webp',
+    chapter:'desert',objectId:311,image:'./assets/desert-west-tower-v3.webp',
     spawn:[240,178],looseAnchor:[244,177],
     walkablePolygons:[
       along([[101,195,210],[108,212,224],[115,227,243],[124,236,255],[132,237,258],
@@ -24,11 +24,14 @@ export const TOWER_WEST_LAYOUT = {
       across([[0,152,176],[43,147,166],[79,141,157],[110,136,151],[132,135,147]]),
       across([[0,195,220],[30,183,209],[53,173,196],[76,167,188]]),
       along([[151,49,76],[160,48,81],[171,52,87],[182,49,82],[191,40,69]]),
+      along([[92,397,427],[103,380,412],[114,369,406],[127,356,401],[142,341,389],
+        [157,317,372],[171,300,354]]),
     ],
-    exitAnchors:{n:[241,120],e:[466,153],s:[164,276],w:[15,162],sw:[16,200]},
-    exitApproaches:{n:[-.62,-1],e:[1,-.1],s:[-.18,1],w:[-1,.18],sw:[-1,.4]},
+    exitAnchors:{n:[241,120],e:[466,153],s:[164,276],w:[15,162],sw:[16,200],ne:[395,106]},
+    exitApproaches:{n:[-.62,-1],e:[1,-.1],s:[-.18,1],w:[-1,.18],sw:[-1,.4],ne:[.7,-1]},
     hiddenExitDirs:['nw'],
     sourceArrivals:{
+      north_of_tower:{x:364,y:140,face:'down',entrance:'ne'},
       tower_southern_desert:{x:52,y:183,face:'right',entrance:'sw'},
       sw_of_tower:{x:191,y:231,face:'up',entrance:'s'},
       tower_southwest_desert:{x:65,y:155,face:'right',entrance:'w'},
@@ -44,7 +47,7 @@ export const TOWER_WEST_LAYOUT = {
     },
   },
   nw_of_tower:{
-    chapter:'desert',objectId:210,image:'./assets/desert-northwest-tower-v3.webp',
+    chapter:'desert',objectId:210,image:'./assets/desert-northwest-tower-v4.webp',
     spawn:[210,155],looseAnchor:[217,156],
     walkablePolygons:[
       across([[9,72,81],[29,81,96],[48,90,107],[74,100,121],[96,110,138],
@@ -55,11 +58,13 @@ export const TOWER_WEST_LAYOUT = {
       across([[0,200,225],[40,190,211],[76,182,199],[114,171,188],[145,157,180],[172,154,174]]),
       along([[91,248,278],[101,236,277],[112,220,275],[126,204,273],
         [137,193,278],[149,194,282],[160,210,282]]),
+      across([[318,158,172],[350,151,178],[376,145,171],[408,136,158],[442,134,153],[480,129,149]]),
     ],
-    exitAnchors:{s:[156,274],se:[461,236],nw:[40,91],sw:[15,211],n:[231,112],ne:[265,100]},
-    exitApproaches:{s:[-.25,1],se:[1,.39],nw:[-1,-.52],sw:[-1,.3],n:[0,-1],ne:[.65,-1]},
+    exitAnchors:{s:[156,274],se:[461,236],nw:[40,91],sw:[15,211],n:[231,112],ne:[265,100],e:[463,141]},
+    exitApproaches:{s:[-.25,1],se:[1,.39],nw:[-1,-.52],sw:[-1,.3],n:[0,-1],ne:[.65,-1],e:[1,-.16]},
     hiddenExitDirs:['w'],
     sourceArrivals:{
+      north_of_tower:{x:413,y:146,face:'left',entrance:'e'},
       tower_southwest_desert:{x:62,y:195,face:'right',entrance:'sw'},
       tower_eastern_desert:{x:228,y:143,face:'down',entrance:'n',byDirection:{
         sw:{x:255,y:139,face:'down',entrance:'ne'},
@@ -251,7 +256,6 @@ export const TOWER_WEST_LAYOUT = {
     exitApproaches:{n:[0,-1],ne:[1,-.65],e:[1,0],se:[.8,1],s:[0,1],
       sw:[-.8,1],w:[-1,0],nw:[-.8,-1]},
     exitLabels:{n:'北 · 旷野',ne:'东北 · 荒地',nw:'西北 · 沙地'},
-    unfinishedDirections:['s','se'],
     sourceArrivals:{
       nw_of_tower:{x:235,y:234,face:'up',entrance:'s',byDirection:{
         ne:{x:167,y:238,face:'up',entrance:'sw'},
@@ -264,10 +268,42 @@ export const TOWER_WEST_LAYOUT = {
       }},
       tower_northern_desert:{x:59,y:170,face:'right',entrance:'w'},
       tower_eastern_foothills:{x:419,y:171,face:'left',entrance:'e'},
+      north_of_tower:{x:237,y:234,face:'up',entrance:'s',byDirection:{
+        nw:{x:358,y:239,face:'up',entrance:'se'},
+      }},
+      ne_of_tower:{x:358,y:239,face:'up',entrance:'se'},
     },
     lookouts:{
       tower:{approach:[178,139],points:[[161,81],[167,81],[167,87],[161,87]]},
       mountains:{approach:[370,144],points:[[334,83],[376,79],[409,77],[429,72],[447,72],[477,78],[477,87],[334,88]]},
+    },
+  },
+  north_of_tower:{
+    chapter:'desert',objectId:296,image:'./assets/desert-north-tower-v1.webp',northAtBottom:true,
+    spawn:[245,178],looseAnchor:[252,185],
+    walkablePolygons:[[[0,113],[194,110],[320,110],[480,108],[480,288],[0,288]]],
+    blockedPolygons:[
+      [[0,235],[19,233],[29,240],[41,241],[49,251],[42,257],[18,260],[0,256]],
+      [[359,244],[372,236],[423,230],[459,224],[480,220],[480,259],[456,269],[422,266],[381,258],[357,253]],
+    ],
+    exitAnchors:{s:[265,118],sw:[389,120],w:[460,176],nw:[340,270],
+      n:[236,274],ne:[118,268],e:[18,174],se:[61,119]},
+    exitApproaches:{s:[0,-1],sw:[.8,-1],w:[1,0],nw:[.8,1],
+      n:[0,1],ne:[-.8,1],e:[-1,0],se:[-.8,-1]},
+    exitLabelAnchors:{s:[266,60]},unfinishedDirections:['se'],
+    sourceArrivals:{
+      base_of_tower:{x:261,y:150,face:'down',entrance:'s'},
+      tower_eastern_foothills:{x:145,y:237,face:'up',entrance:'ne'},
+      tower_eastern_desert:{x:236,y:233,face:'up',entrance:'n',byDirection:{
+        se:{x:314,y:236,face:'up',entrance:'nw'},
+      }},
+      nw_of_tower:{x:419,y:176,face:'left',entrance:'w'},
+      west_of_tower:{x:362,y:150,face:'left',entrance:'sw'},
+      ne_of_tower:{x:57,y:174,face:'right',entrance:'e'},
+    },
+    lookouts:{
+      tower:{approach:[279,156],points:[[260,72],[271,72],[270,78],[276,104],[254,104],[261,78]]},
+      mountains:{approach:[115,149],points:[[0,88],[17,85],[46,88],[77,91],[106,96],[141,98],[148,102],[0,103]]},
     },
   },
   parked_jeep_interior:{
