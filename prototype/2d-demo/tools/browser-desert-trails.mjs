@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SCENES } from '../scene-manifest.js';
 import { playedFerryCheckpoint } from './played-ferry-checkpoint.mjs';
+import { walkCoveredPoint } from './browser-islet-route.mjs';
 import { buildChapterMap } from '../chapter-map.js';
 import { DESERT_ROOMS } from '../shack-story.js';
 
@@ -46,6 +47,7 @@ page.setDefaultTimeout(8000);
 const errors = [];
 const receipts = new Map();
 const trailExits = new Set();
+const coveredPoints = [];
 const visited = new Set();
 const connectors = [];
 page.on('pageerror', error => errors.push(error.message));
@@ -90,7 +92,9 @@ async function clickPoint([x, y], touch = false) {
 
 async function walkTo(point, touch = false) {
   const before = await state();
-  await clickPoint(point, touch);
+  if(await walkCoveredPoint({state,tick,keyboard:page.keyboard},before,...point)){
+    coveredPoints.push({room:before.room,point});
+  }else await clickPoint(point,touch);
   const current = await until(s => {
     assert.equal(s.room, before.room, '中途路点不能触发出口');
     return !s.processing && !s.navigation.path.length;
@@ -259,7 +263,7 @@ try {
   assert.deepEqual(errors, []);
   await writeFile(join(output, 'result.json'), `${JSON.stringify({
     checkpoint: '仅通过现有动作抵达浅坑，未预置状态', visits: [...visited], roads: trailRoads,
-    playableExits: trailRoads.length, connectors, pavedArrival, roomAfterReload: restored.room, restoredFeet: feet(restored),
+    playableExits: trailRoads.length, coveredPoints, connectors, pavedArrival, roomAfterReload: restored.room, restoredFeet: feet(restored),
     recoveredItem: groundItem, errors,
   }, null, 2)}\n`);
   console.log(`通过沙地与山麓 ${visited.size} 处、${trailRoads.length} 条键盘道路、地图和手机续玩检查`);

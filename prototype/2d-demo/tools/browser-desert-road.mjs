@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SCENES } from '../scene-manifest.js';
 import { playedFerryCheckpoint } from './played-ferry-checkpoint.mjs';
+import { walkCoveredPoint } from './browser-islet-route.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url = new URL(process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/');
@@ -69,7 +70,8 @@ async function clickGround(x, y) {
 async function approach(id, dir, stepMs = 80) {
   const point = painted[id]?.[dir];
   assert.ok(point, `${id}.${dir} 缺画面取样`);
-  await clickGround(...point);
+  const before=await state();
+  if(!await walkCoveredPoint({state,tick,keyboard:page.keyboard},before,...point))await clickGround(...point);
   const s = await until(current => {
     assert.equal(current.room, id);
     return !current.navigation.path.length && !current.processing;
