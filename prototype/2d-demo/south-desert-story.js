@@ -1,6 +1,7 @@
 export const SOUTHERN_DESERT='tower_southern_desert';
 export const DESERT_CROSSROADS='tower_desert_crossroads';
 export const SOUTHWEST_ROAD='tower_southwest_road';
+export const EASTERN_DESERT='tower_eastern_desert';
 const northwestSand='tower_southwest_desert',west='west_of_tower',flank='sw_of_tower';
 // These indices are stored in existing saves. Append new approaches at the end.
 const approaches=[null,flank,DESERT_CROSSROADS,west,SOUTHWEST_ROAD];
@@ -81,7 +82,7 @@ const local=s=>[SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD].includes(s.roo
 const namedRoad=Object.values(roadNames).flat();
 
 export function parseSouthDesert(s,raw){
-  if(!local(s))return null;
+  if(!local(s)&&s.room!==EASTERN_DESERT&&s.room!=='tower_eastern_foothills')return null;
   const text=raw.trim().toLowerCase();
   const look=/^look(?: towards| to the)? (.+)$/.exec(text)||/^(?:向|往|朝)(.+?)看$/.exec(text);
   if(look&&Object.hasOwn(directions,look[1]))return {type:'simple',verb:'southern_look_direction',noun:directions[look[1]]};
@@ -93,6 +94,9 @@ const whichRoad=bil('Which road do you mean, the southeast road, the southwest r
 const whichPaved=bil('Which paved road do you mean, the southeast road or the southwest road?','你指的是弯向东南的公路，还是贯穿西南的公路？');
 const notHere=(noun,cn)=>bil("You can't see any "+noun+' here.','这里看不到'+cn+'。');
 export function freeSouthDesertObservation(s,cmd){
+  if(s.room===EASTERN_DESERT&&cmd?.verb==='examine'&&['foothills','山麓','山脚'].includes(cmd.noun)){
+    return notHere('foothills','山麓');
+  }
   if(!local(s)||cmd?.verb!=='examine')return null;
   const noun=cmd.noun;
   if(s.room===DESERT_CROSSROADS){

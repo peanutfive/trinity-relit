@@ -43,7 +43,7 @@ export async function playNorthernFlat({load,walk,saveReload,state,map,inspect,a
   assert.deepEqual(northDestinations,new Set([road,flat]),'随机步行须实际发现两处地点');
   await load(landed);
   const fromSand=await read(landed);assert.equal(fromSand.counters.northern_desert_from_road,0);
-  assert.ok(!(await state()).exits.some(e=>e.dir==='e'));
+  assert.equal((await state()).exits.find(e=>e.dir==='e')?.target,'tower_eastern_desert');
   for(const direction of ['s','se']){
     await load(landed);await walk(direction,sand,'n',{moves:30});
     const file=await saveReload('sand-back-from-north-'+direction);

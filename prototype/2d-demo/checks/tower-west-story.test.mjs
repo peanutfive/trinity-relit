@@ -4,7 +4,8 @@ import {createPrologueSession} from '../engine-adapter.js';
 import {setShadowSymbol} from '../islet-shadow.js';
 import {roadrunnerView} from '../roadrunner-story.js';
 import {desertClockView,DESERT_ENDING} from '../desert-clock.js';
-import {OUTER_ROAD_ENDING,outerRoadEndingIntro,outerJeepDoorOpen} from '../tower-west-story.js';
+import {OUTER_ROAD_ENDING,outerRoadEndingIntro,outerJeepDoorOpen,EASTERN_DESERT,easternDesertOrigin,NORTHERN_DESERT} from '../tower-west-story.js';
+import {departingRanchRoad} from '../ranch-road-time.js';
 import {riverEndingResult} from '../river-ending-story.js';
 
 async function atTower(){
@@ -365,5 +366,84 @@ test('北面荒地记得公路入口，去往另一片荒地会清除来路；�
     assert.equal(engine.state.cnt('southwest_desert_origin'),0);
     assert.deepEqual(engine.currentRoom().exits(engine.state).n.possibleTargets,[road,north]);
     assert.equal(roadrunnerView(engine.state).birdRoom,sand);
+  }
+});
+
+test('三条塔西北公路的七个路肩都能步入东面荒地；读档后，能否原路返回取决于此前离开的公路',async()=>{
+  const nw='nw_of_tower',road='tower_nw_road',outer='tower_outer_road';
+  const {engine,act}=await atTower();
+  for(const [origin,inputs] of [[nw,['n','ne']],[road,['n','ne','e']],[outer,['ne','e']]]){
+    await act('nw',origin,20);
+    const shoulder=engine.serialize();
+    for(const input of inputs){
+      await engine.deserialize(shoulder);
+      await act(input,EASTERN_DESERT,20);
+      const east=engine.serialize();await engine.deserialize(east);
+      assert.equal(easternDesertOrigin(engine.state),origin);
+      assert.ok(engine.state.has('spade')&&roadrunnerView(engine.state).visible);
+      const room=engine.currentRoom(),exits=room.exits(engine.state);
+      assert.equal(exits.se,undefined);
+      assert.equal(exits.s?.to,origin===outer?undefined:origin);
+      assert.equal(exits.sw.to,origin);
+      if(origin===nw){
+        assert.deepEqual(exits.w.possibleTargets,[outer,NORTHERN_DESERT]);
+        for(const [i,dst] of exits.w.possibleTargets.entries()){
+          assert.equal(departingRanchRoad(engine.state,room,'w',()=>i*.5).to,dst);
+        }
+      }else assert.equal(exits.w.to,origin);
+      assert.deepEqual(engine.serialize().state,east.state);
+      await act('sw',origin,30);
+    }
+    await engine.deserialize(shoulder);
+  }
+});
+
+test('东面荒地的拒绝在刷新后继续轮换，沿西进入北面荒地再往东能回到脚下这片荒地',async()=>{
+  const {engine,act}=await atTower();
+  await act('nw','nw_of_tower',20);await act('ne',EASTERN_DESERT,20);
+  assert.match(await act('n',EASTERN_DESERT,0),/nothing but trackless/);
+  await engine.deserialize(engine.serialize());
+  assert.match(await act('ne',EASTERN_DESERT,0),/Nothing but trackless/);
+  assert.match(await act('nw',EASTERN_DESERT,0),/Little else/);
+  assert.match(await act('examine mountains',EASTERN_DESERT),/eastern horizon/);
+  assert.match(await act('examine tower',EASTERN_DESERT),/gray finger/);
+  assert.match(await act('examine desert',EASTERN_DESERT),/utterly barren/);
+  assert.match(await act('向东看',EASTERN_DESERT),/You see the desert/);
+  assert.match(await act('examine foothills',EASTERN_DESERT,0),/can't see any foothills/);
+  const random=Math.random;
+  try{Math.random=()=>.99;await act('w',NORTHERN_DESERT,30);}
+  finally{Math.random=random;}
+  await act('e',EASTERN_DESERT,30);
+  await engine.deserialize(engine.serialize());
+  assert.equal(easternDesertOrigin(engine.state),null);
+  const exits=engine.currentRoom().exits(engine.state);
+  assert.deepEqual(exits.sw.possibleTargets,['tower_nw_road','nw_of_tower']);
+  assert.deepEqual(exits.w.possibleTargets,['tower_outer_road',NORTHERN_DESERT]);
+  assert.equal(exits.s,undefined);
+  assert.equal(exits.se,undefined);
+});
+
+test('两片荒地随机走到公路时保留上一次北面荒地的来路，实际回到北面荒地才清除',async()=>{
+  const road='tower_outer_road',sand='tower_southwest_desert',nw='nw_of_tower';
+  const engine=createPrologueSession();
+  await engine.transitionChapter({to:'desert',roomCandidates:[road]});
+  await engine.processInput('n');
+  assert.equal(engine.state.room,NORTHERN_DESERT);
+  await engine.processInput('e');
+  assert.equal(engine.state.room,road);
+  await engine.processInput('se');await engine.processInput('se');
+  assert.equal(engine.state.room,nw);
+  const saved=engine.serialize();
+  for(const [dir,flat,across] of [['n',EASTERN_DESERT,'w'],['w',sand,'n']]){
+    await engine.deserialize(saved);await engine.processInput(dir);
+    assert.equal(engine.state.room,flat);
+    const before=engine.serialize(),random=Math.random;
+    for(const [draw,destination,remembered] of [[0,road,1],[.99,NORTHERN_DESERT,0]]){
+      await engine.deserialize(before);
+      try{Math.random=()=>draw;await engine.processInput(across);}
+      finally{Math.random=random;}
+      assert.equal(engine.state.room,destination);
+      assert.equal(engine.state.cnt('northern_desert_from_road'),remembered);
+    }
   }
 });

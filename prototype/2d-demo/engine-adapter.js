@@ -599,7 +599,7 @@ class ExplorationEngine extends GameEngine {
     if(road){
       this.print(road.text);
       if(interruptDesertRoad(this.state,this,road.turns,this._shadowTurnStart))return true;
-      if(road.act)await road.act(this.state,this);
+      if(road.act)await road.act(this.state,this,road.to);
       this.state.turns+=road.turns-1;
       this.moveTo(road.to);
       return true;

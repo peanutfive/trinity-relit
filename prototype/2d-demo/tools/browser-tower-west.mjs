@@ -5,6 +5,7 @@ import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {pointerCenter,walkCoveredPoint} from './browser-islet-route.mjs';
 import {exitDistance} from '../world.js';
+import {pointerTarget} from '../interaction-targets.js';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const evidence=fileURLToPath(new URL('../../../artifacts/agent-team/evidence/',import.meta.url));
@@ -125,7 +126,7 @@ async function play(touch){
     assert.equal(opened.map.selected,before.room);assert.equal(opened.map.chapter,'desert');
     const ids=await page.locator('.chapter-map [data-room-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.roomId));
     const edges=await page.locator('.chapter-map [data-from][data-to]').evaluateAll(lines=>lines.map(n=>[n.dataset.from,n.dataset.to].sort().join('|')));
-    for(const id of [base,west,northwest,road,outer,sand,'sw_of_tower','tower_southern_desert','tower_desert_crossroads','tower_southwest_road','tower_northern_desert'])assert.equal(ids.includes(id),visited.has(id),id);
+    for(const id of [base,west,northwest,road,outer,sand,'sw_of_tower','tower_southern_desert','tower_desert_crossroads','tower_southwest_road','tower_northern_desert','tower_eastern_desert'])assert.equal(ids.includes(id),visited.has(id),id);
     for(const pair of [[base,west],[west,northwest],[base,northwest],[northwest,road],[road,outer]]){
       assert.equal(edges.includes([...pair].sort().join('|')),pair.every(id=>visited.has(id)),pair.join(' ↔ '));
     }
@@ -166,11 +167,21 @@ async function play(touch){
     }
     return [...input];
   }
-  async function walk(dir,to,entrance,{moves=20,interrupted=false,refused=false}={}){
+  async function walk(dir,to,entrance,{moves=20,interrupted=false,refused=false,refusalText=/荒漠|荒地|沙漠/}={}){
     const before=await state(),targets=[to].flat();
     const exit=before.exits.find(e=>e.dir===dir&&(targets.includes(e.target)||refused));
     assert.ok(exit,before.room+' '+dir+' → '+to);await tick(550);
-    const [[x,y],...rest]=approaches[before.room][dir];
+    const [nearPoint,...rest]=approaches[before.room][dir];
+    let [x,y]=nearPoint;
+    if(touch){
+      // Pick an uncovered sample on this same painted path when the bird is in front.
+      const {objects}=await state();
+      const hit=([px,py])=>pointerTarget(objects,{x:px,y:py},{padding:10});
+      if(hit(nearPoint)?.kind==='companion_bird'){
+        const clear=rest.find(([px,py])=>exitDistance(exit,{x:px,y:py})>exit.radius+2&&!hit([px,py]));
+        if(clear)[x,y]=clear;
+      }
+    }
     if(touch||!await walkCoveredPoint({state,tick,keyboard:page.keyboard},before,x,y))await point(x,y);
     const near=await until(s=>!s.navigation.path.length,'靠近画中的路口');
     assert.equal(near.room,before.room);assert.equal(near.turns,before.turns);
@@ -186,7 +197,7 @@ async function play(touch){
     assert.deepEqual(after.inventory,before.inventory);assert.equal(after.score,before.score);
     if(refused){
       assert.equal(after.room,before.room);assert.equal(after.turns,before.turns);
-      const lines=await drain();assert.match(lines.join(' '),/荒漠|荒地|沙漠/);
+      const lines=await drain();assert.match(lines.join(' '),refusalText);
       records.push({refused:dir,lines,turns:after.turns});return;
     }
     if(interrupted){
@@ -441,6 +452,14 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(process.argv.includes('--eastern-foothills')){
+      const {playEasternFoothills}=await import('./browser-eastern-foothills.mjs');
+      await playEasternFoothills({load,walk,saveReload,watch,state,map,inspect,approaches,device,evidence,records});return;
+    }
+    if(process.argv.includes('--eastern-flat')){
+      const {playEasternFlat}=await import('./browser-eastern-flat.mjs');
+      await playEasternFlat({load,walk,saveReload,state,map,inspect,approaches,device,evidence,records});return;
+    }
     if(process.argv.includes('--northern-flat')){
       const {playNorthernFlat}=await import('./browser-northern-flat.mjs');
       await playNorthernFlat({load,walk,saveReload,state,map,inspect,approaches,device,evidence,records});return;

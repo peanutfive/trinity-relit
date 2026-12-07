@@ -645,7 +645,9 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T128 南面荒地与十字路口已接通。三种路面均可主动观察，往返时间和抵达的一侧随所选方向变化。已验证看路后继续存读、区分一回合的土路和三十回合的绕行。[十字路口实走](prototype/2d-demo/tools/browser-southern-desert.mjs)
 - [x] T129 西南公路已连通塔西南与十字路口。两端从正常进度核对了铺面路的四段耗时，以及抄进南面荒地后的不同返程。[西南公路实走](prototype/2d-demo/tools/browser-southwest-highway.mjs)
 - [x] T130 从灯光公路或西南荒漠可走进北面荒地。已核对来路、无路试探不耗时、刷新续玩和地图中的两种可能去向。[北面荒地实走](prototype/2d-demo/tools/browser-northern-flat.mjs)
-- [ ] T131 原机已走通塔西北向北、再到北面荒地并折返的路线，待接入二维场景。
+- [x] T131 塔西北和两段公路的七个入口已接入东面荒地。桌面和触屏均实走了西向的两个可能落点，并经过北面荒地折回。[东面荒地实走](prototype/2d-demo/tools/browser-eastern-flat.mjs)
+- [x] T132 已从东面荒地走到山麓，分辨面前的岩坡与远处群山，在陡坡前止步再原路返回。已核实五个受阻方向的时间、存读后的来路与随行走鹃。[山麓实走](prototype/2d-demo/tools/browser-eastern-foothills.mjs)
+- [ ] T133 已在原机走完塔脚、塔北、山麓和原路折返，开始准备塔北场景。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

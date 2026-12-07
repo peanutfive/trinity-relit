@@ -1,0 +1,43 @@
+import {tracklessDesertRefusal} from './south-desert-story.js';
+
+export const EASTERN_FOOTHILLS='tower_eastern_foothills';
+const trackless=['n','nw'];
+const steep=['ne','e','se'];
+const steepSlope='The foothills are much too steep and rugged to climb.\n\n山坡又陡又崎岖，实在爬不上去。';
+const foothillNouns=['foothills','山麓','山脚'];
+const foothillView='The foothills are as rugged and formidable as the mountains beyond them.\n\n眼前的山麓和更远处的群山一样崎岖险峻。';
+
+export function handleFoothillSlope(s,engine,command){
+  if(s.room!==EASTERN_FOOTHILLS || command?.type!=='direction')return false;
+  if(steep.includes(command.dir)){
+    engine.print(steepSlope);
+    return true;
+  }
+  if(!trackless.includes(command.dir))return false;
+  engine.print(tracklessDesertRefusal(s));
+  s.setCnt('southwest_desert_refusals',(s.cnt('southwest_desert_refusals')+1)%3);
+  engine._autosave();
+  return true;
+}
+
+export function easternFoothillRooms(westward,horizonEvents){
+  return {[EASTERN_FOOTHILLS]:{
+    name:'Foothills',cn:'东面山麓',
+    desc:()=> 'The trackless desert slopes upward to join the foothills in the east.\n\n荒漠中无路可循。地势向东渐渐升高，一直连到山脚。',
+    exits(){
+      const exits={w:westward};
+      for(const dir of trackless)exits[dir]={to:EASTERN_FOOTHILLS,when:()=>false,fail:tracklessDesertRefusal};
+      for(const dir of steep)exits[dir]={to:EASTERN_FOOTHILLS,when:()=>false,fail:steepSlope};
+      return exits;
+    },
+    events:[...horizonEvents(EASTERN_FOOTHILLS),
+      {id:'eastern_foothills_look_slope',match:{verb:['southern_look_direction'],noun:steep},
+        text:'You see foothills that way.\n\n往那边望去，可以看见山麓。'},
+      {id:'eastern_foothills_look_desert',match:{verb:['southern_look_direction']},
+        text:'You see the desert that way.\n\n往那边看去，是一片荒漠。'},
+      {id:'eastern_foothills_slope',match:{verb:['examine'],noun:foothillNouns},text:foothillView},
+      {id:'eastern_foothills_climb',match:{verb:['climb'],noun:foothillNouns},text:steepSlope},
+      {id:'eastern_foothills_ground',match:{verb:['examine'],noun:['desert','荒地','沙漠']},
+        act(s,e){e.describeRoom();},text:''}],
+  }};
+}

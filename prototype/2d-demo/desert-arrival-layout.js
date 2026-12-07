@@ -10,6 +10,27 @@ export const DESERT_ARRIVAL_LAYOUT = {
   ...DESERT_ROAD_LAYOUT,
   ...SHACK_ROUTE_LAYOUT,
   ...TOWER_WEST_LAYOUT,
+  tower_eastern_foothills: {
+    chapter:'desert',objectId:180,image:'./assets/desert-eastern-foothills-v1.webp',
+    spawn:[227,212],looseAnchor:[223,217],
+    walkablePolygons:[[[0,154],[71,154],[132,152],[205,148],[278,145],[324,143],
+      [365,149],[412,147],[450,153],[480,151],[480,288],[0,288]]],
+    blockedPolygons:[
+      [[0,221],[17,216],[49,219],[62,229],[45,236],[15,235],[0,232]],
+      [[4,266],[37,251],[68,256],[91,270],[100,288],[0,288]],
+      [[388,248],[401,232],[428,227],[468,235],[480,247],[480,288],[438,288],[412,274]],
+    ],
+    exitAnchors:{w:[16,185],nw:[78,162],n:[207,156],ne:[354,157],e:[462,180],se:[457,214],s:[235,274],sw:[129,268]},
+    unfinishedDirections:['s','sw'],
+    exitLabels:{n:'北 · 荒漠',nw:'西北 · 荒漠',ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
+    exitApproaches:{nw:[-.8,-1],ne:[.9,-1],se:[1,.55]},
+    sourceArrivals:{tower_eastern_desert:{x:53,y:184,face:'right',entrance:'w'}},
+    lookouts:{
+      tower:{approach:[86,184],points:[[40,129],[50,129],[51,145],[40,145]]},
+      mountains:{approach:[278,169],points:[[234,125],[291,101],[364,76],[408,47],[447,35],[479,38],[479,64],[414,77],[350,101],[285,123],[245,131]]},
+      foothills:{approach:[339,189],points:[[309,137],[336,117],[369,108],[394,110],[432,92],[479,83],[479,133],[446,143],[410,146],[382,152],[342,146]]},
+    },
+  },
   shallow_crater: {
     chapter: 'desert', objectId: 456, image: './assets/desert-shallow-crater-v2.png',
     spawn: [232,169], looseAnchor: [238,177],

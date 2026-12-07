@@ -129,3 +129,18 @@ test('西南公路连接已探索的两端，北荒地沿来路揭示，随机�
   const partial=buildChapterMap({state:{room:sand,chapter:'desert',visited:[sand,outer]},scenes,rooms:DESERT_ROOMS});
   assert.ok(!partial.nodes.some(node=>node.id===north));
 });
+
+test('东面荒地到山脚逐地揭示，往返方向及两地位置对应地势',()=>{
+  const sand='tower_eastern_desert',foot='tower_eastern_foothills',tower='nw_of_tower';
+  const scenes=Object.fromEntries([tower,sand,foot].map(id=>[id,{chapter:'desert'}]));
+  const chart=visited=>buildChapterMap({state:{chapter:'desert',room:visited.at(-1),visited},rooms:DESERT_ROOMS,scenes});
+  assert.ok(!chart([tower,sand]).nodes.some(node=>node.id===foot));
+  const model=chart([tower,sand,foot]),nodes=illustratedMapNodes(model);
+  const from=nodes.find(n=>n.id===sand),to=nodes.find(n=>n.id===foot);
+  assert.ok(from.x<to.x&&from.y===to.y);
+  for(const [a,b,dir] of [[sand,foot,'e'],[foot,sand,'w']]){
+    const edge=model.edges.find(e=>e.from===a&&e.to===b);
+    assert.equal(edge.direction,dir);
+    assert.ok(chartConnection(edge,nodes,'desert',model.edges).road);
+  }
+});
