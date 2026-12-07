@@ -112,3 +112,20 @@ test('六段公路依次向北，三处山麓连接按各自实际出口与地�
     }
   }
 });
+
+test('西南公路连接已探索的两端，北荒地沿来路揭示，随机北口用虚线表示',()=>{
+  const road='tower_southwest_road',cross='tower_desert_crossroads',flank='sw_of_tower';
+  const north='tower_northern_desert',sand='tower_southwest_desert',outer='tower_outer_road';
+  const visited=[road,cross,flank,north,sand,outer];
+  const scenes=Object.fromEntries(visited.map(id=>[id,{chapter:'desert'}]));
+  const map=buildChapterMap({state:{room:sand,chapter:'desert',visited,counters:{southwest_desert_origin:5}},
+    scenes,rooms:DESERT_ROOMS});
+  const nodes=illustratedMapNodes(map),connections=map.edges.filter(edge=>edge.from===road&&[flank,cross].includes(edge.to));
+  assert.deepEqual(connections.map(edge=>edge.direction).sort(),['ne','sw']);
+  for(const edge of connections)assert.ok(chartConnection(edge,nodes,'desert',map.edges).road);
+  const branches=map.edges.filter(edge=>edge.from===sand && edge.direction==='n');
+  assert.deepEqual(new Set(branches.map(edge=>edge.to)),new Set([north,outer]));
+  for(const edge of branches)assert.ok(chartConnection(edge,nodes,'desert',map.edges).schematic);
+  const partial=buildChapterMap({state:{room:sand,chapter:'desert',visited:[sand,outer]},scenes,rooms:DESERT_ROOMS});
+  assert.ok(!partial.nodes.some(node=>node.id===north));
+});

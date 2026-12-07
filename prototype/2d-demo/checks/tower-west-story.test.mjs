@@ -266,9 +266,9 @@ test('荒地按真实来向保留返程，查看地图不会抽签，只有行�
   const sessions=[
     [road,['s','sw','w'],[road],[road],[road],[west,flank]],
     [outer,['s','sw'],[outer],[outer],[nw,road],[west,flank]],
-    [nw,['w','sw'],[],[nw],[nw],[west,flank]],
-    [west,['w','nw'],[],[road,nw],[west],[west]],
-    [flank,['nw'],[],[road,nw],[nw,road],[flank]],
+    [nw,['w','sw'],[outer,'tower_northern_desert'],[nw],[nw],[west,flank]],
+    [west,['w','nw'],[outer,'tower_northern_desert'],[road,nw],[west],[west]],
+    [flank,['nw'],[outer,'tower_northern_desert'],[road,nw],[nw,road],[flank]],
   ];
   for(const [origin,inputs,...candidates] of sessions){
     const engine=createPrologueSession();await engine.transitionChapter({to:'desert',roomCandidates:[origin]});
@@ -293,7 +293,7 @@ test('荒地按真实来向保留返程，查看地图不会抽签，只有行�
         assert.equal(leg.to,expected);assert.equal(leg.turns,30);
         assert.equal(draws,targets.length>1?1:0);
       }
-      for(const target of targets)assert.equal(ranchRoadTurns(sand,target),30);
+      for(const target of targets)assert.equal(route.walkTurns ?? ranchRoadTurns(sand,target),30);
     }
     const south=departingRanchRoad(engine.state,engine.currentRoom(),'s');
     assert.equal(south.to,'tower_southern_desert');assert.equal(south.turns,30);
@@ -345,4 +345,25 @@ test('塔西南土路通向塔西，公路东北向抵达塔底，途中过时�
   const origin=engine.state.cnt('southwest_desert_origin');
   await engine.processInput('se');assert.ok(engine.state.dead&&engine.state.hasFlag(DESERT_ENDING));
   assert.equal(engine.state.room,sand);assert.equal(engine.state.cnt('southwest_desert_origin'),origin);
+});
+
+test('北面荒地记得公路入口，去往另一片荒地会清除来路；尝试五个无路方位不耗时',async()=>{
+  const {engine,act}=await atTower(),north='tower_northern_desert',sand='tower_southwest_desert',road='tower_outer_road';
+  await act('nw','nw_of_tower',20);await act('nw','tower_nw_road',20);await act('nw',road,20);
+  const shoulder=engine.serialize();
+  for(const entrance of ['n','w']){
+    await engine.deserialize(shoulder);
+    await act(entrance,north,20);
+    assert.equal(engine.state.cnt('northern_desert_from_road'),1);
+    const saved=engine.serialize(),time=desertClockView(engine.state).seconds;
+    for(const dir of ['n','ne','nw','w','sw'])assert.match(await act(dir,north,0),/desert/);
+    await engine.deserialize(engine.serialize());
+    assert.equal(desertClockView(engine.state).seconds,time);
+    await act('s',road,30);
+    await engine.deserialize(saved);await act('e',road,30);
+    await engine.deserialize(saved);await act('se',sand,30);
+    assert.equal(engine.state.cnt('southwest_desert_origin'),0);
+    assert.deepEqual(engine.currentRoom().exits(engine.state).n.possibleTargets,[road,north]);
+    assert.equal(roadrunnerView(engine.state).birdRoom,sand);
+  }
 });

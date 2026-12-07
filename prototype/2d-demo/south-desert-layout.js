@@ -1,7 +1,7 @@
 // These exposed flats are traversable on foot. The rock and sage clusters
 // interrupt the foreground, and the sky begins above the distant ground.
 const plain=[[[0,93],[150,90],[315,91],[480,89],[480,288],[0,288]]];
-const crossing='tower_desert_crossroads',southern='tower_southern_desert';
+const crossing='tower_desert_crossroads', southern='tower_southern_desert', highway='tower_southwest_road';
 export const SOUTH_DESERT_LAYOUT={
   [southern]:{
     chapter:'desert',objectId:497,image:'./assets/desert-southern-track-v1.webp',
@@ -19,6 +19,10 @@ export const SOUTH_DESERT_LAYOUT={
       west_of_tower:{x:352,y:133,face:'left',entrance:'ne'},
       tower_southwest_desert:{x:231,y:143,face:'down',entrance:'n'},
       [crossing]:{x:399,y:240,face:'left',entrance:'se',byDirection:{
+        w:{x:415,y:173,face:'left',entrance:'e'},
+        n:{x:261,y:235,face:'up',entrance:'s'},
+      }},
+      [highway]:{x:399,y:240,face:'left',entrance:'se',byDirection:{
         w:{x:415,y:173,face:'left',entrance:'e'},
         n:{x:261,y:235,face:'up',entrance:'s'},
       }},
@@ -40,8 +44,9 @@ export const SOUTH_DESERT_LAYOUT={
     exitAnchors:{nw:[60,103],n:[220,104],w:[16,154],ne:[427,95],e:[461,159],
       se:[439,268],s:[245,275],sw:[18,234]},
     exitApproaches:{nw:[-1,-.35],n:[0,-1],w:[-1,0],ne:[1,-.35],sw:[-1,.45],se:[.6,1]},
-    unfinishedDirections:['ne','e','se','s','sw'],
+    unfinishedDirections:['e','se','s','sw'],
     sourceArrivals:{
+      [highway]:{x:382,y:111,face:'left',entrance:'ne'},
       [southern]:{x:105,y:117,face:'right',entrance:'nw',byDirection:{
         e:{x:60,y:153,face:'right',entrance:'w'},
         s:{x:221,y:142,face:'down',entrance:'n'},
@@ -53,6 +58,33 @@ export const SOUTH_DESERT_LAYOUT={
       'southwest road':{approach:[130,181],points:[[96,187],[143,164],[158,166],[136,182],[96,201]]},
       tower:{approach:[371,129],points:[[423,56],[430,56],[430,68],[423,68]]},
       mountains:{approach:[276,129],points:[[248,67],[278,65],[309,64],[342,66],[358,64],[376,66],[375,74],[246,74]]},
+    },
+  },
+  [highway]:{
+    chapter:'desert',objectId:120,image:'./assets/desert-southwest-highway-v1.webp',
+    spawn:[235,167],looseAnchor:[253,161],
+    walkablePolygons:[[[0,83],[240,80],[388,83],[480,78],[480,288],[0,288]]],
+    blockedPolygons:[
+      [[359,230],[368,223],[384,225],[393,218],[414,218],[427,230],[425,242],[415,252],[386,253],[367,245]],
+      [[293,259],[308,252],[319,256],[326,265],[315,271],[294,269]],
+      [[409,157],[421,151],[435,150],[445,161],[432,168],[415,167]],
+    ],
+    exitAnchors:{ne:[442,87],sw:[22,252],n:[225,100],nw:[54,108],w:[18,161],
+      e:[461,173],se:[447,267],s:[237,275]},
+    exitApproaches:{ne:[1,-.46],sw:[-1,.42],n:[0,-1],nw:[-.75,-1],w:[-1,0]},
+    unfinishedDirections:['e','se','s'],
+    sourceArrivals:{
+      sw_of_tower:{x:399,y:104,face:'left',entrance:'ne'},
+      [crossing]:{x:70,y:238,face:'right',entrance:'sw'},
+      [southern]:{x:90,y:127,face:'right',entrance:'nw',byDirection:{
+        e:{x:61,y:163,face:'right',entrance:'w'},
+        s:{x:225,y:138,face:'down',entrance:'n'},
+      }},
+    },
+    lookouts:{
+      road:{approach:[191,183],points:[[173,190],[180,185],[194,183],[201,184],[193,189],[181,193]]},
+      tower:{approach:[391,113],points:[[427,61],[432,61],[433,74],[426,74]]},
+      mountains:{approach:[303,139],points:[[338,68],[361,66],[378,67],[399,65],[418,67],[419,73],[342,74]]},
     },
   },
 };

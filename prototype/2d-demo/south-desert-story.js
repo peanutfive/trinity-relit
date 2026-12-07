@@ -1,7 +1,9 @@
 export const SOUTHERN_DESERT='tower_southern_desert';
 export const DESERT_CROSSROADS='tower_desert_crossroads';
+export const SOUTHWEST_ROAD='tower_southwest_road';
 const northwestSand='tower_southwest_desert',west='west_of_tower',flank='sw_of_tower';
-const approaches=[null,flank,DESERT_CROSSROADS,west];
+// These indices are stored in existing saves. Append new approaches at the end.
+const approaches=[null,flank,DESERT_CROSSROADS,west,SOUTHWEST_ROAD];
 const originCounter='southern_desert_origin';
 export const southernDesertOrigin=s=>approaches[s.counters?.[originCounter]]??null;
 
@@ -24,10 +26,12 @@ function southernExits(s){
   const exits={
     n:{to:northwestSand,walkTurns:30,act(s){s.setCnt('southwest_desert_origin',0);}},
     ne:{to:west,walkTurns:30},
-    se:{to:DESERT_CROSSROADS,walkTurns:1},
+    se:origin===SOUTHWEST_ROAD?{to:SOUTHWEST_ROAD,walkTurns:30}:{to:DESERT_CROSSROADS,walkTurns:1},
   };
-  if(origin===flank||origin===DESERT_CROSSROADS)exits.e={to:origin,walkTurns:30};
-  if(origin===DESERT_CROSSROADS)exits.s={to:origin,walkTurns:30};
+  exits.e=[flank,DESERT_CROSSROADS,SOUTHWEST_ROAD].includes(origin)
+    ?{to:origin,walkTurns:30}
+    :{to:SOUTHWEST_ROAD,possibleTargets:[SOUTHWEST_ROAD,flank],walkTurns:30};
+  if(origin===DESERT_CROSSROADS||origin===SOUTHWEST_ROAD)exits.s={to:origin,walkTurns:30};
   for(const dir of ['sw','w','nw'])exits[dir]={to:SOUTHERN_DESERT,when:()=>false,fail:tracklessDesertRefusal};
   return exits;
 }
@@ -42,6 +46,10 @@ const roadNames={
 const observation=(id,noun,text)=>({id,match:{verb:['examine'],noun},text});
 const sandView=bil('Gray, empty desert stretches away on either side of a road that leads southeast.','一条土路通向东南，路的两旁都是灰蒙蒙的空旷荒漠。');
 const crossingView=bil('A paved road bears off in a straight northeast/southwest line. Another road bends southeast, and a dirt trail peters off to the northwest.','一条铺面公路笔直地贯穿东北和西南。另一条路弯向东南，还有一条土路往西北延伸，渐渐消失在荒地里。');
+const highwayView=bil('The tower is a faint outline on the northeast horizon. The paved road leading from it continues southwest, into the desert.','东北方的地平线上，高塔只剩一道模糊的轮廓。从塔边延伸过来的公路继续向西南伸入荒漠。');
+const southwestRoadView=bil('The road leads northeast towards the tower, and southwest into the desert.','公路向东北通往高塔，向西南伸入沙漠。');
+const instrumentLinesView=bil("You don't see anything unusual about the instrument lines.",'这些线缆看上去没什么特别。');
+const seeTower=bil('You see the tower that way.','朝那个方向能望见高塔。');
 const tower=bil('The tower is a gray finger on the horizon.','高塔像一根灰色的手指，竖在地平线上。');
 const mountains=bil('The mountains loom on the eastern horizon.','群山的轮廓隐现在东方的地平线上。');
 const horizon=bil("Little can be seen from where you're standing.",'从你站的地方望去，看不清多少东西。');
@@ -69,7 +77,7 @@ const directions={
   n:'n',north:'n',北:'n',ne:'ne',northeast:'ne',东北:'ne',e:'e',east:'e',东:'e',se:'se',southeast:'se',东南:'se',
   s:'s',south:'s',南:'s',sw:'sw',southwest:'sw',西南:'sw',w:'w',west:'w',西:'w',nw:'nw',northwest:'nw',西北:'nw',
 };
-const local=s=>s.room===SOUTHERN_DESERT||s.room===DESERT_CROSSROADS;
+const local=s=>[SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD].includes(s.room);
 const namedRoad=Object.values(roadNames).flat();
 
 export function parseSouthDesert(s,raw){
@@ -90,13 +98,19 @@ export function freeSouthDesertObservation(s,cmd){
   if(s.room===DESERT_CROSSROADS){
     if(roadNames.general.includes(noun))return whichRoad;
     if(roadNames.paved.includes(noun))return whichPaved;
-  }else{
+  }else if(s.room===SOUTHERN_DESERT){
     if(roadNames.paved.includes(noun))return notHere('paved road','铺面公路');
     if(roadNames.southeast.includes(noun))return notHere('southeast road','东南公路');
     if(roadNames.southwest.includes(noun))return notHere('southwest road','西南公路');
     if(lines.includes(noun)){
       const poles=['poles','矮杆','杆子'].includes(noun);
       return poles?notHere('poles','线杆'):notHere('lines','线缆');
+    }
+  }
+  if(s.room===SOUTHWEST_ROAD){
+    if(roadNames.southeast.includes(noun))return notHere('southeast road','东南公路');
+    if(roadNames.dirt.includes(noun)&&noun!=='trail'){
+      return noun==='dirt trail'||noun==='小径'?notHere('dirt trail','土径'):notHere('dirt road','土路');
     }
   }
   if(noun==='northeast road'||noun==='东北公路')return notHere('northeast road','东北公路');
@@ -111,13 +125,27 @@ export const SOUTH_DESERT_ROOMS={
     events:[...landscape(SOUTHERN_DESERT,sandView,{se:seeDirt}),
       observation('southern_desert_dirt_road',[...roadNames.general,...roadNames.dirt],dirtSoutheast)],
   },
+  [SOUTHWEST_ROAD]:{
+    name:'Paved Road',cn:'西南公路',desc:()=>highwayView,
+    exits(){
+      const leavePavement=enterSouthernDesert(SOUTHWEST_ROAD);
+      return {n:leavePavement,ne:{to:flank,walkTurns:20},sw:{to:DESERT_CROSSROADS,walkTurns:20},w:leavePavement,nw:leavePavement};
+    },
+    events:[...landscape(SOUTHWEST_ROAD,highwayView,{ne:seeTower,sw:seeSouthwest}),
+      observation('southwest_highway_pavement',[...roadNames.general,...roadNames.paved,...roadNames.southwest],southwestRoadView),
+      observation('southwest_highway_lines',lines,instrumentLinesView),
+      observation('southwest_highway_trail',['trail'],highwayView)],
+  },
   [DESERT_CROSSROADS]:{
     name:'Crossroads',cn:'十字路口',desc:()=>crossingView,
-    exits:()=>({n:enterSouthernDesert(DESERT_CROSSROADS),nw:enterSouthernDesert(DESERT_CROSSROADS),w:enterSouthernDesert(DESERT_CROSSROADS)}),
+    exits(){
+      const leaveRoad=enterSouthernDesert(DESERT_CROSSROADS);
+      return {n:leaveRoad,ne:{to:SOUTHWEST_ROAD,walkTurns:20},w:leaveRoad,nw:leaveRoad};
+    },
     events:[...landscape(DESERT_CROSSROADS,crossingView,{se:seeSoutheast,ne:seeSouthwest,sw:seeSouthwest}),
       observation('crossroads_dirt_road',roadNames.dirt,dirtNorthwest),
       observation('crossroads_southeast_road',roadNames.southeast,bil('The road bends southeast, into the desert.','这条公路向东南弯去，伸入沙漠。')),
-      observation('crossroads_southwest_road',roadNames.southwest,bil('The road leads northeast towards the tower, and southwest into the desert.','公路向东北通往高塔，向西南伸入沙漠。')),
-      observation('crossroads_instrument_lines',lines,bil("You don't see anything unusual about the instrument lines.",'这些线缆看上去没什么特别。'))],
+      observation('crossroads_southwest_road',roadNames.southwest,southwestRoadView),
+      observation('crossroads_instrument_lines',lines,instrumentLinesView)],
   },
 };

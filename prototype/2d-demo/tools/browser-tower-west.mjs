@@ -45,7 +45,7 @@ async function play(touch){
   assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
   const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});
-  page.on('pageerror',e=>errors.push(e.message));
+  page.on('pageerror',e=>errors.push(e.stack||e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
   page.setDefaultTimeout(5000);
@@ -117,7 +117,7 @@ async function play(touch){
     assert.deepEqual([after.player.x,after.player.y],[before.player.x,before.player.y]);
     records.push({save:name,room:saved.room,turns:saved.turns});return file;
   }
-  async function map(visited,name,sandOrigin,connections=[]){
+  async function map(visited,name,sandOrigin,connections=[],detail){
     const before=await state();
     if(touch){await menu();await click('#tab-controls');await click('#menu-map');}
     else await page.keyboard.press('m');
@@ -125,7 +125,7 @@ async function play(touch){
     assert.equal(opened.map.selected,before.room);assert.equal(opened.map.chapter,'desert');
     const ids=await page.locator('.chapter-map [data-room-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.roomId));
     const edges=await page.locator('.chapter-map [data-from][data-to]').evaluateAll(lines=>lines.map(n=>[n.dataset.from,n.dataset.to].sort().join('|')));
-    for(const id of [base,west,northwest,road,outer,sand])assert.equal(ids.includes(id),visited.has(id),id);
+    for(const id of [base,west,northwest,road,outer,sand,'sw_of_tower','tower_southern_desert','tower_desert_crossroads','tower_southwest_road','tower_northern_desert'])assert.equal(ids.includes(id),visited.has(id),id);
     for(const pair of [[base,west],[west,northwest],[base,northwest],[northwest,road],[road,outer]]){
       assert.equal(edges.includes([...pair].sort().join('|')),pair.every(id=>visited.has(id)),pair.join(' ↔ '));
     }
@@ -136,6 +136,7 @@ async function play(touch){
       assert.ok(edges.includes([sandOrigin,sand].sort().join('|')),'已走过的公路和荒漠在地图上相连');
     }
     assert.ok(!edges.includes([northwest,'paved_road_1'].sort().join('|')));
+    if(detail)assert.match(await page.locator('.chapter-map-detail').innerText(),detail);
     await shot(name);await click('.chapter-map-close');
     const closed=await state();assert.equal(closed.turns,before.turns);assert.equal(closed.mode,'exploring');
     assert.deepEqual(closed.desertClock,before.desertClock);records.push({map:name,visible:[...visited]});
@@ -440,6 +441,14 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(process.argv.includes('--northern-flat')){
+      const {playNorthernFlat}=await import('./browser-northern-flat.mjs');
+      await playNorthernFlat({load,walk,saveReload,state,map,inspect,approaches,device,evidence,records});return;
+    }
+    if(process.argv.includes('--southwest-highway')){
+      const {playSouthwestHighway}=await import('./browser-southwest-highway.mjs');
+      await playSouthwestHighway({load,walk,saveReload,state,map,inspect,approaches,device,evidence,records});return;
+    }
     if(process.argv.includes('--southern-crossroads')){
       const {playSouthernDesert}=await import('./browser-southern-desert.mjs');
       await playSouthernDesert({load,walk,saveReload,watch,shot,approaches,state,inspect,map,point,until,device,evidence});return;
@@ -467,7 +476,7 @@ async function play(touch){
         await saveReload(['forward-','reverse-','pavement-'][i]+stop);await map(visited,'map-'+i+'-'+stop);
       }
     }
-  }catch(e){await shot('failure');records.push({failure:e.message,state:await state()});throw e;}finally{await page.close();}
+  }catch(e){await shot('failure');records.push({failure:e.message,state:await state().catch(()=>null)});throw e;}finally{await page.close();}
 }
 try{
   for(const touch of [false,true])await play(touch);assert.deepEqual(errors,[]);

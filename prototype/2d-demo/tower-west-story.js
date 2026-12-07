@@ -1,4 +1,4 @@
-import {SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
+import {SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
 import {outerJeepDoorOpen,parkedDoorEvents,parkedJeepEntrance,parkedJeepRoom} from './parked-jeep-story.js';
 export {outerJeepDoorOpen};
 
@@ -26,6 +26,20 @@ const approaches=[null,road,outerRoad,northwest,west,flank];
 const originCounter='southwest_desert_origin';
 export const southwestDesertOrigin=s=>approaches[s.counters?.[originCounter]]??null;
 const enterSand={to:SOUTHWEST_DESERT,act(s){s.setCnt(originCounter,approaches.indexOf(s.room));}};
+export const NORTHERN_DESERT='tower_northern_desert';
+const northFromRoad='northern_desert_from_road';
+const enterNorthernFlat={to:NORTHERN_DESERT,walkTurns:20,act(s){s.setCnt(northFromRoad,1);}};
+const returnToWestSand={to:SOUTHWEST_DESERT,walkTurns:30,act(s){s.setCnt(originCounter,0);}};
+const northRefusals=['n','ne','nw','w','sw'];
+const northernLand='Bleak, featureless desert stretches away in every direction.\n\n举目四望，只有一片荒凉的沙地，找不到一处显眼的地标。';
+function northernExits(s){
+  const cameFromRoad=s.cnt(northFromRoad)===1;
+  const roadReturn={to:outerRoad,walkTurns:30};
+  const exits={s:cameFromRoad?roadReturn:returnToWestSand,se:returnToWestSand};
+  if(cameFromRoad)exits.e=roadReturn;
+  for(const dir of northRefusals)exits[dir]={to:NORTHERN_DESERT,when:()=>false,fail:tracklessDesertRefusal};
+  return exits;
+}
 const sandLand="Nothing breaks the monotony of the barren desert around you.\n\n四下里尽是荒漠，一眼望去，处处都是同样的景象。";
 const refusedCounter='southwest_desert_refusals';
 const westward=new Set(['sw','w','nw']);
@@ -42,8 +56,10 @@ function sandExits(s){
   const east=[road,northwest,west].includes(from)?[from]:[northwest,road];
   const southeast=[west,flank].includes(from)?[from]:[west,flank];
   const exits={s:enterSouthernDesert(SOUTHWEST_DESERT)};
-  // From the tower flanks, north may reach the as-yet unmapped northern wasteland.
-  if(north)exits.n=sandRoute([from]);
+  exits.n=north?sandRoute([from]):{
+    ...sandRoute([outerRoad,NORTHERN_DESERT]),walkTurns:30,
+    act(s){s.setCnt(northFromRoad,0);},
+  };
   exits.ne=sandRoute(northeast);exits.e=sandRoute(east);exits.se=sandRoute(southeast);
   for(const dir of westward)exits[dir]={to:SOUTHWEST_DESERT,when:()=>false,fail:tracklessDesertRefusal};
   return exits;
@@ -62,8 +78,10 @@ export const outerRoadEndingIntro=
 // Both reading the distant scene and receiving the free warning acknowledge it.
 export function handleTowerOuterApproach(s,e,cmd){
   if(cmd?.type!=='direction')return false;
-  if([SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS].includes(s.room)){
-    if(s.room!==DESERT_CROSSROADS && westward.has(cmd.dir)){
+  if([SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT].includes(s.room)){
+    const trackless=s.room===NORTHERN_DESERT ? northRefusals.includes(cmd.dir)
+      : (s.room===SOUTHWEST_DESERT||s.room===SOUTHERN_DESERT) && westward.has(cmd.dir);
+    if(trackless){
       e.print(tracklessDesertRefusal(s));
       s.setCnt(refusedCounter,((s.cnt(refusedCounter)||0)+1)%3);
       e._autosave();return true;
@@ -103,6 +121,12 @@ function landscapeEvents(room,trail){
 export const TOWER_WEST_ROOMS={
   ...SOUTH_DESERT_ROOMS,
   parked_jeep_interior:parkedJeepRoom,
+  [NORTHERN_DESERT]:{
+    name:'Desert',cn:'北面荒地',desc:()=>northernLand,exits:northernExits,
+    events:[...horizonEvents(NORTHERN_DESERT),
+      {id:'northern_desert_ground',match:{verb:['examine'],noun:['desert','road','trail','荒地','沙漠','地面','土路']},
+        act(s,e){e.describeRoom();},text:''}],
+  },
   [SOUTHWEST_DESERT]:{
     name:'Desert',cn:'西南荒漠',desc:()=>sandLand,exits:sandExits,
     events:[...horizonEvents(SOUTHWEST_DESERT),
@@ -112,7 +136,7 @@ export const TOWER_WEST_ROOMS={
   [flank]:{
     name:'Southwest of Tower',cn:'塔西南',
     desc:()=>"A paved road leads northeast towards the tower, and southwest into the desert. There's also a dirt trail bearing north.\n\n铺面公路朝东北通往高塔，朝西南伸入沙漠。另有一条土路通向北面。",
-    exits:()=>({n:west,ne:'base_of_tower',nw:enterSand,w:enterSouthernDesert(flank)}),
+    exits:()=>({n:west,ne:'base_of_tower',sw:{to:SOUTHWEST_ROAD,walkTurns:20},nw:enterSand,w:enterSouthernDesert(flank)}),
     events:[...horizonEvents(flank),
       examine('tower_flank_paved_road',roadNouns,'The road leads northeast towards the tower, and southwest into the desert.\n\n公路向东北通往高塔，向西南伸入沙漠。'),
       examine('tower_flank_dirt_trail',['trail','dirt trail','土路','小径'],'The dirt trail bends north around the tower.\n\n土路向北弯去，绕着高塔延伸。')],
@@ -155,7 +179,7 @@ export const TOWER_WEST_ROOMS={
   [outerRoad]:{
     name:'Paved Road',cn:'灯光公路',
     desc:()=> 'Your eyes follow the instrument lines northwest, where a cluster of shelters and searchlights is visible on the horizon. The paved road continues in that direction, and also leads southwest. An abandoned jeep is parked nearby.\n\n你顺着线缆朝西北望去，地平线上能看见几座房舍和探照灯。铺面公路继续伸向西北，也通往西南。附近停着一辆弃置的吉普车。',
-    exits:()=>({se:road,in:parkedJeepEntrance,s:enterSand,sw:enterSand,nw:{to:outerRoad,when:()=>false,fail:warning}}),
+    exits:()=>({n:enterNorthernFlat,w:enterNorthernFlat,se:road,in:parkedJeepEntrance,s:enterSand,sw:enterSand,nw:{to:outerRoad,when:()=>false,fail:warning}}),
     events:[
       ...horizonEvents(outerRoad),
       examine('tower_outer_road_pavement',roadNouns,pavedRoad),
