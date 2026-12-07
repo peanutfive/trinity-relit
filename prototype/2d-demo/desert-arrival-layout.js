@@ -3,11 +3,13 @@ import {DESERT_ROAD_LAYOUT} from './desert-road-layout.js';
 import {SHACK_ROUTE_LAYOUT} from './shack-route-layout.js';
 import {TOWER_WEST_LAYOUT} from './tower-west-layout.js';
 import {NORTHEAST_TOWER_LAYOUT} from './northeast-tower-layout.js';
+import {EAST_TOWER_LAYOUT} from './east-tower-layout.js';
 
 // The saddles lie above the basin. The ranch trail follows a separate cut
 // through its southeastern rim and reaches the bottom of the picture.
 export const DESERT_ARRIVAL_LAYOUT = {
   ...NORTHEAST_TOWER_LAYOUT,
+  ...EAST_TOWER_LAYOUT,
   ...DESERT_TRAILS_LAYOUT,
   ...DESERT_ROAD_LAYOUT,
   ...SHACK_ROUTE_LAYOUT,
@@ -40,13 +42,14 @@ export const DESERT_ARRIVAL_LAYOUT = {
     },
   },
   shallow_crater: {
-    chapter: 'desert', objectId: 456, image: './assets/desert-shallow-crater-v2.png',
+    chapter: 'desert', objectId: 456, image: './assets/desert-shallow-crater-v3.webp',
     spawn: [232,169], looseAnchor: [238,177],
     sourceArrivals: {
       islet: {x:222,y:174,face:'right',entrance:'door'},
       sand_bar: {x:222,y:174,face:'right',entrance:'door'},
       nw_ranch: {x:388,y:252,face:'left',entrance:'se'},
       base_of_tower: {x:42,y:140,face:'right',entrance:'nw'},
+      east_of_tower: {x:285,y:118,face:'down',entrance:'n'},
     },
     walkablePolygons: [[[0,137],[19,136],[35,137],[50,146],[78,152],[108,155],[138,148],
       [177,126],[219,119],[271,110],[307,114],[351,122],[385,131],[414,130],[437,124],[461,121],[480,118],
@@ -55,9 +58,11 @@ export const DESERT_ARRIVAL_LAYOUT = {
       along([[193,273,305],[205,281,328],[214,305,352],[222,329,365],[233,346,376],
         [244,360,392],[254,372,408],[267,384,430],[278,393,449],[288,400,466]]),
       along([[99,54,72],[105,43,68],[113,30,60],[122,20,52],[132,12,48],[144,12,56],[153,36,71]]),
+      along([[68,290,307],[75,283,305],[83,282,306],[92,287,313],[100,287,313],
+        [111,280,309],[121,267,299],[137,251,284],[155,232,272]]),
     ],
-    exitAnchors: { w:[16,144], nw:[55,110], e:[464,126], se:[422,275] },
-    exitApproaches: { nw:[.6,-1], se:[1,0.6] },
+    exitAnchors: { w:[16,144], nw:[55,110], n:[294,81], e:[464,126], se:[422,275] },
+    exitApproaches: { nw:[.6,-1], n:[0,-1], se:[1,0.6] },
   },
   desert_5: {
     chapter: 'desert', image: './assets/desert-west-v1.png',

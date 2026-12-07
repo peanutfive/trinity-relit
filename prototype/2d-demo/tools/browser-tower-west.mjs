@@ -126,7 +126,7 @@ async function play(touch){
     assert.equal(opened.map.selected,before.room);assert.equal(opened.map.chapter,'desert');
     const ids=await page.locator('.chapter-map [data-room-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.roomId));
     const edges=await page.locator('.chapter-map [data-from][data-to]').evaluateAll(lines=>lines.map(n=>[n.dataset.from,n.dataset.to].sort().join('|')));
-    for(const id of [base,west,northwest,road,outer,sand,'sw_of_tower','tower_southern_desert','tower_desert_crossroads','tower_southwest_road','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower'])assert.equal(ids.includes(id),visited.has(id),id);
+    for(const id of [base,west,northwest,road,outer,sand,'sw_of_tower','tower_southern_desert','tower_desert_crossroads','tower_southwest_road','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower'])assert.equal(ids.includes(id),visited.has(id),id);
     for(const pair of [[base,west],[west,northwest],[base,northwest],[northwest,road],[road,outer]]){
       assert.equal(edges.includes([...pair].sort().join('|')),pair.every(id=>visited.has(id)),pair.join(' ↔ '));
     }
@@ -455,6 +455,10 @@ async function play(touch){
     if(process.argv.includes('--map-controls')){
       const {checkMapControls}=await import('./browser-map-controls.mjs');
       await checkMapControls({load,state,menu,click,page,device,evidence,shot,records});return;
+    }
+    if(process.argv.includes('--east-tower')){
+      const {playEastTower}=await import('./browser-east-tower.mjs');
+      await playEastTower({load,walk,saveReload,state,map,inspect,approaches,page,source,records});return;
     }
     if(process.argv.includes('--tower-north')||process.argv.includes('--northeast-tower')){
       const options={load,walk,saveReload,watch,state,map,inspect,approaches,device,evidence,records,page,shot,source};

@@ -22,6 +22,10 @@ const passages=[
   ['base_of_tower','sw','sw_of_tower','ne'],
   ['west_of_tower','s','sw_of_tower','n'],
   ['base_of_tower','n','north_of_tower','s'],
+  ['east_of_tower','w','base_of_tower','e'],
+  ['east_of_tower','s','shallow_crater','n'],
+  ['east_of_tower','n','ne_of_tower','s'],
+  ['east_of_tower','nw','north_of_tower','se'],
   ['base_of_tower','ne','ne_of_tower','sw'],
   ['north_of_tower','w','nw_of_tower','e'],
   ['north_of_tower','sw','west_of_tower','ne'],
@@ -31,6 +35,7 @@ const passages=[
 test('西侧地标可从路上站定观察，点中远景和在出口行走不会互相抢输入',()=>{
   for(const [id,marks] of Object.entries({
     north_of_tower:{tower:[265,90],mountains:[51,96]},
+    east_of_tower:{tower:[72,110],mountains:[438,104]},
     west_of_tower:{tower:[439,66],mountains:[54,65],trail:[177,231],framework:[118,87],barrel:[140,110]},
     nw_of_tower:{tower:[385,66],mountains:[316,69],trail:[150,194],road:[140,146]},
     tower_nw_road:{tower:[370,79],mountains:[433,83],road:[174,167],lines:[237,128]},
@@ -136,6 +141,29 @@ test('按画面取样，塔西岔路、塔西北公路和塔脚两条西行支�
     const scene=SCENES[id];
     for(const [x,y] of road)assert.equal(isBlocked(scene,x,y),false,id+' 路面 '+[x,y]);
     for(const [x,y] of off)assert.ok(isBlocked(scene,x,y),id+' 荒地 '+[x,y]);
+  }
+});
+
+test('塔脚向东绕过石头，浅坑正北从岩棚缺口出，两条新路从岔口到尽头均可连续行走',()=>{
+  const samples={
+    base_of_tower:{
+      path:[[255,204],[280,199],[315,197],[350,201],[394,198],[425,194],[464,184]],
+      blocked:[[427,172],[352,183],[369,216]],
+    },
+    shallow_crater:{
+      path:[[250,152],[269,132],[285,118],[299,100],[296,93],[294,81]],
+      blocked:[[264,84],[321,87],[330,98]],
+    },
+  };
+  for(const [id,{path,blocked}] of Object.entries(samples)){
+    const scene=SCENES[id];
+    let from=scene.spawn;
+    for(const point of path){
+      assert.ok(!isBlocked(scene,...point),id+' 画中路面 '+point);
+      assert.deepEqual(findPath(scene,from,point).at(-1),point,id+' 应精确抵达 '+point);
+      from=point;
+    }
+    for(const point of blocked)assert.ok(isBlocked(scene,...point),id+' 路缘障碍 '+point);
   }
 });
 

@@ -1,6 +1,6 @@
 import {SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
 import {easternFoothillRooms,enterFoothills,handleFoothillSlope,towerWalkText,EASTERN_FOOTHILLS} from './eastern-foothills-story.js';
-import {northeastTowerRooms} from './northeast-tower-story.js';
+import {easternTowerRooms} from './northeast-tower-story.js';
 import {outerJeepDoorOpen,parkedDoorEvents,parkedJeepEntrance,parkedJeepRoom} from './parked-jeep-story.js';
 export {outerJeepDoorOpen};
 export {EASTERN_DESERT};
@@ -111,7 +111,7 @@ export const outerRoadEndingIntro=
 export function handleTowerOuterApproach(s,e,cmd){
   if(cmd?.type!=='direction')return false;
   if(handleFoothillSlope(s,e,cmd))return true;
-  if([SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,EASTERN_DESERT,EASTERN_FOOTHILLS,northTower,northeastTower].includes(s.room)){
+  if([SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,EASTERN_DESERT,EASTERN_FOOTHILLS,northTower,northeastTower,'east_of_tower'].includes(s.room)){
     const trackless=s.room===NORTHERN_DESERT ? northRefusals.includes(cmd.dir)
       : s.room===EASTERN_DESERT ? easternRefusals.includes(cmd.dir)
       : (s.room===SOUTHWEST_DESERT||s.room===SOUTHERN_DESERT) && westward.has(cmd.dir);
@@ -155,13 +155,13 @@ function landscapeEvents(room,trail){
 export const TOWER_WEST_ROOMS={
   ...SOUTH_DESERT_ROOMS,
   ...easternFoothillRooms(enterEasternDesert(EASTERN_FOOTHILLS),horizonEvents),
-  ...northeastTowerRooms({enterEasternDesert,enterFoothills,horizonEvents}),
+  ...easternTowerRooms({enterEasternDesert,enterFoothills,horizonEvents}),
   parked_jeep_interior:parkedJeepRoom,
   [northTower]:{
     name:'North of Tower',cn:'塔北',
     desc:()=>"The tower is visible not far to the south. It's the only landmark in this empty desert.\n\n向南望去，不远处便是那座高塔。这片空旷的荒漠里，只有它可以指引方向。",
     exits:()=>({n:enterEasternDesert(northTower),ne:enterFoothills(northTower),e:{to:northeastTower,walkTurns:20},
-      s:{to:'base_of_tower',walkTurns:20},sw:{to:west,walkTurns:20},w:{to:northwest,walkTurns:20},nw:enterEasternDesert(northTower)}),
+      se:{to:'east_of_tower',walkTurns:20},s:{to:'base_of_tower',walkTurns:20},sw:{to:west,walkTurns:20},w:{to:northwest,walkTurns:20},nw:enterEasternDesert(northTower)}),
     events:[...horizonEvents(northTower),
       examine('north_tower_horizon',['horizon','地平线'],"Little can be seen from where you're standing.\n\n从你站的地方望去，看不清多少东西。"),
       {id:'north_tower_look_south',match:{verb:['southern_look_direction'],noun:['s']},text:'You see the tower that way.\n\n朝那个方向能望见高塔。'},

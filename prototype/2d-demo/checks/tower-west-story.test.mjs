@@ -458,8 +458,7 @@ test('从塔脚抬头辨认塔北的南方地标，再绕山麓、西侧土路�
   assert.match(await act('examine tower',north),/gray finger/);
   assert.match(await act('examine mountains',north),/eastern horizon/);
   assert.match(await act('out',north,0),/already outside/);
-  // Southeast leads to original room 290, which has no finished scene yet.
-  assert.equal(engine.currentRoom().exits(engine.state).se,undefined);
+  assert.equal(engine.currentRoom().exits(engine.state).se.to,'east_of_tower');
   const here=engine.serialize();
   for(const [direction,neighbor,back] of [
     ['ne',foot,'sw'],['w','nw_of_tower','e'],['sw','west_of_tower','ne'],['e','ne_of_tower','w'],
@@ -513,4 +512,35 @@ test('旧山脊公路存档可以沿南边原路退回，北侧不连接实际�
   await engine.deserialize(engine.serialize());
   assert.deepEqual(engine.currentRoom().exits(engine.state),{s:'paved_road_5'});
   await engine.processInput('s');assert.equal(engine.state.room,'paved_road_5');
+});
+
+test('从塔脚正常走向塔东，辨认西塔和东山，经浅坑、塔北、塔东北往返均为五分钟',async()=>{
+  const {engine,act}=await atTower(),east='east_of_tower',base='base_of_tower';
+  await act('e',east,20);
+  assert.match(await act('朝西看',east),/see the tower/);
+  assert.match(await act('look east',east),/see the desert/);
+  assert.match(await act('examine mountains',east),/eastern horizon/);
+  assert.match(await act('examine trail',east),/tower to the west/);
+  for(const noun of ['crater','foothills','hills'])assert.match(await act('examine '+noun,east,0),/can't see any/);
+  const eastSave=engine.serialize();
+  for(const [dir,there,back] of [['s','shallow_crater','n'],['nw','north_of_tower','se'],['n','ne_of_tower','s'],['w',base,'e']]){
+    await engine.deserialize(eastSave);
+    const before=desertClockView(engine.state).seconds;
+    await act(dir,there,20);
+    await engine.deserialize(engine.serialize());
+    assert.equal(roadrunnerView(engine.state).birdRoom,there);
+    await act(back,east,20);
+    assert.equal(desertClockView(engine.state).seconds,before+600);
+    assert.ok(engine.state.has('spade')&&roadrunnerView(engine.state).visible);
+  }
+});
+
+test('经浅坑去牧场的旧进度可原路出院，再从浅坑北行进入真正的塔东',async()=>{
+  const {engine,act}=await atTower();
+  await act('se','shallow_crater',20);await act('se','nw_ranch',20);
+  await engine.deserialize(engine.serialize());
+  await act('nw','shallow_crater',20);
+  await act('n','east_of_tower',20);
+  await act('w','base_of_tower',20);
+  assert.ok(engine.state.has('spade')&&roadrunnerView(engine.state).visible);
 });

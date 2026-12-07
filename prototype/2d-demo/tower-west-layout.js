@@ -290,7 +290,7 @@ export const TOWER_WEST_LAYOUT = {
       n:[236,274],ne:[118,268],e:[18,174],se:[61,119]},
     exitApproaches:{s:[0,-1],sw:[.8,-1],w:[1,0],nw:[.8,1],
       n:[0,1],ne:[-.8,1],e:[-1,0],se:[-.8,-1]},
-    exitLabelAnchors:{s:[266,60]},unfinishedDirections:['se'],
+    exitLabelAnchors:{s:[266,60]},
     sourceArrivals:{
       base_of_tower:{x:261,y:150,face:'down',entrance:'s'},
       tower_eastern_foothills:{x:145,y:237,face:'up',entrance:'ne'},
@@ -300,6 +300,7 @@ export const TOWER_WEST_LAYOUT = {
       nw_of_tower:{x:419,y:176,face:'left',entrance:'w'},
       west_of_tower:{x:362,y:150,face:'left',entrance:'sw'},
       ne_of_tower:{x:57,y:174,face:'right',entrance:'e'},
+      east_of_tower:{x:87,y:150,face:'right',entrance:'se'},
     },
     lookouts:{
       tower:{approach:[279,156],points:[[260,72],[271,72],[270,78],[276,104],[254,104],[261,78]]},

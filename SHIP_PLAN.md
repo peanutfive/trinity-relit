@@ -649,7 +649,8 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T132 已从东面荒地走到山麓，分辨面前的岩坡与远处群山，在陡坡前止步再原路返回。已核实五个受阻方向的时间、存读后的来路与随行走鹃。[山麓实走](prototype/2d-demo/tools/browser-eastern-foothills.mjs)
 - [x] T133 塔脚向北已能抵达塔北，沿东北方向走到山麓后可循来路返回。核对了两端步行时间、塔影方向与读档落点。[塔北实走](prototype/2d-demo/tools/browser-tower-north.mjs)
 - [x] T134 塔东北与塔脚、塔北、山麓和东面荒地相连。桌面与触屏各走完五条往返，山麓保留来时方向。[塔东北实走](prototype/2d-demo/tools/browser-northeast-tower.mjs)
-- [ ] T135 原机已走完塔东往返浅坑、塔北及塔东北的路线。塔东候选底图已绘制，正在校准浅坑北侧坡口。
+- [x] T135 塔脚东侧小路已接通塔东。可循原版经浅坑北坡、塔北、塔东北折返，各段时钟与原机一致。浅坑北坡与原有西北入口分别落脚。[塔东实走](prototype/2d-demo/tools/browser-east-tower.mjs)
+- [ ] T136 已核实塔南八向往返并绘制南北向公路，正在制作与邻区的衔接。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

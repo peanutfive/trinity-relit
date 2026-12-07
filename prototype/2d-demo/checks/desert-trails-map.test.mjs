@@ -156,3 +156,17 @@ test('两处塔旁荒地只在抵达后揭名，回塔的三个方向对应地�
     assert.equal(edge.direction,dir);assert.ok(chartConnection(edge,nodes,'desert',model.edges).road);
   }
 });
+
+test('塔东按到访进度显示，西返塔脚、南下浅坑的标记与路线相符',()=>{
+  const base='base_of_tower',east='east_of_tower',crater='shallow_crater';
+  const scenes=Object.fromEntries([base,east,crater].map(id=>[id,{chapter:'desert'}]));
+  const explore=visited=>buildChapterMap({state:{chapter:'desert',room:visited.at(-1),visited},rooms:DESERT_ROOMS,scenes});
+  assert.ok(!explore([base,crater]).nodes.some(n=>n.id===east));
+  const model=explore([base,east,crater]),nodes=illustratedMapNodes(model);
+  const at=Object.fromEntries(nodes.map(node=>[node.id,node]));
+  assert.ok(at[base].x<at[east].x && at[base].y===at[east].y);
+  assert.ok(at[crater].x===at[east].x && at[crater].y>at[east].y);
+  for(const [from,to,dir] of [[base,east,'e'],[east,crater,'s'],[crater,east,'n'],[east,base,'w']]){
+    assert.ok(model.edges.some(edge=>edge.from===from&&edge.to===to&&edge.direction===dir));
+  }
+});
