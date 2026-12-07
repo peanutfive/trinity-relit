@@ -1,0 +1,30 @@
+// The highway runs north to the distant tower. The desert is flat on both sides.
+export const SOUTH_TOWER_LAYOUT={
+  south_of_tower:{
+    chapter:'desert',objectId:466,image:'./assets/desert-south-of-tower-v1.webp',
+    spawn:[239,178],looseAnchor:[247,191],
+    walkablePolygons:[[[0,108],[480,108],[480,288],[0,288]]],
+    blockedPolygons:[
+      [[33,204],[41,199],[54,197],[63,200],[64,206],[48,210],[34,209]],
+      [[397,225],[406,220],[418,216],[428,218],[431,224],[423,229],[408,228]],
+    ],
+    exitAnchors:{n:[240,115],ne:[380,121],e:[464,171],se:[373,263],
+      s:[240,275],sw:[103,264],w:[16,171],nw:[93,122]},
+    exitApproaches:{n:[0,-1],ne:[.8,-1],e:[1,0],se:[.8,1],
+      s:[0,1],sw:[-.8,1],w:[-1,0],nw:[-.8,-1]},
+    exitLabelAnchors:{n:[240,61]},unfinishedDirections:['se','s','sw'],
+    sourceArrivals:{
+      base_of_tower:{x:241,y:151,face:'down',entrance:'n'},
+      east_of_tower:{x:351,y:149,face:'down',entrance:'ne'},
+      shallow_crater:{x:424,y:171,face:'left',entrance:'e'},
+      sw_of_tower:{x:56,y:171,face:'right',entrance:'w'},
+      west_of_tower:{x:123,y:149,face:'down',entrance:'nw'},
+    },
+    lookouts:{
+      tower:{approach:[251,150],points:[[238,91],[242,91],[243,102],[237,102]]},
+      mountains:{approach:[386,154],points:[[308,102],[331,99],[353,98],[376,94],[393,96],
+        [428,94],[453,91],[479,92],[479,104],[308,104]]},
+      road:{approach:[276,227],points:[[269,219],[285,218],[294,240],[278,241]]},
+    },
+  },
+};

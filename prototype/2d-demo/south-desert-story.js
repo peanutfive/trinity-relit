@@ -82,7 +82,7 @@ const local=s=>[SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD].includes(s.roo
 const namedRoad=Object.values(roadNames).flat();
 
 export function parseSouthDesert(s,raw){
-  if(!local(s)&&![EASTERN_DESERT,'tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower'].includes(s.room))return null;
+  if(!local(s)&&![EASTERN_DESERT,'tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower','south_of_tower'].includes(s.room))return null;
   const text=raw.trim().toLowerCase();
   const look=/^look(?: towards| to the)? (.+)$/.exec(text)||/^(?:向|往|朝)(.+?)看$/.exec(text);
   if(look&&Object.hasOwn(directions,look[1]))return {type:'simple',verb:'southern_look_direction',noun:directions[look[1]]};
@@ -94,8 +94,8 @@ const whichRoad=bil('Which road do you mean, the southeast road, the southwest r
 const whichPaved=bil('Which paved road do you mean, the southeast road or the southwest road?','你指的是弯向东南的公路，还是贯穿西南的公路？');
 const notHere=(noun,cn)=>bil("You can't see any "+noun+' here.','这里看不到'+cn+'。');
 export function freeSouthDesertObservation(s,cmd){
-  if([EASTERN_DESERT,'north_of_tower','ne_of_tower','east_of_tower'].includes(s.room)&&cmd?.verb==='examine'){
-    if(s.room==='east_of_tower'&&['crater','浅坑'].includes(cmd.noun))return notHere('crater','浅坑');
+  if([EASTERN_DESERT,'north_of_tower','ne_of_tower','east_of_tower','south_of_tower'].includes(s.room)&&cmd?.verb==='examine'){
+    if(['east_of_tower','south_of_tower'].includes(s.room)&&['crater','浅坑'].includes(cmd.noun))return notHere('crater','浅坑');
     if(['foothills','山麓','山脚'].includes(cmd.noun))return notHere('foothills','山麓');
     if(s.room!==EASTERN_DESERT&&['hills','丘陵'].includes(cmd.noun))return notHere('hills','丘陵');
   }

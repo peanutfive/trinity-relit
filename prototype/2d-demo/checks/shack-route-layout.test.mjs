@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENES } from '../scene-manifest.js';
+import { SCENES, sceneExits } from '../scene-manifest.js';
+import { GameState } from '../../js/engine.js';
 import { roomArrival } from '../arrivals.js';
-import { exitDistance, findPath, isBlocked } from '../world.js';
+import { approachingExit, exitDistance, findPath, isBlocked } from '../world.js';
 import { nearbyTarget, pointerTarget } from '../interaction-targets.js';
 import { resolveInteraction } from '../interaction-intent.js';
 import { towerClimb, towerClimbFrame } from '../shack-ladder-motion.js';
@@ -22,6 +23,10 @@ const passages=[
   ['base_of_tower','sw','sw_of_tower','ne'],
   ['west_of_tower','s','sw_of_tower','n'],
   ['base_of_tower','n','north_of_tower','s'],
+  ['south_of_tower','n','base_of_tower','s'],
+  ['south_of_tower','ne','east_of_tower','sw'],
+  ['south_of_tower','nw','west_of_tower','se'],
+  ['south_of_tower','w','sw_of_tower','e'],
   ['east_of_tower','w','base_of_tower','e'],
   ['east_of_tower','s','shallow_crater','n'],
   ['east_of_tower','n','ne_of_tower','s'],
@@ -36,6 +41,7 @@ test('西侧地标可从路上站定观察，点中远景和在出口行走不�
   for(const [id,marks] of Object.entries({
     north_of_tower:{tower:[265,90],mountains:[51,96]},
     east_of_tower:{tower:[72,110],mountains:[438,104]},
+    south_of_tower:{tower:[240,97],mountains:[448,98],road:[282,231]},
     west_of_tower:{tower:[439,66],mountains:[54,65],trail:[177,231],framework:[118,87],barrel:[140,110]},
     nw_of_tower:{tower:[385,66],mountains:[316,69],trail:[150,194],road:[140,146]},
     tower_nw_road:{tower:[370,79],mountains:[433,83],road:[174,167],lines:[237,128]},
@@ -164,6 +170,50 @@ test('塔脚向东绕过石头，浅坑正北从岩棚缺口出，两条新路�
       from=point;
     }
     for(const point of blocked)assert.ok(isBlocked(scene,...point),id+' 路缘障碍 '+point);
+  }
+});
+
+test('塔脚东路沿碎石下缘连续向右也能跨出口',()=>{
+  const scene=SCENES.base_of_tower,exit=scene.exits.find(e=>e.dir==='e');
+  for(const y of [193,194,195,196]){
+    let crossed=false;
+    for(let x=425;x<458;x++){
+      if(isBlocked(scene,x+1,y))break;
+      if(approachingExit(exit,{x,y},{x:x+1,y})){crossed=true;break;}
+    }
+    assert.ok(crossed,'东路下缘 y='+y);
+  }
+});
+
+test('三处邻地的新岔口各自走得通；塔南公路与荒地间可自然进出',()=>{
+  for(const [id,path] of Object.entries({
+    base_of_tower:[[216,207],[217,220],[218,238],[218,258],[218,275]],
+    sw_of_tower:[[267,176],[297,176],[333,167],[383,162],[426,163],[464,164]],
+    west_of_tower:[[245,185],[278,205],[302,222],[337,243],[361,274]],
+    south_of_tower:[[240,115],[240,178],[240,275]],
+  })){
+    const scene=SCENES[id];
+    let previous=scene.spawn;
+    for(const point of path){
+      assert.ok(!isBlocked(scene,...point),id+' '+point);
+      assert.deepEqual(findPath(scene,previous,point).at(-1),point,id+' '+point);
+      previous=point;
+    }
+  }
+});
+
+test('已进入塔南和沿旧路入浅坑的角色都能在同一西侧路肩停稳，保留各自的返程目标',()=>{
+  const crater=SCENES.shallow_crater;
+  for(const [from,route] of [['south_of_tower',1],['desert_5',2]]){
+    const state=new GameState();
+    state.chapter='desert';state.room='shallow_crater';state.setCnt('crater_west_route',route);
+    const exits=sceneExits(state.room,state);
+    assert.equal(exits.find(exit=>exit.dir==='w').target,from);
+    const arrival=roomArrival(crater,{fromRoom:from,direction:'e',exits});
+    assert.equal(arrival.entrance,'w');
+    assert.deepEqual([arrival.x,arrival.y],[61,159]);
+    assert.ok(exits.every(exit=>exitDistance(exit,arrival)>exit.radius+7));
+    assert.deepEqual(findPath(crater,arrival,[16,144]).at(-1),[16,144]);
   }
 });
 

@@ -98,7 +98,7 @@ async function tapDirection(key, ms) {
   finally { await page.keyboard.up(key); }
 }
 
-async function walkRoad(points, key, target, entrance) {
+async function walkRoad(points, key, target, entrance, expectedMoves) {
   const before = await state(), from = before.room;
   for (const point of points) await walkTo(...point);
   await tick(600);
@@ -108,7 +108,7 @@ async function walkRoad(points, key, target, entrance) {
   finally { for (const direction of keys) await page.keyboard.up(direction); }
   const after = await until(s => !s.processing && s.room === target, '等待过场落地');
   const arrival = after.navigation.arrival;
-  assert.equal(after.turns, before.turns + ranchRoadTurns(from,target));
+  assert.equal(after.turns, before.turns + (expectedMoves ?? ranchRoadTurns(from,target)));
   assert.equal(arrival?.fromRoom, from);
   assert.equal(arrival?.entrance, entrance);
   assert.equal(arrival?.matched, true);
@@ -384,19 +384,19 @@ try {
   await visitShackRoute();
 
   // The two terrain loops use a real ground approach and then a held key.
-  await walkRoad([[116, 174], [55, 155], [30, 145]], 'a', 'desert_5', 'e');
+  await walkRoad([[116, 174], [55, 155], [30, 145]], 'a', 'south_of_tower', 'e',20);
   const west = await state();
-  assert.equal(west.exits.find(exit => exit.dir === 'w')?.target, 'desert_4');
+  assert.equal(west.exits.find(exit => exit.dir === 'w')?.target, 'sw_of_tower');
   assert.equal(west.boundaries.some(boundary => boundary.dir === 'w'), false);
   await shot('desert-west');
-  await walkRoad([[426, 136]], 'd', 'shallow_crater', 'w');
+  await walkRoad([[423,171]], 'd', 'shallow_crater', 'w',20);
   await goEastFromCrater();
   const east = await state();
   assert.equal(east.exits.find(exit => exit.dir === 'e')?.target, 'desert_7');
   assert.equal(east.boundaries.some(boundary => boundary.dir === 'e'), false);
   await walkRoad([[54, 154]], 'a', 'shallow_crater', 'e');
-  const desertRooms = [...new Set(shackRoads.flat()), 'desert_5', 'desert_6'];
-  const desertRoads = [...shackRoads,['desert_5', 'shallow_crater'], ['shallow_crater', 'desert_6']];
+  const desertRooms = [...new Set(shackRoads.flat()), 'south_of_tower', 'desert_6'];
+  const desertRoads = [...shackRoads,['south_of_tower','base_of_tower'],['south_of_tower','shallow_crater'],['shallow_crater','desert_6']];
   await checkMap('desert', desertRooms, desertRoads, 'desert-map');
   await page.setViewportSize({ width: 844, height: 390 });
   await checkMap('desert', desertRooms, desertRoads, 'phone-desert-map');

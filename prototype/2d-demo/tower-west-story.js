@@ -1,6 +1,7 @@
 import {SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
 import {easternFoothillRooms,enterFoothills,handleFoothillSlope,towerWalkText,EASTERN_FOOTHILLS} from './eastern-foothills-story.js';
 import {easternTowerRooms} from './northeast-tower-story.js';
+import {SOUTH_OF_TOWER,southTowerRoom} from './south-tower-story.js';
 import {outerJeepDoorOpen,parkedDoorEvents,parkedJeepEntrance,parkedJeepRoom} from './parked-jeep-story.js';
 export {outerJeepDoorOpen};
 export {EASTERN_DESERT};
@@ -111,7 +112,7 @@ export const outerRoadEndingIntro=
 export function handleTowerOuterApproach(s,e,cmd){
   if(cmd?.type!=='direction')return false;
   if(handleFoothillSlope(s,e,cmd))return true;
-  if([SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,EASTERN_DESERT,EASTERN_FOOTHILLS,northTower,northeastTower,'east_of_tower'].includes(s.room)){
+  if([SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,EASTERN_DESERT,EASTERN_FOOTHILLS,northTower,northeastTower,'east_of_tower',SOUTH_OF_TOWER].includes(s.room)){
     const trackless=s.room===NORTHERN_DESERT ? northRefusals.includes(cmd.dir)
       : s.room===EASTERN_DESERT ? easternRefusals.includes(cmd.dir)
       : (s.room===SOUTHWEST_DESERT||s.room===SOUTHERN_DESERT) && westward.has(cmd.dir);
@@ -156,6 +157,7 @@ export const TOWER_WEST_ROOMS={
   ...SOUTH_DESERT_ROOMS,
   ...easternFoothillRooms(enterEasternDesert(EASTERN_FOOTHILLS),horizonEvents),
   ...easternTowerRooms({enterEasternDesert,enterFoothills,horizonEvents}),
+  [SOUTH_OF_TOWER]:southTowerRoom(horizonEvents),
   parked_jeep_interior:parkedJeepRoom,
   [northTower]:{
     name:'North of Tower',cn:'塔北',
@@ -191,7 +193,7 @@ export const TOWER_WEST_ROOMS={
   [flank]:{
     name:'Southwest of Tower',cn:'塔西南',
     desc:()=>"A paved road leads northeast towards the tower, and southwest into the desert. There's also a dirt trail bearing north.\n\n铺面公路朝东北通往高塔，朝西南伸入沙漠。另有一条土路通向北面。",
-    exits:()=>({n:west,ne:'base_of_tower',sw:{to:SOUTHWEST_ROAD,walkTurns:20},nw:enterSand,w:enterSouthernDesert(flank)}),
+    exits:()=>({n:west,ne:'base_of_tower',e:{to:SOUTH_OF_TOWER,walkTurns:20},sw:{to:SOUTHWEST_ROAD,walkTurns:20},nw:enterSand,w:enterSouthernDesert(flank)}),
     events:[...horizonEvents(flank),
       examine('tower_flank_paved_road',roadNouns,'The road leads northeast towards the tower, and southwest into the desert.\n\n公路向东北通往高塔，向西南伸入沙漠。'),
       examine('tower_flank_dirt_trail',['trail','dirt trail','土路','小径'],'The dirt trail bends north around the tower.\n\n土路向北弯去，绕着高塔延伸。')],
@@ -199,7 +201,7 @@ export const TOWER_WEST_ROOMS={
   west_of_tower:{
     name:'West of Tower',cn:'塔西',
     desc:()=> 'A tall framework of steel has been erected here, cousin to the larger tower visible not far to the east. A dirt trail curves north and south.\n\n这里竖着一座高高的钢架，东边不远处能望见一座与它相似、更高大的塔。一条土路向南北两头弯去。',
-    exits:()=>({e:'base_of_tower',ne:{to:northTower,walkTurns:20},n:northwest,s:flank,sw:enterSouthernDesert(west),w:enterSand,nw:enterSand}),
+    exits:()=>({e:'base_of_tower',ne:{to:northTower,walkTurns:20},n:northwest,se:{to:SOUTH_OF_TOWER,walkTurns:20},s:flank,sw:enterSouthernDesert(west),w:enterSand,nw:enterSand}),
     events:[
       ...landscapeEvents('west_of_tower',westernTrail),
       examine('west_of_tower_framework',['framework','frame','钢架','框架'],

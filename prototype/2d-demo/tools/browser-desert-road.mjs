@@ -18,8 +18,9 @@ const photographed = new Set(), visited = new Set(), receipts = [], cornerProbes
 
 // Final approach samples are on the painted carriageway or the unpaved shoulder.
 const painted = {
-  shallow_crater: { w: [30,145] },
+  shallow_crater: { w: [30,145], e: [444,129] },
   desert_5: { w: [33,184] },
+  desert_6: { w: [54,154] },
   desert_4: { s: [245,250] },
   foothills_1: { w: [43,121] },
   foothills_2: { w: [43,139] },
@@ -174,6 +175,10 @@ try {
   await until(s => s.room === 'shallow_crater' && !s.processing && s.mode !== 'paused','浅坑读档失败');
   await drain();
   for (const room of save.engine.state.visited) if (SCENES[room]?.chapter==='desert') visited.add(room);
+  if((await state()).exits.find(exit=>exit.dir==='w')?.target==='south_of_tower'){
+    await travel('e','desert_6');
+    await travel('w','shallow_crater');
+  }
   await travel('w','desert_5');
   await travel('w','desert_4');
   await travel('s',hill(2));

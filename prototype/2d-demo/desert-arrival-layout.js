@@ -4,12 +4,14 @@ import {SHACK_ROUTE_LAYOUT} from './shack-route-layout.js';
 import {TOWER_WEST_LAYOUT} from './tower-west-layout.js';
 import {NORTHEAST_TOWER_LAYOUT} from './northeast-tower-layout.js';
 import {EAST_TOWER_LAYOUT} from './east-tower-layout.js';
+import {SOUTH_TOWER_LAYOUT} from './south-tower-layout.js';
 
 // The saddles lie above the basin. The ranch trail follows a separate cut
 // through its southeastern rim and reaches the bottom of the picture.
 export const DESERT_ARRIVAL_LAYOUT = {
   ...NORTHEAST_TOWER_LAYOUT,
   ...EAST_TOWER_LAYOUT,
+  ...SOUTH_TOWER_LAYOUT,
   ...DESERT_TRAILS_LAYOUT,
   ...DESERT_ROAD_LAYOUT,
   ...SHACK_ROUTE_LAYOUT,
@@ -50,6 +52,8 @@ export const DESERT_ARRIVAL_LAYOUT = {
       nw_ranch: {x:388,y:252,face:'left',entrance:'se'},
       base_of_tower: {x:42,y:140,face:'right',entrance:'nw'},
       east_of_tower: {x:285,y:118,face:'down',entrance:'n'},
+      south_of_tower: {x:61,y:159,face:'right',entrance:'w'},
+      desert_5: {x:61,y:159,face:'right',entrance:'w'},
     },
     walkablePolygons: [[[0,137],[19,136],[35,137],[50,146],[78,152],[108,155],[138,148],
       [177,126],[219,119],[271,110],[307,114],[351,122],[385,131],[414,130],[437,124],[461,121],[480,118],

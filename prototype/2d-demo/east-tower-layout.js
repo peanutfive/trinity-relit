@@ -9,12 +9,13 @@ export const EAST_TOWER_LAYOUT={
       e:[461,176],se:[385,253],s:[236,273],sw:[79,257]},
     exitApproaches:{w:[-1,0],nw:[-.8,-1],n:[0,-1],ne:[.8,-1],e:[1,0],
       se:[.8,1],s:[0,1],sw:[-.8,1]},
-    exitLabelAnchors:{nw:[103,70]},unfinishedDirections:['ne','e','se','sw'],
+    exitLabelAnchors:{nw:[103,70]},unfinishedDirections:['ne','e','se'],
     sourceArrivals:{
       base_of_tower:{x:58,y:175,face:'right',entrance:'w'},
       north_of_tower:{x:103,y:153,face:'right',entrance:'nw'},
       ne_of_tower:{x:239,y:159,face:'down',entrance:'n'},
       shallow_crater:{x:237,y:235,face:'up',entrance:'s'},
+      south_of_tower:{x:108,y:234,face:'up',entrance:'sw'},
     },
     lookouts:{
       tower:{approach:[105,167],points:[[69,107],[74,107],[75,114],[68,114]]},

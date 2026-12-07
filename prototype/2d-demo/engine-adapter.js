@@ -1,6 +1,7 @@
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
+import {recordCraterApproach,restoreCraterApproach} from './south-tower-story.js';
 import {parseParkedJeep,freeParkedJeep,handleParkedWallet} from './parked-jeep-story.js';
 import {advanceSkinkCapture,freeSkinkCapture,handleSkinkCapture,parseSkinkCapture,skinkCaptureView,skinkWaitMoves} from './skink-capture.js';
 import {darkTunnel,freeSkinkAction,parseSkinkAction} from './underground-skink.js';
@@ -200,6 +201,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   moveTo(roomId,silent) {
+    if(this.rooms[roomId])recordCraterApproach(this.state,roomId);
     const backFromOrbit=this._inputBusy && roomId==='waterfall' && this.rooms[roomId]
       && (this.state.room==='orbit_satellite' || orbitReturnView(this.state).spentFilm);
     if(backFromOrbit){
@@ -233,6 +235,7 @@ class ExplorationEngine extends GameEngine {
 
   async deserialize(save, {observed = []} = {}) {
     await super.deserialize(save);
+    restoreCraterApproach(this.state);
     restoreCottageMap(this.state,observed);
     this.tomeInputs=tomeInputs(save.tomeInputs);
     restoreGarlic(this.state,save.state,observed,this.tomeInputs);

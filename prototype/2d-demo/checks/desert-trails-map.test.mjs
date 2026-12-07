@@ -170,3 +170,19 @@ test('塔东按到访进度显示，西返塔脚、南下浅坑的标记与路�
     assert.ok(model.edges.some(edge=>edge.from===from&&edge.to===to&&edge.direction===dir));
   }
 });
+
+test('抵达塔南才绘出南北公路，塔脚在北、浅坑在东',()=>{
+  const base='base_of_tower',south='south_of_tower',crater='shallow_crater';
+  const scenes=Object.fromEntries([base,south,crater].map(id=>[id,{chapter:'desert'}]));
+  const explore=visited=>buildChapterMap({state:{chapter:'desert',room:visited.at(-1),visited},rooms:DESERT_ROOMS,scenes});
+  assert.ok(!explore([base,crater]).nodes.some(node=>node.id===south));
+  const model=explore([base,south,crater]),nodes=illustratedMapNodes(model);
+  const at=Object.fromEntries(nodes.map(node=>[node.id,node]));
+  assert.equal(at[south].icon,'lane');
+  assert.ok(at[south].x===at[base].x && at[south].y>at[base].y);
+  assert.ok(at[south].x<at[crater].x && at[south].y===at[crater].y);
+  for(const [from,to,dir] of [[base,south,'s'],[south,base,'n'],[south,crater,'e']]){
+    const edge=model.edges.find(edge=>edge.from===from&&edge.to===to&&edge.direction===dir);
+    assert.ok(edge && chartConnection(edge,nodes,'desert',model.edges).road);
+  }
+});

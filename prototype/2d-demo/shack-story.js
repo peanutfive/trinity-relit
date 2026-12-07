@@ -1,5 +1,6 @@
 import { ROOMS as DESERT } from '../js/data/desert.js';
 import { TOWER_WEST_ROOMS } from './tower-west-story.js';
+import {SOUTH_OF_TOWER,westFromCrater} from './south-tower-story.js';
 
 export function shackDoorOpen(state) {
   return !(state.hasFlag?.('shack_door_shut') ?? state.flags?.has?.('shack_door_shut') ?? state.flags?.includes?.('shack_door_shut'));
@@ -29,6 +30,7 @@ export const DESERT_ROOMS = {
   crossroads:{...DESERT.crossroads,exits(s){
     const exits={...DESERT.crossroads.exits(s)};
     delete exits.e;
+    delete exits.n;
     return exits;
   }},
   shack:{
@@ -59,9 +61,9 @@ export const DESERT_ROOMS = {
     name:'Base of Tower',cn:'塔底',
     desc:()=>'A steel tower rises overhead, black against the cloudy sky. Your eyes follow the tapered frame up the ladder, past dangling ropes and cables, to the platform at its summit.\n\n钢塔高耸，在阴云下勾出黑色的轮廓。你的目光沿着逐渐变窄的塔架和梯子，越过垂下的绳缆，一直望到塔顶的平台。',
     exits:()=>({u:'tower_landing',n:{to:'north_of_tower',walkTurns:20},ne:{to:'ne_of_tower',walkTurns:20},
-      e:{to:'east_of_tower',walkTurns:20},se:'shallow_crater',w:'west_of_tower',nw:'nw_of_tower',sw:'sw_of_tower'}),events:[],
+      e:{to:'east_of_tower',walkTurns:20},se:'shallow_crater',s:{to:SOUTH_OF_TOWER,walkTurns:20},w:'west_of_tower',nw:'nw_of_tower',sw:'sw_of_tower'}),events:[],
   },
-  shallow_crater:{...DESERT.shallow_crater,exits:s=>({...DESERT.shallow_crater.exits(s),nw:'base_of_tower',n:{to:'east_of_tower',walkTurns:20}})},
+  shallow_crater:{...DESERT.shallow_crater,exits:s=>({...DESERT.shallow_crater.exits(s),w:westFromCrater(s),nw:'base_of_tower',n:{to:'east_of_tower',walkTurns:20}})},
 };
 
 export const ROOMS = DESERT_ROOMS;

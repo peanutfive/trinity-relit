@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SCENES } from '../scene-manifest.js';
 import { playedFerryCheckpoint } from './played-ferry-checkpoint.mjs';
-import { shackRoads } from './browser-islet-route.mjs';
+import { buildChapterMap } from '../chapter-map.js';
+import { DESERT_ROOMS } from '../shack-story.js';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url = new URL(process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/');
@@ -44,6 +45,7 @@ const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, has
 page.setDefaultTimeout(8000);
 const errors = [];
 const receipts = new Map();
+const trailExits = new Set();
 const visited = new Set();
 const connectors = [];
 page.on('pageerror', error => errors.push(error.message));
@@ -136,8 +138,13 @@ async function explore(returnDirection) {
     assert.equal(boundaries.some(boundary => boundary.dir === 'w'), false);
     connectors.push({ room, target: pave });
   }
-  for (const exit of exits) {
-    if (exit.dir === returnDirection || !desert.has(exit.target) || receipts.has(edgeKey(room, exit))) continue;
+  // Returning to the crater from its eastern sand opens the old western footpath.
+  // Read the visible exits again after each excursion so the same branch is only walked once.
+  while(true){
+    const current=(await state()).exits.filter(exit=>desert.has(exit.target));
+    for(const candidate of current)trailExits.add(edgeKey(room,candidate));
+    const exit=current.find(candidate=>candidate.dir!==returnDirection&&!receipts.has(edgeKey(room,candidate)));
+    if(!exit)break;
     const back = await walkRoad(exit);
     if (!visited.has(exit.target)) await explore(back.dir);
     await walkRoad(back);
@@ -193,7 +200,8 @@ async function retrieveItem(id,item) {
 try {
   const { file,save } = await playedFerryCheckpoint({stage:'crater',url,output});
   const arrivalRooms = save.engine.state.visited.filter(room => SCENES[room]?.chapter==='desert');
-  const arrivalRoads = shackRoads.filter(pair=>pair.every(room=>arrivalRooms.includes(room))).map(([from,to])=>edgePair(from,to));
+  const arrivalMap=buildChapterMap({state:save.engine.state,rooms:DESERT_ROOMS,scenes:SCENES,chapter:'desert'});
+  const arrivalRoads=new Set(arrivalMap.edges.map(({from,to})=>edgePair(from,to)));
   await page.goto(roadsOnly.href);
   await page.waitForFunction(() => window.render_game_to_text && JSON.parse(window.render_game_to_text()).art === 'loaded');
   await page.locator('#start').click();
@@ -208,10 +216,8 @@ try {
   await explore();
   assert.deepEqual([...visited].sort(), [...desert].sort());
   assert.deepEqual(connectors.map(({ room }) => room).sort(), Object.keys(pavedConnections));
-  const expected = [...desert].flatMap(id => SCENES[id].exits
-    .filter(exit => desert.has(exit.target)).map(exit => edgeKey(id, exit)));
-  assert.equal(expected.length, 28);
-  assert.deepEqual([...receipts.keys()].sort(), expected.sort());
+  assert.equal(trailExits.size,28);
+  assert.deepEqual([...receipts.keys()].sort(),[...trailExits].sort());
   const trailRoads = [...receipts.values()];
   const drawnRoads = new Set([...arrivalRoads,...trailRoads.map(({ from, target }) => edgePair(from, target))]);
   const drawnRooms = new Set([...desert,...arrivalRooms]);

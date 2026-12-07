@@ -25,7 +25,7 @@ export function easternTowerRooms({enterEasternDesert,enterFoothills,horizonEven
   },[east]:{
     name:'East of Tower',cn:'塔东',
     desc:()=>'This bleak stretch of desert lies between the tower to the west, and a range of mountains to the east.\n\n这片荒凉的沙漠向两侧伸展，西边是高塔，东边是绵延的群山。',
-    exits:()=>({n:walk(northeast),nw:walk('north_of_tower'),w:walk('base_of_tower'),s:walk('shallow_crater')}),
+    exits:()=>({n:walk(northeast),nw:walk('north_of_tower'),w:walk('base_of_tower'),s:walk('shallow_crater'),sw:walk('south_of_tower')}),
     events:[...outlook(east,'tower_east','w',horizonEvents),
       {id:'tower_east_horizon',match:{verb:['examine'],noun:['horizon','地平线']},
         text:"Little can be seen from where you're standing.\n\n从你站的地方望去，看不清多少东西。"}],

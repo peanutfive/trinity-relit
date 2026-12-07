@@ -87,12 +87,12 @@ async function play(touch){
     const b=await page.locator('canvas').boundingBox(),coords=[b.x+x*b.width/480,b.y+y*b.height/288];
     if(touch)await page.touchscreen.tap(...coords);else await page.mouse.click(...coords);
   }
-  async function load(file=source){
+  async function load(file=source,{birdVisible}={}){
     const saved=JSON.parse(await readFile(file)).engine.state;
     await progress();await page.locator('#save-file').setInputFiles(file);
     await until(s=>s.mode!=='paused'&&s.room===saved.room&&s.turns===saved.turns,'读取已走过的存档');await drain();
     const s=await state();
-    assert.equal(s.score,saved.score);assert.equal(s.roadrunner.visible,saved.room!==cabin);
+    assert.equal(s.score,saved.score);assert.equal(s.roadrunner.visible,birdVisible??(saved.room!==cabin));
     assert.equal(s.desertClock.seconds,4*3600+58*60+45+(saved.turns-saved.counters.desert_clock_arrival_turn)*15);
   }
   async function saveReload(name,expectedWallet){
@@ -126,7 +126,7 @@ async function play(touch){
     assert.equal(opened.map.selected,before.room);assert.equal(opened.map.chapter,'desert');
     const ids=await page.locator('.chapter-map [data-room-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.roomId));
     const edges=await page.locator('.chapter-map [data-from][data-to]').evaluateAll(lines=>lines.map(n=>[n.dataset.from,n.dataset.to].sort().join('|')));
-    for(const id of [base,west,northwest,road,outer,sand,'sw_of_tower','tower_southern_desert','tower_desert_crossroads','tower_southwest_road','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower'])assert.equal(ids.includes(id),visited.has(id),id);
+    for(const id of [base,west,northwest,road,outer,sand,'sw_of_tower','tower_southern_desert','tower_desert_crossroads','tower_southwest_road','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower','south_of_tower'])assert.equal(ids.includes(id),visited.has(id),id);
     for(const pair of [[base,west],[west,northwest],[base,northwest],[northwest,road],[road,outer]]){
       assert.equal(edges.includes([...pair].sort().join('|')),pair.every(id=>visited.has(id)),pair.join(' ↔ '));
     }
@@ -167,19 +167,24 @@ async function play(touch){
     }
     return [...input];
   }
-  async function walk(dir,to,entrance,{moves=20,interrupted=false,refused=false,refusalText=/荒漠|荒地|沙漠/}={}){
+  async function walk(dir,to,entrance,{moves=20,interrupted=false,refused=false,refusalText=/荒漠|荒地|沙漠/,birdFollows=true}={}){
     const before=await state(),targets=[to].flat();
     const exit=before.exits.find(e=>e.dir===dir&&(targets.includes(e.target)||refused));
     assert.ok(exit,before.room+' '+dir+' → '+to);await tick(550);
     const [nearPoint,...rest]=approaches[before.room][dir];
     let [x,y]=nearPoint;
     if(touch){
-      // Pick an uncovered sample on this same painted path when the bird is in front.
-      const {objects}=await state();
-      const hit=([px,py])=>pointerTarget(objects,{x:px,y:py},{padding:10});
-      if(hit(nearPoint)?.kind==='companion_bird'){
-        const clear=rest.find(([px,py])=>exitDistance(exit,{x:px,y:py})>exit.radius+2&&!hit([px,py]));
-        if(clear)[x,y]=clear;
+      // A tap on a nearby sign travels immediately; approach on exposed ground first.
+      const {objects,routeMarker}=await state();
+      const exposed=([px,py])=>{
+        const onMarker=routeMarker && px>=routeMarker.left && px<=routeMarker.left+routeMarker.width
+          && py>=routeMarker.top && py<=routeMarker.top+routeMarker.height;
+        return !onMarker && !pointerTarget(objects,{x:px,y:py},{padding:10});
+      };
+      if(!exposed(nearPoint)){
+        const clear=rest.find(p=>exitDistance(exit,{x:p[0],y:p[1]})>exit.radius+2&&exposed(p));
+        assert.ok(clear,'没有露出地面的接近点 '+before.room+' '+dir);
+        [x,y]=clear;
       }
     }
     if(touch||!await walkCoveredPoint({state,tick,keyboard:page.keyboard},before,x,y))await point(x,y);
@@ -222,7 +227,8 @@ async function play(touch){
     if(expectedEntrance)assert.equal(after.navigation.arrival?.entrance,expectedEntrance);
     assert.ok(after.navigation.arrival.matched);
     assert.ok(after.exits.every(e=>exitDistance(e,after.player)>e.radius),'返程落点落在出口感应范围内');
-    assert.ok(after.roadrunner.joined&&after.roadrunner.visible);assert.equal(after.roadrunner.birdRoom,after.room);
+    assert.ok(after.roadrunner.joined);assert.equal(after.roadrunner.visible,birdFollows);
+    assert.equal(after.roadrunner.birdRoom,birdFollows?after.room:before.roadrunner.birdRoom);
     await drain();await until(s=>s.art==='loaded'&&s.mode==='exploring','抵达后显示场景');
     records.push({from:before.room,dir,to:after.room,entrance:after.navigation.arrival?.entrance,approach:[x,y],input,feet:[after.player.x,after.player.y],moves:[before.turns,after.turns],time:after.desertClock.display});
     await shot(before.room+'-to-'+after.room);await watch();
@@ -455,6 +461,10 @@ async function play(touch){
     if(process.argv.includes('--map-controls')){
       const {checkMapControls}=await import('./browser-map-controls.mjs');
       await checkMapControls({load,state,menu,click,page,device,evidence,shot,records});return;
+    }
+    if(process.argv.includes('--south-tower')){
+      const {playSouthTower}=await import('./browser-south-tower.mjs');
+      await playSouthTower({load,walk,saveReload,state,map,inspect,approaches,page,menu,click,source,records,evidence,device});return;
     }
     if(process.argv.includes('--east-tower')){
       const {playEastTower}=await import('./browser-east-tower.mjs');

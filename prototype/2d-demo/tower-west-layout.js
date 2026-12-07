@@ -11,7 +11,7 @@ const openWalletArt='./assets/parked-jeep-wallet-open-v1.webp';
 export const TOWER_WEST_LAYOUT = {
   ...SOUTH_DESERT_LAYOUT,
   west_of_tower:{
-    chapter:'desert',objectId:311,image:'./assets/desert-west-tower-v3.webp',
+    chapter:'desert',objectId:311,image:'./assets/desert-west-tower-v4.webp',
     spawn:[240,178],looseAnchor:[244,177],
     walkablePolygons:[
       along([[101,195,210],[108,212,224],[115,227,243],[124,236,255],[132,237,258],
@@ -26,12 +26,15 @@ export const TOWER_WEST_LAYOUT = {
       along([[151,49,76],[160,48,81],[171,52,87],[182,49,82],[191,40,69]]),
       along([[92,397,427],[103,380,412],[114,369,406],[127,356,401],[142,341,389],
         [157,317,372],[171,300,354]]),
+      along([[176,221,248],[184,220,281],[194,226,343],[205,236,374],[224,260,383],
+        [242,289,411],[261,314,409],[277,329,395],[288,335,380]]),
     ],
-    exitAnchors:{n:[241,120],e:[466,153],s:[164,276],w:[15,162],sw:[16,200],ne:[395,106]},
-    exitApproaches:{n:[-.62,-1],e:[1,-.1],s:[-.18,1],w:[-1,.18],sw:[-1,.4],ne:[.7,-1]},
+    exitAnchors:{n:[241,120],e:[466,153],s:[164,276],w:[15,162],sw:[16,200],ne:[395,106],se:[361,274]},
+    exitApproaches:{n:[-.62,-1],e:[1,-.1],s:[-.18,1],w:[-1,.18],sw:[-1,.4],ne:[.7,-1],se:[.65,1]},
     hiddenExitDirs:['nw'],
     sourceArrivals:{
       north_of_tower:{x:364,y:140,face:'down',entrance:'ne'},
+      south_of_tower:{x:337,y:243,face:'up',entrance:'se'},
       tower_southern_desert:{x:52,y:183,face:'right',entrance:'sw'},
       sw_of_tower:{x:191,y:231,face:'up',entrance:'s'},
       tower_southwest_desert:{x:65,y:155,face:'right',entrance:'w'},
@@ -193,7 +196,7 @@ export const TOWER_WEST_LAYOUT = {
     },
   },
   sw_of_tower:{
-    chapter:'desert',objectId:219,image:'./assets/desert-southwest-tower-v1.webp',
+    chapter:'desert',objectId:219,image:'./assets/desert-southwest-tower-v2.webp',
     spawn:[233,165],looseAnchor:[246,170],
     walkablePolygons:[
       across([[0,215,289],[40,204,279],[82,193,254],[126,182,233],[170,172,214],
@@ -204,11 +207,14 @@ export const TOWER_WEST_LAYOUT = {
       across([[0,85,126],[41,94,132],[85,103,142],[124,115,153],[163,136,162],
         [190,145,169],[219,151,174],[237,155,174]]),
       across([[0,151,193],[45,149,185],[97,144,177],[150,145,169],[194,148,169]]),
+      across([[259,170,184],[290,168,191],[318,158,186],[350,153,179],[395,151,173],
+        [440,154,172],[480,151,177]]),
     ],
-    exitAnchors:{n:[221,99],ne:[440,96],nw:[40,111],sw:[24,250],w:[16,169]},
-    exitApproaches:{n:[0,-1],ne:[1,-.65],nw:[-1,-.45],sw:[-1,.5],w:[-1,.1]},
+    exitAnchors:{n:[221,99],ne:[440,96],nw:[40,111],sw:[24,250],w:[16,169],e:[464,164]},
+    exitApproaches:{n:[0,-1],ne:[1,-.65],nw:[-1,-.45],sw:[-1,.5],w:[-1,.1],e:[1,0]},
     sourceArrivals:{
       tower_southwest_road:{x:70,y:233,face:'right',entrance:'sw'},
+      south_of_tower:{x:426,y:163,face:'left',entrance:'e'},
       tower_southern_desert:{x:67,y:169,face:'right',entrance:'w'},
       base_of_tower:{x:403,y:117,face:'left',entrance:'ne'},
       west_of_tower:{x:217,y:135,face:'down',entrance:'n'},
