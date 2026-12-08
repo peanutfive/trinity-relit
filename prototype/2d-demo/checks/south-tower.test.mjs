@@ -6,7 +6,7 @@ import {desertClockView} from '../desert-clock.js';
 import {roadrunnerView} from '../roadrunner-story.js';
 import {buildChapterMap} from '../chapter-map.js';
 import {DESERT_ROOMS} from '../shack-story.js';
-import {SOUTH_OF_TOWER as south} from '../south-tower-story.js';
+import {SOUTH_OF_TOWER as south,SOUTH_HIGHWAY as road,FAR_SOUTH_HIGHWAY as junction,CROSSROADS_HIGHWAY as connector} from '../south-tower-story.js';
 
 const base='base_of_tower',crater='shallow_crater',legacy='desert_5';
 async function atBase(){
@@ -102,4 +102,66 @@ test('在旧东侧沙地保存后西行能接续旧西路，旧版浅坑档未�
   assert.deepEqual(westOnMap(game),[legacy]);
   await game.deserialize(game.serialize());
   await go('e',crater);assert.deepEqual(westOnMap(game),[legacy]);
+});
+
+test('从塔南沿公路走两段，直路和岔口用不同路标辨向，保存后携铲与走鹃原路折返',async()=>{
+  const {game,go}=await atBase();
+  await go('s',south,20);
+  const start=desertClockView(game.state).seconds;
+  assert.match(await go('s',road,20),/straight and level/);
+  assert.equal(roadrunnerView(game.state).birdRoom,road);
+  assert.match(await go('向北看',road),/see the tower/);
+  assert.match(await go('look south',road),/see the south road/);
+  assert.match(await go('examine road',road),/north towards the tower/);
+  assert.match(await go('examine dirt trail',road,0),/can't see any dirt trail/);
+  assert.match(await go('examine northwest road',road,0),/can't see any northwest road/);
+  await game.deserialize(game.serialize());
+  assert.match(await go('s',junction,20),/dirt trail wanders off to the southeast/);
+  assert.equal(roadrunnerView(game.state).birdRoom,junction);
+  const fork=game.serialize();
+  for(const [command,pattern] of [
+    ['look north',/see the south road/],['朝南看',/see the south road/],
+    ['look northwest',/see the dirt road/],['向东南看',/see the dirt road/],['look east',/see the desert/],
+    ['examine road',/curves northwest/],['examine northwest road',/curves northwest/],
+    ['examine south road',/north towards the tower/],['examine trail',/leads southeast/],
+    ['examine tower',/gray finger/],['examine mountains',/eastern horizon/],['examine poles',/instrument lines/],
+  ])assert.match(await go(command,junction),pattern);
+  assert.match(await go('examine southeast road',junction,0),/can't see any southeast road/);
+  assert.match(await go('examine foothills',junction,0),/can't see any foothills/);
+  await game.deserialize(fork);
+  await go('n',road,20);await go('n',south,20);
+  assert.equal(desertClockView(game.state).seconds,start+83*15);
+  assert.ok(game.state.has('spade')&&game.state.wearing('watch')&&roadrunnerView(game.state).visible);
+});
+
+test('弯向西北的公路连接南部岔口和原有十字路口，可从两条正常塔区路线实走并读档折返',async()=>{
+  const crossroads='tower_desert_crossroads';
+  for(const fromSouth of [true,false]){
+    const {game,go}=await atBase();
+    if(fromSouth){
+      await go('s',south,20);await go('s',road,20);await go('s',junction,20);
+    }else{
+      await go('sw','sw_of_tower',20);await go('sw','tower_southwest_road',20);await go('sw',crossroads,20);
+    }
+    const origin=fromSouth?junction:crossroads,direction=fromSouth?'nw':'se';
+    const before=desertClockView(game.state).seconds;
+    assert.match(await go(direction,connector,20),/southeast and northwest/);
+    const saved=game.serialize();
+    assert.match(await go('向西北看',connector),/see the paved road/);
+    assert.match(await go('look southeast',connector),/see the paved road/);
+    assert.match(await go('look north',connector),/see the desert/);
+    assert.match(await go('examine road',connector),/southeast and northwest/);
+    assert.match(await go('examine tower',connector),/gray finger/);
+    assert.match(await go('examine mountains',connector),/eastern horizon/);
+    assert.match(await go('examine lines',connector,0),/can't see any lines/);
+    assert.match(await go('examine dirt road',connector,0),/can't see any dirt road/);
+    await game.deserialize(saved);
+    assert.equal(roadrunnerView(game.state).birdRoom,connector);
+    assert.ok(game.state.has('spade'));
+    await go(fromSouth?'se':'nw',origin,20);
+    assert.equal(desertClockView(game.state).seconds,before+600);
+    await game.deserialize(saved);
+    await go(direction,fromSouth?crossroads:junction,20);
+    assert.equal(desertClockView(game.state).seconds,before+600);
+  }
 });

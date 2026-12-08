@@ -12,8 +12,9 @@ export const SOUTH_TOWER_LAYOUT={
       s:[240,275],sw:[103,264],w:[16,171],nw:[93,122]},
     exitApproaches:{n:[0,-1],ne:[.8,-1],e:[1,0],se:[.8,1],
       s:[0,1],sw:[-.8,1],w:[-1,0],nw:[-.8,-1]},
-    exitLabelAnchors:{n:[240,61]},unfinishedDirections:['se','s','sw'],
+    exitLabelAnchors:{n:[240,61]},unfinishedDirections:['se','sw'],
     sourceArrivals:{
+      tower_south_highway:{x:240,y:238,face:'up',entrance:'s'},
       base_of_tower:{x:241,y:151,face:'down',entrance:'n'},
       east_of_tower:{x:351,y:149,face:'down',entrance:'ne'},
       shallow_crater:{x:424,y:171,face:'left',entrance:'e'},

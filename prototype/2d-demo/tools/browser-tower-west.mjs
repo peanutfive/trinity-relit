@@ -13,6 +13,8 @@ const outerRoad=process.argv.includes('--outer-road');
 const southwestDesert=process.argv.includes('--southwest-desert');
 const sand='tower_southwest_desert';
 const parkedJeep=process.argv.includes('--parked-jeep');
+const southHighway=process.argv.includes('--south-highway');
+const crossroadsHighway=process.argv.includes('--crossroads-highway');
 const cabin='parked_jeep_interior';
 const output=process.env.QA_OUTPUT || join(tmpdir(),'trinity-tower-west');
 const url=process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
@@ -37,11 +39,13 @@ await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[];
-  const source=parkedJeep?join(process.env.PLAYED_OUTER_ROAD_DIR || join(evidence,'t120t122-accepted'),device+'-outer-road-arrival.json')
+  const source=crossroadsHighway?join(evidence,'t137t138-highway-accepted',device+'-far-south-junction.json')
+    :southHighway?join(evidence,'t136-south-tower-verified',device+'-south-tower-from-base.json')
+    :parkedJeep?join(process.env.PLAYED_OUTER_ROAD_DIR || join(evidence,'t120t122-accepted'),device+'-outer-road-arrival.json')
     :outerRoad||southwestDesert?join(process.env.PLAYED_INNER_ROAD_DIR || join(evidence,'t117t119-accepted'),device+'-pavement-tower_nw_road-on-nw.json')
     :process.env.PLAYED_TOWER || join(evidence,'t117-source/tower-box-ruby-collected.json');
   const original=JSON.parse(await readFile(source)).engine.state;
-  assert.equal(original.room,parkedJeep?outer:outerRoad||southwestDesert?road:base);
+  assert.equal(original.room,crossroadsHighway?'tower_far_south_highway':southHighway?'south_of_tower':parkedJeep?outer:outerRoad||southwestDesert?road:base);
   assert.equal(original.itemLoc.watch,'worn');assert.equal(original.itemLoc.ruby,'inventory');
   assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
@@ -126,7 +130,7 @@ async function play(touch){
     assert.equal(opened.map.selected,before.room);assert.equal(opened.map.chapter,'desert');
     const ids=await page.locator('.chapter-map [data-room-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.roomId));
     const edges=await page.locator('.chapter-map [data-from][data-to]').evaluateAll(lines=>lines.map(n=>[n.dataset.from,n.dataset.to].sort().join('|')));
-    for(const id of [base,west,northwest,road,outer,sand,'sw_of_tower','tower_southern_desert','tower_desert_crossroads','tower_southwest_road','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower','south_of_tower'])assert.equal(ids.includes(id),visited.has(id),id);
+    for(const id of [base,west,northwest,road,outer,sand,'sw_of_tower','tower_southern_desert','tower_desert_crossroads','tower_southwest_road','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower','south_of_tower','tower_south_highway','tower_far_south_highway','tower_crossroads_highway'])assert.equal(ids.includes(id),visited.has(id),id);
     for(const pair of [[base,west],[west,northwest],[base,northwest],[northwest,road],[road,outer]]){
       assert.equal(edges.includes([...pair].sort().join('|')),pair.every(id=>visited.has(id)),pair.join(' ↔ '));
     }
@@ -461,6 +465,14 @@ async function play(touch){
     if(process.argv.includes('--map-controls')){
       const {checkMapControls}=await import('./browser-map-controls.mjs');
       await checkMapControls({load,state,menu,click,page,device,evidence,shot,records});return;
+    }
+    if(crossroadsHighway){
+      const {playCrossroadsHighway}=await import('./browser-south-highway.mjs');
+      await playCrossroadsHighway({load,walk,saveReload,inspect,map,approaches,evidence,device,source,records});return;
+    }
+    if(southHighway){
+      const {playSouthHighway}=await import('./browser-south-highway.mjs');
+      await playSouthHighway({load,walk,saveReload,watch,state,map,inspect,approaches,source,records});return;
     }
     if(process.argv.includes('--south-tower')){
       const {playSouthTower}=await import('./browser-south-tower.mjs');

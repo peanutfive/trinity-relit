@@ -1,7 +1,7 @@
 import {SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
 import {easternFoothillRooms,enterFoothills,handleFoothillSlope,towerWalkText,EASTERN_FOOTHILLS} from './eastern-foothills-story.js';
 import {easternTowerRooms} from './northeast-tower-story.js';
-import {SOUTH_OF_TOWER,southTowerRoom} from './south-tower-story.js';
+import {SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,southTowerRooms} from './south-tower-story.js';
 import {outerJeepDoorOpen,parkedDoorEvents,parkedJeepEntrance,parkedJeepRoom} from './parked-jeep-story.js';
 export {outerJeepDoorOpen};
 export {EASTERN_DESERT};
@@ -108,11 +108,16 @@ export const outerRoadEndingIntro=
   '“站住！”对方没提到枪，你还是把双手举过了头顶。转眼之间，十来个持枪的宪兵围住了你。你客气地解释，他们只用几句生硬的指责和几脚踢打回应。最后，他们拖着你去见一名中尉，说等一场十分重要的试验结束，中尉就会来处置你。\n'+
   '可是中尉一直没有露面。几分钟后，一场威力达数十亿吨当量的原子爆炸吞没了他，也吞没了新墨西哥州的大半。';
 
+const openGround=new Set([
+  SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,
+  EASTERN_DESERT,EASTERN_FOOTHILLS,northTower,northeastTower,'east_of_tower',
+  SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,
+]);
 // Both reading the distant scene and receiving the free warning acknowledge it.
 export function handleTowerOuterApproach(s,e,cmd){
   if(cmd?.type!=='direction')return false;
   if(handleFoothillSlope(s,e,cmd))return true;
-  if([SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,EASTERN_DESERT,EASTERN_FOOTHILLS,northTower,northeastTower,'east_of_tower',SOUTH_OF_TOWER].includes(s.room)){
+  if(openGround.has(s.room)){
     const trackless=s.room===NORTHERN_DESERT ? northRefusals.includes(cmd.dir)
       : s.room===EASTERN_DESERT ? easternRefusals.includes(cmd.dir)
       : (s.room===SOUTHWEST_DESERT||s.room===SOUTHERN_DESERT) && westward.has(cmd.dir);
@@ -157,7 +162,7 @@ export const TOWER_WEST_ROOMS={
   ...SOUTH_DESERT_ROOMS,
   ...easternFoothillRooms(enterEasternDesert(EASTERN_FOOTHILLS),horizonEvents),
   ...easternTowerRooms({enterEasternDesert,enterFoothills,horizonEvents}),
-  [SOUTH_OF_TOWER]:southTowerRoom(horizonEvents),
+  ...southTowerRooms(horizonEvents),
   parked_jeep_interior:parkedJeepRoom,
   [northTower]:{
     name:'North of Tower',cn:'塔北',

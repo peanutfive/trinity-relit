@@ -1,8 +1,11 @@
+import {CROSSROADS_HIGHWAY_LAYOUT} from './crossroads-highway-layout.js';
+
 // These exposed flats are traversable on foot. The rock and sage clusters
 // interrupt the foreground, and the sky begins above the distant ground.
 const plain=[[[0,93],[150,90],[315,91],[480,89],[480,288],[0,288]]];
 const crossing='tower_desert_crossroads', southern='tower_southern_desert', highway='tower_southwest_road';
 export const SOUTH_DESERT_LAYOUT={
+  ...CROSSROADS_HIGHWAY_LAYOUT,
   [southern]:{
     chapter:'desert',objectId:497,image:'./assets/desert-southern-track-v1.webp',
     spawn:[254,158],looseAnchor:[264,178],walkablePolygons:plain,
@@ -44,9 +47,10 @@ export const SOUTH_DESERT_LAYOUT={
     exitAnchors:{nw:[60,103],n:[220,104],w:[16,154],ne:[427,95],e:[461,159],
       se:[439,268],s:[245,275],sw:[18,234]},
     exitApproaches:{nw:[-1,-.35],n:[0,-1],w:[-1,0],ne:[1,-.35],sw:[-1,.45],se:[.6,1]},
-    unfinishedDirections:['e','se','s','sw'],
+    unfinishedDirections:['e','s','sw'],
     sourceArrivals:{
       [highway]:{x:382,y:111,face:'left',entrance:'ne'},
+      tower_crossroads_highway:{x:418,y:229,face:'up',entrance:'se'},
       [southern]:{x:105,y:117,face:'right',entrance:'nw',byDirection:{
         e:{x:60,y:153,face:'right',entrance:'w'},
         s:{x:221,y:142,face:'down',entrance:'n'},

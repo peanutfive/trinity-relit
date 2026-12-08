@@ -24,6 +24,10 @@ const passages=[
   ['west_of_tower','s','sw_of_tower','n'],
   ['base_of_tower','n','north_of_tower','s'],
   ['south_of_tower','n','base_of_tower','s'],
+  ['south_of_tower','s','tower_south_highway','n'],
+  ['tower_south_highway','s','tower_far_south_highway','n'],
+  ['tower_far_south_highway','nw','tower_crossroads_highway','se'],
+  ['tower_crossroads_highway','nw','tower_desert_crossroads','se'],
   ['south_of_tower','ne','east_of_tower','sw'],
   ['south_of_tower','nw','west_of_tower','se'],
   ['south_of_tower','w','sw_of_tower','e'],
@@ -42,6 +46,9 @@ test('西侧地标可从路上站定观察，点中远景和在出口行走不�
     north_of_tower:{tower:[265,90],mountains:[51,96]},
     east_of_tower:{tower:[72,110],mountains:[438,104]},
     south_of_tower:{tower:[240,97],mountains:[448,98],road:[282,231]},
+    tower_south_highway:{tower:[156,99],mountains:[445,97],road:[149,229]},
+    tower_far_south_highway:{tower:[240,96],mountains:[452,94],road:[139,133],
+      'south road':[275,223],trail:[344,174],lines:[294,130]},
     west_of_tower:{tower:[439,66],mountains:[54,65],trail:[177,231],framework:[118,87],barrel:[140,110]},
     nw_of_tower:{tower:[385,66],mountains:[316,69],trail:[150,194],road:[140,146]},
     tower_nw_road:{tower:[370,79],mountains:[433,83],road:[174,167],lines:[237,128]},
@@ -49,7 +56,7 @@ test('西侧地标可从路上站定观察，点中远景和在出口行走不�
   })){
     const scene=SCENES[id];
     for(const [noun,[x,y]] of Object.entries(marks)){
-      const mark=scene.objects.find(object=>object.id===id+':'+noun);
+      const mark=scene.objects.find(object=>object.id===id+':'+noun.replaceAll(' ','-'));
       assert.ok(mark,id+' '+noun);
       assert.ok(!isBlocked(scene,mark.x,mark.y) && findPath(scene,scene.spawn,mark).length,mark.id);
       assert.equal(nearbyTarget(scene.objects,{x:mark.x,y:mark.y,face:'up'})?.id,mark.id);
@@ -214,6 +221,27 @@ test('已进入塔南和沿旧路入浅坑的角色都能在同一西侧路肩�
     assert.deepEqual([arrival.x,arrival.y],[61,159]);
     assert.ok(exits.every(exit=>exitDistance(exit,arrival)>exit.radius+7));
     assert.deepEqual(findPath(crater,arrival,[16,144]).at(-1),[16,144]);
+  }
+});
+
+test('沿南北公路进出时能走在路心，第二段岔路沿低矮线缆近侧通向西北和东南',()=>{
+  const road=SCENES.tower_south_highway,junction=SCENES.tower_far_south_highway;
+  const paths=[
+    [road,[[154,117],[148,137],[143,150],[122,199],[99,238],[89,273]]],
+    [junction,[[240,111],[240,132],[239,147],[236,181],[235,228],[235,275]]],
+    [junction,[[54,116],[95,126],[137,133],[183,143],[230,151],[286,164],[360,183],[419,198],[459,203]]],
+  ];
+  for(const [scene,points] of paths){
+    let previous=scene.spawn;
+    for(const point of points){
+      assert.ok(!isBlocked(scene,...point),scene.roomId+' '+point);
+      assert.deepEqual(findPath(scene,previous,point).at(-1),point);
+      previous=point;
+    }
+  }
+  for(const point of [[238,89],[295,129],[90,208],[424,276]])assert.ok(isBlocked(junction,...point));
+  for(const point of [[240,150],[237,196],[235,242]]){
+    assert.ok(!pointerTarget(junction.objects,{x:point[0],y:point[1]}),'点主路路心仍可步行');
   }
 });
 

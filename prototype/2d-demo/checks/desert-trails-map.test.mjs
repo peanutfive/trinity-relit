@@ -186,3 +186,33 @@ test('抵达塔南才绘出南北公路，塔脚在北、浅坑在东',()=>{
     assert.ok(edge && chartConnection(edge,nodes,'desert',model.edges).road);
   }
 });
+
+test('沿塔南公路逐段揭示，走到分岔后两段公路都可在地图上追溯',()=>{
+  const stops=['south_of_tower','tower_south_highway','tower_far_south_highway'];
+  const scenes=Object.fromEntries(stops.map(id=>[id,{chapter:'desert'}]));
+  for(let i=1;i<=stops.length;i++){
+    const visited=stops.slice(0,i);
+    const model=buildChapterMap({state:{chapter:'desert',room:visited.at(-1),visited},rooms:DESERT_ROOMS,scenes});
+    const nodes=illustratedMapNodes(model);
+    assert.deepEqual(new Set(nodes.map(n=>n.id)),new Set(visited));
+    assert.equal(model.edges.length,2*(i-1));
+    for(const edge of model.edges){
+      const from=nodes.find(n=>n.id===edge.from),to=nodes.find(n=>n.id===edge.to);
+      assert.equal(from.x,to.x);assert.equal(edge.direction,from.y<to.y?'s':'n');
+      assert.ok(chartConnection(edge,nodes,'desert',model.edges).road);
+    }
+  }
+});
+
+test('公路分岔和十字路口分别探索后，走过中间路段才画出连接线',()=>{
+  const fork='tower_far_south_highway',road='tower_crossroads_highway',crossing='tower_desert_crossroads';
+  const scenes=Object.fromEntries([fork,road,crossing].map(id=>[id,{chapter:'desert'}]));
+  const map=visited=>buildChapterMap({state:{chapter:'desert',room:visited.at(-1),visited},rooms:DESERT_ROOMS,scenes});
+  assert.equal(map([fork,crossing]).edges.length,0);
+  const connected=map([fork,crossing,road]),nodes=illustratedMapNodes(connected);
+  assert.equal(connected.edges.length,4);
+  for(const edge of connected.edges){
+    assert.ok(['nw','se'].includes(edge.direction));
+    assert.ok(chartConnection(edge,nodes,'desert',connected.edges).road);
+  }
+});
