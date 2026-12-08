@@ -106,7 +106,7 @@ test('铺面公路在塔西南和十字路口间正反各走五分钟，沿路�
   assert.match(await go('sw',highway,20),/faint outline on the northeast horizon/);
   assert.ok(roadrunnerView(session.state).visible);
   const branches=session.currentRoom().exits(session.state);
-  for(const direction of ['e','se','s'])assert.equal(branches[direction],undefined);
+  for(const direction of ['e','se','s'])assert.equal(branches[direction].to,'highway_western_desert');
   assert.match(await go('look ne',highway),/see the tower that way/);
   assert.match(await go('look sw',highway),/see the southwest road that way/);
   assert.match(await go('examine paved road',highway),/northeast towards the tower/);

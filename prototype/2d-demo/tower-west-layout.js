@@ -209,10 +209,20 @@ export const TOWER_WEST_LAYOUT = {
       across([[0,151,193],[45,149,185],[97,144,177],[150,145,169],[194,148,169]]),
       across([[259,170,184],[290,168,191],[318,158,186],[350,153,179],[395,151,173],
         [440,154,172],[480,151,177]]),
+      // Bare gravel below the asphalt splits around the foreground sage.
+      along([[165,191,273],[189,169,291],[207,153,277],[224,132,262],
+        [247,118,246],[263,110,204],[288,101,202]]),
+      across([[247,189,215],[272,184,214],[292,186,215],[313,201,224],
+        [331,213,228],[348,216,233],[362,219,236]]),
     ],
-    exitAnchors:{n:[221,99],ne:[440,96],nw:[40,111],sw:[24,250],w:[16,169],e:[464,164]},
-    exitApproaches:{n:[0,-1],ne:[1,-.65],nw:[-1,-.45],sw:[-1,.5],w:[-1,.1],e:[1,0]},
+    exitAnchors:{n:[221,99],ne:[440,96],nw:[40,111],sw:[24,250],w:[16,169],e:[464,164],
+      s:[168,274],se:[350,226]},
+    exitApproaches:{n:[0,-1],ne:[1,-.65],nw:[-1,-.45],sw:[-1,.5],w:[-1,.1],e:[1,0],
+      s:[-.1,1],se:[1,.45]},
     sourceArrivals:{
+      highway_western_desert:{x:174,y:236,face:'up',entrance:'s',byDirection:{
+        nw:{x:312,y:212,face:'left',entrance:'se'},
+      }},
       tower_southwest_road:{x:70,y:233,face:'right',entrance:'sw'},
       south_of_tower:{x:426,y:163,face:'left',entrance:'e'},
       tower_southern_desert:{x:67,y:169,face:'right',entrance:'w'},

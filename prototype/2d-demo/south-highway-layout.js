@@ -8,8 +8,12 @@ export const SOUTH_HIGHWAY_LAYOUT={
       s:[89,273],sw:[29,258],w:[16,176],nw:[65,122]},
     exitApproaches:{n:[0,-1],ne:[.8,-1],e:[1,0],se:[.8,1],
       s:[-.12,1],sw:[-.8,1],w:[-1,0],nw:[-.8,-1]},
-    exitLabelAnchors:{n:[155,61]},unfinishedDirections:['ne','e','se','sw','w','nw'],
+    exitLabelAnchors:{n:[155,61]},unfinishedDirections:['ne','e','se'],
     sourceArrivals:{
+      highway_western_desert:{x:56,y:176,face:'right',entrance:'w',byDirection:{
+        ne:{x:56,y:232,face:'up',entrance:'sw'},
+        se:{x:94,y:148,face:'down',entrance:'nw'},
+      }},
       south_of_tower:{x:143,y:150,face:'down',entrance:'n'},
       tower_far_south_highway:{x:99,y:238,face:'up',entrance:'s'},
     },

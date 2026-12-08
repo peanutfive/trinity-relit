@@ -2,6 +2,7 @@ import {SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DE
 import {easternFoothillRooms,enterFoothills,handleFoothillSlope,towerWalkText,EASTERN_FOOTHILLS} from './eastern-foothills-story.js';
 import {easternTowerRooms} from './northeast-tower-story.js';
 import {SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,southTowerRooms} from './south-tower-story.js';
+import {WESTERN_HIGHWAY_DESERT,westernHighwayDesertEntrance,westernHighwayDesertRoom} from './western-highway-desert-story.js';
 import {ROADSIDE_SHED} from './roadside-shed-story.js';
 import {outerJeepDoorOpen,parkedDoorEvents,parkedJeepEntrance,parkedJeepRoom} from './parked-jeep-story.js';
 export {outerJeepDoorOpen};
@@ -112,7 +113,7 @@ export const outerRoadEndingIntro=
 const openGround=new Set([
   SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,
   EASTERN_DESERT,EASTERN_FOOTHILLS,northTower,northeastTower,'east_of_tower',
-  SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,ROADSIDE_SHED,
+  SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,ROADSIDE_SHED,WESTERN_HIGHWAY_DESERT,
 ]);
 // Both reading the distant scene and receiving the free warning acknowledge it.
 export function handleTowerOuterApproach(s,e,cmd){
@@ -160,6 +161,7 @@ function landscapeEvents(room,trail){
 }
 
 export const TOWER_WEST_ROOMS={
+  [WESTERN_HIGHWAY_DESERT]:westernHighwayDesertRoom(horizonEvents),
   ...SOUTH_DESERT_ROOMS,
   ...easternFoothillRooms(enterEasternDesert(EASTERN_FOOTHILLS),horizonEvents),
   ...easternTowerRooms({enterEasternDesert,enterFoothills,horizonEvents}),
@@ -199,7 +201,7 @@ export const TOWER_WEST_ROOMS={
   [flank]:{
     name:'Southwest of Tower',cn:'塔西南',
     desc:()=>"A paved road leads northeast towards the tower, and southwest into the desert. There's also a dirt trail bearing north.\n\n铺面公路朝东北通往高塔，朝西南伸入沙漠。另有一条土路通向北面。",
-    exits:()=>({n:west,ne:'base_of_tower',e:{to:SOUTH_OF_TOWER,walkTurns:20},sw:{to:SOUTHWEST_ROAD,walkTurns:20},nw:enterSand,w:enterSouthernDesert(flank)}),
+    exits:()=>({n:west,ne:'base_of_tower',e:{to:SOUTH_OF_TOWER,walkTurns:20},se:westernHighwayDesertEntrance,s:westernHighwayDesertEntrance,sw:{to:SOUTHWEST_ROAD,walkTurns:20},nw:enterSand,w:enterSouthernDesert(flank)}),
     events:[...horizonEvents(flank),
       examine('tower_flank_paved_road',roadNouns,'The road leads northeast towards the tower, and southwest into the desert.\n\n公路向东北通往高塔，向西南伸入沙漠。'),
       examine('tower_flank_dirt_trail',['trail','dirt trail','土路','小径'],'The dirt trail bends north around the tower.\n\n土路向北弯去，绕着高塔延伸。')],

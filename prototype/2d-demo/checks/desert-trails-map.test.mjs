@@ -216,3 +216,24 @@ test('公路分岔和十字路口分别探索后，走过中间路段才画出�
     assert.ok(chartConnection(edge,nodes,'desert',connected.edges).road);
   }
 });
+
+test('西侧荒地按来路显示已知方向，查地图不会挑选随机目的地',t=>{
+  const flat='highway_western_desert',highway='tower_south_highway',tower='south_of_tower';
+  const visited=[highway,tower],scenes=Object.fromEntries([...visited,flat].map(id=>[id,{chapter:'desert'}]));
+  function explore(room,visited,origin){
+    return buildChapterMap({state:{chapter:'desert',room,visited,counters:{western_highway_desert_origin:origin}},rooms:DESERT_ROOMS,scenes});
+  }
+  t.mock.method(Math,'random',()=>assert.fail('地图选取了随机落点'));
+  assert.ok(!explore(highway,visited,0).nodes.some(node=>node.id===flat));
+  const known=[...visited,flat];
+  for(const [origin,targets] of [[1,[tower]],[2,[highway]],[3,[highway,tower]]]){
+    const map=explore(flat,known,origin),nodes=illustratedMapNodes(map);
+    const exits=map.edges.filter(edge=>edge.from===flat && edge.direction==='ne');
+    assert.deepEqual(new Set(exits.map(edge=>edge.to)),new Set(targets));
+    assert.equal(nodes.find(node=>node.id===flat).icon,'dune');
+    for(const edge of exits){
+      assert.equal(!!edge.uncertain,targets.length>1);
+      if(edge.uncertain)assert.ok(chartConnection(edge,nodes,'desert',map.edges).schematic);
+    }
+  }
+});

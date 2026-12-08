@@ -1,3 +1,4 @@
+import {westernHighwayDesertEntrance} from './western-highway-desert-story.js';
 import {ROADSIDE_SHED,roadsideShedRoom} from './roadside-shed-story.js';
 
 export const SOUTH_OF_TOWER='south_of_tower';
@@ -75,13 +76,13 @@ export function southTowerRooms(horizonEvents){
     [SOUTH_OF_TOWER]:{
       name:'South of Tower',cn:'塔南',
       desc:()=>'A paved road bears north towards the tower, and south into the desert.\n\n一条铺面公路向北通往高塔，向南延伸进荒漠。',
-      exits:()=>({n:walk('base_of_tower'),ne:walk('east_of_tower'),e:walk(crater),s:walk(SOUTH_HIGHWAY),w:walk('sw_of_tower'),nw:walk('west_of_tower')}),
+      exits:()=>({n:walk('base_of_tower'),ne:walk('east_of_tower'),e:walk(crater),s:walk(SOUTH_HIGHWAY),sw:westernHighwayDesertEntrance,w:walk('sw_of_tower'),nw:walk('west_of_tower')}),
       events:highwayEvents(SOUTH_OF_TOWER,'tower_south',horizonEvents),
     },
     [SOUTH_HIGHWAY]:{
       name:'Paved Road',cn:'塔南公路',
       desc:()=>'A paved road, straight and level, bears in a north/south line across the desert.\n\n笔直平坦的铺面公路从北向南穿过荒漠。',
-      exits:()=>({n:walk(SOUTH_OF_TOWER),s:walk(FAR_SOUTH_HIGHWAY)}),
+      exits:()=>({n:walk(SOUTH_OF_TOWER),s:walk(FAR_SOUTH_HIGHWAY),sw:westernHighwayDesertEntrance,w:westernHighwayDesertEntrance,nw:westernHighwayDesertEntrance}),
       events:highwayEvents(SOUTH_HIGHWAY,'tower_south_highway',horizonEvents),
     },
     [FAR_SOUTH_HIGHWAY]:{
@@ -93,7 +94,7 @@ export function southTowerRooms(horizonEvents){
     [CROSSROADS_HIGHWAY]:{
       name:'Paved Road',cn:'路口东南公路',
       desc:()=>'A paved road leads southeast and northwest across the desert.\n\n一条铺面公路从东南向西北穿过荒漠。',
-      exits:()=>({nw:walk('tower_desert_crossroads'),se:walk(FAR_SOUTH_HIGHWAY)}),
+      exits:()=>({n:westernHighwayDesertEntrance,ne:westernHighwayDesertEntrance,e:westernHighwayDesertEntrance,nw:walk('tower_desert_crossroads'),se:walk(FAR_SOUTH_HIGHWAY)}),
       events:[...horizonEvents(CROSSROADS_HIGHWAY),
         {id:'crossroads_highway_pavement',match:{verb:['examine'],noun:generalRoad},
           text:'The paved road leads southeast and northwest, into the desert.\n\n铺面公路向东南和西北延伸，两头都通向荒漠。'},
