@@ -1,0 +1,30 @@
+// The returning road curves behind the shed. Its nearest usable shoulder is on the right.
+export const ROADSIDE_SHED_LAYOUT={
+  tower_roadside_shed:{
+    chapter:'desert',objectId:437,image:'./assets/desert-roadside-shed-v1.webp',
+    spawn:[204,177],looseAnchor:[216,188],
+    // Players can walk along the front and right walls but never across the
+    // building footprint. The distant silhouettes belong to the background.
+    walkablePolygons:[[[0,174],[58,174],[121,175],[146,178],[159,174],[169,163],
+      [169,144],[169,129],[183,125],[197,121],[204,118],[194,113],[184,111],
+      [194,108],[208,111],[221,115],[229,119],[229,124],[224,129],[216,136],
+      [270,136],[313,139],[371,140],[418,139],[480,136],[480,288],[0,288]]],
+    blockedPolygons:[
+      [[15,263],[17,258],[23,258],[30,263],[28,268],[15,268]],
+      [[21,226],[23,218],[38,215],[54,219],[62,225],[56,231],[33,232]],
+      [[414,240],[418,232],[436,229],[448,234],[448,241],[437,247],[417,246]],
+    ],
+    exitAnchors:{n:[213,120]},exitApproaches:{n:[1,-.47]},exitSpans:{n:[[211,121],[216,121]]},
+    exitLabelAnchors:{n:[213,76]},
+    sourceArrivals:{tower_far_south_highway:{x:178,y:135,face:'down',entrance:'n'}},
+    lookouts:{
+      shed:{label:'储物棚',approach:[166,181],points:[[19,109],[50,89],[161,86],
+        [170,102],[165,104],[164,163],[149,172],[27,170],[24,111]]},
+      road:{approach:[199,146],points:[[174,129],[194,124],[204,123],[199,127],[182,134],[174,135]]},
+      mountains:{approach:[393,157],points:[[281,104],[308,101],[329,100],[344,96],
+        [373,93],[397,98],[437,92],[461,97],[479,94],[479,109],[281,109]]},
+      ambient:{label:'听听四周',command:'listen',approach:[316,164],
+        points:[[337,120],[346,115],[355,115],[361,120],[363,129],[337,130]]},
+    },
+  },
+};

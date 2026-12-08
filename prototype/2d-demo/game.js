@@ -118,6 +118,7 @@ import { isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryE
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
 import { DEFAULT_BINDINGS, loadPreferences, savePreferences, keyLabel } from './settings.js';
 import { createAudio } from './audio.js';
+import {ROADSIDE_SHED,parseShedSound} from './roadside-shed-story.js';
 import { drawScene, drawActor, drawOcclusion, artStatus, ensureSceneArt, requestedSceneArt, currentPlate, propImage } from './art.js';
 import { ITEMS } from './exploration-items.js';
 
@@ -563,7 +564,7 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
-    if(moved)cabinSelection=null;
+    if(moved){cabinSelection=null;sound.stopAmbienceCue();}
     gardenFlight=null;
     if(preferences.video.effects && !moved && ['herb_garden','cottage'].includes(destination.room)
       && before.itemLoc.lemming==='cage' && destination.itemAt('lemming')==='destroyed'){
@@ -584,6 +585,8 @@ async function command(input, actions = [], observedId = null) {
     else if(!hiveBefore.honeyTaken && hiveAfter.honeyTaken)hiveMoment={kind:'honey',time:clock};
     if(before.room==='under_cliff' && destination.turns>before.turns
       && ['listen','listen to hive','listen to bees'].includes(input))sound.playHiveBuzz();
+    if(before.room===ROADSIDE_SHED && !moved && !destination.dead && destination.turns>before.turns
+      && parseShedSound(before,input.trim().toLowerCase())?.noun==='outside')sound.playIdlingEngines();
     if(!moved && ['bottom_scaffold','south_beach'].includes(destination.room)
       && pacificCoastView(before).doorsOpen!==pacificCoastView(destination).doorsOpen)coastPressTime=clock;
     const shell=coconutView(before);

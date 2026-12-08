@@ -35,9 +35,10 @@ export const SOUTH_HIGHWAY_LAYOUT={
       s:[235,275],sw:[93,261],w:[16,164],nw:[54,116]},
     exitApproaches:{n:[0,-1],ne:[.9,-.6],e:[1,0],se:[1,.42],
       s:[0,1],sw:[-.8,1],w:[-1,0],nw:[-1,-.4]},
-    exitLabelAnchors:{n:[240,56]},unfinishedDirections:['ne','e','se','s','sw','w'],
+    exitLabelAnchors:{n:[240,56]},unfinishedDirections:['ne','e','se','sw','w'],
     sourceArrivals:{
       tower_south_highway:{x:239,y:147,face:'down',entrance:'n'},
+      tower_roadside_shed:{x:236,y:237,face:'up',entrance:'s'},
       tower_crossroads_highway:{x:95,y:126,face:'right',entrance:'nw'},
     },
     lookouts:{

@@ -2,6 +2,7 @@ import {SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DE
 import {easternFoothillRooms,enterFoothills,handleFoothillSlope,towerWalkText,EASTERN_FOOTHILLS} from './eastern-foothills-story.js';
 import {easternTowerRooms} from './northeast-tower-story.js';
 import {SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,southTowerRooms} from './south-tower-story.js';
+import {ROADSIDE_SHED} from './roadside-shed-story.js';
 import {outerJeepDoorOpen,parkedDoorEvents,parkedJeepEntrance,parkedJeepRoom} from './parked-jeep-story.js';
 export {outerJeepDoorOpen};
 export {EASTERN_DESERT};
@@ -111,7 +112,7 @@ export const outerRoadEndingIntro=
 const openGround=new Set([
   SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,
   EASTERN_DESERT,EASTERN_FOOTHILLS,northTower,northeastTower,'east_of_tower',
-  SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,
+  SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,ROADSIDE_SHED,
 ]);
 // Both reading the distant scene and receiving the free warning acknowledge it.
 export function handleTowerOuterApproach(s,e,cmd){

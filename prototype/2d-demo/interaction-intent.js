@@ -14,7 +14,8 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.id==='moor:toadstools')return find('examine ');
   if(object.kind==='giant_paper_bird' || object.kind==='japan_air_threshold')return actions[0]?.command;
   if(object.kind==='skink_feet'||object.kind==='skink_hand')return actions[0]?.command;
-  if(['ug_map','tundra_sea','desert_landmark','parked_jeep'].includes(object.kind))return find('examine ');
+  if(object.kind==='desert_landmark')return actions[0]?.command;
+  if(['ug_map','tundra_sea','parked_jeep'].includes(object.kind))return find('examine ');
   if(object.kind==='jeep_door')return seen?(find('open ')||find('close ')):find('examine ');
   if(object.kind==='ug_crevice' && heldItem==='splinter' && state.carrying('splinter') && state.hasFlag('underground_skink_in_crevice'))return 'put splinter in crevice';
   if(object.kind==='tide_fruit')return seen?find('point at '):find('examine ');

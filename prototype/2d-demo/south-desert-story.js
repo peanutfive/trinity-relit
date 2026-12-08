@@ -1,4 +1,5 @@
 import {SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY} from './south-tower-story.js';
+import {ROADSIDE_SHED,parseShedSound} from './roadside-shed-story.js';
 
 export const SOUTHERN_DESERT='tower_southern_desert';
 export const DESERT_CROSSROADS='tower_desert_crossroads';
@@ -82,12 +83,14 @@ const directions={
 };
 const local=s=>[SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD].includes(s.room);
 const towerRoads=[SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY];
-const towerOutlooks=[EASTERN_DESERT,'north_of_tower','ne_of_tower','east_of_tower','south_of_tower',...towerRoads];
+const towerOutlooks=[EASTERN_DESERT,'north_of_tower','ne_of_tower','east_of_tower','south_of_tower',ROADSIDE_SHED,...towerRoads];
 const namedRoad=Object.values(roadNames).flat();
 
 export function parseSouthDesert(s,raw){
   if(!local(s)&&s.room!=='tower_eastern_foothills'&&!towerOutlooks.includes(s.room))return null;
   const text=raw.trim().toLowerCase();
+  const sound=parseShedSound(s,text);
+  if(sound)return sound;
   const look=/^look(?: towards| to the)? (.+)$/.exec(text)||/^(?:向|往|朝)(.+?)看$/.exec(text);
   if(look&&Object.hasOwn(directions,look[1]))return {type:'simple',verb:'southern_look_direction',noun:directions[look[1]]};
   // Allow the player to name one of the roads in the crossroads clarification.
@@ -98,6 +101,9 @@ const whichRoad=bil('Which road do you mean, the southeast road, the southwest r
 const whichPaved=bil('Which paved road do you mean, the southeast road or the southwest road?','你指的是弯向东南的公路，还是贯穿西南的公路？');
 const notHere=(noun,cn)=>bil("You can't see any "+noun+' here.','这里看不到'+cn+'。');
 export function freeSouthDesertObservation(s,cmd){
+  if(s.room===ROADSIDE_SHED&&cmd?.verb==='roadside_listen'&&cmd.noun==='voices'){
+    return "You can't hear that here.\n\n你在这里听不清那声音。";
+  }
   if(towerOutlooks.includes(s.room)&&cmd?.verb==='examine'){
     if(towerRoads.includes(s.room)&&roadNames.southeast.includes(cmd.noun))return notHere('southeast road','东南公路');
     if(s.room===SOUTH_HIGHWAY||s.room===CROSSROADS_HIGHWAY){
@@ -111,7 +117,7 @@ export function freeSouthDesertObservation(s,cmd){
       if(['poles','矮杆'].includes(cmd.noun))return notHere('poles','线杆');
       if(['south road','南方公路'].includes(cmd.noun))return notHere('south road','南面的公路');
     }
-    if((towerRoads.includes(s.room)||s.room==='east_of_tower'||s.room==='south_of_tower')&&['crater','浅坑'].includes(cmd.noun))return notHere('crater','浅坑');
+    if((towerRoads.includes(s.room)||s.room===ROADSIDE_SHED||s.room==='east_of_tower'||s.room==='south_of_tower')&&['crater','浅坑'].includes(cmd.noun))return notHere('crater','浅坑');
     if(['foothills','山麓','山脚'].includes(cmd.noun))return notHere('foothills','山麓');
     if(s.room!==EASTERN_DESERT&&['hills','丘陵'].includes(cmd.noun))return notHere('hills','丘陵');
   }

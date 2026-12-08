@@ -7,6 +7,7 @@ import {roadrunnerView} from '../roadrunner-story.js';
 import {buildChapterMap} from '../chapter-map.js';
 import {DESERT_ROOMS} from '../shack-story.js';
 import {SOUTH_OF_TOWER as south,SOUTH_HIGHWAY as road,FAR_SOUTH_HIGHWAY as junction,CROSSROADS_HIGHWAY as connector} from '../south-tower-story.js';
+import {ROADSIDE_SHED as shed} from '../roadside-shed-story.js';
 
 const base='base_of_tower',crater='shallow_crater',legacy='desert_5';
 async function atBase(){
@@ -163,5 +164,46 @@ test('弯向西北的公路连接南部岔口和原有十字路口，可从两�
     await game.deserialize(saved);
     await go(direction,fromSouth?crossroads:junction,20);
     assert.equal(desertClockView(game.state).seconds,before+600);
+  }
+});
+
+test('沿公路步行到储物棚后区分棚屋与环境声，存档后从北边返回岔口',async()=>{
+  const {game,go}=await atBase();
+  await go('s',south,20);await go('s',road,20);await go('s',junction,20);
+  const before=desertClockView(game.state).seconds;
+  assert.match(await go('s',shed,20),/Muted voices and crackling radios/);
+  assert.equal(game.currentRoom().cn,'储物棚后方');
+  assert.equal(roadrunnerView(game.state).birdRoom,shed);
+  assert.match(await go('examine shed',shed),/nondescript metal structure/);
+  assert.match(await go('听听四周',shed),/mutter of idling engines/);
+  assert.match(await go('listen to shed',shed),/shed is silent/);
+  assert.match(await go('listen to voices',shed,0),/can't hear that here/);
+  await game.deserialize(game.serialize());
+  assert.match(await go('listen',shed),/idling engines/);
+  assert.match(await go('向北看',shed),/south road/);
+  assert.match(await go('examine mountains',shed),/eastern horizon/);
+  assert.match(await go('examine road',shed),/north towards the tower/);
+  assert.match(await go('examine horizon',shed),/Little can be seen/);
+  assert.match(await go('examine lines',shed),/instrument lines/);
+  assert.deepEqual(Object.keys(game.currentRoom().exits(game.state)),['n']);
+  assert.ok(!game.state.visited.has('behind_shed'));
+  await go('n',junction,20);
+  assert.equal(desertClockView(game.state).seconds,before+49*15);
+  assert.ok(game.state.has('spade')&&roadrunnerView(game.state).visible);
+});
+
+test('五点二十五分从棚后北返刚好到达，晚一拍则赶不到岔口',async()=>{
+  const {game,go}=await atBase();
+  await go('s',south,20);await go('s',road,20);await go('s',junction,20);await go('s',shed,20);
+  const boundary=(5*60+25)*60;
+  while(desertClockView(game.state).seconds<boundary)await go('listen',shed);
+  assert.equal(desertClockView(game.state).seconds,boundary);
+  const saved=game.serialize();
+  for(const alreadyLate of [false,true]){
+    await game.deserialize(saved);
+    if(alreadyLate)await go('listen',shed);
+    await game.processInput('n');
+    assert.ok(game.state.dead);
+    assert.equal(game.state.room,alreadyLate?shed:junction);
   }
 });

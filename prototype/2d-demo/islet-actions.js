@@ -63,11 +63,12 @@ export function getIsletHotspots(state,options={}) {
       barrel:'悬筒', lines:'线缆', shelters:'远处的房舍', jeep:'吉普车'};
     for (const [noun, spot] of Object.entries(layout.lookouts)) {
       const [x,y] = spot.approach;
+      const verb=spot.command==='listen'?'倾听':'观察';
       objects.push({
-        id:room+':'+noun.replaceAll(' ','-'), kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:labels[noun], baked:true,
+        id:room+':'+noun.replaceAll(' ','-'), kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:spot.label||labels[noun], baked:true,
         x,y,radius:16, pointerShape:{kind:'polygon',points:spot.points,priority:1,
           touchPadding:['tower','lines','framework','barrel','shelters'].includes(noun)?4:0},
-        physicalHint:'观察', actions:[action('观察','examine '+noun)],
+        physicalHint:verb, actions:[action(verb,spot.command||'examine '+noun)],
       });
     }
   }

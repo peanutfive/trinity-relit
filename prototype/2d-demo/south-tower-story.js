@@ -1,3 +1,5 @@
+import {ROADSIDE_SHED,roadsideShedRoom} from './roadside-shed-story.js';
+
 export const SOUTH_OF_TOWER='south_of_tower';
 export const SOUTH_HIGHWAY='tower_south_highway';
 export const FAR_SOUTH_HIGHWAY='tower_far_south_highway';
@@ -48,11 +50,14 @@ function highwayEvents(room,prefix,horizonEvents){
       look('_look_road',['n','s'],seeMain)
     );
   }else{
-    events.push(
-      examine('_pavement',[...generalRoad,...mainRoad],alongMain),
-      look('_look_tower',['n'],'You see the tower that way.\n\n朝那个方向能望见高塔。'),
-      look('_look_road',['s'],seeMain)
-    );
+    events.push(examine('_pavement',[...generalRoad,...mainRoad],alongMain));
+    if(room===ROADSIDE_SHED){
+      events.push(look('_look_road',['n','s'],seeMain),
+        look('_look_northeast',['ne'],'You see the shelter that way.\n\n往那边能看到掩体。'));
+    }else{
+      events.push(look('_look_tower',['n'],'You see the tower that way.\n\n朝那个方向能望见高塔。'),
+        look('_look_road',['s'],seeMain));
+    }
   }
   const ground=['desert','荒地','沙漠'];
   if(!junction)ground.push('trail','土路');
@@ -66,6 +71,7 @@ function highwayEvents(room,prefix,horizonEvents){
 
 export function southTowerRooms(horizonEvents){
   return {
+    [ROADSIDE_SHED]:roadsideShedRoom(walk(FAR_SOUTH_HIGHWAY),highwayEvents(ROADSIDE_SHED,'roadside_shed',horizonEvents)),
     [SOUTH_OF_TOWER]:{
       name:'South of Tower',cn:'塔南',
       desc:()=>'A paved road bears north towards the tower, and south into the desert.\n\n一条铺面公路向北通往高塔，向南延伸进荒漠。',
@@ -81,7 +87,7 @@ export function southTowerRooms(horizonEvents){
     [FAR_SOUTH_HIGHWAY]:{
       name:'Paved Road',cn:'南部公路岔口',
       desc:()=>'A paved road bears north and south across the desert. Another road bends northwest, and a dirt trail wanders off to the southeast.\n\n一条铺面公路自北向南穿过荒漠。另一条路弯向西北，还有一条土路蜿蜒着通向东南。',
-      exits:()=>({n:walk(SOUTH_HIGHWAY),nw:walk(CROSSROADS_HIGHWAY)}),
+      exits:()=>({n:walk(SOUTH_HIGHWAY),nw:walk(CROSSROADS_HIGHWAY),s:walk(ROADSIDE_SHED)}),
       events:highwayEvents(FAR_SOUTH_HIGHWAY,'tower_far_south_highway',horizonEvents),
     },
     [CROSSROADS_HIGHWAY]:{
