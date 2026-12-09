@@ -1037,6 +1037,10 @@ function interactWith(object) {
   portrait=object.kind==='woman'?(engine.state.room==='broad_walk'?'bird_woman':'umbrella_woman'):null;
   animateAction(/^(take|get|pick)/.test(input)?'pickup':'inspect');
   const actions=[];
+  if(object.kind==='desert_landmark' && input===object.actions[0]?.command){
+    for(const choice of object.actions.slice(1))
+      actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
+  }
   const shadowInReach=engine.state.room==='chasms_brink' ? brinkShadowBeat(engine.state)!==null
     :engine.state.room==='wabe_mesa' && vertexShadowView(engine.state).sector===6;
   if(shadowInReach && input.startsWith('examine ') && object.kind!=='completion_oak'){

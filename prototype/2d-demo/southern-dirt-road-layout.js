@@ -13,14 +13,16 @@ export const SOUTHERN_DIRT_ROAD_LAYOUT={
     exitApproaches:{nw:[-1,-.51],sw:[-.8,1],s:[0,1],se:[.8,1]},
     exitLabelAnchors:{nw:[216,66],w:[96,148]},
     exitLabels:{sw:'西南 · 旷野',s:'南 · 旷野',se:'东南 · 旷野'},
-    unfinishedDirections:['e','ne'],
     sourceArrivals:{
       tower_far_south_highway:{x:56,y:166,face:'right',entrance:'w',byDirection:{se:northwest}},
       tower_roadside_shed:northwest,
       highway_eastern_desert:{x:234,y:154,face:'down',entrance:'n'},
+      southern_foothills:{x:359,y:147,face:'down',entrance:'ne',byDirection:{
+        w:{x:421,y:171,face:'left',entrance:'e'},
+      }},
     },
     lookouts:{
-      road:{approach:[131,167],points:[[85,141],[98,146],[124,163],[127,169],[113,166],[92,152]]},
+      road:{label:'土路',approach:[131,167],points:[[85,141],[98,146],[124,163],[127,169],[113,166],[92,152]]},
       tower:{approach:[57,144],points:[[22,95],[26,95],[27,103],[21,103]]},
       mountains:{approach:[408,149],points:[[313,100],[344,98],[372,94],[394,97],[420,94],
         [441,91],[451,94],[467,93],[479,94],[479,105],[313,105]]},

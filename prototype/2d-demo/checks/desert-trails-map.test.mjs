@@ -273,3 +273,21 @@ test('东南土路的地图只显示实际来路对应的西向出口',()=>{
     assert.ok(!edges.some(e=>['se','s','sw'].includes(e.direction)));
   }
 });
+
+test('南部山麓分开显示已走过的荒地和土路，陡坡不会绘成道路',t=>{
+  const hill='southern_foothills',flat='highway_eastern_desert',road='southern_dirt_road';
+  const scenes=Object.fromEntries([hill,flat,road].map(id=>[id,{chapter:'desert'}]));
+  const state=new GameState();state.chapter='desert';state.room=road;state.visited=new Set([road]);
+  const map=()=>buildChapterMap({state,rooms:DESERT_ROOMS,scenes});
+  t.mock.method(Math,'random',()=>assert.fail('查阅山麓地图不应决定西向的落点'));
+  assert.ok(!map().nodes.some(node=>node.id===hill));
+  DESERT_ROOMS[road].exits(state).e.act?.(state);state.room=hill;state.visited.add(hill);
+  assert.ok(!map().nodes.some(node=>node.id===flat));
+  state.visited.add(flat);
+  const chart=map(),nodes=illustratedMapNodes(chart),out=chart.edges.filter(edge=>edge.from===hill);
+  assert.ok(nodes.find(node=>node.id===hill).x>nodes.find(node=>node.id===road).x);
+  assert.ok(!out.some(edge=>['ne','e','se'].includes(edge.direction)));
+  const west=out.filter(edge=>edge.direction==='w');
+  assert.deepEqual(new Set(west.map(edge=>edge.to)),new Set([flat,road]));
+  assert.ok(west.every(edge=>edge.uncertain&&chartConnection(edge,nodes,'desert',chart.edges).schematic));
+});

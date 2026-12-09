@@ -64,11 +64,13 @@ export function getIsletHotspots(state,options={}) {
     for (const [noun, spot] of Object.entries(layout.lookouts)) {
       const [x,y] = spot.approach;
       const verb=spot.command==='listen'?'倾听':'观察';
+      const actions=[action(verb,spot.command||'examine '+noun)];
+      if(noun==='foothills')actions.push({id:'foothills-climb',label:'试着攀爬',command:'climb foothills'});
       objects.push({
         id:room+':'+noun.replaceAll(' ','-'), kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:spot.label||labels[noun], baked:true,
         x,y,radius:16, pointerShape:{kind:'polygon',points:spot.points,priority:1,
           touchPadding:['tower','lines','framework','barrel','shelters'].includes(noun)?4:0},
-        physicalHint:verb, actions:[action(verb,spot.command||'examine '+noun)],
+        physicalHint:verb, actions,
       });
     }
   }

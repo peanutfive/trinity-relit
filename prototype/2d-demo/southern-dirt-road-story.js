@@ -1,11 +1,12 @@
+import {SOUTHERN_FOOTHILLS,southernFoothillEntrance} from './southern-foothills-story.js';
 export const SOUTHERN_DIRT_ROAD='southern_dirt_road';
 const junction='tower_far_south_highway',shed='tower_roadside_shed',flat='highway_eastern_desert';
 const originCounter='southern_dirt_road_origin';
-const sources=[null,junction,shed,flat];
+const sources=[null,junction,shed,flat,SOUTHERN_FOOTHILLS];
 export const tracklessSouthDirections=['se','s','sw'];
 
 export function enterSouthernDirtRoad(from){
-  return {to:SOUTHERN_DIRT_ROAD,walkTurns:from===flat?30:20,
+  return {to:SOUTHERN_DIRT_ROAD,walkTurns:from===flat||from===SOUTHERN_FOOTHILLS?30:20,
     text:'You amble for several minutes.\n\n你缓步走了几分钟。',
     act(s){s.setCnt(originCounter,sources.indexOf(from));}};
 }
@@ -16,7 +17,7 @@ export function southernDirtRoadRoom(north,horizonEvents,tracklessRefusal){
     exits(s){
       const fromShed=sources[s.counters?.[originCounter]]===shed;
       const west=fromShed?{to:shed,walkTurns:30,text:'You walk for several minutes.\n\n你走了几分钟。'}:junction;
-      const exits={n:north,w:west,nw:west};
+      const exits={n:north,ne:southernFoothillEntrance,e:southernFoothillEntrance,w:west,nw:west};
       for(const dir of tracklessSouthDirections)exits[dir]={to:road,when:()=>false,fail:tracklessRefusal};
       return exits;
     },

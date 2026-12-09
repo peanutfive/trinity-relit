@@ -1,0 +1,35 @@
+export const SOUTHERN_FOOTHILLS_LAYOUT={
+  southern_foothills:{
+    chapter:'desert',objectId:222,image:'./assets/desert-southern-foothills-v1.webp',
+    spawn:[196,211],looseAnchor:[220,215],
+    // The line follows the bases of the successive scree fans, rising from
+    // the distant plain at the left to the boulders in the right foreground.
+    walkablePolygons:[[[0,151],[193,151],[220,160],[251,170],[305,181],[343,195],
+      [372,210],[420,220],[480,238],[480,288],[0,288]]],
+    blockedPolygons:[
+      [[0,240],[15,242],[32,244],[48,249],[68,257],[83,269],[95,280],[92,288],[0,288]],
+      [[389,247],[399,240],[413,231],[434,228],[455,235],[474,245],[465,257],[438,263],[405,259]],
+    ],
+    exitAnchors:{n:[181,159],ne:[225,168],e:[329,194],se:[389,222],
+      s:[237,273],sw:[104,262],w:[18,205],nw:[74,161]},
+    exitApproaches:{se:[1,-.4]},
+    exitLabelAnchors:{w:[88,186],ne:[224,143],e:[332,164],se:[389,189]},
+    exitLabels:{ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
+    unfinishedDirections:['n','nw'],
+    sourceArrivals:{
+      southern_dirt_road:{x:56,y:207,face:'right',entrance:'w',byDirection:{
+        ne:{x:132,y:236,face:'up',entrance:'sw'},
+      }},
+      // The desert's southeast approach returns through the western plain.
+      highway_eastern_desert:{x:52,y:205,face:'right',entrance:'w'},
+    },
+    lookouts:{
+      foothills:{approach:[296,208],points:[[278,148],[311,122],[361,104],[415,90],
+        [475,87],[475,174],[378,182],[316,171]]},
+      mountains:{approach:[251,192],points:[[275,106],[306,80],[328,67],[341,78],
+        [356,65],[374,47],[386,55],[399,47],[414,36],[425,27],[442,17],
+        [453,33],[464,29],[479,38],[479,57],[410,70],[350,100],[283,122]]},
+      tower:{approach:[58,176],points:[[22,137],[26,137],[27,145],[21,145]]},
+    },
+  },
+};

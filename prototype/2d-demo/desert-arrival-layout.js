@@ -10,6 +10,7 @@ import {ROADSIDE_SHED_LAYOUT} from './roadside-shed-layout.js';
 import {HIGHWAY_WESTERN_DESERT_LAYOUT} from './highway-western-desert-layout.js';
 import {HIGHWAY_EASTERN_DESERT_LAYOUT} from './highway-eastern-desert-layout.js';
 import {SOUTHERN_DIRT_ROAD_LAYOUT} from './southern-dirt-road-layout.js';
+import {SOUTHERN_FOOTHILLS_LAYOUT} from './southern-foothills-layout.js';
 
 // The saddles lie above the basin. The ranch trail follows a separate cut
 // through its southeastern rim and reaches the bottom of the picture.
@@ -22,6 +23,7 @@ export const DESERT_ARRIVAL_LAYOUT = {
   ...HIGHWAY_WESTERN_DESERT_LAYOUT,
   ...HIGHWAY_EASTERN_DESERT_LAYOUT,
   ...SOUTHERN_DIRT_ROAD_LAYOUT,
+  ...SOUTHERN_FOOTHILLS_LAYOUT,
   ...DESERT_TRAILS_LAYOUT,
   ...DESERT_ROAD_LAYOUT,
   ...SHACK_ROUTE_LAYOUT,

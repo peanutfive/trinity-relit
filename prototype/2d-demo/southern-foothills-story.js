@@ -1,0 +1,42 @@
+export const SOUTHERN_FOOTHILLS='southern_foothills';
+const dirt='southern_dirt_road',flat='highway_eastern_desert';
+const originCounter='southern_foothills_origin',origins=[null,dirt,flat];
+const steep=['ne','e','se'];
+export const steepFoothillText='The foothills are much too steep and rugged to climb.\n\n山坡又陡又崎岖，实在爬不上去。';
+const foothillView='The foothills are as rugged and formidable as the mountains beyond them.\n\n眼前的山麓和更远处的群山一样崎岖险峻。';
+const foothills=['foothills','hills','slope','山麓','山脚','山坡','丘陵'];
+export const southernFoothillEntrance={to:SOUTHERN_FOOTHILLS,walkTurns:30,
+  text:'You amble for several minutes.\n\n你缓步走了几分钟。',
+  act(s){s.setCnt(originCounter,Math.max(0,origins.indexOf(s.room)));}};
+
+function isSteep(s,direction){
+  if(direction==='ne')return !!origins[s.counters?.[originCounter]];
+  return direction==='e'||direction==='se';
+}
+
+export function handleSouthernFoothills(s,e,cmd){
+  if(s.room!==SOUTHERN_FOOTHILLS||cmd?.type!=='direction'||!isSteep(s,cmd.dir))return false;
+  e.print(steepFoothillText);return true;
+}
+
+export function southernFoothillRoom(toFlat,toDirt,horizonEvents){
+  const name=SOUTHERN_FOOTHILLS;
+  const south={...toDirt,walkTurns:30,text:'You walk for several minutes.\n\n你走了几分钟。'};
+  const west={to:flat,possibleTargets:[flat,dirt],walkTurns:30,
+    act(s,e,selected){const destination=selected===flat?toFlat:toDirt;destination.act(s,e,selected);}};
+  return {name:'Foothills',cn:'南部山麓',
+    desc:()=>'A range of foothills slopes up to meet the mountains in the east.\n\n这一带的山麓渐渐抬高，与东方的群山相连。',
+    exits(s){
+      const exits={s:south,sw:south,w:west};
+      for(const dir of steep)if(isSteep(s,dir))exits[dir]={to:name,when:()=>false,fail:steepFoothillText};
+      return exits;
+    },
+    events:[...horizonEvents(name),
+      {id:name+'_look_slope',match:{verb:['southern_look_direction'],noun:steep},text:'You see foothills that way.\n\n往那边望去，可以看见山麓。'},
+      {id:name+'_look_desert',match:{verb:['southern_look_direction']},text:'You see the desert that way.\n\n往那边看去，是一片荒漠。'},
+      {id:name+'_examine',match:{verb:['examine'],noun:foothills},text:foothillView},
+      {id:name+'_climb',match:{verb:['climb'],noun:foothills},text:steepFoothillText},
+      {id:name+'_listen',match:{verb:['highway_desert_listen']},text:"You don't hear anything unusual.\n\n你没有听见什么异样的动静。"},
+      {id:name+'_horizon',match:{verb:['examine'],noun:['horizon','地平线']},text:"Little can be seen from where you're standing.\n\n从你站的地方望去，看不清多少东西。"},
+      {id:name+'_ground',match:{verb:['examine'],noun:['desert','road','trail','沙漠','荒地','路','小径']},act(s,e){e.describeRoom();},text:''}]};
+}

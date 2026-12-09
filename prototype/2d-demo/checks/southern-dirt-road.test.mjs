@@ -55,8 +55,8 @@ test('南侧荒漠三次拒绝均不扣时，存读可续；从土路向北时�
   assert.match(await go('sw',dirt,0),/Little else but desert/);
   assert.equal(desertClockView(game.state).seconds,start+450);
   for(const dir of ['se','s','sw'])assert.equal(game.currentRoom().exits(game.state)[dir].when(),false);
-  assert.equal(game.currentRoom().exits(game.state).e,undefined);
-  assert.equal(game.currentRoom().exits(game.state).ne,undefined);
+  assert.equal(game.currentRoom().exits(game.state).e.to,'southern_foothills');
+  assert.equal(game.currentRoom().exits(game.state).ne.to,'southern_foothills');
   await go('n',east,30);await game.deserialize(game.serialize());
   const exits=game.currentRoom().exits(game.state);
   assert.deepEqual(exits.sw.possibleTargets,[junction,highway]);assert.deepEqual(exits.nw.possibleTargets,[highway,south]);
