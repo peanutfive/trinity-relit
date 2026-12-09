@@ -1,6 +1,7 @@
 import { ROOMS as DESERT } from '../js/data/desert.js';
 import { TOWER_WEST_ROOMS } from './tower-west-story.js';
 import {SOUTH_OF_TOWER,westFromCrater} from './south-tower-story.js';
+import {craterDesertEntrance} from './highway-desert-story.js';
 
 export function shackDoorOpen(state) {
   return !(state.hasFlag?.('shack_door_shut') ?? state.flags?.has?.('shack_door_shut') ?? state.flags?.includes?.('shack_door_shut'));
@@ -63,7 +64,8 @@ export const DESERT_ROOMS = {
     exits:()=>({u:'tower_landing',n:{to:'north_of_tower',walkTurns:20},ne:{to:'ne_of_tower',walkTurns:20},
       e:{to:'east_of_tower',walkTurns:20},se:'shallow_crater',s:{to:SOUTH_OF_TOWER,walkTurns:20},w:'west_of_tower',nw:'nw_of_tower',sw:'sw_of_tower'}),events:[],
   },
-  shallow_crater:{...DESERT.shallow_crater,exits:s=>({...DESERT.shallow_crater.exits(s),w:westFromCrater(s),nw:'base_of_tower',n:{to:'east_of_tower',walkTurns:20}})},
+  shallow_crater:{...DESERT.shallow_crater,exits:s=>({...DESERT.shallow_crater.exits(s),w:westFromCrater(s),
+    nw:'base_of_tower',n:{to:'east_of_tower',walkTurns:20},s:craterDesertEntrance,sw:craterDesertEntrance})},
 };
 
 export const ROOMS = DESERT_ROOMS;

@@ -659,7 +659,8 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [ ] T142 牧场和浅坑一侧的通路待接。
 - [x] T143 四个入口与按来路折返的西北土路已经实走。三个南向止步均不耗回合。[双端实走](prototype/2d-demo/tools/browser-southern-dirt-road.mjs)
 - [x] T144 沙漠侧三条进山路线已实走。南部和东面山麓均可主动试爬；走到陡坡边与主动攀爬分别核对原版耗时。[山麓实走](prototype/2d-demo/tools/browser-south-foothills.mjs)
-- [ ] T145 浅坑南缘的两条冲沟已有候选底图，与公路东侧荒地的往返已在原版走通。
+- [x] T145 浅坑南缘两条冲沟与公路东侧荒地的四种往返组合已从正常存档实走，旧路线亦已复验。[冲沟实走](prototype/2d-demo/tools/browser-crater-washes.mjs)
+- [ ] T146 牧场西北角的西侧沙径已在原版步行往返，场景和跨章通路正在制作。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

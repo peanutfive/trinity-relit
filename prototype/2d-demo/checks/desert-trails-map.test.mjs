@@ -291,3 +291,20 @@ test('南部山麓分开显示已走过的荒地和土路，陡坡不会绘成�
   assert.deepEqual(new Set(west.map(edge=>edge.to)),new Set([flat,road]));
   assert.ok(west.every(edge=>edge.uncertain&&chartConnection(edge,nodes,'desert',chart.edges).schematic));
 });
+
+test('浅坑的南缘通道在到访后显形，从浅坑来才有确定的北向返程',()=>{
+  const crater='shallow_crater',flat='highway_eastern_desert',road='tower_south_highway';
+  const state=new GameState();state.chapter='desert';state.room=crater;state.visited=new Set([crater]);
+  const scenes=Object.fromEntries([crater,flat,road].map(id=>[id,{chapter:'desert'}]));
+  const chart=()=>buildChapterMap({state,rooms:DESERT_ROOMS,scenes});
+  assert.ok(!chart().nodes.some(n=>n.id===flat));
+  for(const [from,entry] of [[crater,'s'],[crater,'sw'],[road,'e']]){
+    state.room=from;state.visited.add(from);
+    DESERT_ROOMS[from].exits(state)[entry].act(state);
+    state.room=flat;state.visited.add(flat);
+    const map=chart(),back=map.edges.filter(e=>e.from===flat&&e.to===crater);
+    assert.deepEqual(back.map(e=>e.direction).sort(),from===crater?['n','ne']:[]);
+    assert.ok(back.every(e=>!e.uncertain));
+    assert.ok(map.edges.some(e=>e.from===crater&&e.to===flat&&e.direction==='sw'));
+  }
+});

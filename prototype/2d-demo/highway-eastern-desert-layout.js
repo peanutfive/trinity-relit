@@ -20,6 +20,9 @@ export const HIGHWAY_EASTERN_DESERT_LAYOUT={
       tower_south_highway:{...west,byDirection:{ne:southwest,se:northwest}},
       tower_far_south_highway:southwest,
       southern_dirt_road:{x:239,y:237,face:'up',entrance:'s'},
+      shallow_crater:{x:237,y:154,face:'down',entrance:'n',byDirection:{
+        sw:{x:364,y:148,face:'down',entrance:'ne'},
+      }},
       southern_foothills:{x:367,y:239,face:'up',entrance:'se'},
     },
     lookouts:{

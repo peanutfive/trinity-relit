@@ -207,3 +207,34 @@ test('五点二十五分从棚后北返刚好到达，晚一拍则赶不到岔�
     assert.equal(game.state.room,alreadyLate?shed:junction);
   }
 });
+
+test('浅坑两条南路均进同一片东侧荒地，来自浅坑才可沿北或东北返回，旧西路在实际换区后恢复塔南',async()=>{
+  const {game,go}=await atBase(),flat='highway_eastern_desert';
+  await go('se',crater,20);
+  const fresh=game.serialize(),clock=desertClockView(game.state).seconds;
+  for(const leave of ['s','sw']){
+    await game.deserialize(fresh);
+    assert.match(await go(leave,flat,20),/You walk for several minutes/);
+    const sand=game.serialize();
+    const scenes=Object.fromEntries([crater,flat].map(id=>[id,{chapter:'desert'}]));
+    const map=buildChapterMap({state:game.state,rooms:DESERT_ROOMS,scenes,chapter:'desert'});
+    assert.deepEqual(map.edges.filter(edge=>edge.from===flat&&edge.to===crater).map(edge=>edge.direction),['n','ne']);
+    assert.deepEqual(game.serialize().state,sand.state);
+    for(const back of ['n','ne']){
+      await game.deserialize(sand);
+      assert.match(await go(back,crater,30),/You trudge for several minutes/);
+      assert.equal(desertClockView(game.state).seconds,clock+750);
+      assert.equal(game.currentRoom().exits(game.state).w.to,south);
+      assert.ok(game.state.has('spade'));assert.equal(roadrunnerView(game.state).birdRoom,crater);
+    }
+  }
+  await game.deserialize(fresh);await go('e','desert_6');await go('w',crater);
+  const old=game.serialize();delete old.state.counters.crater_west_route;
+  await game.deserialize(old);assert.equal(game.currentRoom().exits(game.state).w,legacy);
+  await go('s',flat,20);await game.deserialize(game.serialize());await go('ne',crater,30);
+  assert.equal(game.currentRoom().exits(game.state).w.to,south);
+  await go('w',south,20);await go('se',flat,20);
+  const next=game.currentRoom().exits(game.state);
+  assert.equal(next.n,undefined);assert.equal(next.ne,undefined);
+  assert.deepEqual(next.sw.possibleTargets,['tower_far_south_highway','tower_south_highway']);
+});
