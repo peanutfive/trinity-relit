@@ -1,3 +1,4 @@
+import {enterSouthernDirtRoad} from './southern-dirt-road-story.js';
 export const ROADSIDE_SHED='tower_roadside_shed';
 
 const listenTargets=new Map([
@@ -15,7 +16,7 @@ export function roadsideShedRoom(northExit,roadEvents){
   return {
     name:'Behind the Shed',cn:'储物棚后方',
     desc:()=>"You're hiding behind a small storage shed. Peeking around the corner, you see a large earth-covered shelter immediately to the northeast. Muted voices and crackling radios can be heard inside the shelter.\n\n你藏身在一间小储物棚后。从棚角望出去，东北方近处有一座覆着泥土的大掩体。里面隐约传来低低的人声和无线电的噼啪声。",
-    exits:()=>({n:northExit}),
+    exits:()=>({n:northExit,se:enterSouthernDirtRoad(ROADSIDE_SHED)}),
     events:[...roadEvents,
       {id:'roadside_shed_structure',match:{verb:['examine'],noun:['shed','storage shed','棚屋','储物棚','铁皮棚']},
         text:"It's a nondescript metal structure, just large enough to hide behind.\n\n这是一间不起眼的金属棚屋，大小刚好能挡住一个人。"},

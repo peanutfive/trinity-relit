@@ -1,6 +1,7 @@
+import {SOUTHERN_DIRT_ROAD,enterSouthernDirtRoad} from './southern-dirt-road-story.js';
 export const EASTERN_HIGHWAY_DESERT='highway_eastern_desert';
 const south='south_of_tower',straight='tower_south_highway',junction='tower_far_south_highway';
-const origins=[null,south,straight,junction];
+const origins=[null,south,straight,junction,SOUTHERN_DIRT_ROAD];
 const originCounter='eastern_highway_desert_origin';
 
 export function highwayDesertEntrance(to,origins,counter){
@@ -31,7 +32,7 @@ export function easternHighwayDesertRoom(horizonEvents){
     desc:()=>'The desert around you is flat and empty. Only the distant tower relieves the monotony of the landscape.\n\n四周的荒漠平坦空旷，只有远处的高塔让景色有了一点变化。',
     exits(s){
       const origin=origins[s.counters?.[originCounter]];
-      return {sw:desertReturnRoute([junction,straight],origin),w:desertReturnRoute([straight],origin),
+      return {s:enterSouthernDirtRoad(EASTERN_HIGHWAY_DESERT),sw:desertReturnRoute([junction,straight],origin),w:desertReturnRoute([straight],origin),
         nw:desertReturnRoute([straight,south],origin)};
     },
     events:highwayDesertEvents(EASTERN_HIGHWAY_DESERT,'nw',horizonEvents)};

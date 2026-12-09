@@ -13,12 +13,13 @@ export const HIGHWAY_EASTERN_DESERT_LAYOUT={
     ],
     exitAnchors:{n:[237,118],ne:[392,120],e:[462,178],se:[396,268],s:[239,274],
       sw:[94,264],w:[17,177],nw:[79,119]},
-    exitLabelAnchors:{nw:[129,66]},
-    unfinishedDirections:['n','ne','e','se','s'],
+    exitLabelAnchors:{nw:[223,66]},
+    unfinishedDirections:['n','ne','e','se'],
     sourceArrivals:{
       south_of_tower:northwest,
       tower_south_highway:{...west,byDirection:{ne:southwest,se:northwest}},
       tower_far_south_highway:southwest,
+      southern_dirt_road:{x:239,y:237,face:'up',entrance:'s'},
     },
     lookouts:{
       tower:{approach:[82,149],points:[[76,95],[82,95],[83,104],[75,104]]},

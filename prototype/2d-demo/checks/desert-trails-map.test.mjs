@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {GameState} from '../../js/engine.js';
 import {ROOMS} from '../../js/data/desert.js';
 import {DESERT_ROOMS} from '../shack-story.js';
 import {buildChapterMap} from '../chapter-map.js';
@@ -254,5 +255,21 @@ test('公路东侧荒地探索后才标出，返程保留来路与随机分岔',
       assert.deepEqual(new Set(edges.map(edge=>edge.to)),new Set(targets));
       assert.ok(edges.every(edge=>!!edge.uncertain===(targets.length>1)));
     }
+  }
+});
+
+test('东南土路的地图只显示实际来路对应的西向出口',()=>{
+  const road='southern_dirt_road',fork='tower_far_south_highway',shed='tower_roadside_shed',flat='highway_eastern_desert';
+  const known=[road,fork,shed,flat],scenes=Object.fromEntries(known.map(id=>[id,{chapter:'desert'}]));
+  for(const [source,direction,backTo] of [[fork,'e',fork],[fork,'se',fork],[shed,'se',shed],[flat,'s',fork]]){
+    const state=new GameState();state.chapter='desert';state.room=source;
+    DESERT_ROOMS[source].exits(state)[direction].act?.(state);
+    state.room=road;state.visited=new Set(known);
+    const map=buildChapterMap({state,rooms:DESERT_ROOMS,scenes});
+    const nodes=illustratedMapNodes(map),edges=map.edges.filter(e=>e.from===road);
+    for(const dir of ['w','nw'])assert.deepEqual(edges.filter(e=>e.direction===dir).map(e=>e.to),[backTo]);
+    assert.ok(nodes.find(node=>node.id===road).y>nodes.find(node=>node.id===flat).y);
+    assert.equal(edges.find(e=>e.direction==='n')?.to,flat);
+    assert.ok(!edges.some(e=>['se','s','sw'].includes(e.direction)));
   }
 });

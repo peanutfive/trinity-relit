@@ -14,9 +14,13 @@ export const ROADSIDE_SHED_LAYOUT={
       [[21,226],[23,218],[38,215],[54,219],[62,225],[56,231],[33,232]],
       [[414,240],[418,232],[436,229],[448,234],[448,241],[437,247],[417,246]],
     ],
-    exitAnchors:{n:[213,120]},exitApproaches:{n:[1,-.47]},exitSpans:{n:[[211,121],[216,121]]},
+    exitAnchors:{n:[213,120],se:[367,264]},exitApproaches:{n:[1,-.47],se:[.85,1]},
+    exitSpans:{n:[[211,121],[216,121]]},
     exitLabelAnchors:{n:[213,76]},
-    sourceArrivals:{tower_far_south_highway:{x:178,y:135,face:'down',entrance:'n'}},
+    sourceArrivals:{
+      tower_far_south_highway:{x:178,y:135,face:'down',entrance:'n'},
+      southern_dirt_road:{x:338,y:236,face:'up',entrance:'se'},
+    },
     lookouts:{
       shed:{label:'储物棚',approach:[166,181],points:[[19,109],[50,89],[161,86],
         [170,102],[165,104],[164,163],[149,172],[27,170],[24,111]]},

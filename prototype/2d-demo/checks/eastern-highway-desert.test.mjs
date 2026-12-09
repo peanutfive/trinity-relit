@@ -39,7 +39,7 @@ test('从塔脚沿公路用五个原版方位进入东侧荒地，三个返回�
       assert.equal(roadrunnerView(game.state).birdRoom,flat);
       const arrival=game.serialize();
       const room=game.currentRoom(),exits=room.exits(game.state);
-      assert.deepEqual(Object.keys(exits).sort(),['nw','sw','w']);
+      assert.deepEqual(Object.keys(exits).sort(),['nw','s','sw','w']);
       for(const [dir,choices] of Object.entries({w:[straight],sw,nw})){
         assert.deepEqual(exits[dir].possibleTargets||[exits[dir].to],choices);
         for(const [draw,to] of [[0,choices[0]],[.99,choices.at(-1)]]){

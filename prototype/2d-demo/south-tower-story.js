@@ -1,3 +1,4 @@
+import {enterSouthernDirtRoad} from './southern-dirt-road-story.js';
 import {easternHighwayDesertEntrance} from './highway-desert-story.js';
 import {westernHighwayDesertEntrance} from './western-highway-desert-story.js';
 import {ROADSIDE_SHED,roadsideShedRoom} from './roadside-shed-story.js';
@@ -89,7 +90,7 @@ export function southTowerRooms(horizonEvents){
     [FAR_SOUTH_HIGHWAY]:{
       name:'Paved Road',cn:'南部公路岔口',
       desc:()=>'A paved road bears north and south across the desert. Another road bends northwest, and a dirt trail wanders off to the southeast.\n\n一条铺面公路自北向南穿过荒漠。另一条路弯向西北，还有一条土路蜿蜒着通向东南。',
-      exits:()=>({n:walk(SOUTH_HIGHWAY),ne:easternHighwayDesertEntrance,nw:walk(CROSSROADS_HIGHWAY),s:walk(ROADSIDE_SHED)}),
+      exits:()=>({n:walk(SOUTH_HIGHWAY),ne:easternHighwayDesertEntrance,e:enterSouthernDirtRoad(FAR_SOUTH_HIGHWAY),se:enterSouthernDirtRoad(FAR_SOUTH_HIGHWAY),nw:walk(CROSSROADS_HIGHWAY),s:walk(ROADSIDE_SHED)}),
       events:highwayEvents(FAR_SOUTH_HIGHWAY,'tower_far_south_highway',horizonEvents),
     },
     [CROSSROADS_HIGHWAY]:{

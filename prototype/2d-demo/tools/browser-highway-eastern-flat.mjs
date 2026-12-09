@@ -5,7 +5,7 @@ import {join} from 'node:path';
 const flat='highway_eastern_desert',south='south_of_tower',middle='tower_south_highway',fork='tower_far_south_highway';
 const opposite={se:'nw',e:'w',ne:'sw',nw:'se',w:'e',sw:'ne'};
 
-export async function playHighwayEasternFlat({load,walk,saveReload,state,map,inspect,approaches,source,records,evidence,device}){
+export async function playHighwayEasternFlat({load,walk,saveReload,state,map,inspect,approaches,source,records,evidence,device,page}){
   const previous=name=>join(evidence,'t137t138-highway-accepted',device+'-'+name+'.json');
   const starts={[south]:source,[middle]:previous('south-highway-outbound'),[fork]:previous('far-south-junction')};
   const saved=async file=>JSON.parse(await readFile(file)).engine.state;
@@ -32,6 +32,13 @@ export async function playHighwayEasternFlat({load,walk,saveReload,state,map,ins
   for(const [origin,incoming,directions] of entries){
     await load(starts[origin]);
     await walk(incoming,flat,opposite[incoming]);
+    if(origin===south){
+      const marker=(await state()).routeMarker;
+      assert.equal(marker?.exit.dir,'nw');
+      const canvas=await page.locator('canvas').boundingBox(),title=await page.locator('.location').boundingBox();
+      const left=canvas.x+marker.left*canvas.width/480,top=canvas.y+marker.top*canvas.height/288;
+      assert.ok(left>title.x+title.width||top>title.y+title.height,'西北路标不得盖在地名卡上');
+    }
     const arrival=await saveReload('east-flat-from-'+origin+'-'+incoming);
     assert.equal((await saved(arrival)).counters.eastern_highway_desert_origin,originNumbers[origin]);
     await map(await visited(arrival),'map-'+origin+'-'+incoming,null,[[origin,flat]]);

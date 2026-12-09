@@ -36,7 +36,7 @@ const desert={
   tower_outer_road:[88,24,'lane'], parked_jeep_interior:[59,100,'place'],
   north_of_tower:[354,111,'dune'], ne_of_tower:[478,108,'dune'], east_of_tower:[540,208,'dune'],
   highway_western_desert:[284,355,'dune'], south_of_tower:[390,337,'lane'], tower_south_highway:[390,417,'lane'],
-  highway_eastern_desert:[532,417,'dune'],
+  highway_eastern_desert:[532,417,'dune'], southern_dirt_road:[532,542,'lane'],
   tower_far_south_highway:[390,510,'lane'], tower_roadside_shed:[390,604,'house'], tower_crossroads_highway:[284,407,'lane'],
   tower_eastern_desert:[260,31,'dune'], tower_eastern_foothills:[355,31,'hill'],
   tower_northern_desert:[26,45,'dune'], tower_southwest_desert:[128,102,'dune'], sw_of_tower:[282,253,'lane'],

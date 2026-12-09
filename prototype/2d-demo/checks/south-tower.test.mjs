@@ -185,7 +185,7 @@ test('沿公路步行到储物棚后区分棚屋与环境声，存档后从北�
   assert.match(await go('examine road',shed),/north towards the tower/);
   assert.match(await go('examine horizon',shed),/Little can be seen/);
   assert.match(await go('examine lines',shed),/instrument lines/);
-  assert.deepEqual(Object.keys(game.currentRoom().exits(game.state)),['n']);
+  assert.deepEqual(Object.keys(game.currentRoom().exits(game.state)),['n','se']);
   assert.ok(!game.state.visited.has('behind_shed'));
   await go('n',junction,20);
   assert.equal(desertClockView(game.state).seconds,before+49*15);
