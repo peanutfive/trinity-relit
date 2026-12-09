@@ -655,7 +655,8 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T139 岔口西北的铺面公路已通向十字路口，核对了两侧来路及返程。[路口实走](prototype/2d-demo/tools/browser-south-highway.mjs)
 - [x] T140 岔口至储物棚后方的普通进出、景物观察和主动倾听已实走，原版截止时间和静音行为已复测。[储物棚实走](prototype/2d-demo/tools/browser-roadside-shed.mjs)
 - [x] T141 西侧荒地的 13 个入口和八个出向已在桌面与触屏走通，存读保留来路；自然分岔、时钟及地图均已核对。[西侧荒地实走](prototype/2d-demo/tools/browser-western-flat.mjs)
-- [ ] T142 公路东面至牧场的荒地已核对原机八个来源，完成远塔、西北视线与东方山脊的候选底图。
+- [x] T142 公路侧五个入口及西侧的三个返程方向已在桌面和触屏实走。[公路东侧荒地实走](prototype/2d-demo/tools/browser-highway-eastern-flat.mjs)
+- [ ] T142 牧场和浅坑一侧的通路待接。T143 东南土路已绘制，普通往返与时钟已在原版实测。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

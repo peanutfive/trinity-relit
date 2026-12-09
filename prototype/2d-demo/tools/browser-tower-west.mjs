@@ -17,6 +17,8 @@ const southHighway=process.argv.includes('--south-highway');
 const crossroadsHighway=process.argv.includes('--crossroads-highway');
 const roadsideShed=process.argv.includes('--roadside-shed');
 const highwayWesternDesert=process.argv.includes('--western-flat');
+const highwayEasternDesert=process.argv.includes('--highway-eastern-flat');
+const startsInTowerSouth=southHighway||highwayWesternDesert||highwayEasternDesert;
 const cabin='parked_jeep_interior';
 const output=process.env.QA_OUTPUT || join(tmpdir(),'trinity-tower-west');
 const url=process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
@@ -42,12 +44,12 @@ await mkdir(output,{recursive:true});
 async function play(touch){
   const device=touch?'touch':'desktop',records=[];
   const source=crossroadsHighway||roadsideShed?join(evidence,'t137t138-highway-accepted',device+'-far-south-junction.json')
-    :southHighway||highwayWesternDesert?join(evidence,'t136-south-tower-verified',device+'-south-tower-from-base.json')
+    :startsInTowerSouth?join(evidence,'t136-south-tower-verified',device+'-south-tower-from-base.json')
     :parkedJeep?join(process.env.PLAYED_OUTER_ROAD_DIR || join(evidence,'t120t122-accepted'),device+'-outer-road-arrival.json')
     :outerRoad||southwestDesert?join(process.env.PLAYED_INNER_ROAD_DIR || join(evidence,'t117t119-accepted'),device+'-pavement-tower_nw_road-on-nw.json')
     :process.env.PLAYED_TOWER || join(evidence,'t117-source/tower-box-ruby-collected.json');
   const original=JSON.parse(await readFile(source)).engine.state;
-  assert.equal(original.room,crossroadsHighway||roadsideShed?'tower_far_south_highway':southHighway||highwayWesternDesert?'south_of_tower':parkedJeep?outer:outerRoad||southwestDesert?road:base);
+  assert.equal(original.room,crossroadsHighway||roadsideShed?'tower_far_south_highway':startsInTowerSouth?'south_of_tower':parkedJeep?outer:outerRoad||southwestDesert?road:base);
   assert.equal(original.itemLoc.watch,'worn');assert.equal(original.itemLoc.ruby,'inventory');
   assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
@@ -74,7 +76,17 @@ async function play(touch){
     for(let i=0;i<140;i++){
       const s=await until(()=>true,'等待反馈');
       if(s.narrative.busy)await tick(160);
-      else if(s.mode==='dialogue'){lines.push(s.dialogue.text);await click('#next');}
+      else if(s.mode==='dialogue'){
+        lines.push(s.dialogue.text);
+        if(touch){
+          const center=await page.locator('#next').evaluate(button=>{
+            const box=button.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2;
+            return {x,y,hit:document.elementFromPoint(x,y)?.closest('button')?.id};
+          });
+          assert.equal(center.hit,'next','触屏点击处应为可见的对白按钮');
+          await page.touchscreen.tap(center.x,center.y);
+        }else await click('#next');
+      }
       else return lines;
     }
     throw Error('叙事未收起');
@@ -132,7 +144,7 @@ async function play(touch){
     assert.equal(opened.map.selected,before.room);assert.equal(opened.map.chapter,'desert');
     const ids=await page.locator('.chapter-map [data-room-id]').evaluateAll(nodes=>nodes.map(n=>n.dataset.roomId));
     const edges=await page.locator('.chapter-map [data-from][data-to]').evaluateAll(lines=>lines.map(n=>[n.dataset.from,n.dataset.to].sort().join('|')));
-    for(const id of [base,west,northwest,road,outer,sand,'sw_of_tower','tower_southern_desert','tower_desert_crossroads','tower_southwest_road','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower','south_of_tower','tower_south_highway','tower_far_south_highway','tower_crossroads_highway','tower_roadside_shed','behind_shed','highway_western_desert'])assert.equal(ids.includes(id),visited.has(id),id);
+    for(const id of [base,west,northwest,road,outer,sand,'sw_of_tower','tower_southern_desert','tower_desert_crossroads','tower_southwest_road','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower','south_of_tower','tower_south_highway','tower_far_south_highway','tower_crossroads_highway','tower_roadside_shed','behind_shed','highway_western_desert','highway_eastern_desert'])assert.equal(ids.includes(id),visited.has(id),id);
     for(const pair of [[base,west],[west,northwest],[base,northwest],[northwest,road],[road,outer]]){
       assert.equal(edges.includes([...pair].sort().join('|')),pair.every(id=>visited.has(id)),pair.join(' ↔ '));
     }
@@ -469,6 +481,10 @@ async function play(touch){
     if(process.argv.includes('--map-controls')){
       const {checkMapControls}=await import('./browser-map-controls.mjs');
       await checkMapControls({load,state,menu,click,page,device,evidence,shot,records});return;
+    }
+    if(highwayEasternDesert){
+      const {playHighwayEasternFlat}=await import('./browser-highway-eastern-flat.mjs');
+      await playHighwayEasternFlat({load,walk,saveReload,state,map,inspect,approaches,source,records,evidence,device});return;
     }
     if(highwayWesternDesert){
       const {playWesternFlat}=await import('./browser-western-flat.mjs');

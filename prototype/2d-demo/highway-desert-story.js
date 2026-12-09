@@ -1,0 +1,38 @@
+export const EASTERN_HIGHWAY_DESERT='highway_eastern_desert';
+const south='south_of_tower',straight='tower_south_highway',junction='tower_far_south_highway';
+const origins=[null,south,straight,junction];
+const originCounter='eastern_highway_desert_origin';
+
+export function highwayDesertEntrance(to,origins,counter){
+  return {to,walkTurns:20,text:'You amble for several minutes.\n\n你缓步走了几分钟。',
+    act(s){s.setCnt(counter,Math.max(0,origins.indexOf(s.room)));}};
+}
+export const easternHighwayDesertEntrance=highwayDesertEntrance(EASTERN_HIGHWAY_DESERT,origins,originCounter);
+const walk='You walk for several minutes.\n\n你走了几分钟。';
+export function desertReturnRoute(candidates,origin){
+  const targets=candidates.includes(origin)?[origin]:candidates;
+  const route={to:targets[0],walkTurns:30};
+  if(targets.length>1)route.possibleTargets=targets;
+  else route.text=walk;
+  return route;
+}
+
+export function highwayDesertEvents(id,towerDirection,horizonEvents){
+  return [...horizonEvents(id),
+      {id:id+'_listen',match:{verb:['highway_desert_listen']},text:"You don't hear anything unusual.\n\n你没有听见什么异样的动静。"},
+      {id:id+'_look_tower',match:{verb:['southern_look_direction'],noun:[towerDirection]},text:'You see the tower that way.\n\n朝那个方向能望见高塔。'},
+      {id:id+'_look_desert',match:{verb:['southern_look_direction']},text:'You see the desert that way.\n\n往那边看去，是一片荒漠。'},
+      {id:id+'_horizon',match:{verb:['examine'],noun:['horizon','地平线']},text:"Little can be seen from where you're standing.\n\n从你站的地方望去，看不清多少东西。"},
+      {id:id+'_ground',match:{verb:['examine'],noun:['desert','road','trail','荒地','沙漠','路','公路','小径']},act(s,e){e.describeRoom();},text:''}];
+}
+
+export function easternHighwayDesertRoom(horizonEvents){
+  return {name:'Desert',cn:'公路东侧荒地',
+    desc:()=>'The desert around you is flat and empty. Only the distant tower relieves the monotony of the landscape.\n\n四周的荒漠平坦空旷，只有远处的高塔让景色有了一点变化。',
+    exits(s){
+      const origin=origins[s.counters?.[originCounter]];
+      return {sw:desertReturnRoute([junction,straight],origin),w:desertReturnRoute([straight],origin),
+        nw:desertReturnRoute([straight,south],origin)};
+    },
+    events:highwayDesertEvents(EASTERN_HIGHWAY_DESERT,'nw',horizonEvents)};
+}

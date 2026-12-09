@@ -8,8 +8,12 @@ export const SOUTH_HIGHWAY_LAYOUT={
       s:[89,273],sw:[29,258],w:[16,176],nw:[65,122]},
     exitApproaches:{n:[0,-1],ne:[.8,-1],e:[1,0],se:[.8,1],
       s:[-.12,1],sw:[-.8,1],w:[-1,0],nw:[-.8,-1]},
-    exitLabelAnchors:{n:[155,61]},unfinishedDirections:['ne','e','se'],
+    exitLabelAnchors:{n:[155,61]},
     sourceArrivals:{
+      highway_eastern_desert:{x:423,y:181,face:'left',entrance:'e',byDirection:{
+        sw:{x:320,y:148,face:'down',entrance:'ne'},
+        nw:{x:364,y:234,face:'up',entrance:'se'},
+      }},
       highway_western_desert:{x:56,y:176,face:'right',entrance:'w',byDirection:{
         ne:{x:56,y:232,face:'up',entrance:'sw'},
         se:{x:94,y:148,face:'down',entrance:'nw'},
@@ -39,8 +43,9 @@ export const SOUTH_HIGHWAY_LAYOUT={
       s:[235,275],sw:[93,261],w:[16,164],nw:[54,116]},
     exitApproaches:{n:[0,-1],ne:[.9,-.6],e:[1,0],se:[1,.42],
       s:[0,1],sw:[-.8,1],w:[-1,0],nw:[-1,-.4]},
-    exitLabelAnchors:{n:[240,56]},unfinishedDirections:['ne','e','se','sw','w'],
+    exitLabelAnchors:{n:[240,56]},unfinishedDirections:['e','se','sw','w'],
     sourceArrivals:{
+      highway_eastern_desert:{x:361,y:166,face:'left',entrance:'ne'},
       tower_south_highway:{x:239,y:147,face:'down',entrance:'n'},
       tower_roadside_shed:{x:236,y:237,face:'up',entrance:'s'},
       tower_crossroads_highway:{x:95,y:126,face:'right',entrance:'nw'},

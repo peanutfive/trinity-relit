@@ -237,3 +237,22 @@ test('西侧荒地按来路显示已知方向，查地图不会挑选随机目�
     }
   }
 });
+
+test('公路东侧荒地探索后才标出，返程保留来路与随机分岔',t=>{
+  const flat='highway_eastern_desert',tower='south_of_tower',road='tower_south_highway',fork='tower_far_south_highway';
+  const visited=[tower,road,fork],scenes=Object.fromEntries([...visited,flat].map(id=>[id,{chapter:'desert'}]));
+  const map=(room,places,origin)=>buildChapterMap({rooms:DESERT_ROOMS,scenes,state:{
+    chapter:'desert',room,visited:places,counters:{eastern_highway_desert_origin:origin},
+  }});
+  t.mock.method(Math,'random',()=>assert.fail('读地图时抽取了目的地'));
+  assert.ok(!map(road,visited,2).nodes.some(node=>node.id===flat));
+  for(const [origin,nw,sw] of [[1,[tower],[road,fork]],[2,[road],[road]],[3,[road,tower],[fork]]]){
+    const chart=map(flat,[...visited,flat],origin),nodes=illustratedMapNodes(chart);
+    assert.ok(nodes.find(n=>n.id===flat).x>nodes.find(n=>n.id===road).x);
+    for(const [dir,targets] of [['nw',nw],['sw',sw],['w',[road]]]){
+      const edges=chart.edges.filter(edge=>edge.from===flat&&edge.direction===dir);
+      assert.deepEqual(new Set(edges.map(edge=>edge.to)),new Set(targets));
+      assert.ok(edges.every(edge=>!!edge.uncertain===(targets.length>1)));
+    }
+  }
+});

@@ -22,7 +22,7 @@ test('相邻房间往返选择对方的真实返回口，包含楼梯与非对�
     const destination=SCENES[exit.target];
     let exits=destination.exits;
     // Wandering ground remembers the actual approach during transfer.
-    if(['tower_southwest_desert','tower_southern_desert','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','highway_western_desert'].includes(exit.target) && exit.target!==from){
+    if(['tower_southwest_desert','tower_southern_desert','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','highway_western_desert','highway_eastern_desert'].includes(exit.target) && exit.target!==from){
       const state=new GameState();state.chapter='desert';state.room=from;
       DESERT_ROOMS[from].exits(state)[exit.dir]?.act?.(state,undefined,exit.target);
       state.room=exit.target;exits=sceneExits(exit.target,state);
