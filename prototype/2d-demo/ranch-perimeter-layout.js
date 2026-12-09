@@ -4,6 +4,7 @@ import { across, along } from './desert-trails-layout.js';
 // destinations. Reserved scenery has no exit sensor.
 export const RANCH_PERIMETER_LAYOUT = {
   nw_ranch: {
+    image:'./assets/ranch-perimeter-nw_ranch-v2.webp',
     spawn: [161, 121], looseAnchor: [151, 153],
     walkablePolygons: [
       along([[94,148,203],[108,136,212],[121,132,201],[138,124,181],
@@ -14,15 +15,22 @@ export const RANCH_PERIMETER_LAYOUT = {
       [[157,119],[176,108],[198,96],[224,95],[243,102],[244,114],[237,122],
         [219,133],[208,140],[198,146],[183,150],[166,144],[157,136]],
       [[206,128],[226,115],[245,117],[245,129],[222,144],[211,145]],
+      across([[0,146,166],[23,145,164],[49,146,164],[72,146,165],
+        [97,150,170],[115,153,172],[139,151,175]]),
+      across([[0,236,254],[22,229,250],[45,219,240],[68,209,229],
+        [87,195,217],[104,186,207],[121,183,202],[144,177,199]]),
     ],
-    exitAnchors: { e:[464,88], s:[150,275], nw:[18,29], se:[230,130] },
-    exitApproaches: { nw:[-1,-0.6], se:[0.8,1] },
+    exitAnchors: { e:[464,88], s:[150,275], nw:[18,29], se:[230,130],w:[18,155],sw:[19,242] },
+    exitApproaches: { nw:[-1,-0.6], se:[0.8,1],w:[-1,0],sw:[-1,.45] },
     hiddenExitDirs: ['n','in'], omitSelfExitDirs:['se'],
     sourceArrivals: {
       ne_ranch:{x:424,y:88,face:'left',entrance:'e'},
       sw_ranch:{x:148,y:237,face:'up',entrance:'s'},
       shallow_crater:{x:82,y:71,face:'right',entrance:'nw'},
       back_yard:{x:200,y:110,face:'left',entrance:'se'},
+      highway_eastern_desert:{x:58,y:155,face:'right',entrance:'w',byDirection:{
+        ne:{x:56,y:225,face:'right',entrance:'sw'},
+      }},
     },
     blockedPolygons: [
       [[186,288],[187,213],[184,178],[188,160],[197,148],[209,139],[216,140],[217,148],
@@ -174,7 +182,7 @@ export const RANCH_PERIMETER_LAYOUT = {
 
 for (const [id, scene] of Object.entries(RANCH_PERIMETER_LAYOUT)) {
   Object.assign(scene, {
-    chapter: 'ranch', image: `./assets/ranch-perimeter-${id}-v1.png`,
+    chapter: 'ranch', image: scene.image || `./assets/ranch-perimeter-${id}-v1.png`,
     footprint: {rx:6, ry:3}, pathResolution: 0.25, obstacles: [],
   });
 }

@@ -308,3 +308,16 @@ test('浅坑的南缘通道在到访后显形，从浅坑来才有确定的北�
     assert.ok(map.edges.some(e=>e.from===crater&&e.to===flat&&e.direction==='sw'));
   }
 });
+
+test('牧场与荒地的地图页签分别揭示，已知的跨章沙径能在地点详情中找到',()=>{
+  const ranch='nw_ranch',flat='highway_eastern_desert',scenes={[ranch]:{chapter:'ranch'},[flat]:{chapter:'desert'}};
+  const state=new GameState();state.chapter='ranch';state.room=ranch;state.visited=new Set([ranch]);
+  const chart=chapter=>buildChapterMap({state,scenes,chapter});
+  assert.ok(!chart('ranch').nodes[0].exits.some(e=>e.to===flat));
+  state.visited.add(flat);
+  const visited=chart('ranch');
+  assert.deepEqual(visited.nodes[0].exits.filter(e=>e.to===flat).map(e=>[e.direction,e.chapterLabel]),[['sw','新墨西哥沙漠'],['w','新墨西哥沙漠']]);
+  assert.equal(visited.edges.length,0);
+  assert.deepEqual(visited.nodes.map(n=>n.id),[ranch]);
+  assert.deepEqual(chart('desert').nodes.map(n=>n.id),[flat]);
+});

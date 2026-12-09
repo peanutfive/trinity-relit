@@ -2,8 +2,8 @@ import {SOUTHERN_FOOTHILLS,southernFoothillEntrance} from './southern-foothills-
 import {SOUTHERN_DIRT_ROAD,enterSouthernDirtRoad} from './southern-dirt-road-story.js';
 export const EASTERN_HIGHWAY_DESERT='highway_eastern_desert';
 const south='south_of_tower',straight='tower_south_highway',junction='tower_far_south_highway';
-const crater='shallow_crater';
-const origins=[null,south,straight,junction,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,crater];
+const crater='shallow_crater',ranchCorner='nw_ranch';
+const origins=[null,south,straight,junction,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,crater,ranchCorner];
 const originCounter='eastern_highway_desert_origin';
 
 export function highwayDesertEntrance(to,origins,counter){
@@ -40,6 +40,10 @@ export function easternHighwayDesertRoom(horizonEvents){
       if(origin===crater){
         const back={to:crater,walkTurns:30,text:'You trudge for several minutes.\n\n你在沙地里跋涉了几分钟。'};
         exits.n=back;exits.ne=back;
+      }
+      if(origin===ranchCorner){
+        const back={to:ranchCorner,chapter:'ranch',walkTurns:30,text:'You amble for several minutes.\n\n你缓步走了几分钟。'};
+        exits.e=back;exits.ne=back;
       }
       return exits;
     },

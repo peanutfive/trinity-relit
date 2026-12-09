@@ -32,7 +32,7 @@ const viewsByRoom={front_yard:yardViews,front_deck:deckViews,nw_ranch:cornerView
 const plates={
   front_yard:'./assets/ranch-perimeter-front_yard-v1.png',
   front_deck:'./assets/ranch-front-deck-v1.png',
-  nw_ranch:'./assets/ranch-perimeter-nw_ranch-v1.png',
+  nw_ranch:'./assets/ranch-perimeter-nw_ranch-v2.webp',
 };
 
 export function yardViewHotspots(s,heldItem){

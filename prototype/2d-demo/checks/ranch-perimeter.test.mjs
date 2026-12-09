@@ -1,15 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ROOMS } from '../../js/data/ranch.js';
-import { ROOMS as DESERT_ROOMS } from '../../js/data/desert.js';
+import { GameState } from '../../js/engine.js';
+import { RANCH_STORY_ROOMS as ROOMS } from '../ranch-story.js';
+import { DESERT_ROOMS } from '../shack-story.js';
 import { RANCH_PERIMETER_LAYOUT } from '../ranch-perimeter-layout.js';
 import { DESERT_ARRIVAL_LAYOUT } from '../desert-arrival-layout.js';
+import { SCENES, sceneExits, sceneBoundaries } from '../scene-manifest.js';
 import { roomArrival } from '../arrivals.js';
 import { approachingExit, findPath, isBlocked, isSegmentWalkable } from '../world.js';
 
 const ring = ['nw_ranch', 'ne_ranch', 'front_yard', 'se_ranch', 'sw_ranch'];
 const directions = { n: [0, -1], e: [1, 0], s: [0, 1], w: [-1, 0] };
+
+function roomState(room,chapter='ranch'){
+  const state=new GameState();state.chapter=chapter;state.room=room;
+  const gate=RANCH_PERIMETER_LAYOUT[room]?.doorPlacement;
+  if(gate)state.setFlag(gate.flag);
+  return state;
+}
 
 test('浅坑与牧场的跨章入口各自落在来路内侧，离开路口不会立即折返', () => {
   const crater = DESERT_ARRIVAL_LAYOUT.shallow_crater;
@@ -18,7 +27,7 @@ test('浅坑与牧场的跨章入口各自落在来路内侧，离开路口不�
     ['shallow_crater', crater, DESERT_ROOMS, 'se', 'nw_ranch', corner, 'nw'],
     ['nw_ranch', corner, ROOMS, 'nw', 'shallow_crater', crater, 'se'],
   ]) {
-    const rule = rooms[from].exits({})[dir];
+    const rule = rooms[from].exits(roomState(from,source.chapter))[dir];
     assert.equal(rule?.to, to, from);
     const [x, y] = source.exitAnchors[dir];
     const route = {dir, x, y, radius:17, approach:source.exitApproaches[dir]};
@@ -53,8 +62,38 @@ test('浅坑东南切口与牧场西北铺装路可以沿图走完，岩沿不�
   }
 });
 
+test('牧场西面两条沙径沿画中路面通往荒地，四种折返落在实际肩口',()=>{
+  const corner='nw_ranch',flat='highway_eastern_desert';
+  for(const [leave,entrance,path,landing] of [
+    ['w','e',[[138,162],[99,160],[54,155],[18,155]],[425,178]],
+    ['sw','ne',[[142,189],[112,194],[84,208],[56,225],[19,242]],[364,148]],
+  ]){
+    const scene=SCENES[corner];
+    for(let i=1;i<path.length;i++)assert.ok(isSegmentWalkable(scene,path[i-1],path[i]));
+    const state=roomState(corner);
+    ROOMS[corner].exits(state)[leave].act(state);
+    state.chapter='desert';state.room=flat;
+    const exits=sceneExits(flat,state),bounds=sceneBoundaries(flat,state);
+    const arrival=roomArrival(SCENES[flat],{fromRoom:corner,direction:leave,exits});
+    assert.equal(arrival.entrance,entrance);assert.ok(arrival.matched);
+    assert.deepEqual([arrival.x,arrival.y],landing);
+    assert.deepEqual(findPath(SCENES[flat],arrival,SCENES[flat].spawn).at(-1),SCENES[flat].spawn);
+    for(const [back,edge,point] of [['e','w',[58,155]],['ne','sw',[56,225]]]){
+      assert.equal(exits.find(e=>e.dir===back)?.target,corner);
+      assert.ok(!bounds.some(boundary=>boundary.dir===back));
+      const routes=sceneExits(corner,roomState(corner));
+      const dest=roomArrival(scene,{fromRoom:flat,direction:back,exits:routes});
+      assert.equal(dest.entrance,edge);assert.ok(dest.matched);
+      assert.deepEqual([dest.x,dest.y],point);
+      assert.ok(routes.every(e=>Math.hypot(dest.x-e.x,dest.y-e.y)>e.radius+7));
+      assert.deepEqual(findPath(scene,dest,scene.spawn).at(-1),scene.spawn);
+    }
+  }
+  for(const point of [[47,188],[89,183],[59,245]])assert.ok(isBlocked(SCENES[corner],...point));
+});
+
 function exits(roomId) {
-  const rules = ROOMS[roomId].exits({});
+  const rules = ROOMS[roomId].exits(roomState(roomId));
   const scene = RANCH_PERIMETER_LAYOUT[roomId];
   return Object.entries(scene.exitAnchors).map(([dir, [x, y]]) => ({
     dir, target: rules[dir]?.to || rules[dir], x, y, radius: 17, approach: scene.exitApproaches?.[dir],
@@ -68,11 +107,19 @@ test('牧场外围主环遵循章节的十个行走方向，后续支路和门�
     const routes = exits(id);
     const neighbours = [ring[(index + 1) % ring.length], ring[(index + ring.length - 1) % ring.length]];
     assert.deepEqual(routes.map(route => route.target).filter(target => ring.includes(target)).sort(), neighbours.sort(), id);
-    const rules = ROOMS[id].exits({});
+    const rules = ROOMS[id].exits(roomState(id));
     const shown = Object.keys(rules).filter(dir => !scene.hiddenExitDirs.includes(dir));
     assert.deepEqual(shown.sort(), routes.map(route => route.dir).sort(), id);
     const image = readFileSync(new URL(scene.image, new URL('../', import.meta.url)));
-    const ratio = image.readUInt32BE(16) / image.readUInt32BE(20);
+    let width,height;
+    if(scene.image.endsWith('.webp')){
+      assert.equal(image.toString('ascii',12,16),'VP8L');
+      const packed=image.readUInt32LE(21);
+      width=(packed & 0x3fff)+1;height=((packed >>> 14) & 0x3fff)+1;
+    }else{
+      width=image.readUInt32BE(16);height=image.readUInt32BE(20);
+    }
+    const ratio = width / height;
     assert.ok(Math.abs(ratio - 5 / 3) < 0.01, id);
     for (const feature of scene.reservedFeatures) {
       assert.ok(!routes.some(route => route.target === feature.target), id);

@@ -2,9 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameState} from '../../js/engine.js';
 import {DESERT_ROOMS} from '../shack-story.js';
+import {RANCH_STORY_ROOMS} from '../ranch-story.js';
 import {SCENES,sceneExits} from '../scene-manifest.js';
 import {roomArrival} from '../arrivals.js';
 import {findPath,isBlocked} from '../world.js';
+
+const roadRooms={...DESERT_ROOMS,...RANCH_STORY_ROOMS};
 
 test('黑狮门回圆池塘从西北路口入场，不回默认南岸起点',()=>{
   const scene=SCENES.round_pond,arrival=roomArrival(scene,{fromRoom:'black_lion_gate',direction:'se',exits:scene.exits});
@@ -23,9 +26,9 @@ test('相邻房间往返选择对方的真实返回口，包含楼梯与非对�
     let exits=destination.exits;
     // Wandering ground remembers the actual approach during transfer.
     if(['tower_southwest_desert','tower_southern_desert','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','highway_western_desert','highway_eastern_desert','southern_dirt_road','southern_foothills'].includes(exit.target) && exit.target!==from){
-      const state=new GameState();state.chapter='desert';state.room=from;
-      DESERT_ROOMS[from].exits(state)[exit.dir]?.act?.(state,undefined,exit.target);
-      state.room=exit.target;exits=sceneExits(exit.target,state);
+      const state=new GameState();state.chapter=scene.chapter;state.room=from;
+      roadRooms[from].exits(state)[exit.dir]?.act?.(state,undefined,exit.target);
+      state.room=exit.target;state.chapter=destination.chapter;exits=sceneExits(exit.target,state);
     }
     const back=exits.filter(value=>value.target===from || value.possibleTargets?.includes(from));
     if(!back.length)continue;

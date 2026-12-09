@@ -118,6 +118,8 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
       name:visual&&typeof room?.name==='string'?room.name:'',current:id===raw.room,visual,unknownVisual:!visual,exits:[]};
   });
   const byId=new Map(nodes.map(node=>[node.id,node]));
+  // The ranch perimeter and the desert share overland paths across two chart pages.
+  const adjoiningChapter={desert:'ranch',ranch:'desert'}[selected];
   for(const id of ids){
     const room=definitions[id],view=roomView(raw,id);
     let exits;
@@ -131,7 +133,8 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
       const exit=exits?.[direction],closed=typeof exit?.rememberedTo==='string';
       const target=closed?exit.rememberedTo:typeof exit==='string'?exit:exit?.to;
       const candidates=exit?.possibleTargets || [target];
-      const visible=candidates.filter(to=>known.has(to) && owners[to]===selected && !craterSlopeAlias(id,to,direction));
+      const visible=candidates.filter(to=>!craterSlopeAlias(id,to,direction) && (known.has(to) ||
+        (adjoiningChapter && owners[to]===adjoiningChapter && discovered.has(to) && own(scenes,to))));
       if(!visible.length)continue;
       try{if(!closed && (exit?.when===false || typeof exit?.when==='function'&&!exit.when(view)))continue;}
       catch{warnings.push({room:id,reason:'condition-unavailable'});continue;}
@@ -142,6 +145,11 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
         const label=stairAlias ? DIRECTIONS[direction]+' / '+DIRECTIONS[stairAlias]
           : DIRECTIONS[direction]+(candidates.length>1?' · 可能抵达':'');
         const doorState=closed?{closed:true,...(exit.closedLabel?{closedLabel:exit.closedLabel}:{})}:{};
+        if(!known.has(to)){
+          const cn=scenes[to].mapLabel||definitions[to]?.cn||scenes[to].label||'未知地点';
+          byId.get(id).exits.push({direction,label,to,cn,chapterLabel:labels[owners[to]],...doorState});
+          continue;
+        }
         const edge={id:`${id}:${direction}:${to}`,from:id,to,direction,label,...doorState};
         if(candidates.length>1)edge.uncertain=true;
         edges.push(edge);byId.get(id).exits.push({direction,label,to,cn:byId.get(to).cn,name:byId.get(to).name,...doorState});
@@ -234,7 +242,15 @@ export function createChapterMapView({host,document:providedDocument,onClose=()=
     if(node.exits.length){
       // Orbit movement and the reservoir steps use several commands for one passage.
       const groups=groupPassages(model.chapter)?Object.values(node.exits.reduce((all,exit)=>{(all[exit.to]??=[]).push(exit);return all;},{})):node.exits.map(exit=>[exit]);
-      for(const group of groups){const item=el('span',`${group.length>=8?'漂行':group.map(exit=>exit.label).join(' / ')} · ${group[0].cn}${group.every(exit=>exit.closed)?'（'+(group[0].closedLabel||'门已关')+'）':''}`);if(group.length>1)item.title=group.map(exit=>exit.label).join(' / ');summary.append(item);}
+      for(const group of groups){
+        const first=group[0],directions=group.map(exit=>exit.label).join(' / ');
+        const heading=group.length>=8?'漂行':directions;
+        const chapter=first.chapterLabel?'（'+first.chapterLabel+'）':'';
+        const closed=group.every(exit=>exit.closed)?'（'+(first.closedLabel||'门已关')+'）':'';
+        const item=el('span',heading+' · '+first.cn+chapter+closed);
+        if(group.length>1)item.title=directions;
+        summary.append(item);
+      }
     }
     else summary.append(el('span','沿途探索后，路线会逐渐记下。'));
     detail.append(summary);

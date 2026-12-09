@@ -117,7 +117,7 @@ async function play(touch){
     if(saved.counters.desert_clock_arrival_turn==null)assert.equal(s.desertClock,null);
     else assert.equal(s.desertClock.seconds,4*3600+58*60+45+(saved.turns-saved.counters.desert_clock_arrival_turn)*15);
   }
-  async function saveReload(name,expectedWallet){
+  async function saveReload(name,expectedWallet,discoveredItems={}){
     const before=await state();await progress();await click('#save-now');
     assert.match(await page.locator('#save-message').innerText(),/已保存当前探索进度/);
     const download=page.waitForEvent('download');await click('#export-save');
@@ -125,7 +125,7 @@ async function play(touch){
     const saved=JSON.parse(await readFile(file)).engine.state;
     const {wallet,snapshot,...possessions}=saved.itemLoc;
     const {wallet:priorWallet,snapshot:priorSnapshot,...priorPossessions}=original.itemLoc;
-    assert.deepEqual(possessions,priorPossessions);
+    assert.deepEqual(possessions,{...priorPossessions,...discoveredItems});
     if(expectedWallet){
       assert.equal(wallet,expectedWallet);
       assert.equal(snapshot,'wallet');
@@ -488,6 +488,10 @@ async function play(touch){
     if(process.argv.includes('--map-controls')){
       const {checkMapControls}=await import('./browser-map-controls.mjs');
       await checkMapControls({load,state,menu,click,page,device,evidence,shot,records});return;
+    }
+    if(process.argv.includes('--ranch-sand-paths')){
+      const {playRanchSandPaths}=await import('./browser-ranch-sand-paths.mjs');
+      await playRanchSandPaths({load,walk,saveReload,state,approaches,source,records,evidence,device,page,menu,click,point,until,drain,shot});return;
     }
     if(process.argv.includes('--crater-washes')){
       const {playCraterWashes}=await import('./browser-crater-washes.mjs');

@@ -656,11 +656,12 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T140 岔口至储物棚后方的普通进出、景物观察和主动倾听已实走，原版截止时间和静音行为已复测。[储物棚实走](prototype/2d-demo/tools/browser-roadside-shed.mjs)
 - [x] T141 西侧荒地的 13 个入口和八个出向已在桌面与触屏走通，存读保留来路；自然分岔、时钟及地图均已核对。[西侧荒地实走](prototype/2d-demo/tools/browser-western-flat.mjs)
 - [x] T142 公路侧五个入口及西侧的三个返程方向已在桌面和触屏实走。[公路东侧荒地实走](prototype/2d-demo/tools/browser-highway-eastern-flat.mjs)
-- [ ] T142 牧场和浅坑一侧的通路待接。
+- [ ] T142 牧场西南角和东南角仍待接入；浅坑和牧场西北角见 T145、T146。
 - [x] T143 四个入口与按来路折返的西北土路已经实走。三个南向止步均不耗回合。[双端实走](prototype/2d-demo/tools/browser-southern-dirt-road.mjs)
 - [x] T144 沙漠侧三条进山路线已实走。南部和东面山麓均可主动试爬；走到陡坡边与主动攀爬分别核对原版耗时。[山麓实走](prototype/2d-demo/tools/browser-south-foothills.mjs)
 - [x] T145 浅坑南缘两条冲沟与公路东侧荒地的四种往返组合已从正常存档实走，旧路线亦已复验。[冲沟实走](prototype/2d-demo/tools/browser-crater-washes.mjs)
-- [ ] T146 牧场西北角的西侧沙径已在原版步行往返，场景和跨章通路正在制作。
+- [x] T146 西北牧场经西或西南进入荒地，沿东或东北折返。跨章路线、物品、门和地图已从正常存档复测。[牧场实走](prototype/2d-demo/tools/browser-ranch-sand-paths.mjs)
+- [ ] T147 西南牧场到荒地的 16 种往返组合已在原版实走，候选地形已绘制。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

@@ -17,6 +17,9 @@ export const HIGHWAY_EASTERN_DESERT_LAYOUT={
     unfinishedDirections:['n','ne','e'],
     sourceArrivals:{
       south_of_tower:northwest,
+      nw_ranch:{x:425,y:178,face:'left',entrance:'e',byDirection:{
+        sw:{x:364,y:148,face:'down',entrance:'ne'},
+      }},
       tower_south_highway:{...west,byDirection:{ne:southwest,se:northwest}},
       tower_far_south_highway:southwest,
       southern_dirt_road:{x:239,y:237,face:'up',entrance:'s'},

@@ -1,3 +1,4 @@
+import {easternHighwayDesertEntrance} from './highway-desert-story.js';
 import { ROOMS as RANCH } from '../js/data/ranch.js';
 import { ITEMS } from '../js/data/items.js';
 import { afterClosetBite, closetRooms } from './ranch-closet-story.js';
@@ -275,6 +276,10 @@ function roomWithDoors(roomId, passages, observations=[], roomNote='', describe=
           const target = typeof route === 'string' ? route : route?.to;
           exits[dir] = crossed && target && target !== roomId ? {...closed,rememberedTo:target} : closed;
         }
+      }
+      if(roomId==='nw_ranch'){
+        const flat={...easternHighwayDesertEntrance,chapter:'desert'};
+        exits.w=flat;exits.sw=flat;
       }
       return exits;
     },
