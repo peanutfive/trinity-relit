@@ -40,6 +40,7 @@ import { advanceShadow, completeProjectedReturn, initializeShadow, restoreShadow
 import {freeProjectedAction, projectedWaitMoves, reportProjectedMotion} from './projected-doors.js';
 import {reservoirBottomLit,tickBreath} from './ranch-story.js';
 import {departingRanchRoad} from './ranch-road-time.js';
+import {canRunRanchDirection, runningHeading, runningText} from './ranch-running.js';
 import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handleDesertWatch,interruptDesertRoad} from './desert-clock.js';
 import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation} from './ranch-bedroom-observation.js';
 import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
@@ -89,6 +90,11 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
+    const heading = runningHeading(text);
+    if (heading) {
+      const command = super.parse(heading);
+      return command?.type === 'direction' ? {...command, running:true} : null;
+    }
     const interior=parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
     if(interior)return interior;
     const offer=parseRanchBirdOffer(state,text);
@@ -269,6 +275,7 @@ class ExplorationEngine extends GameEngine {
   async _runCommandTurn(command) {
     if(!command)return false;
     const state = this.state;
+    if (command.running && !canRunRanchDirection(state, this.currentRoom(), command.dir)) return false;
     this._shadowTurnStart=state.turns;
     this._turnStartRoom=state.room;
     this._darkCageTurn=false;
@@ -556,7 +563,12 @@ class ExplorationEngine extends GameEngine {
     return super._handleMeta(input);
   }
 
-  async _handleDirection(dir) {
+  async _handleParsed(command) {
+    if (command.type === 'direction' && command.running) return this._handleDirection(command.dir, true);
+    return super._handleParsed(command);
+  }
+
+  async _handleDirection(dir, running = false) {
     if(this.state.room===JAPAN_BIRD_AIR && dir==='in' && !(await this.activateChapter('wabe')))return false;
     if(this.state.room==='moor' && dir==='in' && !legacyJapanPassage(this.state) && moorDoorOpen(this.state) && !(await this.activateChapter('japan')))return false;
     if(dir==='in' && this.state.room===WABE_MESA && mesaDoorView(this.state).open && !(await this.activateChapter('pacific')))return false;
@@ -600,11 +612,12 @@ class ExplorationEngine extends GameEngine {
     const descendingWithIce=this.state.room==='vertex' && dir==='d' && this.state.has('icicle');
     const road=departingRanchRoad(this.state,this.currentRoom(),dir);
     if(road){
-      this.print(road.text);
-      if(interruptDesertRoad(this.state,this,road.turns,this._shadowTurnStart))return true;
+      const travelTurns = running ? road.turns - 10 : road.turns;
+      this.print(running ? runningText : road.text);
+      if(interruptDesertRoad(this.state,this,travelTurns,this._shadowTurnStart))return true;
       if(road.chapter&&!(await this.activateChapter(road.chapter)))return false;
       if(road.act)await road.act(this.state,this,road.to);
-      this.state.turns+=road.turns-1;
+      this.state.turns+=travelTurns-1;
       if(road.chapter){
         this.state.chapter=road.chapter;
         this.state.setFlag('chapter_'+road.chapter+'_entered');

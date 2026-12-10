@@ -1,0 +1,34 @@
+import {isReservoirWallDirection} from './ranch-screen-observation.js';
+
+// All pairs below were run in both directions in the original game.
+const trails = [
+  ['base_of_tower','shallow_crater'], ['shallow_crater','nw_ranch'],
+  ['nw_ranch','ne_ranch'], ['nw_ranch','sw_ranch'], ['sw_ranch','se_ranch'],
+  ['ne_ranch','front_yard'], ['se_ranch','front_yard'],
+  ['front_yard','north_reservoir'], ['front_yard','south_reservoir'],
+  ['ne_ranch','north_reservoir'], ['se_ranch','south_reservoir'],
+  ['north_reservoir','under_windmill'], ['south_reservoir','under_windmill'],
+  ['se_ranch','highway_eastern_desert'],
+];
+const trailKeys = new Set(trails.flatMap(([a,b]) => [a + '/' + b, b + '/' + a]));
+
+export const runningText = 'You run for a few minutes.\n\n你跑了几分钟。';
+
+export function runningHeading(input) {
+  const english = input.match(/^run\s+([a-z]+)$/);
+  if (english) return english[1];
+  const chinese = input.match(/^(?:跑向([东西南北]{1,2})|[向往]([东西南北]{1,2})跑)$/);
+  return chinese ? chinese[1] || chinese[2] : null;
+}
+
+export function canRunRanchDirection(state, room, direction) {
+  if (state.chapter !== 'ranch' && state.chapter !== 'desert') return false;
+  const exits = typeof room?.exits === 'function' ? room.exits(state) : room?.exits;
+  const route = exits?.[direction];
+  if (!route || route.possibleTargets) return false;
+  const to = typeof route === 'string' ? route : route.to;
+  if (route.when && !route.when(state)) {
+    return to === state.room && isReservoirWallDirection(state.room, direction);
+  }
+  return trailKeys.has(state.room + '/' + to);
+}

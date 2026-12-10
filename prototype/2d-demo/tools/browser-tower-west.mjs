@@ -57,6 +57,9 @@ async function play(touch){
   assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
   const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});
+  // Keep the mobile device profile active after each two-finger menu gesture.
+  const touchSession=touch?await page.context().newCDPSession(page):null;
+  if(touchSession)await touchSession.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
   page.on('pageerror',e=>errors.push(e.stack||e.message));
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
@@ -96,12 +99,9 @@ async function play(touch){
   }
   async function menu(){
     if(!touch)return page.keyboard.press('Escape');
-    const b=await page.locator('canvas').boundingBox(),cdp=await page.context().newCDPSession(page);
-    try{
-      await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[.35,.65].map((x,id)=>({id,x:b.x+x*b.width,y:b.y+b.height*.45}))});
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    }finally{await cdp.detach();}
+    const b=await page.locator('canvas').boundingBox();
+    await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[.35,.65].map((x,id)=>({id,x:b.x+x*b.width,y:b.y+b.height*.45}))});
+    await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   }
   async function progress(){await menu();await press(page.getByRole('tab',{name:'探索进度'}));}
   async function point(x,y){
@@ -485,6 +485,10 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(process.argv.includes('--ranch-running')){
+      const {playRanchRunning}=await import('./browser-ranch-running.mjs');
+      await playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession});return;
+    }
     if(process.argv.includes('--ranch-reservoir-time')||process.argv.includes('--north-reservoir-time')){
       const {playReservoirTime,playNorthernReservoirTime}=await import('./browser-ranch-reservoir-time.mjs');
       const playRoute=process.argv.includes('--north-reservoir-time')?playNorthernReservoirTime:playReservoirTime;

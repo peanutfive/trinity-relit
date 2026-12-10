@@ -47,9 +47,13 @@ const bil=(en,cn)=>en+'\n\n'+cn;
 const limited=bil("Little can be seen from where you're standing.",'从你站的地方看不清多少。');
 const closed=door=>bil('The '+door.name+' is closed.',door.cn+'关着。');
 
+export function isReservoirWallDirection(room, direction) {
+  return reservoirWallDirections[room] === direction;
+}
+
 export function freeRanchScreenObservation(s,cmd){
   if(cmd?.type!=='direction')return null;
-  if(reservoirWallDirections[s.room]===cmd.dir)return RANCH[s.room].exits(s)[cmd.dir].fail;
+  if(isReservoirWallDirection(s.room,cmd.dir))return RANCH[s.room].exits(s)[cmd.dir].fail;
   const door=passages[s.room]?.[cmd.dir];
   if(door&&!s.hasFlag(door.flag))return closed(door);
   if(s.room==='back_yard'&&wallDirections.has(cmd.dir))return bil('The stone wall blocks your path.','石墙挡住了去路。');

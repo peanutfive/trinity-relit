@@ -116,6 +116,8 @@ import { createNarrativeDirector, drawStoryProp, setStorySpriteRenderer } from '
 import { isRepeatedItemDescription } from './text-output.js';
 import { isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryExit, nearestExitPoint, exitDistance, pointInPolygon } from './world.js';
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
+import { canRunRanchDirection, runningHeading } from './ranch-running.js';
+import { heldRouteGesture } from './ranch-run-controls.js';
 import { DEFAULT_BINDINGS, loadPreferences, savePreferences, keyLabel } from './settings.js';
 import { createAudio } from './audio.js';
 import {ROADSIDE_SHED,parseShedSound} from './roadside-shed-story.js';
@@ -225,6 +227,8 @@ const sceneDetails=new Set(['cottage-wall-map','ranch-door-writing','bedroom-mar
 let walkPath = [];
 let walkTarget = null;
 let walkExit = null;
+let runToExit = false;
+let pendingTouch = null;
 let previousScene = null;
 let lastArrival = null;
 let orbitArrivalTime = -Infinity;
@@ -430,8 +434,9 @@ function paginate(text) {
 
 function stopMovement() {
   keys.clear();
+  pendingTouch = null;
   motion.moving = false;
-  walkPath = []; walkTarget = null; walkExit = null;
+  walkPath = []; walkTarget = null; walkExit = null; runToExit = false;
 }
 
 function show(text, actions = []) {
@@ -545,6 +550,7 @@ function visualSavePosition() {
 }
 async function command(input, actions = [], observedId = null) {
   if (busy || paused || ending.active) return;
+  const travelDirection = runningHeading(input) ? engine.parser.parse(input)?.dir : input;
   lastCommand=input;
   busy = true;
   const before = gameSnapshot();
@@ -671,7 +677,7 @@ async function command(input, actions = [], observedId = null) {
     if (moved) {
       const scene = activeSceneLayout(engine.state.room,engine.state);
       if (scene) [player.x, player.y] = scene.spawn;
-      const arrivalDirection=before.chapter==='japan'&&engine.state.room==='moor'?'out':input;
+      const arrivalDirection=before.chapter==='japan'&&engine.state.room==='moor'?'out':travelDirection;
       lastArrival=roomArrival(navigationScene(),{fromRoom:before.room,direction:arrivalDirection,exits:exits()});
       const crossedDoor=ranchDoors(scene).find(door=>door.dir && door.dir===lastArrival?.entrance);
       if(crossedDoor && lastArrival.matched)engine.state.setFlag(crossedDoor.flag+'_crossed');
@@ -1255,11 +1261,16 @@ function normalizePlayerLocation(){
   if(safe){player.x=safe.x;player.y=safe.y;}
 }
 
-async function transition(exit) {
+function runnableExit(exit) {
+  return exit && !exit.interactionOnly && !exit.command
+    && canRunRanchDirection(engine.state,engine.currentRoom(),exit.dir);
+}
+
+async function transition(exit, running = false) {
   if (busy) return;
   const target = exit.target;
   if (!scenes[target]) return;
-  await command(exit.command||exit.dir);
+  await command(running && runnableExit(exit) ? `run ${exit.dir}` : (exit.command||exit.dir));
   if (engine.state.room === target || exit.possibleTargets?.includes(engine.state.room)) {
     stopMovement();
     motion.blend = 0;
@@ -1327,7 +1338,7 @@ function update(dt) {
   let dy = canWalk ? Number(keys.has('ArrowDown') || keys.has(preferences.bindings.down)) - Number(keys.has('ArrowUp') || keys.has(preferences.bindings.up)) : 0;
   // A movement input wins over a previously queued click, even on the frame
   // when the old object has just entered reach.
-  if(dx||dy){walkPath=[];walkTarget=null;walkExit=null;}
+  if(dx||dy){walkPath=[];walkTarget=null;walkExit=null;runToExit=false;}
   if(canWalk&&walkTarget){
     const target=pendingObject();
     if(target&&withinReach(player,target,1)){walkPath=[];walkTarget=null;interactWith(target);return;}
@@ -1341,7 +1352,8 @@ function update(dt) {
     else if(walkTarget){const target=pendingObject();walkTarget=null;if(target&&withinReach(player,target))interactWith(target);}
     else if(walkExit){
       const exit=exits().find(candidate=>candidate.dir===walkExit);walkExit=null;
-      if(exit&&exitDistance(exit,player)<exit.radius){command(exit.command||exit.dir);return;}
+      const running=runToExit;runToExit=false;
+      if(exit&&exitDistance(exit,player)<exit.radius){transition(exit,running);return;}
     }
   }
   const oldX = player.x, oldY = player.y;
@@ -1366,12 +1378,12 @@ function update(dt) {
     player.walk = (player.walk + distance / 46 * Math.PI * 2) % (Math.PI * 2);
     motion.action = 'idle';
     for (const exit of exits()) {
-      if (!exit.interactionOnly&&!walkTarget&&!walkPath.length&&!exitLock && approachingExit(exit,{x:oldX,y:oldY},player)) { transition(exit); break; }
+      if (!exit.interactionOnly&&!walkTarget&&!walkPath.length&&!exitLock && approachingExit(exit,{x:oldX,y:oldY},player)) { transition(exit,keys.has('Shift')); break; }
     }
   }
   if(canWalk&&!motion.moving&&(dx||dy)&&!exitLock&&!walkTarget&&!walkPath.length){
     const exit=exits().find(exit=>leavingBoundaryExit(exit,player,{x:dx,y:dy}));
-    if(exit)transition(exit);
+    if(exit)transition(exit,keys.has('Shift'));
   }
   updateHud();
 }
@@ -1422,7 +1434,8 @@ function visibleRouteMarker() {
   const y = anchor?.[1] ?? ({ ne: Math.max(49, route.y - 10), nw: Math.max(49, route.y - 10),
     n: Math.max(27, route.y - 10), s: Math.min(268, route.y - 7) }[dir] ?? route.y - 10);
   const screenDir=scenes[engine.state.room].northAtBottom?({n:'s',s:'n',e:'w',w:'e'}[dir]||dir):dir;
-  const text = exit ? `${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${exit.label}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}` : '前方场景制作中';
+  const touchRun = matchMedia('(pointer: coarse)').matches && runnableExit(exit);
+  const text = exit ? `${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${exit.label}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${touchRun?' · 长按赶路':''}` : '前方场景制作中';
   ctx.save();
   ctx.font = '8px serif';
   const width = ctx.measureText(text).width + 14, height = 14;
@@ -1772,7 +1785,7 @@ canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&!director.getState().busy;
   canvas.style.cursor=active&&(pages.length?(pointedPaperDetail(p)||pointedSnapshot(p)):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
-function activateCanvasPoint(event){
+function activateCanvasPoint(event,heldLabel=null){
   if(ending.open)return;
   if(!started||paused||busy||chapterMap.isOpen()||event.button!==0)return;
   if(pages.length){
@@ -1813,7 +1826,9 @@ function activateCanvasPoint(event){
     !propOnlyDirs.includes(exit.dir) && exitDistance(exit,point) < 13)));
   if(requestedExit&&!engine.state.hasFlag('in_pram')){
     const navigation=navigationScene(), landing=nearestExitPoint(requestedExit,labelExit?player:point);
-    walkPath=findPath(navigation,player,landing,{nearest:true});walkTarget=null;walkExit=walkPath.length?requestedExit.dir:null;canvas.focus({preventScroll:true});return;
+    walkPath=findPath(navigation,player,landing,{nearest:true});walkTarget=null;walkExit=walkPath.length?requestedExit.dir:null;
+    runToExit=Boolean(walkExit && runnableExit(requestedExit) && (event.shiftKey || heldLabel===walkExit));
+    canvas.focus({preventScroll:true});return;
   }
   if(target&&withinReach(player,target)){interactWith(target);return;}
   if(engine.state.hasFlag('in_pram')){if(heldItem)useHeldItem();else command('exit pram');return;}
@@ -1827,16 +1842,18 @@ function activateCanvasPoint(event){
 }
 // Wait for release on touch. The first finger of a two-finger pause gesture
 // can land directly on a turn-consuming target before touchstart sees the pair.
-let pendingTouch=null;
 canvas.addEventListener('pointerdown',event=>{
   if(event.pointerType==='touch'){
-    pendingTouch=event.isPrimary?event.pointerId:null;
+    const label=event.isPrimary && canMovePlayer() ? pointedExitLabel(pointerPoint(event)) : null;
+    pendingTouch=event.isPrimary?{id:event.pointerId,x:event.clientX,y:event.clientY,
+      time:event.timeStamp,dir:runnableExit(label)?label.dir:null}:null;
   }else activateCanvasPoint(event);
 });
 canvas.addEventListener('pointerup',event=>{
-  if(event.pointerType!=='touch' || pendingTouch!==event.pointerId)return;
-  pendingTouch=null;
-  activateCanvasPoint(event);
+  if(event.pointerType!=='touch' || pendingTouch?.id!==event.pointerId)return;
+  const start=pendingTouch;pendingTouch=null;
+  const end=start.dir && pointedExitLabel(pointerPoint(event));
+  activateCanvasPoint(event,heldRouteGesture(start,event,end?.dir));
 });
 canvas.addEventListener('pointercancel',()=>{pendingTouch=null;});
 
@@ -2031,6 +2048,7 @@ window.addEventListener('keydown', event => {
   // Held keys already have an entry. A repeat must never restore one cleared
   // by a room change, dialogue, map, pause or loss of focus.
   if (event.repeat) return;
+  if (key==='Shift' && canMovePlayer()) { keys.add(key); return; }
   if (isMovementKey(key)) {
     if(engine.state.room===JEEP_CABIN && !busy && !pages.length && !director.getState().busy && $('#quest').hidden){
       const backward=['ArrowLeft','ArrowUp',preferences.bindings.left,preferences.bindings.up].includes(key);
@@ -2057,7 +2075,7 @@ window.addEventListener('keydown', event => {
   }
   actionKey(key);
 });
-canvas.addEventListener('contextmenu',event=>{event.preventDefault();if(started&&!chapterMap.isOpen())setPaused(true);});
+canvas.addEventListener('contextmenu',event=>{event.preventDefault();if(event.pointerType!=='touch' && !pendingTouch && started&&!chapterMap.isOpen())setPaused(true);});
 $('.stage').addEventListener('touchstart',event=>{if(event.touches.length===2){pendingTouch=null;event.preventDefault();if(chapterMap.isOpen())chapterMap.close('gesture');else setPaused(!paused);}}, {passive:false});
 window.addEventListener('keyup', event => keys.delete(normalKey(event.key)));
 window.addEventListener('blur', stopMovement);
