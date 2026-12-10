@@ -14,11 +14,15 @@ export const HIGHWAY_EASTERN_DESERT_LAYOUT={
     exitAnchors:{n:[237,118],ne:[392,120],e:[462,178],se:[396,268],s:[239,274],
       sw:[94,264],w:[17,177],nw:[79,119]},
     exitLabelAnchors:{nw:[223,66]},
-    unfinishedDirections:['n','ne','e'],
     sourceArrivals:{
       south_of_tower:northwest,
       nw_ranch:{x:425,y:178,face:'left',entrance:'e',byDirection:{
         sw:{x:364,y:148,face:'down',entrance:'ne'},
+      }},
+      sw_ranch:{x:425,y:178,face:'left',entrance:'e',byDirection:{
+        s:{x:237,y:154,face:'down',entrance:'n'},
+        sw:{x:364,y:148,face:'down',entrance:'ne'},
+        nw:{x:367,y:239,face:'up',entrance:'se'},
       }},
       tower_south_highway:{...west,byDirection:{ne:southwest,se:northwest}},
       tower_far_south_highway:southwest,

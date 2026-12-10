@@ -23,7 +23,7 @@ test('牧场西北从西或西南出发，重开荒地存档从东或东北回�
     assert.equal(game.state.room,flat);assert.equal(game.currentRoom().cn,'公路东侧荒地');
     assert.equal(game.state.chapter,'desert');assert.equal(game.state.turns,source.state.turns+20);
     assert.equal(desertClockView(game.state).seconds,start+300);
-    const exits=game.currentRoom().exits(game.state);assert.equal(exits.n,undefined);
+    const exits=game.currentRoom().exits(game.state);assert.deepEqual(exits.n.possibleTargets,[crater,'sw_ranch']);
     assert.equal(exits.e.to,ranch);assert.equal(exits.ne.to,ranch);
     const sandboxSave=game.serialize();
     for(const back of ['e','ne']){
@@ -60,4 +60,93 @@ test('两地来向仅在抵达时写入：上路前只剩十五秒时仍在原�
   await restored.processInput('sw');assert.equal(restored.state.room,flat);assert.equal(restored.state.chapter,'desert');
   assert.equal(desertClockView(restored.state),null);
   await restored.processInput('ne');assert.equal(restored.state.room,ranch);assert.equal(restored.state.chapter,'ranch');
+});
+
+test('牧场西南的四个入口各可沿四个方向返牧场，持物、时钟和存读随行',async()=>{
+  const southwest='sw_ranch',game=await walkToCorner();await game.processInput('s');
+  assert.equal(game.state.room,southwest);const source=game.serialize();
+  for(const out of ['s','sw','w','nw']){
+    await game.deserialize(source);await game.processInput(out);
+    assert.equal(game.state.room,flat);assert.equal(game.state.chapter,'desert');assert.equal(game.state.turns,source.state.turns+20);
+    const saved=game.serialize();
+    for(const back of ['n','ne','e','se']){
+      await game.deserialize(saved);await game.processInput(back);
+      assert.equal(game.state.dead,false);assert.equal(game.state.room,southwest);assert.equal(game.state.chapter,'ranch');
+      assert.equal(game.state.turns,source.state.turns+50);assert.equal(roadrunnerView(game.state).birdRoom,southwest);
+      assert.ok(game.state.has('spade')&&game.state.wearing('watch'));
+    }
+  }
+});
+
+test('普通来路随机抵达浅坑、山麓或牧场：看图不抽签，仅抵达山麓时写山麓来路，途中超时不激活另一章',async t=>{
+  const {buildChapterMap}=await import('../chapter-map.js');
+  const {DESERT_ROOMS}=await import('../shack-story.js');
+  const {RANCH_STORY_ROOMS}=await import('../ranch-story.js');
+  const game=await walkToCorner();
+  // Return to the tower-side sands without taking a long loop around the perimeter.
+  await game.processInput('nw');await game.processInput('s');
+  const craterArrival=game.serialize(),southwest='sw_ranch',hills='southern_foothills';
+  const scenes=Object.fromEntries([[flat,'desert'],[crater,'desert'],[southwest,'ranch'],[ranch,'ranch'],[hills,'desert']].map(([id,chapter])=>[id,{chapter}]));
+  function map(){return buildChapterMap({state:game.state,rooms:{...DESERT_ROOMS,...RANCH_STORY_ROOMS},scenes,chapter:'desert'});}
+  for(const [draw,target,chapter] of [[0,hills,'desert'],[.99,southwest,'ranch']]){
+    await game.deserialize(craterArrival);
+    const random=t.mock.method(Math,'random',()=>draw);map();map();assert.equal(random.mock.callCount(),0);
+    assert.deepEqual(game.serialize().state,craterArrival.state);
+    try{await game.processInput('e');}finally{random.mock.restore();}
+    assert.equal(game.state.room,target);assert.equal(game.state.chapter,chapter);assert.equal(game.state.turns,craterArrival.state.turns+30);
+    if(target===hills){
+      assert.equal(game.state.cnt('southern_foothills_origin'),2);
+      assert.deepEqual(game.currentRoom().exits(game.state).w.possibleTargets,[flat,'southern_dirt_road']);
+    }else assert.equal(game.state.counters.southern_foothills_origin,undefined);
+  }
+  await game.deserialize(craterArrival);
+  while(desertClockView(game.state).seconds<5*3600+29*60+45)await game.processInput('look');
+  const random=t.mock.method(Math,'random',()=>.99),activation=t.mock.method(game,'activateChapter');
+  try{await game.processInput('e');}finally{random.mock.restore();}
+  assert.ok(game.state.dead);assert.equal(game.state.room,flat);assert.equal(game.state.chapter,'desert');assert.equal(activation.mock.callCount(),0);
+  assert.equal(game.state.counters.southern_foothills_origin,undefined);
+});
+
+test('八种已开放来路按原版显示完整候选，每个抽签结果各自对应正确的章节',async()=>{
+  const {DESERT_ROOMS}=await import('../shack-story.js');
+  const {RANCH_STORY_ROOMS}=await import('../ranch-story.js');
+  const {departingRanchRoad}=await import('../ranch-road-time.js');
+  const hills='southern_foothills',southwest='sw_ranch';
+  const rooms={...DESERT_ROOMS,...RANCH_STORY_ROOMS};
+  const standard=[[crater,southwest],[ranch,southwest],[hills,southwest],[hills]];
+  for(const [source,dir,expected] of [
+    ['south_of_tower','se',standard],['tower_south_highway','e',standard],['tower_far_south_highway','ne',standard],
+    ['southern_dirt_road','n',standard],[hills,'w',standard],
+    [crater,'s',[[crater],[crater],standard[2],[hills]]],
+    [ranch,'w',[standard[0],[ranch],[ranch],[hills]]],
+    [southwest,'nw',[[southwest],[southwest],[southwest],[southwest]]],
+  ]){
+    const game=createPrologueSession(),s=game.state;s.room=source;s.chapter=[ranch,southwest].includes(source)?'ranch':'desert';
+    const entrance=departingRanchRoad(s,rooms[source],dir,()=>0);
+    assert.equal(entrance.to,flat);entrance.act?.(s,game,flat);s.chapter='desert';s.room=flat;
+    for(const [index,heading] of ['n','ne','e','se'].entries()){
+      const route=rooms[flat].exits(s)[heading],targets=expected[index];
+      assert.deepEqual(route.possibleTargets||[route.to],targets);
+      for(const [draw,target] of [[0,targets[0]],[.99,targets.at(-1)]]){
+        const leg=departingRanchRoad(s,rooms[flat],heading,()=>draw);
+        assert.equal(leg.to,target);assert.equal(leg.turns,30);
+        assert.equal(leg.chapter,[ranch,southwest].includes(target)?'ranch':undefined);
+      }
+    }
+  }
+});
+
+test('旧版荒地存档缺少来路时沿普通沙地出口行走，不重写此前的时钟和物位',async t=>{
+  const game=await walkToCorner();await game.processInput('w');
+  const legacy=game.serialize();delete legacy.state.counters.eastern_highway_desert_origin;
+  const restored=createPrologueSession();await restored.deserialize(legacy);
+  const prior=desertClockView(restored.state).seconds;
+  const exits=restored.currentRoom().exits(restored.state);
+  assert.deepEqual(exits.n.possibleTargets,[crater,'sw_ranch']);
+  assert.deepEqual(exits.ne.possibleTargets,[ranch,'sw_ranch']);
+  const random=t.mock.method(Math,'random',()=>0);
+  try{await restored.processInput('n');}finally{random.mock.restore();}
+  assert.equal(restored.state.room,crater);assert.equal(restored.state.chapter,'desert');
+  assert.equal(desertClockView(restored.state).seconds,prior+450);
+  assert.ok(restored.state.has('spade'));assert.equal(roadrunnerView(restored.state).birdRoom,crater);
 });

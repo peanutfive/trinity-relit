@@ -145,6 +145,7 @@ export const RANCH_PERIMETER_LAYOUT = {
     reservedFeatures: [],
   },
   sw_ranch: {
+    image:'./assets/ranch-perimeter-sw_ranch-v2.webp',
     spawn: [164,149], looseAnchor: [166,154],
     walkablePolygons: [
       along([[0,145,182],[24,138,177],[47,135,174],[71,134,172],[98,131,171],
@@ -153,13 +154,26 @@ export const RANCH_PERIMETER_LAYOUT = {
         [275,172,205],[321,173,205],[365,174,204],[408,173,205],[449,172,205],[480,172,206]]),
       across([[160,145,161],[179,135,153],[201,123,140],[221,114,130],[239,107,119],[245,107,115]]),
       [[213,119],[240,98],[249,97],[260,106],[239,126],[218,130]],
+      // The near side of the bend opens onto bare ground. The rock shelf
+      // cuts off the near left corner, and the wall remains beyond the road.
+      [[0,9],[26,12],[61,35],[101,54],[119,69],[141,70],[145,82],[146,123],
+        [157,151],[179,172],[215,186],[306,194],[340,221],[442,277],[454,288],
+        [80,288],[62,260],[28,250],[0,258]],
     ],
-    exitAnchors: { n:[160,16], e:[464,188], ne:[242,112] },
-    exitApproaches:{ne:[1,-0.68]}, hiddenExitDirs: ['in'], omitSelfExitDirs:['ne'],
+    exitAnchors: { n:[160,16], e:[464,188], ne:[242,112],nw:[21,25],w:[18,119],
+      sw:[20,239],s:[252,274] },
+    exitApproaches:{ne:[1,-0.68],nw:[-1,-.55],w:[-1,-.32],sw:[-1,.47],s:[.65,1]},
+    exitLabelAnchors:{nw:[218,54],w:[91,104]},
+    hiddenExitDirs: ['in'], omitSelfExitDirs:['ne'],
     sourceArrivals: {
       nw_ranch:{x:155,y:55,face:'down',entrance:'n'},
       se_ranch:{x:423,y:189,face:'left',entrance:'e'},
       sw_yard:{x:209,y:128,face:'left',entrance:'ne'},
+      highway_eastern_desert:{x:55,y:132,face:'right',entrance:'w',byDirection:{
+        n:{x:219,y:244,face:'up',entrance:'s'},
+        ne:{x:56,y:223,face:'right',entrance:'sw'},
+        se:{x:53,y:40,face:'right',entrance:'nw'},
+      }},
     },
     blockedPolygons: [
       [[196,0],[210,0],[200,35],[203,52],[218,77],[227,80],[228,103],[218,99],[207,84],[195,59],[192,36]],

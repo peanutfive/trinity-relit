@@ -235,6 +235,6 @@ test('浅坑两条南路均进同一片东侧荒地，来自浅坑才可沿北�
   assert.equal(game.currentRoom().exits(game.state).w.to,south);
   await go('w',south,20);await go('se',flat,20);
   const next=game.currentRoom().exits(game.state);
-  assert.equal(next.n,undefined);assert.equal(next.ne,undefined);
+  assert.deepEqual(next.n.possibleTargets,[crater,'sw_ranch']);assert.deepEqual(next.ne.possibleTargets,['nw_ranch','sw_ranch']);
   assert.deepEqual(next.sw.possibleTargets,['tower_far_south_highway','tower_south_highway']);
 });

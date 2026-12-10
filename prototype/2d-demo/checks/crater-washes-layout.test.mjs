@@ -49,6 +49,8 @@ test('两沟入荒地后只显示真实返程，北和东北分别落在浅坑�
   }
   const state=new GameState();state.chapter='desert';state.room='south_of_tower';
   DESERT_ROOMS[state.room].exits(state).se.act(state);state.room=flat;
-  assert.ok(!sceneExits(flat,state).some(e=>e.target===crater));
-  for(const dir of ['n','ne'])assert.ok(sceneBoundaries(flat,state).some(e=>e.dir===dir));
+  const exits=sceneExits(flat,state),bounds=sceneBoundaries(flat,state);
+  assert.deepEqual(exits.find(e=>e.dir==='n')?.possibleTargets,[crater,'sw_ranch']);
+  assert.deepEqual(exits.find(e=>e.dir==='ne')?.possibleTargets,['nw_ranch','sw_ranch']);
+  for(const dir of ['n','ne'])assert.ok(!bounds.some(e=>e.dir===dir));
 });

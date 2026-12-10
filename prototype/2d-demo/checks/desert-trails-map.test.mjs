@@ -303,8 +303,8 @@ test('浅坑的南缘通道在到访后显形，从浅坑来才有确定的北�
     DESERT_ROOMS[from].exits(state)[entry].act(state);
     state.room=flat;state.visited.add(flat);
     const map=chart(),back=map.edges.filter(e=>e.from===flat&&e.to===crater);
-    assert.deepEqual(back.map(e=>e.direction).sort(),from===crater?['n','ne']:[]);
-    assert.ok(back.every(e=>!e.uncertain));
+    assert.deepEqual(back.map(e=>e.direction).sort(),from===crater?['n','ne']:['n']);
+    assert.ok(back.every(e=>!!e.uncertain===(from!==crater)));
     assert.ok(map.edges.some(e=>e.from===crater&&e.to===flat&&e.direction==='sw'));
   }
 });
@@ -320,4 +320,21 @@ test('牧场与荒地的地图页签分别揭示，已知的跨章沙径能在�
   assert.equal(visited.edges.length,0);
   assert.deepEqual(visited.nodes.map(n=>n.id),[ranch]);
   assert.deepEqual(chart('desert').nodes.map(n=>n.id),[flat]);
+});
+
+test('荒地地图仅标出已访问的西南牧场，不提前选择跨章节落点',t=>{
+  const flat='highway_eastern_desert',road='tower_south_highway',hill='southern_foothills',corner='sw_ranch';
+  const state=new GameState();state.chapter='desert';state.room=road;
+  DESERT_ROOMS[road].exits(state).e.act(state);
+  state.room=flat;state.visited=new Set([flat,road,hill]);
+  const scenes={[flat]:{chapter:'desert'},[road]:{chapter:'desert'},[hill]:{chapter:'desert'},[corner]:{chapter:'ranch'}};
+  const chart=()=>buildChapterMap({state,scenes});
+  t.mock.method(Math,'random',()=>assert.fail('查看地图时决定了目的地'));
+  const exits=()=>chart().nodes.find(n=>n.id===flat).exits.filter(e=>e.direction==='e');
+  assert.deepEqual(exits().map(e=>e.to),[hill]);
+  state.visited.add(corner);
+  assert.deepEqual(new Set(exits().map(e=>e.to)),new Set([hill,corner]));
+  assert.ok(exits().every(e=>e.label.includes('可能抵达')));
+  assert.equal(exits().find(e=>e.to===corner).chapterLabel,'牧场');
+  assert.ok(!chart().edges.some(e=>e.to===corner));
 });

@@ -54,7 +54,7 @@ export async function playCraterWashes({load,walk,saveReload,state,map,approache
   const beforeCrater=join(evidence,'t142-highway-east-label-final',device+'-east-flat-from-south_of_tower-se.json');
   await load(beforeCrater);
   const exits=(await state()).exits;
-  for(const dir of ['n','ne'])assert.ok(!exits.some(e=>e.dir===dir&&e.target===crater&&!e.locked),'公路来向不得泄露浅坑专属返程');
+  for(const dir of ['n','ne'])assert.ok(!exits.some(e=>e.dir===dir&&e.target===crater&&!e.possibleTargets?.length&&!e.locked),'公路来向不得泄露浅坑专属返程');
   records.push({sourceWithoutCraterAccess:beforeCrater,checked:['n','ne']});
   const historical=join(evidence,'t135-east-tower-accepted',device+'-from-east-tower-on-s.json');
   assert.equal((await saved(historical)).counters.crater_west_route,undefined);

@@ -36,5 +36,6 @@ export function departingRanchRoad(state,room,direction,random=Math.random) {
     :typeof route==='string'?route:route.to;
   const turns=route.walkTurns ?? ranchRoadTurns(state.room,to);
   if(turns===1)return null;
-  return {to,turns,...(route.chapter?{chapter:route.chapter}:{}),act:route.act,text:route.text ?? 'You walk along for several minutes.\n\n你沿路走了几分钟。'};
+  const chapter=typeof route.chapter==='function'?route.chapter(to):route.chapter;
+  return {to,turns,...(chapter?{chapter}:{}),act:route.act,text:route.text ?? 'You walk along for several minutes.\n\n你沿路走了几分钟。'};
 }

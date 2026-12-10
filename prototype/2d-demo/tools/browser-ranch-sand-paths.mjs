@@ -7,7 +7,7 @@ const gateOpen='back_yard_iron_gate_open';
 
 export async function playRanchSandPaths({load,walk,saveReload,state,approaches,source,records,evidence,device,page,menu,click,point,until,drain,shot}){
   const read=async file=>JSON.parse(await readFile(file)).engine.state;
-  async function checkMap(room,chapter,otherRoom,otherChapter,name){
+  async function checkMap(room,chapter,otherRoom,otherChapter,name,route={}){
     const before=await state();
     assert.equal(before.chapter,chapter);assert.equal(before.room,room);
     if(device==='touch'){await menu();await click('#tab-controls');await click('#menu-map');}
@@ -19,8 +19,8 @@ export async function playRanchSandPaths({load,walk,saveReload,state,approaches,
     const marker=id=>page.locator('.chapter-map [data-room-id="'+id+'"]');
     assert.equal(await marker(room).count(),1);assert.equal(await marker(otherRoom).count(),0);
     const summary=await page.locator('.chapter-map-detail .map-route-summary').innerText();
-    const directions=chapter==='ranch'?['西','西南']:['东','东北'];
-    const destination=chapter==='ranch'?'公路东侧荒地（新墨西哥沙漠）':'牧场西北（牧场）';
+    const directions=route.directions??(chapter==='ranch'?['西','西南']:['东','东北']);
+    const destination=route.destination??(chapter==='ranch'?'公路东侧荒地（新墨西哥沙漠）':'牧场西北（牧场）');
     const shown=summary.split('\n').filter(line=>line.endsWith(' · '+destination))
       .flatMap(line=>line.split(' · ')[0].split(' / '));
     assert.deepEqual(shown.sort(),[...directions].sort(),summary);
@@ -31,6 +31,10 @@ export async function playRanchSandPaths({load,walk,saveReload,state,approaches,
     const after=await state();
     assert.equal(after.turns,before.turns);assert.equal(after.chapter,chapter);
     records.push({map:name,current:chapter,other:otherChapter,room,summary});
+  }
+  if(process.argv.includes('--southwest-ranch-sand')){
+    const {playSouthwestBorder}=await import('./browser-southwest-ranch-sand.mjs');
+    return playSouthwestBorder({checkMap,load,walk,saveReload,state,approaches,records,evidence,device,page,point,until,drain});
   }
   async function toggleGate(open){
     const before=await state();
@@ -83,7 +87,7 @@ export async function playRanchSandPaths({load,walk,saveReload,state,approaches,
   for(const name of ['east-flat-from-south_of_tower-se','east-flat-from-tower_south_highway-e']){
     const old=join(evidence,'t142-highway-east-label-final',device+'-'+name+'.json');
     await load(old);
-    assert.ok(!(await state()).exits.some(e=>['e','ne'].includes(e.dir)&&e.target===ranch&&!e.locked));
+    assert.ok(!(await state()).exits.some(e=>['e','ne'].includes(e.dir)&&e.target===ranch&&!e.possibleTargets?.length&&!e.locked));
     records.push({otherSource:name,ranchAccess:false});
   }
 }

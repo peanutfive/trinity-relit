@@ -277,9 +277,10 @@ function roomWithDoors(roomId, passages, observations=[], roomNote='', describe=
           exits[dir] = crossed && target && target !== roomId ? {...closed,rememberedTo:target} : closed;
         }
       }
-      if(roomId==='nw_ranch'){
+      if(roomId==='nw_ranch'||roomId==='sw_ranch'){
         const flat={...easternHighwayDesertEntrance,chapter:'desert'};
         exits.w=flat;exits.sw=flat;
+        if(roomId==='sw_ranch'){exits.s=flat;exits.nw=flat;}
       }
       return exits;
     },
