@@ -2,8 +2,8 @@ import {SOUTHERN_FOOTHILLS,southernFoothillEntrance} from './southern-foothills-
 import {SOUTHERN_DIRT_ROAD,enterSouthernDirtRoad} from './southern-dirt-road-story.js';
 export const EASTERN_HIGHWAY_DESERT='highway_eastern_desert';
 const south='south_of_tower',straight='tower_south_highway',junction='tower_far_south_highway';
-const crater='shallow_crater',ranchCorner='nw_ranch',southwestRanch='sw_ranch';
-const origins=[null,south,straight,junction,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,crater,ranchCorner,southwestRanch];
+const crater='shallow_crater',ranchCorner='nw_ranch',southwestRanch='sw_ranch',southeastRanch='se_ranch';
+const origins=[null,south,straight,junction,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,crater,ranchCorner,southwestRanch,southeastRanch];
 const originCounter='eastern_highway_desert_origin';
 
 export function highwayDesertEntrance(to,origins,counter){
@@ -53,6 +53,9 @@ export function easternHighwayDesertRoom(horizonEvents){
         const back={to:origin,chapter:'ranch',walkTurns:30,text:'You amble for several minutes.\n\n你缓步走了几分钟。'};
         exits.e=back;exits.ne=back;
         if(origin===southwestRanch){exits.n=back;exits.se=back;}
+      }
+      if(origin===southeastRanch){
+        exits.ne={to:southeastRanch,chapter:'ranch',walkTurns:30,text:walk};
       }
       return exits;
     },

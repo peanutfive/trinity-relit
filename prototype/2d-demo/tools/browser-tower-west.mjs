@@ -489,7 +489,7 @@ async function play(touch){
       const {checkMapControls}=await import('./browser-map-controls.mjs');
       await checkMapControls({load,state,menu,click,page,device,evidence,shot,records});return;
     }
-    if(process.argv.includes('--ranch-sand-paths')||process.argv.includes('--southwest-ranch-sand')){
+    if(process.argv.includes('--ranch-sand-paths')||process.argv.includes('--southwest-ranch-sand')||process.argv.includes('--southeast-ranch-sand')){
       const {playRanchSandPaths}=await import('./browser-ranch-sand-paths.mjs');
       await playRanchSandPaths({load,walk,saveReload,state,approaches,source,records,evidence,device,page,menu,click,point,until,drain,shot});return;
     }

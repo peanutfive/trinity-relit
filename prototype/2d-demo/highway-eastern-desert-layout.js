@@ -19,6 +19,7 @@ export const HIGHWAY_EASTERN_DESERT_LAYOUT={
       nw_ranch:{x:425,y:178,face:'left',entrance:'e',byDirection:{
         sw:{x:364,y:148,face:'down',entrance:'ne'},
       }},
+      se_ranch:{x:364,y:148,face:'down',entrance:'ne'},
       sw_ranch:{x:425,y:178,face:'left',entrance:'e',byDirection:{
         s:{x:237,y:154,face:'down',entrance:'n'},
         sw:{x:364,y:148,face:'down',entrance:'ne'},

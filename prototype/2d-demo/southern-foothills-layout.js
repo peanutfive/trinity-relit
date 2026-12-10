@@ -17,6 +17,9 @@ export const SOUTHERN_FOOTHILLS_LAYOUT={
     exitLabels:{ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
     unfinishedDirections:['n','nw'],
     sourceArrivals:{
+      se_ranch:{x:180,y:195,face:'down',entrance:'n',byDirection:{
+        se:{x:103,y:184,face:'down',entrance:'nw'},
+      }},
       southern_dirt_road:{x:56,y:207,face:'right',entrance:'w',byDirection:{
         ne:{x:132,y:236,face:'up',entrance:'sw'},
       }},

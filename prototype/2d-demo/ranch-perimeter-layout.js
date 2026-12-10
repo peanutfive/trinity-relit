@@ -116,6 +116,7 @@ export const RANCH_PERIMETER_LAYOUT = {
     reservedFeatures: [],
   },
   se_ranch: {
+    image:'./assets/ranch-perimeter-se_ranch-v2.webp',
     spawn: [244,131], looseAnchor: [144,154],
     walkablePolygons: [
       along([[0,255,290],[32,258,294],[57,256,296],[80,254,294],[94,247,291],
@@ -123,17 +124,25 @@ export const RANCH_PERIMETER_LAYOUT = {
       across([[0,148,179],[63,148,177],[110,146,177],[146,141,175],[170,136,172],[190,130,168],
         [212,120,161],[232,111,153],[253,105,142],[274,104,129]]),
       across([[264,118,135],[287,123,139],[320,128,141],[362,130,142],[419,130,141],[480,130,142]]),
+      // The three sandy washes begin outside the wall and below the reservoir road.
+      [[0,175],[98,164],[159,151],[231,128],[249,123],[282,127],[329,136],
+        [418,140],[479,138],[479,288],[0,288]],
       [[245,118],[230,101],[217,88],[207,78],[197,70],[184,77],
         [195,94],[208,111],[230,132]],
     ],
-    exitAnchors: { w:[16,163], n:[275,16], e:[460,136], nw:[207,89] },
-    exitApproaches: {nw:[-0.8,-1]},
+    exitAnchors: { w:[16,163], n:[275,16], e:[460,136], nw:[207,89],
+      sw:[16,273],s:[238,274],se:[449,269] },
+    exitApproaches: {nw:[-0.8,-1],sw:[-1,.62],s:[-.08,1],se:[1,.62]},
     hiddenExitDirs: ['ne','in'],
     sourceArrivals: {
       sw_ranch:{x:56,y:163,face:'right',entrance:'w'},
       front_yard:{x:276,y:56,face:'down',entrance:'n'},
       south_reservoir:{x:419,y:136,face:'left',entrance:'e'},
       se_yard:{x:230,y:119,face:'down',entrance:'nw'},
+      highway_eastern_desert:{x:58,y:246,face:'right',entrance:'sw'},
+      southern_foothills:{x:242,y:237,face:'up',entrance:'s',byDirection:{
+        nw:{x:411,y:245,face:'left',entrance:'se'},
+      }},
     },
     blockedPolygons: [
       [[0,115],[125,114],[156,111],[185,101],[194,103],[193,115],[158,123],[120,126],[0,127]],

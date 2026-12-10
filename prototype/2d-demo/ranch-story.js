@@ -1,3 +1,4 @@
+import {southernFoothillEntrance} from './southern-foothills-story.js';
 import {easternHighwayDesertEntrance} from './highway-desert-story.js';
 import { ROOMS as RANCH } from '../js/data/ranch.js';
 import { ITEMS } from '../js/data/items.js';
@@ -455,6 +456,11 @@ export const RANCH_STORY_ROOMS = {
   }]),
   sw_yard:roomWithDoors('sw_yard', [[southGate,['sw','out']]]),
   sw_ranch:roomWithDoors('sw_ranch', [[southGate,['ne','in']]]),
+  se_ranch:{...RANCH.se_ranch,
+    exits(s){
+      const hillside={...southernFoothillEntrance,walkTurns:20,chapter:'desert'};
+      return {...RANCH.se_ranch.exits(s),sw:{...easternHighwayDesertEntrance,chapter:'desert'},s:hillside,se:hillside};
+    }},
   hallway:{...hallway,exits(s){return {...hallway.exits(s),w:downToIcehouse,d:downToIcehouse};}},
   icehouse:{
     ...RANCH.icehouse,

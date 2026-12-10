@@ -150,3 +150,43 @@ test('旧版荒地存档缺少来路时沿普通沙地出口行走，不重写�
   assert.equal(desertClockView(restored.state).seconds,prior+450);
   assert.ok(restored.state.has('spade'));assert.equal(roadrunnerView(restored.state).birdRoom,crater);
 });
+
+test('绕前院到牧场东南，比绕西南角少走十八拍；三个出口的五种跨章返程在截止前都能走完',async()=>{
+  const southeast='se_ranch',hills='southern_foothills',game=await walkToCorner();
+  const cornerTurn=game.state.turns;
+  for(const cmd of ['e','s','s'])await game.processInput(cmd);
+  assert.equal(game.state.room,southeast);assert.equal(game.state.turns,cornerTurn+22);
+  const saved=game.serialize(),clock=desertClockView(game.state).seconds;
+  for(const [out,destination,returns] of [['sw',flat,['ne']],['s',hills,['n','nw']],['se',hills,['n','nw']]]){
+    await game.deserialize(saved);await game.processInput(out);
+    assert.equal(game.state.turns,saved.state.turns+20);assert.equal(game.state.chapter,'desert');
+    assert.equal(game.state.room,destination);
+    const outside=game.serialize();
+    for(const back of returns){
+      await game.deserialize(outside);
+      const exits=game.currentRoom().exits(game.state);
+      if(destination===flat){
+        assert.deepEqual(exits.e.possibleTargets,[hills,'sw_ranch']);
+        assert.deepEqual(exits.n.possibleTargets,[crater,'sw_ranch']);
+      }else{
+        assert.deepEqual(exits.w.possibleTargets,[flat,'southern_dirt_road']);
+        assert.equal(exits.ne.when(game.state),false);
+      }
+      await game.processInput(back);assert.equal(game.state.chapter,'ranch');
+      assert.equal(game.state.room,southeast);assert.equal(game.state.turns,saved.state.turns+50);
+      assert.equal(desertClockView(game.state).seconds,clock+750);assert.ok(!game.state.dead);
+      assert.ok(game.state.has('spade'));assert.equal(roadrunnerView(game.state).birdRoom,southeast);
+    }
+  }
+});
+
+test('西南与东南牧场外墙双向各20拍，沿这条较长的路赶到荒地会在返回时途中到时',async()=>{
+  const game=await walkToCorner();await game.processInput('s');
+  const southwest='sw_ranch',southeast='se_ranch',start=game.serialize();
+  await game.processInput('e');assert.equal(game.state.room,southeast);assert.equal(game.state.turns,start.state.turns+20);
+  const saved=game.serialize();
+  await game.processInput('w');assert.equal(game.state.room,southwest);assert.equal(game.state.turns,start.state.turns+40);
+  await game.deserialize(saved);await game.processInput('sw');assert.equal(game.state.room,flat);
+  const found=game.serialize();await game.deserialize(found);await game.processInput('ne');
+  assert.equal(game.state.room,flat);assert.equal(game.state.chapter,'desert');assert.ok(game.state.dead);
+});

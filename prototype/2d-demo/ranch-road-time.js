@@ -12,6 +12,7 @@ const longRoads = new Set([
   'nw_ranch/shallow_crater',
   'ne_ranch/nw_ranch',
   'nw_ranch/sw_ranch',
+  'se_ranch/sw_ranch',
 ]);
 
 const sand='tower_southwest_desert';

@@ -32,6 +32,10 @@ export async function playRanchSandPaths({load,walk,saveReload,state,approaches,
     assert.equal(after.turns,before.turns);assert.equal(after.chapter,chapter);
     records.push({map:name,current:chapter,other:otherChapter,room,summary});
   }
+  if(process.argv.includes('--southeast-ranch-sand')){
+    const {playSoutheastBorder}=await import('./browser-southeast-ranch-sand.mjs');
+    return playSoutheastBorder({checkMap,load,walk,saveReload,state,approaches,records,source});
+  }
   if(process.argv.includes('--southwest-ranch-sand')){
     const {playSouthwestBorder}=await import('./browser-southwest-ranch-sand.mjs');
     return playSouthwestBorder({checkMap,load,walk,saveReload,state,approaches,records,evidence,device,page,point,until,drain});
