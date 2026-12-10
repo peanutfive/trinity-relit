@@ -5,7 +5,7 @@ import {join} from 'node:path';
 const base='base_of_tower',crater='shallow_crater',ranch='nw_ranch',flat='highway_eastern_desert';
 const gateOpen='back_yard_iron_gate_open';
 
-export async function playRanchSandPaths({load,walk,saveReload,state,approaches,source,records,evidence,device,page,menu,click,point,until,drain,shot}){
+export async function playRanchSandPaths({load,walk,saveReload,state,inspect,approaches,source,records,evidence,device,page,menu,click,point,until,drain,shot}){
   const read=async file=>JSON.parse(await readFile(file)).engine.state;
   async function checkMap(room,chapter,otherRoom,otherChapter,name,route={}){
     const before=await state();
@@ -31,6 +31,10 @@ export async function playRanchSandPaths({load,walk,saveReload,state,approaches,
     const after=await state();
     assert.equal(after.turns,before.turns);assert.equal(after.chapter,chapter);
     records.push({map:name,current:chapter,other:otherChapter,room,summary});
+  }
+  if(process.argv.includes('--ranch-foothills')){
+    const {playRanchFoothills}=await import('./browser-ranch-foothills.mjs');
+    return playRanchFoothills({checkMap,load,walk,saveReload,state,inspect,approaches,records,evidence,device,page,click,point,until,drain,shot});
   }
   if(process.argv.includes('--southeast-ranch-sand')){
     const {playSoutheastBorder}=await import('./browser-southeast-ranch-sand.mjs');

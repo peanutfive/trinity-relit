@@ -1,4 +1,4 @@
-import {SOUTHERN_FOOTHILLS} from './southern-foothills-story.js';
+import {RANCH_FOOTHILLS,SOUTHERN_FOOTHILLS} from './southern-foothills-story.js';
 import {SOUTHERN_DIRT_ROAD} from './southern-dirt-road-story.js';
 import {SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY} from './south-tower-story.js';
 import {EASTERN_HIGHWAY_DESERT} from './highway-desert-story.js';
@@ -91,9 +91,9 @@ const towerOutlooks=[EASTERN_DESERT,'north_of_tower','ne_of_tower','east_of_towe
 const namedRoad=Object.values(roadNames).flat();
 
 export function parseSouthDesert(s,raw){
-  if(!local(s)&&s.room!=='tower_eastern_foothills'&&s.room!==SOUTHERN_FOOTHILLS&&!towerOutlooks.includes(s.room))return null;
+  if(!local(s)&&s.room!=='tower_eastern_foothills'&&s.room!==SOUTHERN_FOOTHILLS&&s.room!==RANCH_FOOTHILLS&&!towerOutlooks.includes(s.room))return null;
   const text=raw.trim().toLowerCase();
-  if((s.room===WESTERN_HIGHWAY_DESERT||s.room===EASTERN_HIGHWAY_DESERT||s.room===SOUTHERN_DIRT_ROAD||s.room===SOUTHERN_FOOTHILLS)&&['listen','听听','倾听','听听四周'].includes(text)){
+  if((s.room===WESTERN_HIGHWAY_DESERT||s.room===EASTERN_HIGHWAY_DESERT||s.room===SOUTHERN_DIRT_ROAD||s.room===SOUTHERN_FOOTHILLS||s.room===RANCH_FOOTHILLS)&&['listen','听听','倾听','听听四周'].includes(text)){
     return {type:'simple',verb:'highway_desert_listen',noun:'surroundings'};
   }
   const sound=parseShedSound(s,text);
@@ -111,7 +111,8 @@ export function freeSouthDesertObservation(s,cmd){
   if(s.room===ROADSIDE_SHED&&cmd?.verb==='roadside_listen'&&cmd.noun==='voices'){
     return "You can't hear that here.\n\n你在这里听不清那声音。";
   }
-  if(s.room===SOUTHERN_FOOTHILLS&&cmd?.verb==='examine'){
+  if((s.room===SOUTHERN_FOOTHILLS||s.room===RANCH_FOOTHILLS)&&cmd?.verb==='examine'){
+    if(s.room===RANCH_FOOTHILLS&&['ranch house','牧场房屋'].includes(cmd.noun))return notHere('ranch house','牧场房屋');
     if(['rocks','岩石'].includes(cmd.noun))return notHere('rocks','岩石');
     if(['dirt road','土路'].includes(cmd.noun))return notHere('dirt road','土路');
     if(['steep slopes','陡坡'].includes(cmd.noun))return notHere('steep slopes','陡坡');

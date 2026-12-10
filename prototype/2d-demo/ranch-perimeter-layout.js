@@ -4,9 +4,12 @@ import { across, along } from './desert-trails-layout.js';
 // destinations. Reserved scenery has no exit sensor.
 export const RANCH_PERIMETER_LAYOUT = {
   nw_ranch: {
-    image:'./assets/ranch-perimeter-nw_ranch-v2.webp',
+    image:'./assets/ranch-perimeter-nw_ranch-v3.webp',
     spawn: [161, 121], looseAnchor: [151, 153],
     walkablePolygons: [
+      // The slim north track forks from the paved northwest arm.
+      [[109,127],[108,112],[101,96],[100,80],[101,64],[103,49],[107,30],[112,12],[113,0],
+        [134,0],[131,15],[127,33],[123,50],[121,64],[123,78],[131,91],[143,101],[156,106],[158,116],[147,126]],
       along([[94,148,203],[108,136,212],[121,132,201],[138,124,181],
         [159,117,169],[187,117,166],[212,118,169],[242,123,174],[270,125,175],[288,124,177]]),
       across([[153,99,132],[176,90,126],[196,83,119],[217,77,112],
@@ -20,10 +23,12 @@ export const RANCH_PERIMETER_LAYOUT = {
       across([[0,236,254],[22,229,250],[45,219,240],[68,209,229],
         [87,195,217],[104,186,207],[121,183,202],[144,177,199]]),
     ],
-    exitAnchors: { e:[464,88], s:[150,275], nw:[18,29], se:[230,130],w:[18,155],sw:[19,242] },
+    exitAnchors: { n:[120,16], e:[464,88], s:[150,275], nw:[18,29], se:[230,130],w:[18,155],sw:[19,242] },
     exitApproaches: { nw:[-1,-0.6], se:[0.8,1],w:[-1,0],sw:[-1,.45] },
-    hiddenExitDirs: ['n','in'], omitSelfExitDirs:['se'],
+    exitLabelAnchors:{n:[201,48]},
+    hiddenExitDirs: ['in'], omitSelfExitDirs:['se'],
     sourceArrivals: {
+      ranch_foothills:{x:113,y:54,face:'down',entrance:'n'},
       ne_ranch:{x:424,y:88,face:'left',entrance:'e'},
       sw_ranch:{x:148,y:237,face:'up',entrance:'s'},
       shallow_crater:{x:82,y:71,face:'right',entrance:'nw'},
@@ -50,9 +55,7 @@ export const RANCH_PERIMETER_LAYOUT = {
       openObstacles:[{x:245,y:130,w:3,h:5},{x:248,y:134,w:3,h:5},{x:251,y:138,w:3,h:5},
         {x:254,y:142,w:3,h:5},{x:257,y:146,w:3,h:5},{x:260,y:151,w:2,h:4}],
     },
-    reservedFeatures: [
-      {kind:'unresolved',dirs:['n'],target:'behind_shed'},
-    ],
+    reservedFeatures: [],
   },
   ne_ranch: {
     spawn: [245,127], looseAnchor: [255,165],

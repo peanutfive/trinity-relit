@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {GameState} from '../../js/engine.js';
 import {ROOMS} from '../../js/data/desert.js';
 import {DESERT_ROOMS} from '../shack-story.js';
+import {RANCH_STORY_ROOMS} from '../ranch-story.js';
 import {buildChapterMap} from '../chapter-map.js';
 import {illustratedMapNodes, chartConnection} from '../map-geography.js';
 import {terrainMarkup} from '../chapter-map-art.js';
@@ -337,4 +338,20 @@ test('荒地地图仅标出已访问的西南牧场，不提前选择跨章节�
   assert.ok(exits().every(e=>e.label.includes('可能抵达')));
   assert.equal(exits().find(e=>e.to===corner).chapterLabel,'牧场');
   assert.ok(!chart().edges.some(e=>e.to===corner));
+});
+
+test('从牧场西北角发现北麓后，地图分别记录北口和两个返程方向',()=>{
+  const ranch='nw_ranch', hill='ranch_foothills';
+  const scenes={[ranch]:{chapter:'ranch'},[hill]:{chapter:'desert'}};
+  const state=new GameState();
+  state.chapter='ranch'; state.room=ranch; state.visited=new Set([ranch]);
+  const chart=chapter=>buildChapterMap({state,scenes,chapter});
+  assert.ok(!chart('ranch').nodes[0].exits.some(e=>e.to===hill));
+  RANCH_STORY_ROOMS[ranch].exits(state).n.act(state);
+  state.visited.add(hill);
+  assert.deepEqual(chart('ranch').nodes[0].exits.filter(e=>e.to===hill).map(e=>e.direction),['n']);
+  state.room=hill; state.chapter='desert';
+  const map=chart('desert');
+  assert.deepEqual(map.nodes.map(n=>n.id),[hill]);
+  assert.deepEqual(map.nodes[0].exits.filter(e=>e.to===ranch).map(e=>e.direction),['s','sw']);
 });

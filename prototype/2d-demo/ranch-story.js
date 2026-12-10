@@ -1,4 +1,4 @@
-import {southernFoothillEntrance} from './southern-foothills-story.js';
+import {ranchFoothillEntrance,southernFoothillEntrance} from './southern-foothills-story.js';
 import {easternHighwayDesertEntrance} from './highway-desert-story.js';
 import { ROOMS as RANCH } from '../js/data/ranch.js';
 import { ITEMS } from '../js/data/items.js';
@@ -282,6 +282,7 @@ function roomWithDoors(roomId, passages, observations=[], roomNote='', describe=
         const flat={...easternHighwayDesertEntrance,chapter:'desert'};
         exits.w=flat;exits.sw=flat;
         if(roomId==='sw_ranch'){exits.s=flat;exits.nw=flat;}
+        else exits.n=ranchFoothillEntrance;
       }
       return exits;
     },

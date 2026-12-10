@@ -263,3 +263,21 @@ test('牧场东南的敞开铁门只有一个穿门口，回外墙时向场内�
   assert.equal(approachingExit(gate, gate, {x:209,y:91}), false);
   for (const post of [[190,103],[222,76]]) assert.equal(isBlocked(scene, ...post), true);
 });
+
+test('西北角的北向岔路与原西北斜路分开，两条山麓回程都在岔路内侧落脚',()=>{
+  const ranch=SCENES.nw_ranch,hills=SCENES.ranch_foothills;
+  const north=[[161,121],[147,113],[136,104],[123,92],[115,80],[111,66],[113,49],[117,32],[120,16]];
+  for(let i=1;i<north.length;i++)assert.ok(isSegmentWalkable(ranch,north[i-1],north[i]),north[i]);
+  for(const point of [[74,49],[85,64],[151,55],[391,206]])assert.ok(isBlocked(ranch,...point));
+  for(const heading of ['s','sw']){
+    const returning=roomArrival(ranch,{fromRoom:'ranch_foothills',direction:heading,exits:ranch.exits});
+    assert.equal(returning.entrance,'n');assert.ok(returning.matched);
+    assert.deepEqual([returning.x,returning.y],[113,54]);
+    assert.deepEqual(findPath(ranch,returning,ranch.spawn).at(-1),ranch.spawn);
+  }
+  for(const point of Object.values(hills.exitAnchors))
+    assert.deepEqual(findPath(hills,hills.spawn,point).at(-1),point);
+  for(const landmark of Object.values(hills.lookouts))
+    assert.deepEqual(findPath(hills,hills.spawn,landmark.approach).at(-1),landmark.approach);
+  for(const point of [[452,265],[401,248],[320,110],[150,82]])assert.ok(isBlocked(hills,...point));
+});

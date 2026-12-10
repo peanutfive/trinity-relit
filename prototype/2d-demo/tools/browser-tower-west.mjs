@@ -498,9 +498,9 @@ async function play(touch){
       const {checkMapControls}=await import('./browser-map-controls.mjs');
       await checkMapControls({load,state,menu,click,page,device,evidence,shot,records});return;
     }
-    if(process.argv.includes('--ranch-sand-paths')||process.argv.includes('--southwest-ranch-sand')||process.argv.includes('--southeast-ranch-sand')){
+    if(process.argv.includes('--ranch-sand-paths')||process.argv.includes('--southwest-ranch-sand')||process.argv.includes('--southeast-ranch-sand')||process.argv.includes('--ranch-foothills')){
       const {playRanchSandPaths}=await import('./browser-ranch-sand-paths.mjs');
-      await playRanchSandPaths({load,walk,saveReload,state,approaches,source,records,evidence,device,page,menu,click,point,until,drain,shot});return;
+      await playRanchSandPaths({load,walk,saveReload,state,inspect,approaches,source,records,evidence,device,page,menu,click,point,until,drain,shot});return;
     }
     if(process.argv.includes('--crater-washes')){
       const {playCraterWashes}=await import('./browser-crater-washes.mjs');

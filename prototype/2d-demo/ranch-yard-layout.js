@@ -1,3 +1,5 @@
+import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
+
 // Points on the 480 × 288 painting. Feet stay on the trails while the
 // pointer can select the wall itself or the water behind it.
 const yardViews={
@@ -32,7 +34,7 @@ const viewsByRoom={front_yard:yardViews,front_deck:deckViews,nw_ranch:cornerView
 const plates={
   front_yard:'./assets/ranch-perimeter-front_yard-v1.png',
   front_deck:'./assets/ranch-front-deck-v1.png',
-  nw_ranch:'./assets/ranch-perimeter-nw_ranch-v2.webp',
+  nw_ranch:RANCH_PERIMETER_LAYOUT.nw_ranch.image,
 };
 
 export function yardViewHotspots(s,heldItem){

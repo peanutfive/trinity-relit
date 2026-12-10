@@ -1,3 +1,4 @@
+import {RANCH_FOOTHILLS_LAYOUT} from './ranch-foothills-layout.js';
 import {along, DESERT_TRAILS_LAYOUT} from './desert-trails-layout.js';
 import {DESERT_ROAD_LAYOUT} from './desert-road-layout.js';
 import {SHACK_ROUTE_LAYOUT} from './shack-route-layout.js';
@@ -24,6 +25,7 @@ export const DESERT_ARRIVAL_LAYOUT = {
   ...HIGHWAY_EASTERN_DESERT_LAYOUT,
   ...SOUTHERN_DIRT_ROAD_LAYOUT,
   ...SOUTHERN_FOOTHILLS_LAYOUT,
+  ...RANCH_FOOTHILLS_LAYOUT,
   ...DESERT_TRAILS_LAYOUT,
   ...DESERT_ROAD_LAYOUT,
   ...SHACK_ROUTE_LAYOUT,
