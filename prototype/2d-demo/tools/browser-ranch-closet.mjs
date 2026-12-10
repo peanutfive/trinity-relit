@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { pointerCenter } from './browser-islet-route.mjs';
+import { pointerCenter, walkCoveredPoint } from './browser-islet-route.mjs';
+import { ranchRoadTurns } from '../ranch-road-time.js';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url = process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
@@ -98,23 +99,20 @@ async function walkWithKeys(point, room) {
 
 async function moveTo(point, useKeys = false) {
   const { current: before } = await drain();
-  const marker = before.routeMarker;
-  const behindSign = marker?.exit && point[0] >= marker.left && point[0] <= marker.left + marker.width
-    && point[1] >= marker.top && point[1] <= marker.top + marker.height;
-  if (useKeys || behindSign) await walkWithKeys(point, before.room);
-  else await click(point);
+  if (useKeys) await walkWithKeys(point, before.room);
+  else if (!await walkCoveredPoint({state,tick,keyboard:page.keyboard},before,...point)) await click(point);
   const after = await until(s => !s.processing && !s.navigation.path.length, `步行至 ${point}`);
   assert.deepEqual(story(after), story(before), `步行至 ${point} 不应换房或消耗回合`);
   assert.ok(Math.hypot(after.player.x - point[0], after.player.y - point[1]) < 7,
     `实际脚点 ${feet(after)} 距离地面点 ${point} 太远`);
 }
 
-function assertInput(before, after, command, destination, arrival) {
+function assertInput(before, after, command, destination, arrival, turns = 1) {
   assert.equal(after.lastCommand, command);
   assert.equal(after.room, destination);
   assert.equal(after.score, before.score);
   assert.deepEqual(after.inventory, before.inventory);
-  assert.equal(after.turns, before.turns + 1);
+  assert.equal(after.turns, before.turns + turns);
   if (before.room !== destination) {
     assert.equal(after.art, 'loaded');
     assert.equal(after.navigation.arrival?.fromRoom, before.room);
@@ -150,7 +148,7 @@ async function road(dir, destination, arrival, waypoints = [], keys = passageKey
   let after;
   try { after = await until(s => !s.processing && s.room !== before.room, `步行 ${dir} 后进 ${destination}`); }
   finally { for (const key of keys) await page.keyboard.up(key); }
-  assertInput(before, after, dir, destination, arrival);
+  assertInput(before, after, dir, destination, arrival, ranchRoadTurns(before.room, destination));
   assert.equal(after.dead, false);
   const result = await drain();
   steps.push({ input: 'walking', command: dir, from: before.room, to: destination,

@@ -1,3 +1,5 @@
+import {ROOMS as RANCH} from '../js/data/ranch.js';
+
 const screenDoor = {name:'screen door', cn:'纱门', flag:'back_yard_screen_door_open'};
 const ironGate = {name:'iron gate', cn:'铁门', flag:'back_yard_iron_gate_open'};
 const doors = {screen:screenDoor, gate:ironGate};
@@ -5,6 +7,9 @@ const passages = {
   spare_room:{w:screenDoor},
   back_yard:{e:screenDoor, nw:ironGate, out:ironGate},
   nw_ranch:{se:ironGate, in:ironGate},
+};
+const reservoirWallDirections = {
+  ne_ranch:'se', front_yard:'e', se_ranch:'ne', north_reservoir:'s', under_windmill:'w',
 };
 const wallDirections = new Set(['n','ne','w','sw']);
 const targets = {
@@ -44,6 +49,7 @@ const closed=door=>bil('The '+door.name+' is closed.',door.cn+'关着。');
 
 export function freeRanchScreenObservation(s,cmd){
   if(cmd?.type!=='direction')return null;
+  if(reservoirWallDirections[s.room]===cmd.dir)return RANCH[s.room].exits(s)[cmd.dir].fail;
   const door=passages[s.room]?.[cmd.dir];
   if(door&&!s.hasFlag(door.flag))return closed(door);
   if(s.room==='back_yard'&&wallDirections.has(cmd.dir))return bil('The stone wall blocks your path.','石墙挡住了去路。');

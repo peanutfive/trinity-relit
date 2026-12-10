@@ -485,6 +485,11 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(process.argv.includes('--ranch-reservoir-time')||process.argv.includes('--north-reservoir-time')){
+      const {playReservoirTime,playNorthernReservoirTime}=await import('./browser-ranch-reservoir-time.mjs');
+      const playRoute=process.argv.includes('--north-reservoir-time')?playNorthernReservoirTime:playReservoirTime;
+      await playRoute({load,walk,saveReload,state,approaches,evidence,device,point,until,page,tick,records});return;
+    }
     if(process.argv.includes('--map-controls')){
       const {checkMapControls}=await import('./browser-map-controls.mjs');
       await checkMapControls({load,state,menu,click,page,device,evidence,shot,records});return;

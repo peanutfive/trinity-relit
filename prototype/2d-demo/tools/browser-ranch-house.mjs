@@ -6,8 +6,10 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { SCENES } from '../scene-manifest.js';
+import { ranchRoadTurns } from '../ranch-road-time.js';
 import { VISUAL_SAVE_KEY } from '../save.js';
 import { testRanchFloorItems } from './browser-ranch-floor-items.mjs';
+import { walkCoveredPoint } from './browser-islet-route.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const url = process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
@@ -97,10 +99,7 @@ async function walkUnderSign([x, y], room) {
 
 async function walkTo([x, y]) {
   const before = await drain();
-  const marker = before.routeMarker;
-  if (marker?.exit && x >= marker.left && x <= marker.left + marker.width && y >= marker.top && y <= marker.top + marker.height)
-    await walkUnderSign([x, y], before.room);
-  else await point([x, y]);
+  if (!await walkCoveredPoint({state,tick,keyboard:page.keyboard},before,x,y)) await point([x,y]);
   const after = await until(s => {
     assert.equal(s.room, before.room, `地面点 ${x},${y} 误触路口`);
     assert.equal(s.turns, before.turns, `地面点 ${x},${y} 误触交互`);
@@ -110,11 +109,11 @@ async function walkTo([x, y]) {
     `${before.room} 没有走到画面点 ${x},${y}，停在 ${feet(after)}`);
 }
 
-function checkArrival(before, after, target, command, entrance, { take, place, score = 0 } = {}) {
+function checkArrival(before, after, target, command, entrance, { take, place, score = 0, turns = 1 } = {}) {
   assert.equal(after.room, target);
   assert.equal(after.chapter, 'ranch');
   assert.equal(after.lastCommand, command);
-  assert.equal(after.turns, before.turns + 1);
+  assert.equal(after.turns, before.turns + turns);
   assert.equal(after.score, before.score + score);
   const expectedInventory = before.inventory.filter(id => id !== place);
   if (take) expectedInventory.push(take);
@@ -142,7 +141,7 @@ async function road(dir, target, entrance, points, directions = keys[dir]) {
   let after;
   try { after = await until(s => s.room !== before.room && !s.processing, `${before.room} 走 ${dir} 没有到 ${target}`); }
   finally { for (const key of directions) await page.keyboard.up(key); }
-  checkArrival(before, after, target, dir, entrance);
+  checkArrival(before, after, target, dir, entrance, { turns: ranchRoadTurns(before.room, target) });
   await drain();
   steps.push({ from: before.room, to: target, command: dir, input: 'walking', points, keys:directions,
     entrance, foot: feet(after), turn:after.turns });
