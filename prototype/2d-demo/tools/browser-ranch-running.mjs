@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 
 const bank='south_reservoir',corner='se_ranch',flat='highway_eastern_desert';
 
-export async function playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession}){
+export async function playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession,walkWithKeys}){
   const mobile=device==='touch';
   const bankFile=join(evidence,'t149-reservoir-accepted',device+'-south-bank-from-corner.json');
   const cornerFile=join(evidence,'t148-southeast-first',device+'-southeast-before-trails.json');
@@ -19,7 +19,7 @@ export async function playRanchRunning({load,saveReload,state,evidence,device,po
     }
     await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   }
-  async function markerAt(dir,approach){
+  async function markerAt(dir,approach,runnable=true){
     await tick(550);
     if((await state()).routeMarker?.exit?.dir!==dir){
       await point(...approach);
@@ -27,7 +27,7 @@ export async function playRanchRunning({load,saveReload,state,evidence,device,po
     }
     const marker=(await state()).routeMarker;
     assert.equal(marker?.exit?.dir,dir);
-    if(mobile)assert.match(marker.text,/长按赶路/);
+    if(mobile)assert.equal(marker.text.includes('长按赶路'),runnable);
     return marker;
   }
   async function cross(dir,target,entrance,foot,cost,run,approach,keys){
@@ -37,10 +37,13 @@ export async function playRanchRunning({load,saveReload,state,evidence,device,po
       await touchLabel(marker,run?'run':'walk');
     }else{
       if(run)await page.keyboard.down('Shift');
-      for(const key of keys)await page.keyboard.down(key);
-      try{await until(s=>s.room!==before.room,'持键越过路口 '+dir);}
+      const guided=Array.isArray(keys[0]);
+      if(!guided)for(const key of keys)await page.keyboard.down(key);
+      try{
+        if(guided)await walkWithKeys(before.room,keys);
+        await until(s=>s.room!==before.room,'持键越过路口 '+dir);}
       finally{
-        for(const key of keys)await page.keyboard.up(key);
+        if(!guided)for(const key of keys)await page.keyboard.up(key);
         if(run)await page.keyboard.up('Shift');
       }
     }
@@ -53,6 +56,29 @@ export async function playRanchRunning({load,saveReload,state,evidence,device,po
     assert.deepEqual(s.inventory,before.inventory);assert.ok(s.roadrunner.visible);assert.equal(s.roadrunner.birdRoom,target);
     await drain();await watch();
     records.push({command,from:before.room,to:target,delta:cost,turns:s.turns,time:s.desertClock.display,entrance,foot});
+  }
+  if(process.argv.includes('--western-ranch-running')||process.argv.includes('--crater-running')){
+    const {playWesternTrails}=await import('./browser-western-ranch-running.mjs');
+    await playWesternTrails({cross,load,saveReload,state,evidence,device,shot});
+    if(process.argv.includes('--crater-running')){
+      await load(join(evidence,'t146-ranch-flats-accepted',device+'-desert-from-ranch-w.json'));
+      const before=await state();
+      const label=await markerAt('n',[239,146],false);
+      const candidates=before.exits.find(e=>e.dir==='n').possibleTargets;
+      assert.deepEqual(new Set(candidates),new Set(['shallow_crater','sw_ranch']));
+      if(mobile)await touchLabel(label,'run');
+      else{
+        await page.keyboard.down('Shift');
+        try{await walkWithKeys(flat,[[238,134],[237,118]]);}
+        finally{await page.keyboard.up('Shift');}
+      }
+      const after=await until(s=>candidates.includes(s.room),'沿混合出口步行');
+      assert.equal(after.lastCommand,'n');assert.equal(after.turns-before.turns,30);
+      assert.deepEqual(after.inventory,before.inventory);
+      await drain();await watch();
+      records.push({mixedDirection:'n',candidates,actual:after.room,delta:30});
+    }
+    return;
   }
   await load(bankFile);
   const start=await state(),marker=await markerAt('w',[55,167]);

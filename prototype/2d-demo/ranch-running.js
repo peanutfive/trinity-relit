@@ -8,7 +8,8 @@ const trails = [
   ['front_yard','north_reservoir'], ['front_yard','south_reservoir'],
   ['ne_ranch','north_reservoir'], ['se_ranch','south_reservoir'],
   ['north_reservoir','under_windmill'], ['south_reservoir','under_windmill'],
-  ['se_ranch','highway_eastern_desert'],
+  ['se_ranch','highway_eastern_desert'], ['nw_ranch','highway_eastern_desert'],
+  ['sw_ranch','highway_eastern_desert'], ['shallow_crater','highway_eastern_desert'],
 ];
 const trailKeys = new Set(trails.flatMap(([a,b]) => [a + '/' + b, b + '/' + a]));
 

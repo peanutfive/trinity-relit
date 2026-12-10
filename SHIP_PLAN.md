@@ -666,7 +666,9 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T149 牧场东南角至南岸、南岸至风车下的来回步行均已校正为 20 回合，经前院往返仍可赶在截止时间前。已复测风车落水和上岸取镜。[南岸实走](prototype/2d-demo/tools/browser-ranch-reservoir-time.mjs)
 - [x] T150 北岸外侧两对长路、前院捷径与五处库壁止步均已按原版校正并在桌面与触屏实走。[北岸实走](prototype/2d-demo/tools/browser-ranch-reservoir-time.mjs)
 - [x] T151 浅坑至牧场和水库两岸可按住 Shift 或长按触屏路标赶路。两端已比较同一存档的步行和跑步，实走荒地存读与返程。[赶路实走](prototype/2d-demo/tools/browser-ranch-running.mjs)
-- [ ] T152 西侧牧场入荒地的跑步分支已核对原版并制成候选，待双端走测。
+- [x] T152 牧场西侧六个入口的二十种跑步往返已在桌面与触屏走通，读档保留来路和脚点。
+- [x] T153 浅坑南缘两条冲沟与北、东北返程的四种组合已通过双端实走。
+- [ ] T154 已从牧场西北角向北实走至原版独立山麓，正在准备场景与返程。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

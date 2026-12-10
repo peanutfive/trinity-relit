@@ -485,9 +485,9 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
-    if(process.argv.includes('--ranch-running')){
+    if(process.argv.includes('--ranch-running')||process.argv.includes('--western-ranch-running')||process.argv.includes('--crater-running')){
       const {playRanchRunning}=await import('./browser-ranch-running.mjs');
-      await playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession});return;
+      await playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession,walkWithKeys});return;
     }
     if(process.argv.includes('--ranch-reservoir-time')||process.argv.includes('--north-reservoir-time')){
       const {playReservoirTime,playNorthernReservoirTime}=await import('./browser-ranch-reservoir-time.mjs');
