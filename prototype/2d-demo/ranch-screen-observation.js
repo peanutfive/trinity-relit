@@ -34,6 +34,14 @@ function localTarget(room, noun){
 export function parseRanchScreenObservation(s,raw){
   if(!passages[s.room])return null;
   const input=raw.trim().toLowerCase();
+  if(localTarget(s.room,'screen')){
+    const press=input.match(/^(knock on|push|pull) (?:the )?(?:screen door|door)$/)
+      ||input.match(/^(敲|推|拉)(?:纱门|门)$/);
+    if(press)return {type:'simple',verb:'screen_observe',noun:'screen',
+      observation:({'knock on':'knock','敲':'knock','推':'push','拉':'pull'})[press[1]]??press[1]};
+    if(input==='look through screen'||input==='touch screen')
+      return {type:'simple',verb:'screen_observe',noun:'screen',implicit:true,observation:input==='touch screen'?'touch':'through'};
+  }
   const match=input.match(/^(examine|x|look at|look through|look in|look inside|listen to|look over|climb|search|touch) (?:the )?(.+)$/)
     ||input.match(/^(观察|查看|透过|往里看|倾听|贴近听|探看|攀爬|爬|搜寻|搜索|触摸|摸)(.+)$/);
   if(!match)return null;
@@ -66,6 +74,9 @@ export function handleRanchScreenObservation(s,e,cmd){
   const door=doors[cmd.noun], name=door?.name||'stone wall', cn=door?.cn||'石墙';
   let text;
   switch(cmd.observation){
+    case 'knock':text=s.hasFlag(door.flag)?bil("It's already open.",'门已经开着了。'):bil("There's no answer.",'无人应门。');break;
+    case 'push':text=bil('Pushing around the screen door would accomplish nothing.','推这扇纱门无济于事。');break;
+    case 'pull':text=bil('Pulling on the screen door would have no desirable effect.','拉这扇纱门也没什么用。');break;
     case 'inspect':
     case 'over':
       if(!door)text=bil('The stone wall is three or four feet high. It completely surrounds the ranch house.','石墙高三四英尺，把牧场房屋围了一圈。');
@@ -85,6 +96,6 @@ export function handleRanchScreenObservation(s,e,cmd){
     case 'search':text=bil("You don't see anything unusual.",'你没看出什么异样。');break;
     default:return false;
   }
-  e.print(text);
+  e.print(cmd.implicit?'[the screen door] '+text.replace('\n\n','\n\n[纱门] '):text);
   return true;
 }

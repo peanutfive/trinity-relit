@@ -58,3 +58,24 @@ test('后院石墙可以观察或试着攀爬；朝被墙挡住的四个方向�
   assert.equal(parseRanchScreenObservation({room:'nw_ranch'},'examine wall'),null);
   assert.equal(parseRanchScreenObservation({room:'spare_room'},'examine map'),null);
 });
+
+test('推拉、敲击和透视都不会自己打开纱门，门内外焦点随身',async()=>{
+  const {engine,act}=await fromBedroom(),s=engine.state;
+  const lens='look at screen door through binoculars',key='back_yard_screen_door_open';
+  s.take('binoculars');
+  assert.match(await act(lens,'spare_room'),/focus the binoculars on the screen door/);
+  assert.equal(s.cnt('binoculars_shore_target'),22);
+  for(const [room,dir,to] of [['spare_room','w','back_yard'],['back_yard','e','spare_room']]){
+    if(s.hasFlag(key))await act('close screen door',room);
+    assert.match(await act('knock on screen door',room),/no answer/);
+    assert.match(await act('look through screen',room),/screen door.*Little can be seen/);
+    assert.match(await act('push screen door',room),/accomplish nothing/);
+    assert.match(await act('pull screen door',room),/no desirable effect/);
+    assert.ok(!s.hasFlag(key));
+    await act('open screen door',room);
+    assert.match(await act('敲纱门',room),/already open/);
+    assert.match(await act(lens,room),/^It appears/);
+    await act(dir,to);
+    assert.match(await act(lens,to),/^It appears/);
+  }
+});

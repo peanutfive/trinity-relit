@@ -31,7 +31,8 @@ export function ranchDoorInspectionSpot(door, open) {
   const [a,b,c,d] = (open ? door.openLeafShape : door.pointerShape).points;
   const upperThird = (p, q) => p.map((value, i) => value + (q[i] - value) * .30);
   return {
-    id: door.id + ':inspection', kind: 'ranch_yard_view', label: door.label, baked: true,
+    id: door.id + ':inspection', kind: 'ranch_yard_view',
+    label:door.noun==='screen door'?'纱门上沿':door.label,baked:true,
     x: view.feet[0], y: view.feet[1], radius: 14,
     pointerShape: {kind: 'polygon', points: [a,b,upperThird(b,c),upperThird(a,d)], priority: 6},
     physicalHint: '细看', actions: [{label: '细看', command: 'examine ' + door.noun}],
@@ -65,6 +66,10 @@ export function ranchDoorObservationChoices(state, input) {
     {id:prefix + '-peek', label:'透过门看', command:'look through ' + door.noun},
     {id:prefix + '-listen', label:'贴近听听', command:'listen to ' + door.noun},
   ];
+  if(door.noun==='screen door'){
+    actions.push({id:'room-screen-knock',label:'敲门',command:'knock on screen door'});
+    if(door.verb==='look through')actions.push({id:'screen-mesh',label:'摸摸纱网',command:'touch screen'});
+  }
   if(state.room==='se_room'&&door.noun==='front door')
     actions.push({id:'room-front-knock',label:'敲门',command:'knock on front door'});
   if(['kitchen','hallway'].includes(state.room)&&door.noun==='outer door')

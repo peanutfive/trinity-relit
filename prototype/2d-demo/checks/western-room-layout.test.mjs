@@ -66,3 +66,24 @@ test('后院房屋、两面墙、走廊及随门开合的镜头各自对应实�
     }
   }
 });
+
+test('备用房的纱门上沿、把手和门洞独立选择；开门后镜头跟随门扇',()=>{
+  const s=stateIn('spare_room');s.take('binoculars');
+  for(const open of [false,true]){
+    if(open)s.setFlag('back_yard_screen_door_open');
+    const bare=getHotspots(s),held=getHotspots(s,{heldItem:'binoculars'});
+    const edge=open?[63,134]:[51,129],handle=open?[63,150]:[51,153];
+    const cmd='look at screen door through binoculars';
+    const view=checkReach(s,held,edge,cmd,'binoculars');
+    const knob=checkReach(s,held,handle,open?'close screen door':'open screen door','binoculars');
+    assert.notEqual(view.label,knob.label);
+    assert.equal(checkReach(s,bare,edge,'examine screen door').id,view.id);
+    if(open)assert.equal(pick(held,[49,146]).actions[0].command,'w');
+    const before={...s.serialize(),visual:{player:{x:view.x,y:view.y},effects:true}};
+    const after={...before,turns:before.turns+1,counters:{binoculars_shore_target:22}};
+    const lens=yardLensMotion(before,after,cmd);
+    assert.deepEqual(lens.focusAt,open?[63.5,149.75]:[51.25,148.25]);
+    assert.deepEqual(lens.overlays,open?['./assets/ranch-spare_room-screen-open-v1.png']:[]);
+    assert.equal(yardLensMotion({...before,counters:after.counters},after,cmd).still,true);
+  }
+});

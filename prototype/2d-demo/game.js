@@ -793,6 +793,10 @@ async function command(input, actions = [], observedId = null) {
       }
       if(destination.room==='kitchen' && input==='examine stove pipes')
         actions.push({id:'pipes-listen',label:'贴近听听',run:()=>command('listen to stove pipes')});
+      if(destination.room==='icehouse'&&input==='touch wall'){
+        actions.push({id:'room-check-ice',label:'找找冰',run:()=>{closeDialog();command('examine ice');}},
+          {id:'room-listen-ceiling',label:'听听头顶',run:()=>{closeDialog();command('listen to ceiling');}});
+      }
       if(destination.room==='bathroom' && (input==='examine sink'||input==='look in sink')){
         focusedItem='ranch-basin';
         for(const id of basinContents(destination))

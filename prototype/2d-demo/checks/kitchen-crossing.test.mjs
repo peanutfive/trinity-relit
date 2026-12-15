@@ -173,3 +173,41 @@ test('厨房与走廊共用外门，敲门时保持原有门态和房间',async(
     await go(g,dir,other,1);
   }
 });
+
+test('走廊与冰库没有窗，拒绝不耗时也不改厨房焦点；普通摸墙仍耗一拍',async()=>{
+  const g=await enterHouse();
+  await go(g,'w',kitchen,1);
+  await act(g,lens('window'),/focus the binoculars on the windows/);
+  await go(g,'open outer door',kitchen,1);
+  for(const [cmd,room] of [['w',hall],['d',ice],['u',hall]]){
+    await go(g,cmd,room,1);
+    for(const look of ['examine window','open window','look through window',lens('window'),'用望远镜看窗户'])
+      await act(g,look,/see any window here/,0);
+    await act(g,'listen to window',/hear any window here/,0);
+    if(room===ice){
+      await act(g,'touch wall',/cool and clammy/);
+      await act(g,'listen to wall',/refer to the wall/,0);
+      await act(g,'listen to ceiling',/ceiling is silent/);
+    }
+  }
+  await go(g,'e',kitchen,1);
+  await act(g,lens('window'),/^They appear much closer/);
+});
+
+test('先找冰才延续这一拍，查时间和读档不清掉，连续查冰不叠加',async()=>{
+  const g=await enterHouse();
+  for(const [cmd,room] of [['w',kitchen],['open outer door',kitchen],['w',hall],['d',ice]])await go(g,cmd,room,1);
+  await act(g,'examine ice',/see that here/,0);
+  await act(g,'查看冰',/see that here/,0);
+  await act(g,'time',/watch/,0);
+  const h=await restore(g.serialize());
+  await act(h,'touch wall',/cool and clammy/,0);
+  await act(h,'touch wall',/cool and clammy/);
+  const climb=await restore(g.serialize());
+  await go(climb,'u',hall,0);
+  await go(climb,'d',ice,1);
+  await act(climb,'touch wall',/cool and clammy/);
+  const wait=await restore(g.serialize());
+  await go(wait,'wait',ice,2);
+  await act(wait,'touch wall',/cool and clammy/);
+});

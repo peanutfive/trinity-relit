@@ -40,11 +40,11 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     const target=page.getByRole('button',{name:'望远镜',exact:true});
     if(touch)await target.tap();else await target.click();
   }
-  async function action(expected,input,{to,next,caption,focus,photo}={}){
+  async function action(expected,input,{to,next,caption,focus,photo,cost=1}={}){
     const before=await state();
     await input();
-    const after=await until(s=>s.room===(to||before.room)&&s.lastCommand===expected&&s.turns===before.turns+1,expected);
-    assert.equal(after.desertClock.seconds,before.desertClock.seconds+15);
+    const after=await until(s=>s.room===(to||before.room)&&s.lastCommand===expected&&s.turns===before.turns+cost,expected);
+    assert.equal(after.desertClock.seconds,before.desertClock.seconds+15*cost);
     assert.equal(after.score,before.score);
     assert.deepEqual(after.inventory,before.inventory);
     assert.equal(after.roadrunner.birdRoom,after.room);
@@ -74,7 +74,7 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
       assert.match(lines.join(' '),/近了许多/);
       assert.equal(lines.some(l=>l.includes('调好焦距')),focus,expected);
     }
-    records.push({from:before.room,to:after.room,command:expected,turn:after.turns,time:after.desertClock.display,lines});
+    records.push({from:before.room,to:after.room,command:expected,turn:after.turns,delta:cost,time:after.desertClock.display,lines});
   }
   async function inspect(expected,stand,tap,opts,approach=stand){
     const s=await state();
@@ -82,9 +82,10 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     assert.ok(obj,s.room+' 实景应有 '+expected);
     await action(expected,async()=>{
       if(touch)return point(...tap);
-      if((await state()).nearby!==obj.label){
+      const sharedLabel=s.objects.some(other=>other.id!==obj.id&&other.label===obj.label);
+      if(sharedLabel||(await state()).nearby!==obj.label){
         await point(...approach);await until(s=>!s.navigation.path.length,'靠近观察处');
-        if((await state()).nearby!==obj.label)await walkWithKeys(s.room,[stand]);
+        if(sharedLabel||(await state()).nearby!==obj.label)await walkWithKeys(s.room,[stand]);
       }
       assert.equal((await state()).nearby,obj.label);await page.keyboard.press('f');
     },opts);
@@ -133,6 +134,11 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     const {playKitchenWindow}=await import('./browser-kitchen-window.mjs');
     return playKitchenWindow({towardBedroom,towardFrontDoor,start,save,load,state,action,inspect,windowLens,
       windowChoice,clear,click,shot,point,crossRooms,page});
+  }
+  if(process.argv.includes('--screen-hall')){
+    const {playScreenHall}=await import('./browser-screen-hall.mjs');
+    return playScreenHall({towardBedroom,start,save,load,state,action,inspect,windowLens,equip,clear,
+      click,shot,point,crossRooms});
   }
   await start('t224-ui-final','front-deck-after-bird-gestures');
   await toggle(true);await pass();

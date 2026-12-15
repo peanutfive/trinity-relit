@@ -1,3 +1,4 @@
+import {openTurnFlag,leavesTurnOpen} from './ranch-open-turn.js';
 import {parseBankContact,freeBankContact,handleBankContact} from './reservoir-entry.js';
 import {parseHallwayView,freeHallwayView,handleHallwayView} from './hallway-observation.js';
 import {noteSoutheastCrossing,southeastPassage} from './southeast-gate.js';
@@ -353,10 +354,8 @@ class ExplorationEngine extends GameEngine {
     }
     const carryRefusal=freeHallwayView(state,command)||southeastPassage(state,command)||freeRanchScreenObservation(state,command)||freeBasin(state,command)||freeRanchBedroomObservation(state,command)||freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||freeRanchCarry(state,command);
     if(carryRefusal){
-      // At the northeast corner the original's unseen gate leaves the
-      // current turn open, even across a save. Repeated misses do not stack.
-      if(state.room==='ne_ranch'&&command.noun==='gate'&&command.verb?.startsWith('yard_')){
-        state.setFlag('ne_ranch_unseen_gate');
+      if(leavesTurnOpen(state.room,command)){
+        state.setFlag(openTurnFlag(state.room));
         this._autosave();
       }
       this.print(carryRefusal);return true;
@@ -597,15 +596,16 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleParsed(command) {
-    const pending=this.state.room==='ne_ranch'&&this.state.hasFlag('ne_ranch_unseen_gate');
+    const key=openTurnFlag(this.state.room);
+    const pending=key&&this.state.hasFlag(key);
     const sameTurn=pending&&command.cmd!=='wait';
-    if(pending)this.state.clearFlag('ne_ranch_unseen_gate');
+    if(pending)this.state.clearFlag(key);
     if(sameTurn)this.state.turns--;
     const handled=command.type==='direction'&&command.running
       ?await this._handleDirection(command.dir,true):await super._handleParsed(command);
     if(pending&&!handled){
       if(sameTurn)this.state.turns++;
-      this.state.setFlag('ne_ranch_unseen_gate');
+      this.state.setFlag(key);
     }
     return handled;
   }

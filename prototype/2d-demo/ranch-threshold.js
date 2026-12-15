@@ -68,6 +68,10 @@ export function parseThresholdView(s,t){
     if(t==='touch area')return answer(bil("Fiddling with the room wouldn't do anything useful.",'在房间里摸索也没什么用。'));
   }
   if(room==='spare_room'){
+    if(t==='look outside'||t==='往外看')return answer(smallRoomViews['look outside']);
+    if(t==='examine mesh')return unknown('mesh');
+    if(t==='look through mesh')return answer(bil('[You don\'t need to use the word "mesh" to complete this story.]','[这里用不着“mesh”这个词。]'),true);
+    if(t==='listen to back yard')return answer(bil('[This story doesn\'t recognize the word "yard."]','[这里无法识别“yard”这个词。]'),true);
     if(['enter bathroom','进入浴室'].includes(t))return {type:'direction',dir:'n'};
     if(['examine bedroom','examine bathroom','look in bathroom','查看卧室','查看浴室'].includes(t))return answer(limited);
   }

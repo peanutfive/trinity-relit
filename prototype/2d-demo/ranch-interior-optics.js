@@ -3,7 +3,7 @@
 const common=['floor','ground'];
 export const interiorViews={
   se_room:new Set([...common,'front door','window']),
-  bedroom:new Set(['window']),spare_room:new Set(['window']),
+  bedroom:new Set(['window']),spare_room:new Set(['window','screen door']),
   nw_room:new Set([...common,'window']),
   kitchen:new Set([...common,'window','outer door','stove pipes','wall','ceiling']),
   hallway:new Set([...common,'outer door','stairway','wall','ceiling']),
@@ -12,6 +12,7 @@ export const interiorViews={
 
 export const indoorSubjects={
   window:{en:'windows',cn:'窗户',focus:41},
+  'screen door':{en:'screen door',cn:'纱门',focus:22},
   'front door':{en:'front door',cn:'前门',focus:23},
   floor:{en:'floor',cn:'地板',focus:24},
   'outer door':{en:'outer door',cn:'外门',focus:25},
@@ -31,6 +32,7 @@ for(const [noun,id] of [['pipe','stove pipes'],['pipes','stove pipes'],['墙','w
 export function indoorTarget(room,name){
   if(['window','windows','glass','窗','窗子','窗户','玻璃'].includes(name))
     return interiorViews[room].has('window')?'window':undefined;
+  if(room==='spare_room'&&['screen door','screen','door','纱门','门'].includes(name))return 'screen door';
   if(room==='bedroom'||room==='spare_room')return undefined;
   const id=names.get(name);
   if(id==='door'){

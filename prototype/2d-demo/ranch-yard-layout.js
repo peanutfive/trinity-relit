@@ -1,3 +1,4 @@
+import {completedOpenTurn} from './ranch-open-turn.js';
 import {roomWindows} from './ranch-windows.js';
 import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
 import {RANCH_HOUSE_ACCESS_LAYOUT} from './ranch-house-access-layout.js';
@@ -113,6 +114,7 @@ const backyardViews={
 // Use the existing inspection points so the approach, visible leaf and ordinary
 // door controls stay in step when the traveller raises the binoculars.
 const opticalSubjects={
+  'spare_room:screen-door:inspection':'screen door',
   'back_yard:stone-wall':'wall','back_yard:west-wall':'wall',
   'back_yard:iron-gate:inspection':'gate','back_yard:screen-door:inspection':'screen door',
   'nw_ranch:iron-gate:inspection':'gate',
@@ -185,12 +187,14 @@ const westDoors={
 };
 const northwestGate=RANCH_PERIMETER_LAYOUT.nw_ranch.doorPlacement;
 const frontDoors={
+  spare_room:RANCH_HOUSE_ACCESS_LAYOUT.spare_room.doorPlacement,
   front_deck:RANCH_DECK_LAYOUT.front_deck.doorPlacements.find(d=>d.noun==='left door'),
   se_room:RANCH_KITCHEN_LAYOUT.se_room.doorPlacement,
   kitchen:RANCH_KITCHEN_LAYOUT.kitchen.doorPlacement,
   hallway:RANCH_HOUSE_ACCESS_LAYOUT.hallway.doorPlacement,
 };
 const lensDoors={
+  spare_room:[frontDoors.spare_room],
   nw_ranch:[northwestGate],sw_ranch:[westDoors.sw_ranch],sw_yard:[westDoors.sw_yard],
   ne_yard:[northeastDoor],front_deck:RANCH_DECK_LAYOUT.front_deck.doorPlacements,back_yard:backyard.doorPlacements,
   se_room:[frontDoors.se_room],kitchen:[frontDoors.kitchen],hallway:[frontDoors.hallway],
@@ -274,8 +278,7 @@ export function yardViewHotspots(s,heldItem){
 
 export function yardLensMotion(before,after,command){
   const views=viewsByRoom[before.room];
-  const completedPendingView=before.room==='ne_ranch'&&after.turns===before.turns&&
-    before.flags?.includes('ne_ranch_unseen_gate')&&!after.flags?.includes('ne_ranch_unseen_gate');
+  const completedPendingView=completedOpenTurn(before,after);
   if(!views || after.room!==before.room || (after.turns<=before.turns&&!completedPendingView) ||
     !['inventory','worn'].includes(after.itemLoc?.binoculars))return null;
   const target=/^look at (house|wall|reservoir|water|road|gate|path|ramp|deck|floor|outside door|hallway|screen door|left door|front door|outer door|stove pipes|stairway|window) through binoculars$/.exec(command)?.[1];
