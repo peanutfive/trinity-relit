@@ -479,7 +479,10 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
-    if(handleBankContact(this.state,this,command))return true;
+    if(handleBankContact(this.state,this,command)){
+      if(this.state.room==='underwater'&&!reservoirBottomLit(this.state))tickBreath(this.state,this);
+      return true;
+    }
     if(handleHallwayView(this.state,this,command))return true;
     if(handleParkedWallet(this.state,this,command))return true;
     if(handleDesertWatch(this.state,this,command))return true;

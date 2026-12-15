@@ -14,6 +14,7 @@ import {northBankLensMotion} from './north-bank-art.js';
 import {findPath,isBlocked} from './world.js';
 import {wallVaultMotion,drawWallVault} from './ranch-wall-motion.js';
 import {reservoirPlunge,plungePose,drawPlunge} from './reservoir-plunge-motion.js';
+import {reservoirSwim,swimPose,drawReservoirSwim} from './reservoir-swim-motion.js';
 
 const art = new Map();
 function plate(name) {
@@ -79,14 +80,15 @@ export function drawSwimmer(c,room,player,time,moving=false,costumeAtlas=null) {
       ellipse(c,x,waterline,7+age*10,1.7+age*3,`rgba(178,203,188,${.42*(1-age)})`);
     }
     c.beginPath();c.rect(x-18,y-20,36,waterline-y+20);c.clip();
-    paintCharacter(c,x,waterline+22,'#937957',face,phase,false,{airborne:true,time,costumeAtlas});
+    paintCharacter(c,x,waterline+22,'#937957',face,phase,false,
+      {airborne:true,time,moving,blend:moving?.6:0,costumeAtlas});
   } else {
     const sign=face==='left'?-1:1;
     c.translate(x,y-4+Math.sin(phase)*.6);
-    c.rotate(sign*(1.07+.045*Math.sin(phase)));c.globalAlpha=.76;
+    c.save();c.rotate(sign*(1.07+(player.pitch??0)+.045*Math.sin(phase)));c.globalAlpha=.76;
     paintCharacter(c,0,17,'#837b64',sign===1?'right':'left',phase,false,
       {airborne:true,time,moving,blend:moving?.45:0,costumeAtlas});
-    c.rotate(-sign*1.07);
+    c.restore();c.globalAlpha=.76;
     for(let i=0;i<3;i++){
       const age=(time*.52+i/3)%1;
       ellipse(c,sign*13+Math.sin(age*6)*1.8,-5-age*13,.4+age,.6+age,`rgba(173,203,182,${.55*(1-age)})`);
@@ -194,6 +196,8 @@ export function ranchMotion(before,after,command) {
   if(!start||!end)return null;
   if(before.chapter==='desert')return mountainLensMotion(before,after,command);
   if(before.chapter!=='ranch')return null;
+  const swim=reservoirSwim(before,after);
+  if(swim)return swim;
   // These rooms also share a ramp. A skipped vault must not play a ramp walk.
   if(command==='jump over wall')return wallVaultMotion(before,after,command);
   if(command==='jump in water'&&(from==='south_reservoir'||from==='edge_reservoir'))
@@ -225,6 +229,7 @@ function returnClimbFrame(m,t){
     [m.collapse,(elapsed-m.ascent.duration)/m.collapse.duration];
 }
 export function ranchMotionRoom(m,t) {
+  if(m.kind==='swim')return swimPose(m,t).room;
   if(m.kind==='plunge')return plungePose(m,t).room;
   if(m.kind==='wall_vault')return t<m.cut?m.from:m.to;
   if(m.ascent)return ranchMotionRoom(...returnClimbFrame(m,t));
@@ -300,7 +305,9 @@ export function drawRanchMotion(c,m,t) {
   const {start,end}=m;
   const costumeAtlas=m.shrouded?cemeteryShroudAtlas():null;
   c.save();
-  if(m.kind==='plunge'){
+  if(m.kind==='swim'){
+    drawReservoirSwim(c,m,t,costumeAtlas,drawSwimmer);
+  }else if(m.kind==='plunge'){
     drawPlunge(c,m,t,costumeAtlas,drawSwimmer);
   }else if(m.kind==='wall_vault'){
     drawWallVault(c,m,t,costumeAtlas);

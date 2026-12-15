@@ -108,6 +108,11 @@ export function parseBankObservation(s,input){
 }
 
 export function freeBankObservation(s,cmd,room){
+  if((s.room==='reservoir'||s.room==='underwater')&&cmd.type==='direction'){
+    if(s.room==='underwater'&&cmd.dir==='in')return "You're already inside.\n\n你已经在里面了。";
+    const exit=room.exits(s)[cmd.dir];
+    if(exit?.to===s.room&&exit.fail)return exit.fail;
+  }
   if(!shore(s))return null;
   if(cmd.verb==='bank_missing'){
     if(Object.hasOwn(missingViews,cmd.noun))return missingViews[cmd.noun];

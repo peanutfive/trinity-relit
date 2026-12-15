@@ -1340,7 +1340,7 @@ function currentGardenLemming(room=engine.state.room){
 
 function waitForArrivalBeat(){
   const event=director.getState().currentEvent;
-  return event==='ranch_plunge' || event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
+  return event==='ranch_swim' || event==='ranch_plunge' || event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
 }
 
 function update(dt) {
@@ -1736,12 +1736,14 @@ function render() {
   if(renderRoom==='ice_cavern')drawIceStrike(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='barrow')drawBarrowLight(ctx,renderState,renderObjects,player);
   if(renderRoom==='closet')drawClosetLight(ctx,renderState,player,renderObjects);
+  const submergedStroke=renderRoom==='underwater'&&story.currentEvent==='ranch_swim';
+  if(submergedStroke)director.draw(ctx,renderRoom,engine.state,clock);
   if(renderRoom==='underwater'){
     const lantern=reservoirLanternLit(renderState);
     const bottomLight=renderObjects.find(o=>o.itemId===(lantern?'lantern':'splinter'));
     drawBottomVisibility(ctx,player,reservoirBottomLit(renderState),bottomLight,lantern,preferences.video.effects?clock:0);
   }
-  director.draw(ctx, renderRoom, engine.state, clock);
+  if(!submergedStroke)director.draw(ctx, renderRoom, engine.state, clock);
   if(renderRoom==='top_of_arbor'){
     const light=arborLight(renderState);
     const floor=renderObjects.find(object=>object.itemId===light);

@@ -727,8 +727,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T210 前院和前平台分开处理坡道与矮墙，验证两扇门的全部开合组合。[双端实走](prototype/2d-demo/tools/browser-north-wall.mjs)
 - [x] T211 区分高池壁、东南角不可见水源与能触水的池沿。[地点与计时](prototype/2d-demo/checks/reservoir-entry.test.mjs)
 - [x] T212 南岸可以主动跳入水中或先走上台阶。触屏与桌面核对了水中存读和原地取镜。[双端实走](prototype/2d-demo/tools/browser-reservoir-plunge.mjs)
-- [ ] T213 水面与水下的游动、浮出和呼吸。
-- [ ] T214 从水面沿南侧池沿上岸。
+- [x] T213 水面与水下有不同游动反馈，受阻的普通方向不扣气。[游泳和呼吸](prototype/2d-demo/checks/reservoir-swimming.test.mjs)
+- [x] T214 原地上浮，南侧游近池沿后撑起上岸，沿台阶回到走鹃身边。[双端实走](prototype/2d-demo/tools/browser-reservoir-swim.mjs)
+- [ ] T215 在南岸和池沿放镜或送入水中，原路捞回。
+- [ ] T216 复核主动屏息后上岸、再次入水与浮出换气。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)
