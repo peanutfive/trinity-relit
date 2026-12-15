@@ -151,7 +151,7 @@ export function parseRanchYardObservation(s,raw){
     const view=/^look (n|ne|e|se|s|sw|w|nw)$/.exec(input);
     if(view)return {type:'simple',verb:'yard_direction',noun:view[1]};
   }
-  if(input==='listen'||input==='听听')return {type:'simple',verb:'yard_listen',noun:'surroundings'};
+  if(s.room!=='bedroom'&&(input==='listen'||input==='听听'))return {type:'simple',verb:'yard_listen',noun:'surroundings'};
   let verb,noun;
   const through=input.match(/^(?:look at |examine )(.+?) (?:through|with) (?:the )?(?:pair of )?binoculars$/)
     ||input.match(/^look through (?:the )?(?:pair of )?binoculars at (.+)$/)
@@ -228,7 +228,7 @@ function focus(s,e,id){
   const change=s.cnt('binoculars_shore_target')!==setting||s.hasFlag('binoculars_focused_on_roadrunner');
   s.setCnt('binoculars_shore_target',setting);s.clearFlag('binoculars_focused_on_roadrunner');
   const barren=id==='desert'||id==='mountains';
-  const en=id==='stove pipes'?'They appear much closer now.':id==='tower'?'Peering closely, you can see that the searchlight is still shining on the tower.':barren?'Peering closely, you can see that the '+(id==='desert'?'desert is':'mountains are')+' barren and featureless.':'It appears much closer now.';
+  const en=['stove pipes','window'].includes(id)?'They appear much closer now.':id==='tower'?'Peering closely, you can see that the searchlight is still shining on the tower.':barren?'Peering closely, you can see that the '+(id==='desert'?'desert is':'mountains are')+' barren and featureless.':'It appears much closer now.';
   const cn=id==='tower'?'仔细望去，探照灯依然照在塔上。':barren?'仔细望去，'+spec.cn+'一片荒芜，看不出有什么特别之处。':'眼前的景物近了许多。';
   e.print(bil((change?'You focus the binoculars on the '+spec.en+'. ':'')+en,
     (change?'你把望远镜对准'+spec.cn+'，调好焦距。':'')+cn));

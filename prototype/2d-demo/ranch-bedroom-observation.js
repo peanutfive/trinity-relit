@@ -19,7 +19,7 @@ const visible={
   kitchen:new Set(['floor']),
   hallway:new Set(['floor']),
   icehouse:new Set(['floor']),
-  se_room:new Set(['floor']),
+  se_room:new Set(['floor','windows']),
   nw_room:new Set(['floor']),
   spare_room:new Set(['floor']),
   bathroom:new Set(['floor']),
@@ -52,11 +52,15 @@ export function parseRanchBedroomObservation(s,raw){
   const threshold=parseThresholdView(s,t);
   if(threshold)return threshold;
   if(t==='examine outside door'&&s.room===yard)return null;
+  if(visible[s.room].has('windows')&&/^(?:push (?:the )?(?:window|windows|glass)|推(?:一推)?(?:窗|窗户|玻璃))$/.test(t))
+    return {type:'simple',verb:'bedroom_observe',noun:'windows',observation:'open'};
   const match=t.match(/^(examine|x|look at|search|look in|look inside|look through|look out|listen to|touch|feel|open|close) (?:the )?(.+)$/)
     ||t.match(/^(观察|查看|搜寻|搜索|搜查|透过|往外看|倾听|贴近听|触摸|摸|轻推|打开|关上|关闭)(.+)$/);
   if(!match)return null;
   const label=match[2],noun=lookup.get(label),action=verbs[match[1]];
-  if(s.room!==yard&&s.room!==bedroom&&noun!=='floor')return null;
+  if(s.room!==yard&&s.room!==bedroom&&noun!=='floor'&&!(s.room==='se_room'&&noun==='windows'))return null;
+  if(noun==='windows'&&action==='inside'&&visible[s.room].has(noun))
+    return {type:'simple',verb:'bedroom_observe',noun,observation:'through',label};
   if(noun==='door'&&action==='inside')return {type:'simple',verb:'bedroom_observe',noun,observation:'through',label};
   if(!noun||!actions[noun].includes(action))return null;
   // Preserve the shared door's ordinary open/close events and other rooms' input.

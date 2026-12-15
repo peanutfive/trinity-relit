@@ -1,0 +1,161 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {join} from 'node:path';
+
+const deck='front_deck',inside='se_room',doorOpen='front_deck_left_door_open';
+const glass={stand:[344,94],point:[344,40]};
+const bedroomGlass={stand:[104,71],point:[104,30]};
+const door={stand:[404,158],open:[435,154],closed:[442,140]};
+const towardBedroom=[
+  ['w','kitchen',[78,164],[35,164]],['n','nw_room',[225,103],[225,67]],
+  ['n','spare_room',[232,95],[232,55]],['e','bedroom',[382,147],[423,146]],
+];
+const towardFrontDoor=[
+  ['w','spare_room',[76,157],[39,157]],['s','nw_room',[230,235],[230,270]],
+  ['s','kitchen',[229,219],[229,255]],['e',inside,[394,158],[438,158]],
+];
+
+export async function playRoomWindow({device,evidence,load,saveReload,state,page,point,until,shot,menu,click,drain,records,walkWithKeys}){
+  const touch=device==='touch';
+  let baseline;
+  async function start(folder,name){
+    const file=join(evidence,folder,device+'-'+name+'.json');
+    baseline=JSON.parse(await readFile(file)).engine.state;
+    assert.equal(baseline.room,deck);
+    assert.equal(baseline.itemLoc.binoculars,'inventory');
+    await load(file);
+    return baseline;
+  }
+  const save=(name,firstVisitItems={})=>saveReload(name,undefined,firstVisitItems,baseline);
+  const isOpen=async()=>(await state()).flags.includes(doorOpen);
+  async function clear(){if((await state()).heldItem)await click('#clear-hand');}
+  async function equip(){
+    if((await state()).heldItem==='binoculars')return;
+    if(touch){await menu();await click('#tab-controls');await click('#menu-bag');}
+    else await page.keyboard.press('i');
+    const target=page.getByRole('button',{name:'望远镜',exact:true});
+    if(touch)await target.tap();else await target.click();
+  }
+  async function action(expected,input,{to,next,caption,focus,photo}={}){
+    const before=await state();
+    await input();
+    const after=await until(s=>s.room===(to||before.room)&&s.lastCommand===expected&&s.turns===before.turns+1,expected);
+    assert.equal(after.desertClock.seconds,before.desertClock.seconds+15);
+    assert.equal(after.score,before.score);
+    assert.deepEqual(after.inventory,before.inventory);
+    assert.equal(after.roadrunner.birdRoom,after.room);
+    if(focus!==undefined){
+      await until(s=>s.narrative.currentEvent==='ranch_focus'&&s.narrative.elapsed>=1.10,'看见镜中实景');
+      assert.equal(await page.locator('.location').isVisible(),false);
+    }
+    if(photo&&focus!==undefined)await shot(photo);
+    let lines=[];
+    if(next){
+      await until(s=>s.mode==='dialogue'&&!s.narrative.busy,'打开观察操作页');
+      for(let i=0;i<8;i++){
+        const current=await state();if(current.dialogue)lines.push(current.dialogue.text);
+        if(await page.locator(next).isVisible())break;
+        await click('#next');
+      }
+      assert.ok(await page.locator(next).isVisible(),next);
+      if(photo){
+        const canvas=await page.locator('canvas').boundingBox(),panel=await page.locator('#dialogue').boundingBox();
+        const x=canvas.x+glass.point[0]*canvas.width/480,y=canvas.y+glass.point[1]*canvas.height/288;
+        assert.ok(x<panel.x||x>panel.x+panel.width||y<panel.y||y>panel.y+panel.height,'观察窗户时仍看得见玻璃');
+        await shot(photo);
+      }
+    }else lines=await drain();
+    if(caption)assert.match(lines.join(' '),caption,expected);
+    if(focus!==undefined){
+      assert.match(lines.join(' '),/近了许多/);
+      assert.equal(lines.some(l=>l.includes('调好焦距')),focus,expected);
+    }
+    records.push({from:before.room,to:after.room,command:expected,turn:after.turns,time:after.desertClock.display,lines});
+  }
+  async function inspect(expected,stand,tap,opts,approach=stand){
+    const s=await state();
+    const obj=s.objects.find(o=>o.actions?.some(a=>a.command===expected));
+    assert.ok(obj,s.room+' 实景应有 '+expected);
+    await action(expected,async()=>{
+      if(touch)return point(...tap);
+      if((await state()).nearby!==obj.label){
+        await point(...approach);await until(s=>!s.navigation.path.length,'靠近观察处');
+        if((await state()).nearby!==obj.label)await walkWithKeys(s.room,[stand]);
+      }
+      assert.equal((await state()).nearby,obj.label);await page.keyboard.press('f');
+    },opts);
+  }
+  async function toggle(open){
+    await clear();
+    const here=await state(),outside=here.room===deck;
+    assert.equal(await isOpen(),!open);
+    const knob=outside?(open?[74,191]:[68,201]):(open?[444,161]:[438,178]);
+    await action((open?'open ':'close ')+(outside?'left door':'front door'),()=>point(...knob));
+    assert.equal(await isOpen(),open);
+  }
+  async function pass(){
+    const outside=(await state()).room===deck;
+    assert.ok(await isOpen());
+    await action(outside?'sw':'e',()=>point(...(outside?[79,186]:[438,142])),{to:outside?inside:deck});
+    const s=await state();assert.deepEqual([s.player.x,s.player.y],outside?[398,175]:[117,204]);
+  }
+  async function windowChoice(id,cmd,answer,photo){
+    await clear();
+    await inspect('examine window',glass.stand,glass.point,{next:id,caption:/关|闭/,photo});
+    await action(cmd,()=>click(id),{caption:answer});
+  }
+  async function knock(open){
+    await clear();assert.equal(await isOpen(),open);
+    await inspect('examine front door',door.stand,open?door.open:door.closed,{next:'#room-front-knock',caption:open?/开/:/关|闭/});
+    await action('knock on front door',()=>click('#room-front-knock'),{caption:open?/开/:/回应|应答|应声|应门|回答/});
+    assert.equal(await isOpen(),open);
+  }
+  async function windowLens(refocus,photo){
+    await equip();
+    const bedroom=(await state()).room==='bedroom',window=bedroom?bedroomGlass:glass;
+    await inspect('look at window through binoculars',window.stand,window.point,{focus:refocus,photo},bedroom?[85,135]:window.stand);
+  }
+  async function crossRooms(route){
+    for(const [dir,to,near,threshold] of route){
+      const before=await state();
+      await action(dir,async()=>{
+        await point(...near);await until(s=>!s.navigation.path.length,'走到门槛');
+        if(touch)await point(...threshold);else await walkWithKeys(before.room,[threshold]);
+      },{to});
+    }
+  }
+  await start('t224-ui-final','front-deck-after-bird-gestures');
+  await toggle(true);await pass();
+  const arrival=await save('southeast-before-window');
+  await windowChoice('#room-window-push','push window',/推|动|放弃/,'closed-window-inspection');
+  await windowChoice('#room-window-through','look through window',/看不|看清|看见|看到/);
+  await load(arrival);
+  await windowChoice('#room-window-listen','listen to window',/静|声音/);
+  await knock(true);
+  await load(arrival);await toggle(false);await knock(false);
+  await load(arrival);await toggle(false);await toggle(true);await pass();
+  await save('deck-after-reopening');
+
+  await start('t220-verified','front-deck-ruby-recovered');
+  if(!await isOpen())await toggle(true);
+  await pass();const early=await save('early-room-with-glasses');
+  await pass();await save('early-deck-with-open-left-door');
+  await load(early);
+  await windowLens(true,'first-window-focus');
+  const focused=await save('early-window-in-focus');
+  await load(focused);
+  await windowLens(false,'window-focus-after-reload');
+  await inspect('look at front door through binoculars',door.stand,door.open,{focus:true,photo:'front-door-in-focus'});
+  await windowLens(true,'window-after-front-door');
+  await knock(true);await toggle(false);await knock(false);await toggle(true);await pass();
+  await save('early-deck-after-window');
+
+  await load(early);await windowLens(true);
+  await crossRooms(towardBedroom);await shot('bedroom-window-from-doorway');
+  await windowLens(false,'bedroom-window-same-focus');
+  // Entering the kitchen initializes the cupboard contents in older saves.
+  const firstKitchenVisit={knife:'cupboard'};
+  await save('bedroom-window-after-southeast-room',firstKitchenVisit);
+  await crossRooms(towardFrontDoor);await windowLens(false,'southeast-window-after-bedroom');
+  await save('southeast-after-bedroom-window',firstKitchenVisit);
+}

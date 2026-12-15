@@ -70,6 +70,7 @@ main,main:fullscreen{width:100%;height:100%;height:100dvh;margin:0;padding:0;max
 
 /* The portrait viewport has room below the landscape stage for reading. */
 @media (max-aspect-ratio: 3/4) {
+  .stage .location.clear-bedroom-window { left:auto; right:clamp(8px,1.5cqw,22px); }
   /* Keep the item controls clear of the lower paths and door thresholds. */
   .stage:has(#hand-kit:not([hidden])) { overflow:visible; }
   .stage #hand-kit { top:calc(100% + 10px); bottom:auto; }

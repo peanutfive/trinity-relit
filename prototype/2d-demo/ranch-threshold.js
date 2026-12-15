@@ -81,6 +81,10 @@ export function parseThresholdView(s,t){
   if(room==='se_room'){
     if(['examine house','examine room','查看房屋','查看房间'].includes(t))return answer(null);
     if(t==='examine deck'||t==='查看平台')return answer(bil("You can't see any deck here.",'这里看不到平台。'),true);
+    if(/^(?:knock (?:on )?(?:the )?(?:front )?door|敲(?:一敲)?(?:前门|门))$/.test(t))
+      return answer(s.hasFlag('front_deck_left_door_open')?bil("It's already open.",'门已经开着了。'):bil("There's no answer.",'无人应门。'));
+    if(/^(?:knock on (?:the )?glass|敲玻璃)$/.test(t))
+      return answer(bil("There's no point in doing that.",'这么做没有用。'));
     const front=/^(examine|look at|look through|look in|listen to|enter) (?:the )?(?:front door|door|doorway)$/.exec(t)
       ||/^(查看|观察|透过|倾听|进入)(?:前门|门)$/.exec(t);
     if(front){

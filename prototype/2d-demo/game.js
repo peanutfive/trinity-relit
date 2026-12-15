@@ -1,4 +1,5 @@
 import {birdChoices,gestureChoices} from './ranch-bird-offer.js';
+import {drawRanchWindow} from './ranch-window-art.js';
 import {stairChoices} from './reservoir-stairs.js';
 import {canLowerGlasses} from './ranch-carry-story.js';
 import {skinkCaptureView} from './skink-capture.js';
@@ -361,6 +362,7 @@ function reset() {
 }
 
 function updateLabels(roomId=engine.state.room) {
+  $('.location').classList.toggle('clear-bedroom-window',roomId==='bedroom');
   const room = engine.rooms[roomId];
   const labelState=previousScene?.room===roomId && engine.state.room!==roomId ? previousScene : engine.state;
   const aboard=roomId==='the_river' && ferryView(labelState).onboard;
@@ -1552,6 +1554,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  drawRanchWindow(ctx,renderRoom);
   drawHallwayAir(ctx,renderRoom,clock,preferences.video.effects);
   if(renderRoom==='se_ranch')drawSoutheastScrub(ctx,propImage);
   const gateView=renderRoom==='se_ranch'||renderRoom==='se_yard';

@@ -105,3 +105,42 @@ test('放镜后保存不改变排列，读回存档后走鹃排在前面，取�
   await act(restored,'look down',/pair of binoculars and a roadrunner/);
   await act(restored,'take binoculars',/You take the pair/);
 });
+
+test('东南房玻璃、窗扇与前门各自响应，敲门不切换开闭',async()=>{
+  const g=await enterHouse(),s=g.state,key='front_deck_left_door_open';
+  for(const [cmd,re] of [
+    ['examine glass',/windows are closed/],['look in window',/Little can be seen/],
+    ['push window',/stubborn/],['推窗户',/stubborn/],['examine windows',/windows are closed/],
+    ['listen to window',/windows are silent/],['knock on glass',/no point/],
+    ['knock on front door',/already open/],['敲前门',/already open/],
+  ]){
+    await act(g,cmd,re);
+    assert.equal(s.hasFlag(key),true);
+  }
+  await go(g,'close front door',se,1);
+  await act(g,'knock on door',/no answer/);
+  assert.equal(s.hasFlag(key),false);
+  const saved=await restore(g.serialize());
+  await act(saved,'look through front door',/front door is closed/);
+  await act(saved,'透过玻璃',/Little can be seen/);
+  await go(saved,'open front door',se,1);
+  await go(saved,'e','front_deck',1);
+});
+test('东南房和卧室用同一个窗焦点，穿过前门后回看左门需要重新对焦',async()=>{
+  let g=await enterHouse();
+  await act(g,lens('window'),/focus the binoculars on the windows. They appear much closer/);
+  await go(g,'close front door',se,1);
+  g=await restore(g.serialize());
+  await act(g,'用望远镜看玻璃',/^They appear much closer/);
+  for(const [cmd,to] of [['w',kitchen],['n',nw],['n','spare_room'],['e','bedroom']])await go(g,cmd,to,1);
+  await act(g,lens('window'),/^They appear much closer/);
+  for(const [cmd,to] of [['w','spare_room'],['s',nw],['s',kitchen],['e',se]])await go(g,cmd,to,1);
+  await act(g,lens('windows'),/^They appear much closer/);
+  await act(g,lens('front door'),/focus the binoculars on the front door/);
+  await go(g,'open front door',se,1);
+  await act(g,lens('front door'),/^It appears much closer/);
+  await go(g,'e','front_deck',1);
+  await act(g,lens('left door'),/focus the binoculars on the left door/);
+  await go(g,'sw',se,1);
+  await act(g,lens('front door'),/focus the binoculars on the front door/);
+});
