@@ -15,6 +15,7 @@ import {findPath,isBlocked} from './world.js';
 import {wallVaultMotion,drawWallVault} from './ranch-wall-motion.js';
 import {reservoirPlunge,plungePose,drawPlunge} from './reservoir-plunge-motion.js';
 import {reservoirSwim,swimPose,drawReservoirSwim} from './reservoir-swim-motion.js';
+import {reservoirStairs,reservoirStairPose,drawReservoirStairs} from './reservoir-stair-motion.js';
 
 const art = new Map();
 function plate(name) {
@@ -202,6 +203,8 @@ export function ranchMotion(before,after,command) {
   if(command==='jump over wall')return wallVaultMotion(before,after,command);
   if(command==='jump in water'&&(from==='south_reservoir'||from==='edge_reservoir'))
     return reservoirPlunge(before,after,command,walkLeg);
+  const stairs=reservoirStairs(before,after,command,walkLeg);
+  if(stairs)return stairs;
   const lens=northBankLensMotion(before,after,command)??yardLensMotion(before,after,command);
   if(lens)return lens;
   if((from==='front_yard' && to==='front_deck')||(from==='front_deck' && to==='front_yard'))
@@ -229,6 +232,7 @@ function returnClimbFrame(m,t){
     [m.collapse,(elapsed-m.ascent.duration)/m.collapse.duration];
 }
 export function ranchMotionRoom(m,t) {
+  if(m.kind==='stairs')return reservoirStairPose(m,t).room;
   if(m.kind==='swim')return swimPose(m,t).room;
   if(m.kind==='plunge')return plungePose(m,t).room;
   if(m.kind==='wall_vault')return t<m.cut?m.from:m.to;
@@ -305,7 +309,9 @@ export function drawRanchMotion(c,m,t) {
   const {start,end}=m;
   const costumeAtlas=m.shrouded?cemeteryShroudAtlas():null;
   c.save();
-  if(m.kind==='swim'){
+  if(m.kind==='stairs'){
+    drawReservoirStairs(c,m,t,costumeAtlas,drawSwimmer);
+  }else if(m.kind==='swim'){
     drawReservoirSwim(c,m,t,costumeAtlas,drawSwimmer);
   }else if(m.kind==='plunge'){
     drawPlunge(c,m,t,costumeAtlas,drawSwimmer);

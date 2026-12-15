@@ -1,3 +1,4 @@
+import {stairDetails} from './reservoir-stairs.js';
 import {withSoutheastGate} from './southeast-gate.js';
 import {recoverBinoculars} from './reservoir-salvage.js';
 import {ranchFoothillEntrance,southernFoothillEntrance} from './southern-foothills-story.js';
@@ -519,7 +520,7 @@ export const RANCH_STORY_ROOMS = {
       tickBreath(s, eng);
     },
     events: [
-      ...bankLenses,stairLens,ladderLens,stairView,ladderView,
+      ...bankLenses,stairLens,ladderLens,stairView,...stairDetails,ladderView,
       {id:'distant_mill',match:{verb:['bank_distant'],noun:['windmill']},
         text:"You couldn't do that from where you're standing.\n\n你站的地方离风车太远，爬不到那儿。"},
       {id:'south_ground',match:{verb:['bank_ground'],noun:['roadrunner']},
@@ -610,7 +611,7 @@ export const RANCH_STORY_ROOMS = {
       const down={to:'south_reservoir',text:'You descend the stairway.\n\n你走下台阶。'};
       return { ...RANCH.edge_reservoir.exits(s), n: enter, in: enter, d:down, s:down };
     },
-    events:[...bankLenses,stairLens,stairView,skyView,...bankObservations,...opticActions,holdBreath],
+    events:[...bankLenses,stairLens,stairView,...stairDetails,skyView,...bankObservations,...opticActions,holdBreath],
   },
   reservoir: {
     ...RANCH.reservoir,

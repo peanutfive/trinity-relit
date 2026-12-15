@@ -1,3 +1,4 @@
+import {parseStairway,freeStairway} from './reservoir-stairs.js';
 import {roadrunnerView} from './roadrunner-story.js';
 
 // Both banks share a focus setting. Looking at the water through the lenses
@@ -18,6 +19,7 @@ const basinParts=new Map([
 const simple=(verb,noun)=>({type:'simple',verb,noun});
 const absent={edge:'边缘',wall:'墙',steps:'台阶',ladder:'梯子',stairs:'楼梯'};
 const missingViews={
+  staircase:'[The word "staircase" isn\'t in the vocabulary that you can use.]\n\n[这里不能使用“staircase”这个词。]',
   bottom:"You can't see the bottom from here.\n\n从这里看不到池底。",
   inside:'[What do you want to look in?]\n\n[你想往什么里面看？]',
   rim:'[The word "rim" isn\'t in the vocabulary that you can use.]\n\n[这里不能使用“rim”这个词。]',
@@ -49,6 +51,8 @@ function submergedView(input){
 export function parseBankObservation(s,input){
   if(s.room==='underwater')return submergedView(input);
   if(!shore(s))return null;
+  const stair=parseStairway(s,input);
+  if(stair)return stair;
   const under=s.room==='under_windmill';
   const south=s.room==='south_reservoir',near=waterLevel(s);
   const name=text=>names.get(text)||((under||south)&&millParts.get(text))||
@@ -74,8 +78,8 @@ export function parseBankObservation(s,input){
     if(s.room==='reservoir'&&(/^(?:观察|查看)(?:台阶|楼梯|石阶)$/.test(input)||absentTarget==='stairs'))
       return simple('bank_missing','stairs');
     if(south){
-      if(/^(?:climb|go up) (?:the )?(?:stairs|stairway|reservoir)$/.test(input)||
-        /^(?:爬|爬上|走上|上)(?:楼梯|石阶|台阶|蓄水池)$/.test(input))return {type:'direction',dir:'u'};
+      if(/^(?:climb|go up) (?:the )?reservoir$/.test(input)||
+        /^(?:爬|爬上|走上|上)蓄水池$/.test(input))return {type:'direction',dir:'u'};
       if(/^(?:climb (?:the )?(?:ladder|windmill)|爬上?(?:梯子|木梯|风车))$/.test(input))
         return simple('bank_distant','windmill');
     }
@@ -108,6 +112,8 @@ export function parseBankObservation(s,input){
 }
 
 export function freeBankObservation(s,cmd,room){
+  const stopped=freeStairway(s,cmd);
+  if(stopped)return stopped;
   if((s.room==='reservoir'||s.room==='underwater')&&cmd.type==='direction'){
     if(s.room==='underwater'&&cmd.dir==='in')return "You're already inside.\n\n你已经在里面了。";
     const exit=room.exits(s)[cmd.dir];
