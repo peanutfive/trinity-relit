@@ -57,6 +57,10 @@ export async function playRanchRunning({load,saveReload,state,evidence,device,po
     await drain();await watch();
     records.push({command,from:before.room,to:target,delta:cost,turns:s.turns,time:s.desertClock.display,entrance,foot});
   }
+  if(process.argv.includes('--ridge-running')){
+    const {playRidgeRunning}=await import('./browser-ridge-running.mjs');
+    return playRidgeRunning({load,cross,markerAt,walk,approaches,device,saveReload,evidence,shot,records});
+  }
   if(process.argv.includes('--foothill-ridge')||process.argv.includes('--southern-ridge-branch')){
     const {playFoothillRidge}=await import('./browser-foothill-ridge.mjs');
     return playFoothillRidge({cross,load,saveReload,state,walk,approaches,source,records,evidence,device,map,inspect});

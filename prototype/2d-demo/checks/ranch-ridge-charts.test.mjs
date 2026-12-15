@@ -5,11 +5,15 @@ import {buildChapterMap} from '../chapter-map.js';
 import {SCENES,sceneExits} from '../scene-manifest.js';
 import {RANCH_STORY_ROOMS} from '../ranch-story.js';
 
-const north='ranch_foothills';
+const north='ranch_foothills',south='southern_foothills';
 const approaches=[
   ['ne_ranch',north,['n','ne','nw'],['se','s','sw']],
   ['north_reservoir',north,['n','ne','e','nw'],['se','s','sw','w']],
   ['nw_ranch',north,['n'],['s','sw']],
+  ['under_windmill',north,['n','ne','e'],['s','sw','w']],
+  ['south_reservoir',south,['e','se','s','sw'],['n','ne','nw']],
+  ['under_windmill',south,['se','s'],['n','nw']],
+  ['se_ranch',south,['se','s'],['n','nw']],
 ];
 
 function routes(state,room,to){
@@ -35,6 +39,10 @@ test('山路首次走通才跨章标注，换来向后地图、路牌和陡坡�
     state.visited.add(hill);
     assert.deepEqual(routes(state,origin,hill),inward);
     assert.deepEqual(routes(state,hill,origin),outward);
+    for(const [other,destination] of approaches){
+      if(hill===destination && other!==origin && state.visited.has(other))
+        assert.deepEqual(routes(state,hill,other),[],origin+' 不应保留旧来路 '+other);
+    }
     const signs=sceneExits(hill,state);
     for(const dir of outward){
       const exit=signs.find(sign=>sign.dir===dir);

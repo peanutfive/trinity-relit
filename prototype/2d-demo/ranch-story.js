@@ -4,6 +4,8 @@ import { ROOMS as RANCH } from '../js/data/ranch.js';
 import { ITEMS } from '../js/data/items.js';
 import { afterClosetBite, closetRooms } from './ranch-closet-story.js';
 
+const southernHillPath={...southernFoothillEntrance,walkTurns:20,chapter:'desert'};
+const fromWindmill='You walk for several minutes.\n\n你走了几分钟。';
 const optics = 'binoculars';
 const strain = 'windmill_strain';
 const breath = 'reservoir_breath';
@@ -459,8 +461,7 @@ export const RANCH_STORY_ROOMS = {
   sw_ranch:roomWithDoors('sw_ranch', [[southGate,['ne','in']]]),
   se_ranch:{...RANCH.se_ranch,
     exits(s){
-      const hillside={...southernFoothillEntrance,walkTurns:20,chapter:'desert'};
-      return {...RANCH.se_ranch.exits(s),sw:{...easternHighwayDesertEntrance,chapter:'desert'},s:hillside,se:hillside};
+      return {...RANCH.se_ranch.exits(s),sw:{...easternHighwayDesertEntrance,chapter:'desert'},s:southernHillPath,se:southernHillPath};
     }},
   hallway:{...hallway,exits(s){return {...hallway.exits(s),w:downToIcehouse,d:downToIcehouse};}},
   icehouse:{
@@ -498,6 +499,10 @@ export const RANCH_STORY_ROOMS = {
   nw_ranch:roomWithDoors('nw_ranch', [[northGate,['se','in']]]),
   south_reservoir: {
     ...RANCH.south_reservoir,
+    exits(s){
+      return {...RANCH.south_reservoir.exits(s),e:southernHillPath,se:southernHillPath,
+        s:southernHillPath,sw:southernHillPath};
+    },
     onTurn(s, eng) {
       if (s.room !== 'south_reservoir') return;
       tickBreath(s, eng);
@@ -527,7 +532,9 @@ export const RANCH_STORY_ROOMS = {
       tickBreath(s, eng);
     },
     exits(s) {
-      const exits = RANCH.under_windmill.exits(s);
+      const north={...ranchFoothillEntrance,text:fromWindmill};
+      const south={...southernHillPath,text:fromWindmill};
+      const exits={...RANCH.under_windmill.exits(s),n:north,ne:north,e:north,se:south,s:south};
       return s.hasFlag(broken) ? exits : { ...exits, u: { to: 'windmill', text: climbUp } };
     },
     events: opticActions,

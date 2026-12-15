@@ -1,3 +1,4 @@
+import {RANCH_FOOTHILLS,SOUTHERN_FOOTHILLS,steepFoothillText} from './southern-foothills-story.js';
 import {isReservoirWallDirection} from './ranch-screen-observation.js';
 
 // All pairs below were run in both directions in the original game.
@@ -9,6 +10,10 @@ const trails = [
   ['ne_ranch','north_reservoir'], ['se_ranch','south_reservoir'],
   ['north_reservoir','under_windmill'], ['south_reservoir','under_windmill'],
   ['se_ranch','highway_eastern_desert'], ['nw_ranch','highway_eastern_desert'],
+  ['nw_ranch',RANCH_FOOTHILLS], ['ne_ranch',RANCH_FOOTHILLS],
+  ['north_reservoir',RANCH_FOOTHILLS], ['under_windmill',RANCH_FOOTHILLS],
+  ['se_ranch',SOUTHERN_FOOTHILLS], ['south_reservoir',SOUTHERN_FOOTHILLS],
+  ['under_windmill',SOUTHERN_FOOTHILLS],
   ['sw_ranch','highway_eastern_desert'], ['shallow_crater','highway_eastern_desert'],
 ];
 const trailKeys = new Set(trails.flatMap(([a,b]) => [a + '/' + b, b + '/' + a]));
@@ -29,7 +34,9 @@ export function canRunRanchDirection(state, room, direction) {
   if (!route || route.possibleTargets) return false;
   const to = typeof route === 'string' ? route : route.to;
   if (route.when && !route.when(state)) {
-    return to === state.room && isReservoirWallDirection(state.room, direction);
+    const onRidge=state.room===RANCH_FOOTHILLS || state.room===SOUTHERN_FOOTHILLS;
+    return to === state.room && (isReservoirWallDirection(state.room, direction) ||
+      (onRidge && route.fail===steepFoothillText));
   }
   return trailKeys.has(state.room + '/' + to);
 }

@@ -1434,7 +1434,7 @@ function visibleRouteMarker() {
   const y = anchor?.[1] ?? ({ ne: Math.max(49, route.y - 10), nw: Math.max(49, route.y - 10),
     n: Math.max(27, route.y - 10), s: Math.min(268, route.y - 7) }[dir] ?? route.y - 10);
   const screenDir=scenes[engine.state.room].northAtBottom?({n:'s',s:'n',e:'w',w:'e'}[dir]||dir):dir;
-  const touchRun = matchMedia('(pointer: coarse)').matches && runnableExit(exit);
+  const touchRun = !exit?.locked && matchMedia('(pointer: coarse)').matches && runnableExit(exit);
   const text = exit ? `${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${exit.label}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${touchRun?' · 长按赶路':''}` : '前方场景制作中';
   ctx.save();
   ctx.font = '8px serif';

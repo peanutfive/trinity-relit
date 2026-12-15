@@ -14,7 +14,7 @@ export const SOUTHERN_FOOTHILLS_LAYOUT={
       s:[237,273],sw:[104,262],w:[18,205],nw:[74,161]},
     exitApproaches:{se:[1,-.4]},
     exitLabelAnchors:{w:[88,186],ne:[224,143],e:[332,164],se:[389,189]},
-    exitLabels:{ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
+    lockedExitLabels:{ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
     unfinishedDirections:['n','nw'],
     sourceArrivals:{
       se_ranch:{x:180,y:195,face:'down',entrance:'n',byDirection:{
@@ -26,6 +26,15 @@ export const SOUTHERN_FOOTHILLS_LAYOUT={
       // The desert's southeast approach returns through the western plain.
       highway_eastern_desert:{x:52,y:205,face:'right',entrance:'w'},
       ranch_foothills:{x:179,y:209,face:'down',entrance:'n'},
+      under_windmill:{x:180,y:195,face:'down',entrance:'n',byDirection:{
+        se:{x:103,y:184,face:'down',entrance:'nw'},
+      }},
+      south_reservoir:{x:180,y:195,face:'down',entrance:'n',byDirection:{
+        // The western plain is visible on arrival; its northwest shoulder leads back to the bank.
+        e:{x:73,y:195,face:'right',entrance:'nw'},
+        se:{x:103,y:184,face:'down',entrance:'nw'},
+        sw:{x:242,y:197,face:'down',entrance:'ne'},
+      }},
     },
     lookouts:{
       foothills:{approach:[296,208],points:[[278,148],[311,122],[361,104],[415,90],

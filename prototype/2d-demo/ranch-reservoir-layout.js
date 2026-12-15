@@ -48,14 +48,23 @@ export const RANCH_RESERVOIR_LAYOUT = {
       along([[0,450,478],[21,438,468],[49,421,451],[74,407,434],[95,385,417],
         [113,365,399],[126,338,379],[141,310,358]]),
       [[213,154],[214,132],[217,123],[252,123],[256,149],[257,160]],
+      across([[330,118,152],[350,125,158],[375,134,161],[410,137,162],[480,138,164]]),
+      along([[142,280,313],[157,277,317],[179,291,333],[204,315,353],[227,335,374],[254,353,394],[266,362,401]]),
+      along([[153,204,246],[174,211,245],[189,214,249],[216,223,262],[245,239,274],[282,252,287]]),
+      along([[160,139,177],[182,135,166],[193,127,163],[217,111,149],[240,90,129],[270,74,109]]),
     ],
-    exitAnchors:{w:[16,167],nw:[29,20],ne:[455,18],u:[235,132],n:[235,132]},
-    exitApproaches:{w:[-1,0],nw:[-0.6,-1],ne:[0.6,-1]},
+    exitAnchors:{w:[16,167],nw:[29,20],ne:[455,18],u:[235,132],n:[235,132],
+      e:[462,152],se:[372,254],s:[267,273],sw:[96,257]},
+    exitApproaches:{w:[-1,0],nw:[-0.6,-1],ne:[0.6,-1],e:[1,0],se:[.6,1],s:[.35,1],sw:[-.7,1]},
     sourceArrivals:{
       se_ranch:{x:58,y:168,face:'right',entrance:'w'},
       front_yard:{x:55,y:77,face:'down',entrance:'nw'},
       under_windmill:{x:428,y:62,face:'down',entrance:'ne'},
       edge_reservoir:{x:236,y:166,face:'down',entrance:'u'},
+      southern_foothills:{x:248,y:226,face:'up',entrance:'s',byDirection:{
+        nw:{x:343,y:215,face:'up',entrance:'se'},
+        ne:{x:126,y:218,face:'right',entrance:'sw'},
+      }},
     },
     hiddenExitDirs:['n'], interactionExitDirs:['u'],
     passageVisuals:{u:{label:'上台阶',radius:26,pointerShape:{
@@ -76,13 +85,29 @@ export const RANCH_RESERVOIR_LAYOUT = {
         [259,70,121],[275,49,94],[288,31,80]]),
       [[210,137],[238,132],[254,139],[273,148],[297,148],[307,172],
         [282,186],[255,191],[220,190]],
+      // The northern shoulder skirts the left support. The right-hand paths
+      // round the front of both feet before branching into open scrub.
+      along([[24,219,253],[34,215,251],[62,207,243],[88,200,237],[117,193,231],[142,193,233]]),
+      across([[232,168,195],[263,165,194],[300,168,199],[324,154,191],[344,147,182],[366,155,182],
+        [393,159,181],[420,158,184],[480,160,187]]),
+      along([[28,402,441],[41,398,435],[72,379,414],[99,357,395],[125,336,371],[146,325,356],[169,319,351]]),
+      along([[186,177,212],[202,177,216],[221,210,249],[242,231,270],[274,248,286],[288,254,292]]),
+      across([[255,167,193],[283,173,204],[307,176,209],[342,197,231],[380,210,242],[415,239,268],[433,248,276]]),
     ],
-    exitAnchors:{nw:[36,18],sw:[69,275],u:[269,164]},
-    exitApproaches:{nw:[-1,-0.6],sw:[-1,0.6]},
+    exitAnchors:{nw:[36,18],sw:[69,275],u:[269,164],n:[232,34],ne:[415,41],
+      e:[462,173],s:[267,274],se:[415,253]},
+    exitApproaches:{nw:[-1,-0.6],sw:[-1,0.6],n:[.25,-1],ne:[.65,-1],e:[1,0],s:[.4,1],se:[1,.7]},
     sourceArrivals:{
       north_reservoir:{x:104,y:49,face:'right',entrance:'nw'},
       south_reservoir:{x:110,y:247,face:'right',entrance:'sw'},
       windmill:{x:253,y:180,face:'left',entrance:'u'},
+      ranch_foothills:{x:219,y:77,face:'down',entrance:'n',byDirection:{
+        sw:{x:385,y:85,face:'down',entrance:'ne'},
+        w:{x:420,y:171,face:'left',entrance:'e'},
+      }},
+      southern_foothills:{x:248,y:237,face:'up',entrance:'s',byDirection:{
+        nw:{x:372,y:221,face:'left',entrance:'se'},
+      }},
     },
     hiddenExitDirs:['w'], omitSelfExitDirs:['u'], interactionExitDirs:['u'],
     passageVisuals:{u:{label:'上木梯',navigationHint:'攀梯',radius:26,pointerShape:{

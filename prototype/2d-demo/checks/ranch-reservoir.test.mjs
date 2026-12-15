@@ -56,7 +56,8 @@ test('一段水泥阶只显示一个交互点，踏向阶梯不会自动进出�
   for (const broken of [false,true]) {
     const windmillState = {hasFlag:() => broken};
     const exits = sceneExits('under_windmill', windmillState, ROOMS);
-    assert.deepEqual(exits.map(exit => exit.dir).sort(), broken ? ['nw','sw'] : ['nw','sw','u']);
+    const ground=['e','n','ne','nw','s','se','sw'];
+    assert.deepEqual(exits.map(exit => exit.dir).sort(), broken ? ground : [...ground,'u']);
     if(!broken)assert.equal(exits.find(exit=>exit.dir==='u').interactionOnly,true);
     const stops = sceneBoundaries('under_windmill', windmillState, ROOMS);
     assert.deepEqual(stops.map(stop => stop.dir), []);

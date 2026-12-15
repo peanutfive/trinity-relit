@@ -35,6 +35,10 @@ export const RANCH_FOOTHILLS_LAYOUT={ranch_foothills:{
   sourceArrivals:{
     nw_ranch:{x:228,y:236,face:'up',entrance:'s'},
     ne_ranch:fromNorthRanch,
+    under_windmill:{x:228,y:236,face:'up',entrance:'s',byDirection:{
+      ne:{x:111,y:238,face:'up',entrance:'sw'},
+      e:{x:61,y:185,face:'right',entrance:'w'},
+    }},
     north_reservoir:{...fromNorthRanch,byDirection:{...fromNorthRanch.byDirection,
       e:{x:61,y:185,face:'right',entrance:'w'},
     }},

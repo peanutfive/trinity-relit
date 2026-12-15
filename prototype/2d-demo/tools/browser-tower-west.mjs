@@ -487,6 +487,10 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(process.argv.includes('--windmill-ridge')){
+      const {playWindmillRidge}=await import('./browser-windmill-ridge.mjs');
+      await playWindmillRidge({load,walk,saveReload,state,approaches,source,records,device,page,click,menu,until,shot,point,tick,touchSession,walkWithKeys,drain});return;
+    }
     if(process.argv.includes('--north-ranch-ridge')){
       const {playNorthRanchRidge}=await import('./browser-north-ranch-ridge.mjs');
       await playNorthRanchRidge({load,walk,saveReload,state,approaches,source,records,device,evidence,page,click,menu,until,shot});return;
@@ -499,7 +503,7 @@ async function play(touch){
       const {playWesternRidge}=await import('./browser-western-ridge.mjs');
       await playWesternRidge({load,walk,state,saveReload,map,approaches,source,records,device,evidence});return;
     }
-    if(process.argv.includes('--ranch-running')||process.argv.includes('--western-ranch-running')||process.argv.includes('--crater-running')||process.argv.includes('--foothill-ridge')||process.argv.includes('--southern-ridge-branch')){
+    if(process.argv.includes('--ridge-running')||process.argv.includes('--ranch-running')||process.argv.includes('--western-ranch-running')||process.argv.includes('--crater-running')||process.argv.includes('--foothill-ridge')||process.argv.includes('--southern-ridge-branch')){
       const {playRanchRunning}=await import('./browser-ranch-running.mjs');
       await playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession,walkWithKeys,walk,approaches,source,map,inspect});return;
     }
