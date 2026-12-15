@@ -16,6 +16,7 @@ const nouns={
 };
 const lookup=new Map(Object.entries(nouns).flatMap(([k,values])=>values.map(value=>[value,k])));
 const visible={
+  nw_room:new Set(['floor']),
   spare_room:new Set(['floor']),
   bathroom:new Set(['floor']),
   [yard]:new Set(['door','wall','deck','ground']),
@@ -51,7 +52,7 @@ export function parseRanchBedroomObservation(s,raw){
     ||t.match(/^(观察|查看|搜寻|搜索|搜查|透过|往外看|倾听|贴近听|触摸|摸|轻推|打开|关上|关闭)(.+)$/);
   if(!match)return null;
   const label=match[2],noun=lookup.get(label),action=verbs[match[1]];
-  if((s.room==='spare_room'||s.room==='bathroom')&&noun!=='floor')return null;
+  if(s.room!==yard&&s.room!==bedroom&&noun!=='floor')return null;
   if(noun==='door'&&action==='inside')return {type:'simple',verb:'bedroom_observe',noun,observation:'through',label};
   if(!noun||!actions[noun].includes(action))return null;
   // Preserve the shared door's ordinary open/close events and other rooms' input.

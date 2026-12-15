@@ -6,6 +6,7 @@ const plain=bil("You don't see anything unusual.",'你没看到什么异样。')
 const ordinary=bil("You don't see anything unusual in that direction.",'往那边看，没有什么异样。');
 const directions={
   bedroom:{e:bil('You see the outside door that way.','往那边看，能看见外门。'),w:ordinary},
+  nw_room:{n:ordinary,w:ordinary,s:bil('You see the kitchen that way.','往那边看，能看见厨房。')},
   spare_room:{
     e:bil('You see the bedroom that way.','往那边看，能看见卧室。'),
     w:bil('You see the screen door that way.','往那边看，能看见纱门。'),
@@ -13,13 +14,14 @@ const directions={
   },
 };
 const compass={north:'n',east:'e',south:'s',west:'w','北':'n','东':'e','南':'s','西':'w'};
-const bathroomViews={
+const smallRoomViews={
   'look up':plain,'抬头看':plain,
-  'look out':bil("You don't see anything unusual outside.",'外面看不出什么异样。'),
+  'look outside':bil("You don't see anything unusual outside.",'外面看不出什么异样。'),
   listen:bil("You don't hear anything unusual.",'你没有听见什么异样的动静。'),
   'examine ceiling':bil("You don't see anything unusual about the ceiling.",'天花板看不出什么异样。'),
 };
 const unavailable={
+  table:bil("You can't see any table here.",'这里看不到桌子。'),
   threshold:bil("You can't see any threshold here.",'这里看不到门槛。'),
   doorway:bil("You can't see any doorway here.",'这里看不到门口。'),
   door:bil("You can't see any door here.",'这里看不到门。'),
@@ -55,9 +57,20 @@ export function parseThresholdView(room,t){
     if(['enter bathroom','进入浴室'].includes(t))return {type:'direction',dir:'n'};
     if(['examine bedroom','examine bathroom','look in bathroom','查看卧室','查看浴室'].includes(t))return answer(limited);
   }
+  if(room==='bathroom'||room==='nw_room'){
+    if(Object.hasOwn(smallRoomViews,t))return answer(smallRoomViews[t]);
+    if(t==='look around')return answer(null);
+    if(t==='examine doorway')return answer(unavailable.doorway,true);
+  }
+  if(room==='nw_room'){
+    if(t==='examine kitchen'||t==='查看厨房')return answer(limited);
+    if(t==='examine table')return answer(unavailable.table,true);
+    if(t==='examine chair')return unknown('chair');
+    if(t==='examine dining room')return unknown('dining');
+  }
   if(room==='bathroom'){
-    if(Object.hasOwn(bathroomViews,t))return answer(bathroomViews[t]);
-    if(['examine bathroom','查看浴室','look around'].includes(t))return answer(null);
+    if(t==='look out')return answer(smallRoomViews['look outside']);
+    if(['examine bathroom','查看浴室'].includes(t))return answer(null);
     const absent=/^(?:examine|look through) (?:the )?(doorway|door|wall)$/.exec(t);
     if(absent||t==='look in')return answer(unavailable[absent?.[1]??t],true);
   }
@@ -68,7 +81,7 @@ export function freeThresholdView(s,cmd){
   if(cmd?.verb==='threshold_view'&&cmd.free)return cmd.text;
   if(cmd?.type!=='direction')return null;
   if(s.room==='bathroom'&&cmd.dir==='n')return bil("There's no exit that way.",'那边没有出口。');
-  if(s.room==='bedroom'||s.room==='spare_room'){
+  if(Object.hasOwn(directions,s.room)){
     const exit=ROOMS[s.room].exits(s)[cmd.dir];
     if(exit?.to===s.room)return exit.fail;
   }

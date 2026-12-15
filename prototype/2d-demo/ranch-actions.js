@@ -20,7 +20,7 @@ import { passageHotspots } from './scene-passages.js';
 import {canPlaceInBasin} from './ranch-basin.js';
 import {bedroomViewHotspots} from './ranch-bedroom-layout.js';
 import {ranchDoorInspectionSpot} from './ranch-door-inspection.js';
-import {yardViewHotspots} from './ranch-yard-layout.js';
+import {applyBackyardOptics,yardViewHotspots} from './ranch-yard-layout.js';
 
 const layouts = {...RANCH_PERIMETER_LAYOUT,...RANCH_RESERVOIR_LAYOUT,
   ...RANCH_WINDMILL_LANDING_LAYOUT,...RANCH_WATER_LAYOUT,...RANCH_DECK_LAYOUT,...RANCH_EAST_YARDS_LAYOUT,
@@ -115,6 +115,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   }
   objects.push(...companionHotspots(state,layout));
   for(const door of ranchDoors(layout)) objects.push(...doorHotspots(state,layout,door));
+  applyBackyardOptics(state,heldItem,objects);
   // The player can feel for the only door in the dark. Loose objects have
   // no visible target until light reaches the boards again.
   if(state.room==='closet' && !closetView(state).lit)return objects;
