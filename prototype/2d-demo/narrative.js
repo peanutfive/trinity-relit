@@ -129,7 +129,7 @@ export function createNarrativeDirector() {
     const exchange=rubyExchange(before,after,command);
     if(exchange){
       // A spoken request and the preceding handoff can share a turn.
-      push('companion_exchange',{id:'ruby_exchange:'+after.turns+':'+exchange.mode+':'+(after.counters?.runner_fetch_count||0),room:after.room,
+      push('companion_exchange',{id:['companion',after.turns,exchange.mode,after.counters?.runner_fetch_count||0,after.counters?.runner_call_count||0].join(':'),room:after.room,
         motion:exchange,duration:exchange.duration});
     }else if(companion?.kind==='optics'){
       push('bird_optics',{id:'bird_optics:'+after.turns,duration:2.1});

@@ -5,6 +5,7 @@ import {ITEMS} from '../js/data/items.js';
 // verified together. Other items keep their own individual interactions.
 const names={cage:'birdcage',dead_lemming:'dead lemming',binoculars:'pair of binoculars',
   spade:'spade',splinter:'splinter',bandage:'bandage',ruby:'ruby'};
+export const bandageDescription="It's a broad strip of gray cloth.\n\n这是一条宽宽的灰布。";
 const order=Object.keys(names);
 const aliases=new Map();
 for(const id of order){
@@ -54,7 +55,11 @@ function retrieve(s,id,batch){
 }
 
 export function handleSalvage(s,eng,cmd){
-  if(s.room!=='underwater'||cmd.verb!=='take'||cmd.noun2)return false;
+  if(s.room!=='underwater'||cmd.noun2)return false;
+  if(cmd.verb==='examine'&&aliases.get(cmd.noun)==='bandage'&&(s.inRoom('bandage')||s.has('bandage'))){
+    eng.print(bandageDescription);return true;
+  }
+  if(cmd.verb!=='take')return false;
   if(cmd.noun==='all'||cmd.noun==='全部'){
     const targets=order.filter(id=>available(s,id));
     if(!targets.length)eng.print('[To what are you referring?]\n\n[你指的是什么？]');

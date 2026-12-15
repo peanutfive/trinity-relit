@@ -1,3 +1,4 @@
+import {bandageDescription} from './reservoir-salvage.js';
 import {birdGifts,carriedByRoadrunner as cargo,roadrunnerView} from './roadrunner-story.js';
 import {deadLemmingItem} from './ranch-carry-story.js';
 import {closetView} from './ranch-closet-story.js';
@@ -52,14 +53,52 @@ export function birdChoices(s,input){
   }
   return choices;
 }
+// A gesture refers to an object the player has already seen. Keep the
+// carrier's hands free to show it without automatically giving it away.
+export function gestureChoices(s,input){
+  if(s.chapter!=='ranch'||!follower(s))return [];
+  const gem=s.itemAt('ruby'),bird=input==='examine roadrunner';
+  const point={id:'bird-point-ruby',label:'指向红宝石',command:'point at ruby'};
+  if(input==='examine ruby'&&[s.room,beak].includes(gem))return [point];
+  if(!bird)return [];
+  if(s.inRoom('ruby'))return [point];
+  if(cargo(s)||birdGifts.some(id=>s.inRoom(id)))return [];
+  const choices=[];
+  if(s.has('ruby'))choices.push({id:'bird-show-ruby',label:'亮出红宝石',command:'show ruby to roadrunner'});
+  choices.push({id:'bird-pet',label:'摸摸它',command:'pet roadrunner'},
+    {id:'bird-call',label:'唤它一声',command:'call roadrunner'},
+    {id:'bird-listen',label:'侧耳听',command:'listen to roadrunner'});
+  return choices;
+}
+export function parseGesture(t){
+  if(/^(?:point at (?:the )?ruby|指向红宝石)$/.test(t))return 'point';
+  if(/^(?:show (?:the )?ruby to (?:the )?roadrunner|给走鹃看红宝石)$/.test(t))return 'show';
+  if(/^(?:(?:touch|pet) (?:the )?roadrunner|摸摸走鹃|抚摸走鹃)$/.test(t))return 'pet';
+  if(/^(?:listen to (?:the )?roadrunner|倾听走鹃)$/.test(t))return 'listen';
+  if(/^(?:(?:call|hello) (?:the )?roadrunner|呼唤走鹃)$/.test(t))return 'call';
+  if(/^(?:roadrunner, *take (?:the )?ruby|走鹃[，,]拿红宝石)$/.test(t))return 'order';
+  return null;
+}
 // A spoken request is free. Retrieve a loose item at the player's feet,
 // without treating it as a pickup or consuming another breath underwater.
 export function requestFromBird(s,e,cmd){
+  if(cmd.verb==='ranch_gesture'&&cmd.action==='call'){
+    if(!follower(s))e.print(missingBird);
+    else{
+      s.setCnt('runner_call_count',s.cnt('runner_call_count')+1);
+      e.print(s.cnt('runner_call_count')%2?
+        bil('The bird clucks something in precise Roadrunner.','走鹃用一口地道的走鹃语咯咯应了一声。'):
+        bil('The bird chatters something in precise Roadrunner.','走鹃用一口地道的走鹃语叽喳应了几声。'));
+    }
+    return true;
+  }
   if(cmd.verb!=='ranch_request')return false;
   const id=cmd.noun,[name,cn]=names[id],previous=cargo(s);
   const available=s.has(id)||s.inRoom(id)||(previous===id&&follower(s));
   if(!follower(s))e.print(available?missingBird:bothAbsent);
   else if(!available)e.print(id==='ruby'?noRuby:bil('The roadrunner looks perplexed.','走鹃一脸困惑。'));
+  else if(cmd.action==='order'&&previous===id)e.print(bil('The roadrunner already has the ruby.','走鹃已经叼着红宝石了。'));
+  else if(cmd.action==='order'&&s.has(id))e.print(bil("The roadrunner couldn't reach the ruby while you're holding it.",'红宝石在你手里，走鹃够不着。'));
   else if(s.has(id)||tooLarge(id))e.print(bil('The roadrunner glances at the '+name+', turns back to you and cocks its head as if to say, "So?"',
     '走鹃瞥了眼'+cn+'，转过来歪着头看你，仿佛在问：“所以呢？”'));
   else{
@@ -70,8 +109,9 @@ export function requestFromBird(s,e,cmd){
       s.setCnt('runner_fetch_count',s.cnt('runner_fetch_count')+1);
       s.setCnt('runner_fetch_item',birdGifts.indexOf(id)+1);
       const drop=previous?'drops the '+names[previous][0]+', ':'';
-      e.print(bil('The roadrunner '+drop+'picks up the '+name+' and drops it at your feet.',
-        '走鹃'+(previous?'放下'+names[previous][1]+'，':'')+'叼起'+cn+'，又把它放在你脚边。'));
+      const order=cmd.action==='order';
+      e.print(bil('The roadrunner '+(order?'nods brightly, ':'')+drop+'picks up the '+name+(order?' and deposits':' and drops')+' it at your feet.',
+        '走鹃'+(order?'欢快地点点头，':'')+(previous?'放下'+names[previous][1]+'，':'')+'叼起'+cn+'，又把它放在你脚边。'));
     }
   }
   return true;
@@ -80,6 +120,9 @@ export function parseRanchBirdOffer(s,raw){
   if(!area(s))return null;
   const t=raw.trim().toLowerCase();
   if(s.chapter==='ranch'){
+    const action=parseGesture(t);
+    if(action)return {type:'simple',verb:action==='order'?'ranch_request':'ranch_gesture',action,
+      noun:['order','show','point'].includes(action)?'ruby':'roadrunner'};
     const inspect=t.match(/^(?:examine|x|look at) (?:the )?(bandage|credit card)$/)||t.match(/^(?:查看|观察)(绷带|信用卡)$/);
     if(inspect&&(s.itemAt(itemNames[inspect[1]])===beak||(follower(s)&&s.inRoom(itemNames[inspect[1]]))))
       return {type:'simple',verb:'ranch_inspect_gift',noun:itemNames[inspect[1]]};
@@ -127,6 +170,12 @@ export function parseRanchBirdOffer(s,raw){
 
 export function freeRanchBirdOffer(s,cmd){
   if(!area(s)||!cmd)return null;
+  if(cmd.verb==='ranch_gesture'){
+    if(!follower(s))return missingBird;
+    if(cmd.noun==='ruby'&&!hasRuby(s))return noRuby;
+    if(cmd.action==='show'&&!s.has('ruby'))return bil("You're not holding a ruby.",'你手里没有红宝石。');
+    return null;
+  }
   if(cmd.verb==='ranch_focus_ruby'){
     if(!hasRuby(s))return noRuby;
     if(!s.has('binoculars')&&!s.inRoom('binoculars'))return bil("You can't see any binoculars here.",'这里看不到望远镜。');
@@ -153,6 +202,20 @@ export function freeRanchBirdOffer(s,cmd){
 
 export function handleRanchBirdOffer(s,e,cmd){
   if(!area(s)||!cmd)return false;
+  if(cmd.verb==='ranch_gesture'){
+    if(cmd.action==='point'&&s.inPocket('ruby')){
+      e.print(bil("You'll have to take it out of your pocket first.",'得先把它从口袋里拿出来。'));return true;
+    }
+    if(cmd.action==='show'&&s.inPocket('ruby')){
+      s.take('ruby');
+      e.print(bil('[taking the ruby out of your pocket first]','[先从口袋里取出红宝石]'));
+    }
+    if(cmd.action==='point')return requestFromBird(s,e,{verb:'ranch_request',noun:'ruby'});
+    if(cmd.action==='show')e.print(bil('The roadrunner nods slyly when you show it the ruby.','你亮出红宝石，走鹃狡黠地点点头。'));
+    if(cmd.action==='pet')e.print(bil('The roadrunner rubs its head against your leg.','走鹃用脑袋蹭了蹭你的腿。'));
+    if(cmd.action==='listen')e.print(bil('At the moment, the roadrunner is silent.','这会儿，走鹃一声不吭。'));
+    return true;
+  }
   if(cmd.verb==='ranch_focus_ruby'){
     if(!s.has('binoculars'))e.print(bil("You'd have to be holding the pair of binoculars to do that.",'得先把那副望远镜拿在手里，才能这么做。'));
     else if(s.has('ruby'))e.print(bil("The pair of binoculars won't focus that closely.",'距离太近，望远镜对不上焦。'));
@@ -169,7 +232,7 @@ export function handleRanchBirdOffer(s,e,cmd){
       '这只旅鼠有些像仓鼠，长着棕色的长毛，一双小圆眼倔强地瞪着你。'));return true;
   }
   if(cmd.verb==='ranch_inspect_gift'){
-    e.print(cmd.noun==='bandage'?bil("It's a broad strip of gray cloth.",'这是一条宽宽的灰布。'):
+    e.print(cmd.noun==='bandage'?bandageDescription:
       bil('The credit card is embossed with the usual codes. It expires tomorrow.','信用卡上压印着常见的几组号码。明天就到期了。'));
     return true;
   }

@@ -138,3 +138,89 @@ test('针织物在俯喙、奔跑、手中和地面都取自同一件绷带原�
   calls.length=0;drawExchangeItem(ctx,floorItem('credit_card',235,160),resolve);
   assert.ok(calls.filter(([key])=>key==='fillRect').length>=3);
 });
+
+test('手中宝石始终在掌心；展示时点头，指向它时先看，再抬头侧首',()=>{
+  const before=snap('inventory',16),after=snap('inventory',17);
+  before.itemLoc.bandage=beak;after.itemLoc.bandage=beak;
+  for(const [cmd,mode,angle] of [['给走鹃看红宝石','show',1],['point at ruby','point',-1]]){
+    const motion=rubyExchange(before,after,cmd);
+    assert.equal(motion.mode,mode);
+    const frame=sampleExchange(motion,mode==='show'?.53:.65);
+    assert.ok(frame.bird.headTilt*angle>.25);
+    assert.deepEqual([frame.bird.x,frame.bird.y],[282,150]);
+    for(const t of [0,.36,.68,1.28]){
+      const f=sampleExchange(motion,t);
+      assert.equal(f.bird.beakItem,'bandage');assert.equal(f.props.length,1);
+      assert.equal(f.props[0].itemId,'ruby');assert.equal(f.hero.action,'inspect');
+      assert.equal(f.props[0].groundY,undefined);assert.ok(f.props[0].y<before.visual.player.y-20);
+      assert.ok(f.props[0].x>before.visual.player.x&&f.props[0].x<before.visual.player.x+6);
+    }
+    assert.equal(rubyExchange(after,after,cmd),null);
+    assert.equal(rubyExchange(before,snap(room,17,[ground]),cmd),null);
+  }
+});
+
+test('指向地面或喙里的宝石先有手势；口头命令只点头，两者均从真实坐标叼回',()=>{
+  const origin=floorItem('ruby',208,163);
+  for(const cmd of ['指向红宝石','走鹃，拿红宝石','roadrunner, take ruby']){
+    const before=snap(room,5,[origin]),after=snap(room,cmd==='指向红宝石'?6:5,[ground]);
+    before.counters={runner_fetch_count:1};after.counters={runner_fetch_count:2};
+    const m=rubyExchange(before,after,cmd),first=sampleExchange(m,.20);
+    assert.equal(m.mode,'fetch');assert.deepEqual([first.props[0].x,first.props[0].y],[208,163]);
+    assert.equal(first.bird.beakItem,null);
+    if(cmd==='指向红宝石'){
+      assert.equal(first.hero.action,'pickup');assert.equal(first.hero.face,'left');
+    }else{assert.equal(first.hero,null);assert.ok(first.bird.headTilt>.25);}
+    assert.equal(sampleExchange(m,m.prefix[0].contact+.04).bird.beakItem,'ruby');
+    assert.equal(sampleExchange(m,m.contact+.39).props[0].x,231);
+  }
+  const held=snap(beak,5),released=snap(room,6,[ground]);
+  const m=rubyExchange(held,released,'point at ruby');
+  assert.equal(m.mode,'drop');assert.equal(sampleExchange(m,.2).bird.beakItem,'ruby');
+  assert.equal(sampleExchange(m,m.contact+.18).bird.beakItem,null);
+  assert.equal(rubyExchange(held,held,'roadrunner, take ruby'),null);
+});
+
+test('抚摸时走鹃沿路靠近原来那条裤腿，蹭过再回到可见落点，不掉喙里的物品',()=>{
+  const before=snap(beak,51),after=snap(beak,52);
+  const m=rubyExchange(before,after,'摸摸走鹃');
+  for(const leg of [m.approach,m.retreat]){
+    for(let i=1;i<leg.path.length;i++)assert.ok(isSegmentWalkable(SCENES[room],leg.path[i-1],leg.path[i]));
+  }
+  const f=sampleExchange(m,m.arrive+.36);
+  const sign=f.bird.facing==='left'?-1:1;
+  assert.ok(Math.abs(f.bird.x+sign*5-before.visual.player.x)<3);
+  assert.equal(f.bird.pose,'gesture');assert.equal(f.bird.beakItem,'ruby');assert.deepEqual(f.props,[]);
+  const end=sampleExchange(m,m.duration);
+  assert.deepEqual([end.bird.x,end.bird.y],[282,150]);assert.equal(end.hero,null);
+  after.visual.hotspots=[];
+  assert.equal(rubyExchange(before,after,'pet roadrunner'),null);
+});
+
+test('免费呼唤抬首张喙两次，保存载入、被拒绝与关闭动态不会重演',()=>{
+  const before=snap('inventory',74),after=snap('inventory',74);
+  before.counters={runner_call_count:8};after.counters={runner_call_count:9};
+  const m=rubyExchange(before,after,'呼唤走鹃');
+  for(const t of [.36,.61]){
+    const f=sampleExchange(m,t);
+    assert.ok(f.bird.headTilt<-.25&&f.bird.gape>.9);
+    assert.equal(f.hero,null);assert.deepEqual(f.props,[]);
+  }
+  assert.equal(sampleExchange(m,.51).bird.gape,0);
+  assert.equal(rubyExchange(after,after,'call roadrunner'),null);
+  assert.equal(rubyExchange(before,after,'listen to roadrunner'),null);
+  after.visual.effects=false;assert.equal(rubyExchange(before,after,'call roadrunner'),null);
+});
+
+test('应声时鸟脚和尾羽固定，头、下喙与衔物同转',()=>{
+  const calls=[],resolve=src=>({src,naturalWidth:1536,naturalHeight:512});
+  const ctx=new Proxy({globalAlpha:1},{get:(target,key)=>key==='globalAlpha'?target[key]:
+    (...args)=>calls.push([key,...args]),set:(target,key,v)=>{target[key]=v;return true;}});
+  drawRoadrunner(ctx,{x:10,y:20,pose:'gesture',facing:'right',headTilt:-.32,gape:1,beakItem:'ruby'},.4,false,resolve);
+  const neck=calls.findIndex(([fn,a])=>fn==='rotate'&&a===-.32);
+  const stamped=calls.map(([fn,img,x,y],i)=>({fn,img,x,y,i})).filter(c=>c.fn==='drawImage');
+  assert.ok(stamped.find(c=>c.y===77&&c.i<neck));
+  assert.ok(stamped.find(c=>c.x===123&&c.y===5&&c.i>neck));
+  assert.equal(stamped.filter(c=>c.x===80&&c.y===588&&c.i>neck).length,1);
+  assert.ok(calls.some(([fn],i)=>i>neck&&fn==='stroke'));
+});

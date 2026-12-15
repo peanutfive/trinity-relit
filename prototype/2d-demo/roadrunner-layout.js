@@ -54,6 +54,7 @@ export function companionHotspots(state,layout,{heldItem=null}={}){
 // keep them fixed. Leave both the traveller and the neighbouring passage clear.
 function settleNear(scene,player,hotspots){
   const busy=hotspots.filter(o=>o.id!==birdId && Number.isFinite(o.x));
+  const gifts=busy.some(o=>beakItems.includes(o.itemId));
   const doors=Object.values(scene.exitAnchors||{});
   const offsets=[[25,9],[-25,9],[30,0],[-30,0],[31,15],[-31,15],[24,-7],[-24,-7],[9,22],[-9,22],[0,19],[0,-22]];
   const reachable=offsets.map(([dx,dy])=>[Math.round(player.x+dx),Math.round(player.y+dy)])
@@ -68,18 +69,20 @@ function settleNear(scene,player,hotspots){
     }
   }
   function clearance([x,y]){
+    // A scenery inspection point marks where the traveller can stand.
+    // It is less important than the actual footprint of a loose object.
     const clearance=Math.min(40,exitDistance([x,y]),
-      ...busy.map(o=>Math.hypot(x-o.x,y-o.y)));
+      ...busy.map(o=>Math.hypot(x-o.x,y-o.y)+(gifts&&o.baked&&!o.itemId?13:0)));
     // Two clear footprints may still draw one silhouette over the other.
     const overlaps=Math.abs(x-player.x)<21 && y<player.y+18 && y>player.y-43;
     return clearance-(overlaps?60:0)-(exitDistance([x,y])<25?30:0);
   }
   // On a narrow bend two gifts can fill all near-side footprints. Walk
   // farther up the same path instead of finishing on top of either item.
-  if(busy.some(o=>beakItems.includes(o.itemId))&&!reachable.some(p=>clearance(p)>=18)){
-    for(const r of [38,47,56,65]){
-      for(let i=0;i<24;i++){
-        const a=i*Math.PI/12;
+  if(gifts&&!reachable.some(p=>clearance(p)>=18)){
+    for(const r of [38,47,56,65,75]){
+      for(let i=0;i<48;i++){
+        const a=i*Math.PI/24;
         const at=[Math.round(player.x+r*Math.cos(a)),Math.round(player.y+r*Math.sin(a))];
         if(clearance(at)>=18&&isSegmentWalkable(scene,player,at))reachable.push(at);
       }
@@ -128,28 +131,33 @@ export function recordCompanionArrival(before,state,scene,player,entrance,object
 
 function deliveryPoint(player,scene,occupied,bird){
   const clear=o=>o&&(Math.abs(o.x-player.x)>=12||o.y>player.y+8||o.y<player.y-43);
+  const exits=Object.values(scene.exitAnchors||{});
+  // Leave room for the player to approach from either side without
+  // brushing the neighbouring passage or clicking its route marker.
+  const nearExit=p=>exits.some(([x,y])=>Math.hypot(x-p.x,y-p.y)<36);
   const preferred=nearbyDrop(player,scene,bird?[...occupied,bird]:occupied);
-  if(clear(preferred)&&Math.hypot(preferred.x-player.x,preferred.y-player.y)<24)return preferred;
+  if(clear(preferred)&&!nearExit(preferred)&&Math.hypot(preferred.x-player.x,preferred.y-player.y)<24)return preferred;
   // The road can turn between the eight standard drop directions. Search
   // that bend before falling back to the player's exact footprint.
-  const exits=Object.values(scene.exitAnchors||{});
+  let fallback;
   for(const r of [19,26,34,43,52,62])for(let i=0;i<24;i++){
     const a=i*Math.PI/12;
     const at={x:Math.round(player.x+r*Math.cos(a)),y:Math.round(player.y+r*Math.sin(a))};
     if(!clear(at)||occupied.some(o=>Math.hypot(o.x-at.x,o.y-at.y)<17))continue;
     if(exits.some(([x,y])=>Math.hypot(x-at.x,y-at.y)<21))continue;
-    if(isSegmentWalkable(scene,player,at))return at;
+    if(!isSegmentWalkable(scene,player,at))continue;
+    if(!nearExit(at))return at;
+    fallback??=at;
   }
-  return preferred||nearbyDrop(player,scene,occupied)||player;
+  return fallback||preferred||nearbyDrop(player,scene,occupied)||player;
 }
 export function rememberCompanionDrops(before,state,scene){
   if(state.room==='underwater')return;
-  const requested=fetched(before,state);
-  if(requested){
+  const requested=fetched(before,state),prior=carriedByRoadrunner(before);
+  if(requested||(prior&&state.inRoom(prior)&&state.chapter==='ranch')){
     // Re-fetching an object changes its position even though its room ID
     // stays the same. Reserve both footprints in this single command.
     const {player,hotspots}=before.visual;
-    const prior=carriedByRoadrunner(before);
     const bird=hotspots.find(o=>o.id===birdId);
     const occupied=hotspots.filter(o=>o.itemId&&o.itemId!==requested&&state.inRoom(o.itemId));
     for(const id of [requested,prior]){

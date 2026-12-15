@@ -94,3 +94,9 @@ test('戴镜不占手持负重，开笼单取笼中物，无光时无法整批�
   assert.match(await act(g,'take all',bottom,0),/too dark/);
   assert.equal(g.state.itemAt('binoculars'),bottom);
 });
+
+test('有光时水底看到的绷带和上岸后交给走鹃的是同一条灰布',async()=>{
+  const g=await dive();
+  assert.match(await act(g,'examine bandage'),/broad strip of gray cloth.*宽宽的灰布/s);
+  assert.ok(g.state.inRoom('bandage'));
+});

@@ -1,4 +1,4 @@
-import {birdChoices} from './ranch-bird-offer.js';
+import {birdChoices,gestureChoices} from './ranch-bird-offer.js';
 import {stairChoices} from './reservoir-stairs.js';
 import {canLowerGlasses} from './ranch-carry-story.js';
 import {skinkCaptureView} from './skink-capture.js';
@@ -458,6 +458,7 @@ function stopMovement() {
 
 function show(text, actions = []) {
   $('.stage').classList.toggle('watching-lemming',Boolean(gardenFlight));
+  $('.stage').classList.toggle('watching-companion',player.y>185&&actions.some(a=>a.id?.startsWith('bird-')));
   closeQuest();
   dialogSource = text;
   dialogActions = actions;
@@ -496,7 +497,7 @@ function paintDialog() {
 }
 
 function closeDialog() {
-  $('.stage').classList.remove('watching-lemming');
+  $('.stage').classList.remove('watching-lemming','watching-companion');
   focusedItem = null;basinDrain=null;desertFlare=null;
   if(gripMoment?.kind==='hold')gripMoment=null;
   if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
@@ -774,7 +775,7 @@ async function command(input, actions = [], observedId = null) {
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      for(const choice of [...bankChoices(destination,input),...stairChoices(destination,input),...birdChoices(destination,input)]){
+      for(const choice of [...bankChoices(destination,input),...stairChoices(destination,input),...birdChoices(destination,input),...gestureChoices(destination,input)]){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
       if(wallChoice(destination,input))

@@ -103,6 +103,34 @@ function stamp(ctx,frame,resolve) {
   ctx.drawImage(image,...frame.box,-fx*s,-fy*s,w*s,h*s);
   return true;
 }
+// Cut the upright portrait at the base of the neck. The tail and both feet
+// stay registered while the crest, eye and bill turn together.
+function stampGesture(ctx,frame,resolve,bird,drawCargo){
+  const image=resolve(frame.source);
+  if(!image)return false;
+  const s=frame.scale,[fx,fy]=frame.foot;
+  function piece(x,y,w,h){
+    ctx.drawImage(image,x,y,w,h,(x-fx)*s,(y-fy)*s,w*s,h*s);
+  }
+  piece(0,0,123,77);
+  piece(0,77,216,79);
+  ctx.save();
+  const neckX=(142-fx)*s,neckY=(75-fy)*s;
+  ctx.translate(neckX,neckY);ctx.rotate(bird.headTilt||0);ctx.translate(-neckX,-neckY);
+  // A short overlap at the feathered joint covers it while the head swivels.
+  piece(123,5,93,76);
+  if(bird.gape>.02){
+    const gap=bird.gape*(bird.beakItem?1.1:2.3);
+    const rootX=(158-fx)*s,billY=(51-fy)*s;
+    ctx.fillStyle='#482d21';ctx.beginPath();ctx.moveTo(rootX,billY);
+    ctx.lineTo(9.1,billY-.28);ctx.lineTo(8.8,billY+gap);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#bb9870';ctx.lineWidth=.52;
+    ctx.beginPath();ctx.moveTo(rootX,billY+.3);ctx.lineTo(8.8,billY+gap);ctx.stroke();
+  }
+  drawCargo(9,-12.5);
+  ctx.restore();
+  return true;
+}
 function jewel(ctx,x,y,width,resolve) {
   const image=resolve(story);
   if (!image) return false;
@@ -173,18 +201,22 @@ export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=image
   if (pose!=='flutter') shadow(ctx,0,.4,lift ? 3.7 : 4.5,lift ? .7 : 1.05,lift ? .15 : .25);
   ctx.translate(0,-lift);
   if (pose==='offer') ctx.rotate(.055*(bird.bend || 0));
-  const painted=stamp(ctx,frame,resolve);
   const cargo=bird.beakItem??(bird.carrying?'ruby':null);
-  if (cargo && pose!=='flutter') {
-    const dipped=frame===idleFrames[1];
+  function drawCargo(x,y){
+    if(!cargo)return;
     const w={ruby:3.5,credit_card:5,bandage:7.2,dead_lemming:6.6}[cargo];
+    drawExchangeItem(ctx,{itemId:cargo,x,y,width:w},resolve);
+  }
+  const painted=pose==='gesture'?stampGesture(ctx,frame,resolve,bird,drawCargo):stamp(ctx,frame,resolve);
+  if (cargo && pose!=='flutter' && pose!=='gesture') {
+    const dipped=frame===idleFrames[1];
     const x=dipped?11.5:pose==='run'?11.4:9;
     const y=dipped?-3.3:pose==='run'?-10.4:-12.5;
-    drawExchangeItem(ctx,{itemId:cargo,x,y,width:w},resolve);
+    drawCargo(x,y);
   }
   // The pupil occupies less than one logical pixel; briefly cover just the
   // eye with the lid colour while standing, without moving the head or feet.
-  if (frame===idleFrames[0] && idleClock>3.21 && idleClock<3.34) {
+  if (pose!=='gesture' && frame===idleFrames[0] && idleClock>3.21 && idleClock<3.34) {
     ctx.fillStyle='#957244';ctx.fillRect(4.05,-15.25,.82,.42);
   }
   ctx.restore();
