@@ -45,6 +45,7 @@ export function easternHighwayDesertRoom(horizonEvents){
       exits.n=mixedHighwayRoute([crater,southwestRanch]);
       exits.ne=mixedHighwayRoute([ranchCorner,southwestRanch]);
       exits.e=mixedHighwayRoute([SOUTHERN_FOOTHILLS,southwestRanch]);
+      exits.e.canRun=Boolean(origin);
       if(origin===crater){
         const back={to:crater,walkTurns:30,text:'You trudge for several minutes.\n\n你在沙地里跋涉了几分钟。'};
         exits.n=back;exits.ne=back;

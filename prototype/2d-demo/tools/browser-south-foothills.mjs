@@ -36,7 +36,8 @@ export async function playSouthFoothills({load,walk,saveReload,state,map,inspect
   await load(source);
   const initial=await state();
   await walk('se',flat,'nw');
-  await walk('se',foothills,'w',{moves:30});
+  await walk('se',foothills,'nw',{moves:30});
+  assert.deepEqual(records.at(-2).feet,[103,184]);
   const viaFlat=await reached('foothills-from-eastern-desert',flat,2);
   await walk('s',dirt,'ne',{moves:30});
   await walk('nw',fork,'se',{moves:1});

@@ -49,13 +49,27 @@ export async function playRanchRunning({load,saveReload,state,evidence,device,po
     }
     const s=await until(v=>v.room!==before.room,'抵达 '+target);
     const command=(run?'run ':'')+dir;
-    assert.equal(s.room,target);assert.equal(s.lastCommand,command);
+    assert.ok([target].flat().includes(s.room),s.room+' 应为 '+[target].flat().join('/'));assert.equal(s.lastCommand,command);
     assert.equal(s.turns-before.turns,cost);assert.equal(s.desertClock.seconds-before.desertClock.seconds,cost*15);
-    assert.equal(s.navigation.arrival.fromRoom,before.room);assert.equal(s.navigation.arrival.entrance,entrance);
-    assert.deepEqual([s.player.x,s.player.y],foot);assert.equal(s.score,before.score);
-    assert.deepEqual(s.inventory,before.inventory);assert.ok(s.roadrunner.visible);assert.equal(s.roadrunner.birdRoom,target);
+    const expectedEntrance=typeof entrance==='string'?entrance:entrance[s.room];
+    assert.equal(s.navigation.arrival.fromRoom,before.room);assert.equal(s.navigation.arrival.entrance,expectedEntrance);
+    const expectedFoot=Array.isArray(foot)?foot:foot[s.room];
+    assert.deepEqual([s.player.x,s.player.y],expectedFoot);assert.equal(s.score,before.score);
+    assert.deepEqual(s.inventory,before.inventory);assert.ok(s.roadrunner.visible);assert.equal(s.roadrunner.birdRoom,s.room);
     await drain();await watch();
-    records.push({command,from:before.room,to:target,delta:cost,turns:s.turns,time:s.desertClock.display,entrance,foot});
+    records.push({command,from:before.room,to:s.room,delta:cost,turns:s.turns,time:s.desertClock.display,entrance:expectedEntrance,foot:expectedFoot});
+  }
+  if(process.argv.includes('--dirt-ridge')){
+    const {playDirtRidge}=await import('./browser-dirt-ridge.mjs');
+    return playDirtRidge({cross,load,saveReload,state,source,map,shot});
+  }
+  if(process.argv.includes('--southern-ridge-fork')){
+    const {playSouthernRidgeFork}=await import('./browser-southern-ridge-fork.mjs');
+    return playSouthernRidgeFork({cross,load,saveReload,state,walk,approaches,source,records,map,shot});
+  }
+  if(process.argv.includes('--western-ranch-ridge')){
+    const {playWesternRanchRidge}=await import('./browser-western-ranch-ridge.mjs');
+    return playWesternRanchRidge({cross,load,saveReload,state,walk,approaches,source,records,map});
   }
   if(process.argv.includes('--ridge-running')){
     const {playRidgeRunning}=await import('./browser-ridge-running.mjs');

@@ -179,6 +179,12 @@ const VIEW_STYLE=`
   .chapter-map-tools{grid-area:controls;position:static;align-self:center;margin:4px 6px 4px 0;box-shadow:none}
   .chapter-map-tools button{min-width:32px;padding-inline:6px}
   .chapter-map-detail{align-content:center;overflow-y:auto;max-height:72px}
+  .chapter-map-heading{padding-block:4px}
+  .chapter-map-legend{display:none}
+  .chapter-map[data-local-routes=true] .map-node .map-label{font-size:22px}
+}
+@media(max-width:350px) and (orientation:portrait){
+  .chapter-map[data-local-routes=true] .map-node .map-label{font-size:26px}
 }
 .chapter-map[data-chapter=orbit] .chapter-map-viewport{background:#18272e}.chapter-map[data-chapter=orbit] .map-connection{stroke:#c6bb95;stroke-width:1.6;stroke-dasharray:3 8}.chapter-map[data-chapter=orbit] .map-label{fill:#eee1bc;stroke:#233237;stroke-width:5}.chapter-map[data-chapter=orbit] .map-marker{fill:#2a4146;stroke:#b9c3ad}.chapter-map[data-chapter=orbit] .map-current-halo{stroke:#a2b5a4}.chapter-map[data-chapter=orbit] .chapter-map-legend,.chapter-map[data-chapter=orbit] .map-touch-hint{color:#b5bea9}.chapter-map[data-chapter=orbit] .chapter-map-legend span:first-child::before{color:#c9cfb3}.chapter-map[data-chapter=orbit] .chapter-map-legend span:last-child::before{color:#e0c58a}
 `;
@@ -225,10 +231,26 @@ export function createChapterMapView({host,document:providedDocument,onClose=()=
     next=Math.max(1,Math.min(3,next));
     const ratio=next/zoom;pan={x:point.x-540-(point.x-540-pan.x)*ratio,y:point.y-340-(point.y-340-pan.y)*ratio};zoom=next;transform();
   }
-  function reset(){overview=true;zoom=1;pan={x:0,y:0};fitFrame();}
-  function locate(){
+  function reset(){delete root.dataset.localRoutes;overview=true;zoom=1;pan={x:0,y:0};fitFrame();}
+  function locate({includeRoutes=false}={}){
     const node=nodes.find(entry=>entry.current)||nodes.find(entry=>entry.id===selected);if(!node)return;
+    delete root.dataset.localRoutes;
     overview=false;fitFrame();
+    // On a short phone stage, keep both ends of a discovered fork in view.
+    // Use only visible chart edges, never the undiscovered room definitions.
+    if(includeRoutes && viewport.clientWidth<700 && viewport.clientHeight<220){
+      const linked=new Set(model.edges.filter(e=>e.from===node.id && e.uncertain).map(e=>e.to));
+      const nearby=nodes.filter(other=>linked.has(other.id) && Math.abs(other.y-node.y)<=260);
+      if(nearby.length){
+        const xs=[node.x,...nearby.map(other=>other.x)],ys=[node.y,...nearby.map(other=>other.y)];
+        const top=Math.min(...ys)-54,bottom=Math.max(...ys)+54;
+        const left=Math.min(...xs)-80,right=Math.max(...xs)+80;
+        zoom=Math.max(1,Math.min(3,MAP_SIZE.height/(bottom-top),frameWidth/(right-left)));
+        pan={x:(540-(left+right)/2)*zoom,y:(340-(top+bottom)/2)*zoom};
+        root.dataset.localRoutes=String(zoom<2.5);
+        transform();return;
+      }
+    }
     // The game keeps its landscape frame on a phone. Its short map viewport
     // therefore needs a readable local view even when its aspect ratio is wide.
     const readable=viewport.clientWidth<700?Math.min(3,Math.max(1.5,680/(Math.max(1,viewport.clientHeight)*1.5))):frameWidth<1080?1:1.5;
@@ -308,7 +330,7 @@ export function createChapterMapView({host,document:providedDocument,onClose=()=
     if(id)select(id);else detail.replaceChildren(el('p','这里还没有探索记录。'));transform();
   }
   function update(input){model=data(input);paint();return model;}
-  function open(input){previousFocus=root.hidden?doc.activeElement:previousFocus;overview=false;zoom=1;pan={x:0,y:0};selected=null;update(input);root.hidden=false;fitFrame();if(frameWidth<1080||viewport.clientWidth<700)locate();closeButton.focus();return model;}
+  function open(input){previousFocus=root.hidden?doc.activeElement:previousFocus;selected=null;update(input);root.hidden=false;reset();overview=false;if(frameWidth<1080||viewport.clientWidth<700)locate({includeRoutes:true});closeButton.focus();return model;}
   function close(reason='close'){if(root.hidden)return false;root.hidden=true;drag=null;viewport.dataset.dragging='false';if(previousFocus?.isConnected)previousFocus.focus?.();onClose({reason});return true;}
   function point(event){const value=svg.createSVGPoint();value.x=event.clientX;value.y=event.clientY;return value.matrixTransform(svg.getScreenCTM().inverse());}
   closeButton.addEventListener('click',()=>close('button'));zoomIn.addEventListener('click',()=>scale(zoom+.25));zoomOut.addEventListener('click',()=>scale(zoom-.25));resetButton.addEventListener('click',reset);locateButton.addEventListener('click',locate);
@@ -322,7 +344,7 @@ export function createChapterMapView({host,document:providedDocument,onClose=()=
     if(event.key==='Tab'){const items=[chapterSelect,closeButton,viewport,zoomOut,zoomIn,resetButton,locateButton,...svg.querySelectorAll('[data-room-id]')].filter(item=>!item.disabled);const at=items.indexOf(doc.activeElement),next=(at+(event.shiftKey?-1:1)+items.length)%items.length;event.preventDefault();items[next].focus();}
   });
   chapterSelect.addEventListener('change',()=>{if(source){const next={...source,chapter:chapterSelect.value};model=buildChapterMap(next);source=next;selected=null;reset();paint();}});
-  const Resize=doc.defaultView?.ResizeObserver;const observer=Resize?new Resize(()=>{if(!root.hidden){fitFrame();if(!overview&&viewport.clientWidth<700)locate();}}):null;observer?.observe(viewport);
+  const Resize=doc.defaultView?.ResizeObserver;const observer=Resize?new Resize(()=>{if(!root.hidden){fitFrame();if(!overview&&viewport.clientWidth<700)locate({includeRoutes:true});}}):null;observer?.observe(viewport);
   return {element:root,open,update,close,select,isOpen:()=>!root.hidden,
     getState:()=>({open:!root.hidden,chapter:model?.chapter||null,selected,nodes:model?.nodes.length||0,zoom:Math.round(zoom*100)/100,pan:{x:Math.round(pan.x),y:Math.round(pan.y)}}),
     destroy(){observer?.disconnect();root.remove();model=null;source=null;}};

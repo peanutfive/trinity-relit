@@ -10,7 +10,8 @@ import {RANCH_FOOTHILLS as north,SOUTHERN_FOOTHILLS as south,steepFoothillText} 
 const northwest=['run se','run se'],northeast=[...northwest,'run e'];
 const bank=[...northeast,'s','se'];
 const roads=[
-  ['nw_ranch',northwest,north,['n'],['s','sw']],
+  ['nw_ranch',northwest,north,['n','ne'],['s','sw']],
+  ['sw_ranch',[...northwest,'run s'],south,['se'],['nw']],
   ['ne_ranch',northeast,north,['n','ne','nw'],['se','s','sw']],
   ['north_reservoir',[...northeast,'s','ne'],north,['n','ne','e','nw'],['se','s','sw','w']],
   ['se_ranch',[...northeast,'s','s'],south,['s','se'],['n','nw']],

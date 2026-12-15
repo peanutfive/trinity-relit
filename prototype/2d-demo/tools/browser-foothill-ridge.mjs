@@ -64,7 +64,7 @@ async function southernBranch({load,walk,saveReload,state,approaches,source,reco
     for(let attempt=0;attempt<20&&seen.size<2;attempt++){
       await load(checkpoint);
       assert.deepEqual(new Set((await state()).exits.find(e=>e.dir===dir).possibleTargets),new Set(candidates));
-      await walk(dir,candidates,dir==='s'?'n':'ne',{moves:30,returnExit:room=>room!==south});
+      await walk(dir,candidates,dir==='s'?'n':'ne',{moves:30});
       const room=(await state()).room;
       assert.deepEqual(records.at(-2).feet,room===south?[179,209]:room===northeast?[333,99]:dir==='s'?[242,100]:[345,108]);
       if(!seen.has(room)){

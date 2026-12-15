@@ -30,10 +30,14 @@ export const RANCH_FOOTHILLS_LAYOUT={ranch_foothills:{
   exitAnchors:{n:[128,139],ne:[194,156],e:[328,177],se:[453,196],
     s:[228,274],sw:[78,267],w:[18,184],nw:[51,132]},
   exitApproaches:{n:[-.4,-1],ne:[.5,-1],e:[.8,-.6],se:[1,-.15],sw:[-.7,1]},
+  forkLabel:'山间岔路',
   lockedExitLabels:{ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
   exitLabelAnchors:{n:[197,97],nw:[150,78],ne:[205,124],e:[316,143],se:[423,162]},
   sourceArrivals:{
-    nw_ranch:{x:228,y:236,face:'up',entrance:'s'},
+    nw_ranch:{x:228,y:236,face:'up',entrance:'s',byDirection:{
+      ne:{x:111,y:238,face:'up',entrance:'sw'},
+    }},
+    southern_foothills:{x:228,y:236,face:'up',entrance:'s'},
     ne_ranch:fromNorthRanch,
     under_windmill:{x:228,y:236,face:'up',entrance:'s',byDirection:{
       ne:{x:111,y:238,face:'up',entrance:'sw'},

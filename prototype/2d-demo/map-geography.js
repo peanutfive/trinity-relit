@@ -122,6 +122,12 @@ const ranchCurves={
   'north_reservoir|under_windmill':'M 816 158 C 906 160 984 215 997 326',
   'south_reservoir|under_windmill':'M 816 514 C 922 508 988 430 997 326',
 };
+// The old desert trail has a separate marker at (658,321).
+// Keep the mountain connection clear of that marker and its name.
+const desertCurves={
+  'ranch_foothills|southern_foothills':'M 667 242 C 739 297 737 418 668 477',
+};
+const chapterCurves={prologue:gardenCurves,ranch:ranchCurves,desert:desertCurves};
 export function chartRoadPath(from,to,chapter){
   if(chapter==='orbit'){
     // Two authored floating viewpoints, not compass-aligned ground locations.
@@ -129,7 +135,7 @@ export function chartRoadPath(from,to,chapter){
     const [left,right]=[from,to].sort((a,b)=>a.x-b.x);
     return `M ${left.x} ${left.y} C ${left.x+90} ${left.y-95} ${right.x-100} ${right.y-60} ${right.x} ${right.y}`;
   }
-  const curves=chapter==='prologue'?gardenCurves:chapter==='ranch'?ranchCurves:null;
+  const curves=chapterCurves[chapter];
   const curve=curves?.[[from.id,to.id].sort().join('|')];
   if(curve)return curve;
   return `M ${from.x} ${from.y} Q ${(from.x+to.x)/2} ${(from.y+to.y)/2-6} ${to.x} ${to.y}`;

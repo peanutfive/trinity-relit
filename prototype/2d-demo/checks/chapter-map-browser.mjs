@@ -31,4 +31,27 @@ for(const [label,width,height]of [['phone-portrait',390,844],['phone-landscape',
  const b=await page.locator('.chapter-map').boundingBox();assert.ok(b.x>=0&&b.y>=0&&b.x+b.width<=width&&b.y+b.height<=height);
  await page.getByRole('button',{name:'恢复全图',exact:true}).click();await page.screenshot({path:`${output}/${label}-overview.png`});
 }
-assert.deepEqual(errors,[]);console.log('PASS single-node/full chapter, zoom/locate/reset/select/Esc, state unchanged, desktop/portrait/landscape bounds, no page errors');await browser.close();
+for(const width of [320,390]){
+  await page.setViewportSize({width,height:844});
+  await page.evaluate(async()=>{
+    chart.close();
+    chart.element.parentElement.style.height='60vw';
+    const {SCENES}=await import('./scene-manifest.js');
+    const room='ranch_foothills';
+    chart.open({scenes:SCENES,state:{room,chapter:'desert',counters:{ranch_foothills_origin:9,southern_foothills_origin:7},
+      visited:[room,'southern_foothills','shallow_crater','sw_ranch','nw_ranch','base_of_tower','tower_landing','tower_platform']}});
+  });
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  const bounds=await page.locator('.chapter-map-viewport').boundingBox();
+  for(const id of ['ranch_foothills','southern_foothills','shallow_crater']){
+    const marker=page.locator('[data-room-id="'+id+'"]');
+    const label=await marker.locator('.map-label').boundingBox();
+    assert.ok(label.y>=bounds.y && label.y+label.height<=bounds.y+bounds.height,id+' 地名被裁切');
+    assert.ok(await marker.evaluate(g=>{
+      const b=g.querySelector('.map-marker').getBoundingClientRect();
+      return g.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+    }),id+' 地标被遮挡');
+  }
+  await page.screenshot({path:output+'/ridge-'+width+'.png'});
+}
+assert.deepEqual(errors,[]);console.log('PASS single-node/full chapter, zoom/locate/reset/select/Esc, state unchanged, desktop/portrait/landscape bounds, ridge markers, no page errors');await browser.close();

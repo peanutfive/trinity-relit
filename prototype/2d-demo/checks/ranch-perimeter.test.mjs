@@ -269,10 +269,10 @@ test('西北角的北向岔路与原西北斜路分开，两条山麓回程都�
   const north=[[161,121],[147,113],[136,104],[123,92],[115,80],[111,66],[113,49],[117,32],[120,16]];
   for(let i=1;i<north.length;i++)assert.ok(isSegmentWalkable(ranch,north[i-1],north[i]),north[i]);
   for(const point of [[74,49],[85,64],[151,55],[391,206]])assert.ok(isBlocked(ranch,...point));
-  for(const heading of ['s','sw']){
+  for(const [heading,entrance,feet] of [['s','n',[113,54]],['sw','ne',[239,39]]]){
     const returning=roomArrival(ranch,{fromRoom:'ranch_foothills',direction:heading,exits:ranch.exits});
-    assert.equal(returning.entrance,'n');assert.ok(returning.matched);
-    assert.deepEqual([returning.x,returning.y],[113,54]);
+    assert.equal(returning.entrance,entrance);assert.ok(returning.matched);
+    assert.deepEqual([returning.x,returning.y],feet);
     assert.deepEqual(findPath(ranch,returning,ranch.spawn).at(-1),ranch.spawn);
   }
   for(const point of Object.values(hills.exitAnchors))
@@ -326,7 +326,7 @@ test('从东面山麓进入北麓后，南与西南的每个目的地都在画�
     const exits=sceneExits(destination,next);
     const arrival=roomArrival(scene,{fromRoom:ridge,direction:heading,exits});
     assert.deepEqual([arrival.x,arrival.y],point);assert.equal(arrival.entrance,entry);
-    assert.equal(arrival.matched,destination!=='southern_foothills');
+    assert.ok(arrival.matched);
     assert.ok(exits.every(exit=>Math.hypot(arrival.x-exit.x,arrival.y-exit.y)>exit.radius+7));
     assert.ok(sceneBoundaries(destination,next).every(edge=>Math.hypot(arrival.x-edge.x,arrival.y-edge.y)>=49));
     assert.ok(isSegmentWalkable(scene,arrival,ground),destination);

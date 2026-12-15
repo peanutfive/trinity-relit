@@ -57,6 +57,8 @@ export const RANCH_EAST_YARDS_LAYOUT = {
     sourceArrivals:{
       front_deck:{x:184,y:85,face:'down',entrance:'n'},
       se_ranch:{x:340,y:179,face:'left',entrance:'se'},
+      // The hills deliver the traveller inside the open gate. Crossing it leads out to the ranch.
+      southern_foothills:{x:298,y:169,face:'left',entrance:'se'},
       sw_yard:{x:60,y:144,face:'right',entrance:'w'},
     },
   },

@@ -12,7 +12,9 @@ const trails = [
   ['se_ranch','highway_eastern_desert'], ['nw_ranch','highway_eastern_desert'],
   ['nw_ranch',RANCH_FOOTHILLS], ['ne_ranch',RANCH_FOOTHILLS],
   ['north_reservoir',RANCH_FOOTHILLS], ['under_windmill',RANCH_FOOTHILLS],
-  ['se_ranch',SOUTHERN_FOOTHILLS], ['south_reservoir',SOUTHERN_FOOTHILLS],
+  ['southern_dirt_road',SOUTHERN_FOOTHILLS], ['highway_eastern_desert',SOUTHERN_FOOTHILLS],
+  ['southern_dirt_road','highway_eastern_desert'],
+  ['sw_ranch',SOUTHERN_FOOTHILLS], ['se_ranch',SOUTHERN_FOOTHILLS], ['south_reservoir',SOUTHERN_FOOTHILLS],
   ['under_windmill',SOUTHERN_FOOTHILLS],
   ['sw_ranch','highway_eastern_desert'], ['shallow_crater','highway_eastern_desert'],
 ];
@@ -31,12 +33,13 @@ export function canRunRanchDirection(state, room, direction) {
   if (state.chapter !== 'ranch' && state.chapter !== 'desert') return false;
   const exits = typeof room?.exits === 'function' ? room.exits(state) : room?.exits;
   const route = exits?.[direction];
-  if (!route || route.possibleTargets) return false;
+  if (!route) return false;
+  if (route.possibleTargets) return route.canRun===true;
   const to = typeof route === 'string' ? route : route.to;
   if (route.when && !route.when(state)) {
     const onRidge=state.room===RANCH_FOOTHILLS || state.room===SOUTHERN_FOOTHILLS;
     return to === state.room && (isReservoirWallDirection(state.room, direction) ||
       (onRidge && route.fail===steepFoothillText));
   }
-  return trailKeys.has(state.room + '/' + to);
+  return route.canRun===true || trailKeys.has(state.room + '/' + to);
 }

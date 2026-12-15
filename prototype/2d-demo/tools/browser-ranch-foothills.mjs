@@ -38,9 +38,9 @@ export async function playRanchFoothills({checkMap,load,walk,saveReload,state,in
   assert.match((await drain()).join(' '),/陡|崎岖/);
   records.push({observation:seen.lastCommand,climb:climb.lastCommand,turns:[before.turns,seen.turns,climb.turns]});
   for(const dir of ['s','sw']){
-    await load(checkpoint);await walk(dir,ranch,'n',{moves:30});
-    assert.deepEqual(records.at(-2).feet,[113,54]);
+    await load(checkpoint);await walk(dir,ranch,dir==='s'?'n':'ne',{moves:30});
+    assert.deepEqual(records.at(-2).feet,dir==='s'?[113,54]:[239,39]);
     await saveReload('northwest-return-'+dir,undefined,{binoculars:'windmill'});
-    await checkMap(ranch,'ranch',hill,'desert','return-'+dir,{directions:['北'],destination:'牧场北麓（新墨西哥沙漠）'});
+    await checkMap(ranch,'ranch',hill,'desert','return-'+dir,{directions:['北','东北'],destination:'牧场北麓（新墨西哥沙漠）'});
   }
 }

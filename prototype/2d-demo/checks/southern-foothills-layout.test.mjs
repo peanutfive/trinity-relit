@@ -22,11 +22,11 @@ function checkLanding(from,direction,to,entrance,exits){
   assert.deepEqual(findPath(scene,landing,entry).at(-1),[entry.x,entry.y]);
 }
 
-test('南部山麓三个入口、南与西南回程和西侧的两种实际目的地均落在真实路口',()=>{
-  for(const [from,direction,entrance] of [[flat,'se','w'],[dirt,'e','w'],[dirt,'ne','sw']]){
+test('南部山麓四条来路、南与西南回程和西侧的两种实际目的地均落在真实路口',()=>{
+  for(const [from,direction,entrance] of [[flat,'se','nw'],[flat,'e','w'],[dirt,'e','w'],[dirt,'ne','sw']]){
     const state=new GameState();state.chapter='desert';state.room=from;
     const inbound=DESERT_ROOMS[from].exits(state)[direction];
-    inbound.act(state);state.room=hills;
+    inbound.act(state,undefined,hills);state.room=hills;
     const exits=sceneExits(hills,state);
     checkLanding(from,direction,hills,entrance,exits);
     for(const [dir,to,actualReturn] of [['s',dirt,'ne'],['sw',dirt,'ne'],['w',flat,'se'],['w',dirt,'e']]){

@@ -61,15 +61,16 @@ for (const [corner, outbound, back] of [
   });
 }
 
-test('浅坑来向不开放含牧场候选的混合返程，查看出口及误输跑步均不选目的地、不扣时', async t => {
+test('浅坑来向的荒地东行可跑向牧场，预览保持随机数与进度', async t => {
   const game = await tower();
   await cross(game,'run se','shallow_crater',10);
   await cross(game,'s',flat,20);
   const original = game.serialize();
   const random = t.mock.method(Math,'random',() => .99);
   assert.ok(game.currentRoom().exits(game.state).e.possibleTargets.includes('sw_ranch'));
-  assert.equal(canRunRanchDirection(game.state,game.currentRoom(),'e'),false);
-  await game.processInput('run east');
+  assert.ok(canRunRanchDirection(game.state,game.currentRoom(),'e'));
   assert.equal(random.mock.callCount(),0);
   assert.deepEqual(game.serialize().state,original.state);
+  await cross(game,'run east','sw_ranch',20);
+  assert.equal(game.state.chapter,'ranch');
 });

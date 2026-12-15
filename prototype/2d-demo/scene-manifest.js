@@ -216,7 +216,9 @@ export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
     const locked=typeof value==='object'&&value.when?!value.when(state):false;
     const approach=scene.exitApproaches?.[artDir];
     const span=scene.exitSpans?.[artDir];
-    const place = value?.possibleTargets?.length>1 ? '荒漠深处' : SCENES[target].chapter === 'desert' ? desertLabels[target] : null;
+    const place = value?.possibleTargets?.length>1
+      ? (scene.forkLabel || '荒漠深处')
+      : SCENES[target].chapter === 'desert' ? desertLabels[target] : null;
     const command=scene.passageVisuals?.[artDir]?.command || (roomId==='herb_garden' && dir==='in'?'enter white door':null);
     // The same slope can be impassable or a return path, depending on the approach.
     const label=(locked && scene.lockedExitLabels?.[artDir]) || scene.exitLabels?.[artDir]

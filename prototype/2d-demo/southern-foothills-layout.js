@@ -14,17 +14,20 @@ export const SOUTHERN_FOOTHILLS_LAYOUT={
       s:[237,273],sw:[104,262],w:[18,205],nw:[74,161]},
     exitApproaches:{se:[1,-.4]},
     exitLabelAnchors:{w:[88,186],ne:[224,143],e:[332,164],se:[389,189]},
+    forkLabel:'山间岔路',
     lockedExitLabels:{ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
     unfinishedDirections:['n','nw'],
     sourceArrivals:{
+      sw_ranch:{x:103,y:184,face:'down',entrance:'nw'},
       se_ranch:{x:180,y:195,face:'down',entrance:'n',byDirection:{
         se:{x:103,y:184,face:'down',entrance:'nw'},
       }},
       southern_dirt_road:{x:56,y:207,face:'right',entrance:'w',byDirection:{
         ne:{x:132,y:236,face:'up',entrance:'sw'},
       }},
-      // The desert's southeast approach returns through the western plain.
-      highway_eastern_desert:{x:52,y:205,face:'right',entrance:'w'},
+      highway_eastern_desert:{x:52,y:205,face:'right',entrance:'w',byDirection:{
+        se:{x:103,y:184,face:'down',entrance:'nw'},
+      }},
       ranch_foothills:{x:179,y:209,face:'down',entrance:'n'},
       under_windmill:{x:180,y:195,face:'down',entrance:'n',byDirection:{
         se:{x:103,y:184,face:'down',entrance:'nw'},

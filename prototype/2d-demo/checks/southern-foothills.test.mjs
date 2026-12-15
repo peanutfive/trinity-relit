@@ -34,7 +34,9 @@ test('从塔南绕过东侧荒地，山麓分辨坡地、计时和西向两种�
   assert.match(await go('examine rocks',hills,0),/can't see any rocks/);
   assert.match(await go('听听四周',hills),/hear anything unusual/);
   const exits=game.currentRoom().exits(game.state);
-  assert.equal(exits.n,undefined);assert.equal(exits.nw,undefined);assert.deepEqual(exits.w.possibleTargets,[flat,dirt]);
+  assert.deepEqual(exits.n.possibleTargets,['ranch_foothills','south_reservoir']);
+  assert.deepEqual(exits.nw.possibleTargets,[flat,'se_yard']);
+  assert.deepEqual(exits.w.possibleTargets,[flat,dirt]);
   assert.equal(desertClockView(game.state).seconds,clock+36*15);
   for(const [dir,target,draw] of [['s',dirt,0],['sw',dirt,0],['w',dirt,.99],['w',flat,0]]){
     await game.deserialize(slopeSave);
