@@ -7,6 +7,7 @@ import {NORTHEAST_TOWER_LAYOUT} from './northeast-tower-layout.js';
 import {EAST_TOWER_LAYOUT} from './east-tower-layout.js';
 import {SOUTH_TOWER_LAYOUT} from './south-tower-layout.js';
 import {SOUTH_HIGHWAY_LAYOUT} from './south-highway-layout.js';
+import {JUNCTION_WEST_LAYOUT} from './junction-west-layout.js';
 import {ROADSIDE_SHED_LAYOUT} from './roadside-shed-layout.js';
 import {HIGHWAY_WESTERN_DESERT_LAYOUT} from './highway-western-desert-layout.js';
 import {HIGHWAY_EASTERN_DESERT_LAYOUT} from './highway-eastern-desert-layout.js';
@@ -20,6 +21,7 @@ export const DESERT_ARRIVAL_LAYOUT = {
   ...EAST_TOWER_LAYOUT,
   ...SOUTH_TOWER_LAYOUT,
   ...SOUTH_HIGHWAY_LAYOUT,
+  ...JUNCTION_WEST_LAYOUT,
   ...ROADSIDE_SHED_LAYOUT,
   ...HIGHWAY_WESTERN_DESERT_LAYOUT,
   ...HIGHWAY_EASTERN_DESERT_LAYOUT,

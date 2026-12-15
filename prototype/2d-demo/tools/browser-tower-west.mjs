@@ -503,7 +503,7 @@ async function play(touch){
       const {playWesternRidge}=await import('./browser-western-ridge.mjs');
       await playWesternRidge({load,walk,state,saveReload,map,approaches,source,records,device,evidence});return;
     }
-    if(process.argv.includes('--dirt-ridge')||process.argv.includes('--southern-ridge-fork')||process.argv.includes('--western-ranch-ridge')||process.argv.includes('--ridge-running')||process.argv.includes('--ranch-running')||process.argv.includes('--western-ranch-running')||process.argv.includes('--crater-running')||process.argv.includes('--foothill-ridge')||process.argv.includes('--southern-ridge-branch')){
+    if(process.argv.includes('--junction-north')||process.argv.includes('--junction-west')||process.argv.includes('--eastern-flat-north')||process.argv.includes('--dirt-ridge')||process.argv.includes('--southern-ridge-fork')||process.argv.includes('--western-ranch-ridge')||process.argv.includes('--ridge-running')||process.argv.includes('--ranch-running')||process.argv.includes('--western-ranch-running')||process.argv.includes('--crater-running')||process.argv.includes('--foothill-ridge')||process.argv.includes('--southern-ridge-branch')){
       const {playRanchRunning}=await import('./browser-ranch-running.mjs');
       await playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession,walkWithKeys,walk,approaches,source,map,inspect});return;
     }

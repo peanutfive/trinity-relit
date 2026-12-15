@@ -7,7 +7,7 @@ import {roadrunnerView} from '../roadrunner-story.js';
 import {canRunRanchDirection} from '../ranch-running.js';
 import {EASTERN_HIGHWAY_DESERT as flat} from '../highway-desert-story.js';
 
-test('浅坑两个沙径可跑入，独立读档后向北或东北跑返，徒步耗时保留，其他来向混合出口仍不可跑', async () => {
+test('浅坑两个沙径可跑入，独立读档后向北或东北跑返，徒步耗时保留，西北角来向可跑往真实分岔', async t => {
   const game = createPrologueSession();
   await game.transitionChapter({to:'islet',roomCandidates:['islet']});
   game.state.setFlag('river_ferry_crossed');
@@ -45,8 +45,7 @@ test('浅坑两个沙径可跑入，独立读档后向北或东北跑返，徒�
   await cross(game,'run se','nw_ranch',10);
   await cross(game,'run w',flat,10);
   assert.deepEqual(game.currentRoom().exits(game.state).n.possibleTargets,[crater,'sw_ranch']);
-  assert.equal(canRunRanchDirection(game.state,game.currentRoom(),'n'),false);
-  const before = game.serialize().state;
-  await game.processInput('run n');
-  assert.deepEqual(game.serialize().state,before);
+  assert.ok(canRunRanchDirection(game.state,game.currentRoom(),'n'));
+  t.mock.method(Math,'random',()=>0.99);
+  await cross(game,'run n','sw_ranch',20);
 });

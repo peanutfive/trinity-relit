@@ -59,6 +59,15 @@ export async function playRanchRunning({load,saveReload,state,evidence,device,po
     await drain();await watch();
     records.push({command,from:before.room,to:s.room,delta:cost,turns:s.turns,time:s.desertClock.display,entrance:expectedEntrance,foot:expectedFoot});
   }
+  if(process.argv.includes('--junction-west')||process.argv.includes('--junction-north')){
+    const {playJunctionWest,playJunctionNorth}=await import('./browser-junction-west.mjs');
+    const play=process.argv.includes('--junction-north')?playJunctionNorth:playJunctionWest;
+    return play({cross,load,walk,saveReload,approaches,source,state,records,map,inspect});
+  }
+  if(process.argv.includes('--eastern-flat-north')){
+    const {playEasternFlatNorth}=await import('./browser-eastern-flat-north.mjs');
+    return playEasternFlatNorth({cross,load,saveReload,state,source,map,walk,approaches,device,evidence});
+  }
   if(process.argv.includes('--dirt-ridge')){
     const {playDirtRidge}=await import('./browser-dirt-ridge.mjs');
     return playDirtRidge({cross,load,saveReload,state,source,map,shot});
@@ -84,21 +93,10 @@ export async function playRanchRunning({load,saveReload,state,evidence,device,po
     await playWesternTrails({cross,load,saveReload,state,evidence,device,shot});
     if(process.argv.includes('--crater-running')){
       await load(join(evidence,'t146-ranch-flats-accepted',device+'-desert-from-ranch-w.json'));
-      const before=await state();
-      const label=await markerAt('n',[239,146],false);
-      const candidates=before.exits.find(e=>e.dir==='n').possibleTargets;
+      const candidates=(await state()).exits.find(e=>e.dir==='n').possibleTargets;
       assert.deepEqual(new Set(candidates),new Set(['shallow_crater','sw_ranch']));
-      if(mobile)await touchLabel(label,'run');
-      else{
-        await page.keyboard.down('Shift');
-        try{await walkWithKeys(flat,[[238,134],[237,118]]);}
-        finally{await page.keyboard.up('Shift');}
-      }
-      const after=await until(s=>candidates.includes(s.room),'沿混合出口步行');
-      assert.equal(after.lastCommand,'n');assert.equal(after.turns-before.turns,30);
-      assert.deepEqual(after.inventory,before.inventory);
-      await drain();await watch();
-      records.push({mixedDirection:'n',candidates,actual:after.room,delta:30});
+      await cross('n',candidates,'s',{shallow_crater:[237,241],sw_ranch:[219,244]},20,true,
+        [239,146],[[238,134],[237,118]]);
     }
     return;
   }

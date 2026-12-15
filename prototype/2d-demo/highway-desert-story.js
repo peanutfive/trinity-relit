@@ -24,14 +24,14 @@ export function desertReturnRoute(candidates,origin){
 export function highwayDesertEvents(id,towerDirection,horizonEvents){
   return [...horizonEvents(id),
       {id:id+'_listen',match:{verb:['highway_desert_listen']},text:"You don't hear anything unusual.\n\n你没有听见什么异样的动静。"},
-      {id:id+'_look_tower',match:{verb:['southern_look_direction'],noun:[towerDirection]},text:'You see the tower that way.\n\n朝那个方向能望见高塔。'},
+      ...(towerDirection?[{id:id+'_look_tower',match:{verb:['southern_look_direction'],noun:[towerDirection]},text:'You see the tower that way.\n\n朝那个方向能望见高塔。'}]:[]),
       {id:id+'_look_desert',match:{verb:['southern_look_direction']},text:'You see the desert that way.\n\n往那边看去，是一片荒漠。'},
       {id:id+'_horizon',match:{verb:['examine'],noun:['horizon','地平线']},text:"Little can be seen from where you're standing.\n\n从你站的地方望去，看不清多少东西。"},
       {id:id+'_ground',match:{verb:['examine'],noun:['desert','road','trail','荒地','沙漠','路','公路','小径']},act(s,e){e.describeRoom();},text:''}];
 }
 
-function mixedHighwayRoute(candidates){
-  return {...desertReturnRoute(candidates),chapter:to=>to===ranchCorner||to===southwestRanch?'ranch':null,
+function mixedHighwayRoute(candidates,origin){
+  return {...desertReturnRoute(candidates),canRun:Boolean(origin),chapter:to=>to===ranchCorner||to===southwestRanch?'ranch':null,
     act(s,e,to){if(to===SOUTHERN_FOOTHILLS)southernFoothillEntrance.act(s,e,to);}};
 }
 
@@ -42,10 +42,9 @@ export function easternHighwayDesertRoom(horizonEvents){
       const origin=origins[s.counters?.[originCounter]];
       const exits={se:southernFoothillEntrance,s:enterSouthernDirtRoad(EASTERN_HIGHWAY_DESERT),sw:desertReturnRoute([junction,straight],origin),w:desertReturnRoute([straight],origin),
         nw:desertReturnRoute([straight,south],origin)};
-      exits.n=mixedHighwayRoute([crater,southwestRanch]);
-      exits.ne=mixedHighwayRoute([ranchCorner,southwestRanch]);
-      exits.e=mixedHighwayRoute([SOUTHERN_FOOTHILLS,southwestRanch]);
-      exits.e.canRun=Boolean(origin);
+      exits.n=mixedHighwayRoute([crater,southwestRanch],origin);
+      exits.ne=mixedHighwayRoute([ranchCorner,southwestRanch],origin);
+      exits.e=mixedHighwayRoute([SOUTHERN_FOOTHILLS,southwestRanch],origin);
       if(origin===crater){
         const back={to:crater,walkTurns:30,text:'You trudge for several minutes.\n\n你在沙地里跋涉了几分钟。'};
         exits.n=back;exits.ne=back;

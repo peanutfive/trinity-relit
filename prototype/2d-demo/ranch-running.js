@@ -38,7 +38,7 @@ export function canRunRanchDirection(state, room, direction) {
   const to = typeof route === 'string' ? route : route.to;
   if (route.when && !route.when(state)) {
     const onRidge=state.room===RANCH_FOOTHILLS || state.room===SOUTHERN_FOOTHILLS;
-    return to === state.room && (isReservoirWallDirection(state.room, direction) ||
+    return to === state.room && (route.canRun===true || isReservoirWallDirection(state.room, direction) ||
       (onRidge && route.fail===steepFoothillText));
   }
   return route.canRun===true || trailKeys.has(state.room + '/' + to);

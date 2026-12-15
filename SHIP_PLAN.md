@@ -680,7 +680,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T163 接通牧场西侧两角与两片山麓，窄屏地图显示已发现的山路分支。[跨山实走](prototype/2d-demo/tools/browser-western-ranch-ridge.mjs)
 - [x] T164 南麓西北岔路可达东南院或公路东侧荒地，两端均走通院内后续与荒地返山。[岔路实走](prototype/2d-demo/tools/browser-southern-ridge-fork.mjs)
 - [x] T165 土路、荒地与南麓支持步行及赶路，三处岔路的六种去处均在双端走通。[土路实走](prototype/2d-demo/tools/browser-dirt-ridge.mjs)
-- [ ] T166 公路东侧荒地的北、东北出口已按九种来向核实，赶路规则待接入与双端验收。
+- [x] T166 公路东侧荒地的北和东北方向可赶路，九种来向已测，浅坑与牧场折返已双端实走。[北向路线](prototype/2d-demo/tools/browser-eastern-flat-north.mjs)
+- [x] T167 南部公路岔口向西、西南可进荒地，实走八种往返组合及实景远望。[西侧荒地](prototype/2d-demo/tools/browser-junction-west.mjs)
+- [x] T168 岔口西侧荒地向北可到十字路口或公路弯道，实走各来向及读档后的返程。[北口分支](prototype/2d-demo/checks/junction-western-north.test.mjs)
+- [ ] T169 公路进东侧荒地的五个入口和西向返程已核实，赶路规则待接入及双端实走。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

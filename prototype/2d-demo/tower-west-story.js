@@ -1,3 +1,4 @@
+import {JUNCTION_WESTERN_DESERT,junctionDesertRoom} from './junction-western-desert-story.js';
 import {RANCH_FOOTHILLS,ranchFoothillRoom,southboundRidge,SOUTHERN_FOOTHILLS,southernFoothillRoom,handleSouthernFoothills} from './southern-foothills-story.js';
 import {SOUTHERN_DIRT_ROAD,enterSouthernDirtRoad,southernDirtRoadRoom,tracklessSouthDirections} from './southern-dirt-road-story.js';
 import {SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
@@ -116,14 +117,15 @@ export const outerRoadEndingIntro=
 const openGround=new Set([
   SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,
   EASTERN_DESERT,EASTERN_FOOTHILLS,northTower,northeastTower,'east_of_tower',
-  SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,ROADSIDE_SHED,WESTERN_HIGHWAY_DESERT,EASTERN_HIGHWAY_DESERT,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,RANCH_FOOTHILLS,
+  JUNCTION_WESTERN_DESERT,SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,ROADSIDE_SHED,WESTERN_HIGHWAY_DESERT,EASTERN_HIGHWAY_DESERT,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,RANCH_FOOTHILLS,
 ]);
 // Both reading the distant scene and receiving the free warning acknowledge it.
 export function handleTowerOuterApproach(s,e,cmd){
   if(cmd?.type!=='direction')return false;
   if(handleSouthernFoothills(s,e,cmd)||handleFoothillSlope(s,e,cmd))return true;
   if(openGround.has(s.room)){
-    const trackless=s.room===SOUTHERN_DIRT_ROAD ? tracklessSouthDirections.includes(cmd.dir)
+    const trackless=s.room===JUNCTION_WESTERN_DESERT ? ['s','sw'].includes(cmd.dir)
+      : s.room===SOUTHERN_DIRT_ROAD ? tracklessSouthDirections.includes(cmd.dir)
       : s.room===NORTHERN_DESERT ? northRefusals.includes(cmd.dir)
       : s.room===EASTERN_DESERT ? easternRefusals.includes(cmd.dir)
       : (s.room===SOUTHWEST_DESERT||s.room===SOUTHERN_DESERT) && westward.has(cmd.dir);
@@ -165,6 +167,7 @@ function landscapeEvents(room,trail){
 }
 
 export const TOWER_WEST_ROOMS={
+  [JUNCTION_WESTERN_DESERT]:junctionDesertRoom(horizonEvents,tracklessDesertRefusal),
   [RANCH_FOOTHILLS]:ranchFoothillRoom(horizonEvents,{...enterFoothills(RANCH_FOOTHILLS),
     text:'You walk along for several minutes.\n\n你沿路走了几分钟。'}),
   [SOUTHERN_FOOTHILLS]:southernFoothillRoom(easternHighwayDesertEntrance,enterSouthernDirtRoad(SOUTHERN_FOOTHILLS),horizonEvents),

@@ -8,8 +8,11 @@ export const CROSSROADS_HIGHWAY_LAYOUT={
     exitAnchors:{nw:[108,123],se:[426,271],n:[229,121],ne:[378,123],
       e:[463,171],s:[236,273],sw:[92,259],w:[17,173]},
     exitApproaches:{nw:[-.83,-.55],se:[.83,.55]},
-    unfinishedDirections:['s','sw','w'],
     sourceArrivals:{
+      junction_western_desert:{x:236,y:239,face:'up',entrance:'s',byDirection:{
+        ne:{x:120,y:237,face:'up',entrance:'sw'},
+        e:{x:56,y:173,face:'right',entrance:'w'},
+      }},
       highway_western_desert:{x:230,y:158,face:'down',entrance:'n',byDirection:{
         sw:{x:348,y:151,face:'down',entrance:'ne'},
         w:{x:424,y:171,face:'left',entrance:'e'},

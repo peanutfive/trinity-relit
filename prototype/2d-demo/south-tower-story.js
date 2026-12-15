@@ -1,3 +1,4 @@
+import {junctionDesertEntrance} from './junction-western-desert-story.js';
 import {enterSouthernDirtRoad} from './southern-dirt-road-story.js';
 import {easternHighwayDesertEntrance} from './highway-desert-story.js';
 import {westernHighwayDesertEntrance} from './western-highway-desert-story.js';
@@ -102,13 +103,14 @@ export function southTowerRooms(horizonEvents){
     [FAR_SOUTH_HIGHWAY]:{
       name:'Paved Road',cn:'南部公路岔口',
       desc:()=>'A paved road bears north and south across the desert. Another road bends northwest, and a dirt trail wanders off to the southeast.\n\n一条铺面公路自北向南穿过荒漠。另一条路弯向西北，还有一条土路蜿蜒着通向东南。',
-      exits:()=>({n:walk(SOUTH_HIGHWAY),ne:easternHighwayDesertEntrance,e:enterSouthernDirtRoad(FAR_SOUTH_HIGHWAY),se:enterSouthernDirtRoad(FAR_SOUTH_HIGHWAY),nw:walk(CROSSROADS_HIGHWAY),s:walk(ROADSIDE_SHED)}),
+      exits:()=>({n:walk(SOUTH_HIGHWAY),ne:easternHighwayDesertEntrance,e:enterSouthernDirtRoad(FAR_SOUTH_HIGHWAY),se:enterSouthernDirtRoad(FAR_SOUTH_HIGHWAY),nw:walk(CROSSROADS_HIGHWAY),s:walk(ROADSIDE_SHED),w:junctionDesertEntrance,sw:junctionDesertEntrance}),
       events:highwayEvents(FAR_SOUTH_HIGHWAY,'tower_far_south_highway',horizonEvents),
     },
     [CROSSROADS_HIGHWAY]:{
       name:'Paved Road',cn:'路口东南公路',
       desc:()=>'A paved road leads southeast and northwest across the desert.\n\n一条铺面公路从东南向西北穿过荒漠。',
-      exits:()=>({n:westernHighwayDesertEntrance,ne:westernHighwayDesertEntrance,e:westernHighwayDesertEntrance,nw:walk('tower_desert_crossroads'),se:walk(FAR_SOUTH_HIGHWAY)}),
+      exits:()=>({n:westernHighwayDesertEntrance,ne:westernHighwayDesertEntrance,e:westernHighwayDesertEntrance,nw:walk('tower_desert_crossroads'),se:walk(FAR_SOUTH_HIGHWAY),
+        s:junctionDesertEntrance,sw:junctionDesertEntrance,w:junctionDesertEntrance}),
       events:[...horizonEvents(CROSSROADS_HIGHWAY),
         {id:'crossroads_highway_pavement',match:{verb:['examine'],noun:generalRoad},
           text:'The paved road leads southeast and northwest, into the desert.\n\n铺面公路向东南和西北延伸，两头都通向荒漠。'},

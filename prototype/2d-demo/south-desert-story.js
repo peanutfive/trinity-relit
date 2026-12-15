@@ -1,3 +1,4 @@
+import {JUNCTION_WESTERN_DESERT,junctionDesertEntrance} from './junction-western-desert-story.js';
 import {RANCH_FOOTHILLS,SOUTHERN_FOOTHILLS} from './southern-foothills-story.js';
 import {SOUTHERN_DIRT_ROAD} from './southern-dirt-road-story.js';
 import {SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY} from './south-tower-story.js';
@@ -87,13 +88,13 @@ const directions={
 };
 const local=s=>[SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD].includes(s.room);
 const towerRoads=[SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY];
-const towerOutlooks=[EASTERN_DESERT,'north_of_tower','ne_of_tower','east_of_tower','south_of_tower',ROADSIDE_SHED,WESTERN_HIGHWAY_DESERT,EASTERN_HIGHWAY_DESERT,SOUTHERN_DIRT_ROAD,...towerRoads];
+const towerOutlooks=[EASTERN_DESERT,'north_of_tower','ne_of_tower','east_of_tower','south_of_tower',ROADSIDE_SHED,WESTERN_HIGHWAY_DESERT,EASTERN_HIGHWAY_DESERT,JUNCTION_WESTERN_DESERT,SOUTHERN_DIRT_ROAD,...towerRoads];
 const namedRoad=Object.values(roadNames).flat();
 
 export function parseSouthDesert(s,raw){
   if(!local(s)&&s.room!=='tower_eastern_foothills'&&s.room!==SOUTHERN_FOOTHILLS&&s.room!==RANCH_FOOTHILLS&&!towerOutlooks.includes(s.room))return null;
   const text=raw.trim().toLowerCase();
-  if((s.room===WESTERN_HIGHWAY_DESERT||s.room===EASTERN_HIGHWAY_DESERT||s.room===SOUTHERN_DIRT_ROAD||s.room===SOUTHERN_FOOTHILLS||s.room===RANCH_FOOTHILLS)&&['listen','听听','倾听','听听四周'].includes(text)){
+  if((s.room===JUNCTION_WESTERN_DESERT||s.room===WESTERN_HIGHWAY_DESERT||s.room===EASTERN_HIGHWAY_DESERT||s.room===SOUTHERN_DIRT_ROAD||s.room===SOUTHERN_FOOTHILLS||s.room===RANCH_FOOTHILLS)&&['listen','听听','倾听','听听四周'].includes(text)){
     return {type:'simple',verb:'highway_desert_listen',noun:'surroundings'};
   }
   const sound=parseShedSound(s,text);
@@ -118,7 +119,7 @@ export function freeSouthDesertObservation(s,cmd){
     if(['steep slopes','陡坡'].includes(cmd.noun))return notHere('steep slopes','陡坡');
   }
   if(towerOutlooks.includes(s.room)&&cmd?.verb==='examine'){
-    const highwayFlat=s.room===WESTERN_HIGHWAY_DESERT||s.room===EASTERN_HIGHWAY_DESERT;
+    const highwayFlat=s.room===WESTERN_HIGHWAY_DESERT||s.room===EASTERN_HIGHWAY_DESERT||s.room===JUNCTION_WESTERN_DESERT;
     const dirt=s.room===SOUTHERN_DIRT_ROAD;
     if((towerRoads.includes(s.room)||highwayFlat)&&roadNames.southeast.includes(cmd.noun))return notHere('southeast road','东南公路');
     if(highwayFlat||dirt){
@@ -188,7 +189,7 @@ export const SOUTH_DESERT_ROOMS={
     name:'Crossroads',cn:'十字路口',desc:()=>crossingView,
     exits(){
       const leaveRoad=enterSouthernDesert(DESERT_CROSSROADS);
-      return {n:leaveRoad,ne:{to:SOUTHWEST_ROAD,walkTurns:20},e:westernHighwayDesertEntrance,se:{to:CROSSROADS_HIGHWAY,walkTurns:20},w:leaveRoad,nw:leaveRoad};
+      return {n:leaveRoad,ne:{to:SOUTHWEST_ROAD,walkTurns:20},e:westernHighwayDesertEntrance,se:{to:CROSSROADS_HIGHWAY,walkTurns:20},s:junctionDesertEntrance,w:leaveRoad,nw:leaveRoad};
     },
     events:[...landscape(DESERT_CROSSROADS,crossingView,{se:seeSoutheast,ne:seeSouthwest,sw:seeSouthwest}),
       observation('crossroads_dirt_road',roadNames.dirt,dirtNorthwest),

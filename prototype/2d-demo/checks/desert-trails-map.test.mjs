@@ -423,3 +423,42 @@ test('北麓西北岔路按来路更新，地图只披露走过的终点',t=>{
   from(east,'e');
   assert.deepEqual(paths(),[[east,false]]);
 });
+
+test('南部岔口西侧荒地逐地揭名，查看地图不会提前决定北口或东口去处',t=>{
+  const junction='tower_far_south_highway',flat='junction_western_desert';
+  const bend='tower_crossroads_highway',crossing='tower_desert_crossroads';
+  const places=[junction,flat,bend,crossing,'highway_western_desert','desert_1'];
+  const scenes=Object.fromEntries(places.map(id=>[id,{chapter:'desert'}]));
+  const state=new GameState();
+  state.chapter='desert';state.room=junction;state.visited=new Set([junction]);
+  const chart=()=>buildChapterMap({state,rooms:DESERT_ROOMS,scenes});
+  function arrive(from,dir){
+    state.room=from;
+    DESERT_ROOMS[from].exits(state)[dir].act(state);
+    state.room=flat;state.visited.add(flat);
+  }
+  const routes=(model,dir)=>model.edges.filter(e=>e.from===flat&&e.direction===dir).map(e=>e.to).sort();
+  t.mock.method(Math,'random',()=>assert.fail('看地图不能抽取目的地'));
+  assert.deepEqual(chart().nodes.map(n=>n.id),[junction]);
+  arrive(junction,'sw');
+  const first=chart();
+  assert.deepEqual(first.edges.filter(e=>e.from===junction).map(e=>e.direction).sort(),['sw','w']);
+  assert.deepEqual(routes(first,'n'),[]);
+  for(const dir of ['ne','e'])assert.deepEqual(routes(first,dir),[junction]);
+  state.visited.add(bend);
+  assert.deepEqual(routes(chart(),'n'),[bend]);
+  assert.ok(chart().edges.find(e=>e.from===flat&&e.direction==='n').uncertain);
+  state.visited=new Set(places);
+  const full=chart(),nodes=illustratedMapNodes(full);
+  const at=Object.fromEntries(nodes.map(n=>[n.id,n]));
+  assert.equal(new Set(nodes.map(n=>[n.x,n.y].join(','))).size,places.length);
+  assert.ok(at[flat].x<at[junction].x && at[flat].y>at[bend].y && at[flat].y>at[crossing].y);
+  assert.deepEqual(routes(full,'n'),[bend,crossing]);
+  for(const dir of ['s','sw'])assert.deepEqual(routes(full,dir),[]);
+  assert.deepEqual(chart(),full);
+  arrive(bend,'w');
+  for(const dir of ['n','ne','e'])assert.deepEqual(routes(chart(),dir),[bend]);
+  arrive(crossing,'s');
+  assert.deepEqual(routes(chart(),'n'),[crossing]);
+  for(const dir of ['ne','e'])assert.deepEqual(routes(chart(),dir),[bend,junction]);
+});

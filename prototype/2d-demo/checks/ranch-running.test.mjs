@@ -67,7 +67,7 @@ test('沿西南围墙绕入东南荒地后读档，入荒地十拍，沿实际�
   const restored = createPrologueSession();
   await restored.deserialize(saved);
   const draw = t.mock.method(Math,'random');
-  assert.equal(canRunRanchDirection(restored.state,restored.currentRoom(),'n'),false);
+  assert.equal(canRunRanchDirection(restored.state,restored.currentRoom(),'n'),true);
   assert.equal(canRunRanchDirection(restored.state,restored.currentRoom(),'ne'),true);
   assert.equal(draw.mock.callCount(),0);
   assert.deepEqual(restored.serialize().state,saved.state);
