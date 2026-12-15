@@ -1,3 +1,4 @@
+import {bankFocus} from './reservoir-observation.js';
 import {propImage} from './art.js';
 
 const bank='./assets/ranch-reservoir-north_reservoir-v1.png';
@@ -69,14 +70,27 @@ export function drawNorthBankWindmill(c,state){
   c.restore();
 }
 
+const sights={
+  north_reservoir:{
+    reservoir:{focusAt:[234,168],zoom:2.8,plateURL:bank},
+    windmill:{focusAt:[280,82],zoom:2.2},
+  },
+  under_windmill:{
+    reservoir:{focusAt:[99,134],zoom:2.8},
+    ladder:{focusAt:[273,120],zoom:3.5},
+    windmill:{focusAt:[282,49],zoom:2.5},
+  },
+};
+
 export function northBankLensMotion(before,after,command){
-  if(before.room!=='north_reservoir'||before.room!==after.room||!(after.turns>before.turns))return null;
-  const target=/^look at (reservoir|windmill) through binoculars$/.exec(command)?.[1];
-  if(!target||!['inventory','worn'].includes(after.itemLoc?.binoculars))return null;
-  const water=target==='reservoir',focus=water?1:2;
+  if(before.room!==after.room||!(after.turns>before.turns))return null;
+  const target=/^look at (reservoir|windmill|ladder) through binoculars$/.exec(command)?.[1];
+  const sight=sights[before.room]?.[target];
+  if(!sight||!['inventory','worn'].includes(after.itemLoc?.binoculars))return null;
+  const focus=bankFocus[target];
   if(after.counters?.binoculars_shore_target!==focus)return null;
   const retained=before.counters?.binoculars_shore_target===focus&&!before.flags?.includes('binoculars_focused_on_roadrunner');
   return {kind:'focus',from:before.room,to:after.room,start:before.visual.player,end:after.visual.player,
     duration:2.25,still:retained||after.visual.effects===false,target,
-    plateURL:water?bank:damaged(after)?brokenMill:mill,focusAt:water?[234,168]:[280,82],zoom:water?2.8:2.2};
+    plateURL:sight.plateURL??(damaged(after)?brokenMill:mill),focusAt:sight.focusAt,zoom:sight.zoom};
 }

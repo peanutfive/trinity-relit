@@ -1,6 +1,7 @@
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
-import {parseBankObservation,missingBankOptics} from './reservoir-observation.js';
+import {parseBankObservation,freeBankObservation} from './reservoir-observation.js';
+import {parseLandingObservation,missingLandingView} from './windmill-landing-observation.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
 import {recordCraterApproach,restoreCraterApproach} from './south-tower-story.js';
 import {parseParkedJeep,freeParkedJeep,handleParkedWallet} from './parked-jeep-story.js';
@@ -95,6 +96,10 @@ class ExplorationParser extends Parser {
     if (heading) {
       const command = super.parse(heading);
       return command?.type === 'direction' ? {...command, running:true} : null;
+    }
+    if(state.room==='windmill'){
+      const view=parseLandingObservation(text);
+      if(view)return view;
     }
     const interior=parseBankObservation(state,text)||parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
     if(interior)return interior;
@@ -281,7 +286,9 @@ class ExplorationEngine extends GameEngine {
     this._turnStartRoom=state.room;
     this._darkCageTurn=false;
     if(handleTowerOuterApproach(state,this,command))return true;
-    const observationRefusal=missingBankOptics(state,command)||freeSouthDesertObservation(state,command)||freeParkedJeep(state,command);
+    const observationRefusal=(state.room==='windmill'&&missingLandingView(command))
+      ||freeBankObservation(state,command,this.currentRoom())
+      ||freeSouthDesertObservation(state,command)||freeParkedJeep(state,command);
     if(observationRefusal){this.print(observationRefusal);return true;}
     const clockReply=freeDesertWatch(state,command);
     if(clockReply){this.print(clockReply);return true;}

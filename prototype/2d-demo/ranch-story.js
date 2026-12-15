@@ -1,5 +1,6 @@
 import {ranchFoothillEntrance,southernFoothillEntrance} from './southern-foothills-story.js';
-import {northBankObservations} from './reservoir-observation.js';
+import {bankObservations,bankFocus} from './reservoir-observation.js';
+import {landingObservationEvents} from './windmill-landing-observation.js';
 import {easternHighwayDesertEntrance} from './highway-desert-story.js';
 import { ROOMS as RANCH } from '../js/data/ranch.js';
 import { ITEMS } from '../js/data/items.js';
@@ -146,7 +147,8 @@ function recoverBinoculars(s) {
   }
 }
 
-function inspectFromBank(target, cn) {
+function inspectFromBank(target,cn) {
+  const setting=bankFocus[target];
   return {
     id: 'ranch_focus_' + target,
     match: { verb: ['examine'], noun: [target, cn], noun2: [optics] },
@@ -156,7 +158,6 @@ function inspectFromBank(target, cn) {
         e.print("You'd have to be holding the pair of binoculars to do that.\n\n得先把那副望远镜拿在手里，才能这么做。");
         return;
       }
-      const setting=target==='reservoir'?1:2;
       const refocus=s.cnt('binoculars_shore_target')!==setting || s.hasFlag('binoculars_focused_on_roadrunner');
       s.setCnt('binoculars_shore_target',setting);
       s.clearFlag('binoculars_focused_on_roadrunner');
@@ -528,7 +529,7 @@ export const RANCH_STORY_ROOMS = {
         ne:ranchFoothillEntrance, e:ranchFoothillEntrance, nw:ranchFoothillEntrance};
     },
     events:[inspectFromBank('windmill','风车'),inspectFromBank('reservoir','蓄水池'),
-      ...northBankObservations,...opticActions],
+      ...bankObservations,...opticActions],
   },
   under_windmill: {
     ...RANCH.under_windmill,
@@ -543,7 +544,16 @@ export const RANCH_STORY_ROOMS = {
       const exits={...RANCH.under_windmill.exits(s),n:north,ne:north,e:north,se:south,s:south};
       return s.hasFlag(broken) ? exits : { ...exits, u: { to: 'windmill', text: climbUp } };
     },
-    events: opticActions,
+    events: [
+      inspectFromBank('ladder','梯子'),inspectFromBank('windmill','风车'),inspectFromBank('reservoir','蓄水池'),
+      {id:'mill_ladder',match:{verb:['examine'],noun:['ladder']},
+        text:'The ladder leads up the side of the windmill.\n\n梯子沿着风车的一侧向上延伸。'},
+      {id:'mill_broken_ladder',match:{verb:['climb'],noun:['ladder']},when:s=>s.hasFlag(broken),
+        text:s=>RANCH.under_windmill.exits(s).u.fail},
+      {id:'mill_fixed_timbers',match:{verb:['take_mill_part'],noun:['ladder']},
+        text:"That's impossible.\n\n那不可能。"},
+      ...bankObservations,...opticActions,
+    ],
   },
   windmill: {
     ...RANCH.windmill,
@@ -566,6 +576,7 @@ export const RANCH_STORY_ROOMS = {
       return { d: down, out: down };
     },
     events: [
+      ...landingObservationEvents,
       {
         id: 'windmill_reach_binoculars', match: { verb: ['take'], noun: [optics, 'all', '全部'] },
         when: s => windmillBinocularsLocation(s) === 'windmill',

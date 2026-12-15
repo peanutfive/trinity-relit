@@ -164,11 +164,23 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   }
   const shore=waterViews[state.room];
   const lowerCage=heldItem==='cage' && state.carrying('cage');
+  if(state.room==='windmill'){
+    // Only the exposed front edge is clickable. Leave the walking surface
+    // clear so approaching the binoculars does not spend an observation.
+    objects.push({id:'windmill:planks',kind:'ranch_view',baked:true,label:'木板',
+      x:236,y:134,radius:16,physicalHint:'查看木板',
+      pointerShape:{kind:'polygon',points:[[188,158],[266,144],[266,152],[188,166]]},
+      actions:[{label:'查看木板',command:'examine planks'}]});
+    if(!lowerCage)objects.push({id:'windmill:below',kind:'ranch_view',baked:true,label:'蓄水池',
+      x:199,y:90,radius:14,physicalHint:'往下看',
+      pointerShape:{kind:'polygon',points:shore.outline},actions:[{label:'往下看',command:'look down'}]});
+  }
   const northBank=state.room==='north_reservoir';
+  const underMill=state.room==='under_windmill';
   const rim=[[159,129],[344,129],[360,145],[339,147],[165,147],[142,145]];
-  const useOptics=(state.room==='south_reservoir'||(northBank&&heldItem==='binoculars')) &&
+  const useOptics=(state.room==='south_reservoir'||((northBank||underMill)&&heldItem==='binoculars')) &&
     (state.carrying('binoculars') || state.wearing('binoculars'));
-  if(shore && (lowerCage || useOptics || northBank)){
+  if(shore && (lowerCage || useOptics || northBank || underMill)){
     const label=lowerCage?'把鸟笼放入水中':useOptics?'举镜看水面':'看水面';
     const pointerShape=northBank&&useOptics
       ?{kind:'polygons',polygons:[rim,shore.outline]}:{kind:'polygon',points:shore.outline};
@@ -176,7 +188,25 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
       x:shore.at[0],y:shore.at[1],radius:24,pointerShape,
       physicalHint:label,actions:[{label,command:lowerCage?'put cage in water':useOptics?'look at reservoir through binoculars':'examine water'}]});
   }
-  if(northBank){
+  if(underMill){
+    // The ladder's lower rungs remain reachable after the landing folds.
+    // Keep the intact climb and its original hit area unless looking through the glasses.
+    if(state.hasFlag('binoculars_broken')||useOptics){
+      const index=objects.findIndex(o=>o.id==='under_windmill:passage:u');
+      if(index!==-1)objects.splice(index,1);
+      const id='under_windmill:ladder',seen=observed?.has(id);
+      const label=useOptics?'举镜观察':seen?'试着攀爬':'观察梯子';
+      const command=useOptics?'look at ladder through binoculars':seen?'climb ladder':'examine ladder';
+      const [x,y]=layout.exitAnchors.u;
+      objects.push({id,kind:'ranch_view',baked:true,label:'梯子',x,y,radius:26,
+        pointerShape:layout.passageVisuals.u.pointerShape,physicalHint:label,actions:[{label,command}]});
+    }
+    const label=useOptics?'举镜观察':'观察风车';
+    objects.push({id:'under_windmill:timbers',kind:'ranch_view',baked:true,label:'风车',
+      x:305,y:179,radius:17,pointerShape:{kind:'polygon',points:[[249,35],[258,16],[280,5],
+        [305,14],[316,37],[312,56],[301,69],[305,86],[291,88],[282,75],[241,86],[249,71],[259,61]]},
+      physicalHint:label,actions:[{label,command:useOptics?'look at windmill through binoculars':'examine windmill'}]});
+  }else if(northBank){
     if(!useOptics){
       const id='north_reservoir:rim',seen=observed?.has(id);
       const label=seen?'往池里看':'观察池壁';

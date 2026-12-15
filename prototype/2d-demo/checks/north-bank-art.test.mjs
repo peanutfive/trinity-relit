@@ -48,3 +48,28 @@ test('北岸实景镜头随木台状态、目标和上次焦距变化，已有�
     }
   }
 });
+
+test('塔脚下可以分别看清梯档、风轮和水面，换景仍可爬上木台',()=>{
+  const targets=[['reservoir',1,[99,134]],['windmill',2,[282,49]],['ladder',12,[273,120]]];
+  for(const flags of [[],['binoculars_broken']]){
+    const before={...state(flags),room:'under_windmill'};
+    for(const [target,focus,center] of targets){
+      const command='look at '+target+' through binoculars';
+      const after={...before,turns:2,counters:{binoculars_shore_target:focus}};
+      const m=ranchMotion(before,after,command);
+      const first=recorded(c=>drawRanchMotion(c,m,0)),last=recorded(c=>drawRanchMotion(c,m,1));
+      assert.deepEqual(m.focusAt,center);
+      assert.ok(imageOf(first).endsWith('under_windmill'+(flags.length?'-damaged':'')+'-v1.png'));
+      const z=first.find(([key])=>key==='scale')[1],[x,y]=center;
+      assert.ok(x-146/z>=0 && x+146/z<=480 && y-94/z>=0 && y+88/z<=288);
+      assert.deepEqual(recorded(c=>drawRanchMotion(c,ranchMotion({...before,counters:after.counters},after,command),0)),last);
+      const still={...after,visual:{...after.visual,effects:false}};
+      assert.deepEqual(recorded(c=>drawRanchMotion(c,ranchMotion(before,still,command),0)),last);
+      assert.equal(ranchMotion(before,{...after,itemLoc:{binoculars:'pocket'}},command),null);
+      assert.equal(ranchMotion(before,{...after,counters:{}},command),null);
+    }
+    assert.equal(ranchMotion(before,{...before,room:'windmill'},'up').kind,'ladder');
+    const bank=state(flags);
+    assert.equal(ranchMotion(bank,{...bank,turns:2,counters:{binoculars_shore_target:12}},'look at ladder through binoculars'),null);
+  }
+});

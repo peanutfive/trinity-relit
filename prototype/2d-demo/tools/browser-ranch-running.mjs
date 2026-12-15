@@ -7,6 +7,8 @@ const bank='south_reservoir',corner='se_ranch',flat='highway_eastern_desert';
 // The command-line allowlist and dispatch share a single table. Only the
 // selected browser scenario is loaded.
 const scenarios=new Map([
+  ['--landing-inspection',['under-windmill-views','playLandingInspection']],
+  ['--under-windmill-views',['under-windmill-views','playUnderWindmillViews']],
   ['--north-bank-focus',['north-bank-focus','playNorthBankFocus']],
   ['--mountain-optics',['mountain-optics','playMountainOptics']],
   ['--mountain-optics-approach',['mountain-optics','playMountainOptics']],

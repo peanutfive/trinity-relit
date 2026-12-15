@@ -149,22 +149,32 @@ function yardRamp(before,after,start,end){
     shrouded:before.itemLoc?.shroud==='worn'};
 }
 
+const ladderSeconds=.96,fallSeconds=2.25;
+
 export function ranchMotion(before,after,command) {
   const from=before.room,to=after.room;
   const start=before.visual?.player, end=after.visual?.player;
   if(!start||!end)return null;
   if(before.chapter==='desert')return mountainLensMotion(before,after,command);
   if(before.chapter!=='ranch')return null;
-  if(from==='north_reservoir')return northBankLensMotion(before,after,command);
+  if(from===to && (from==='north_reservoir'||from==='under_windmill'))return northBankLensMotion(before,after,command);
   const lens=yardLensMotion(before,after,command);
   if(lens)return lens;
   if((from==='front_yard' && to==='front_deck')||(from==='front_deck' && to==='front_yard'))
     return yardRamp(before,after,start,end);
   let kind,duration;
-  if(from==='windmill' && to==='reservoir'){kind='fall';duration=2.25;}
+  if(from==='under_windmill' && to==='reservoir' && before.counters?.windmill_strain===3 &&
+    !before.flags?.includes('binoculars_broken') && after.flags?.includes('binoculars_broken')){
+    const landing=RANCH_WINDMILL_LANDING_LAYOUT.windmill.sourceArrivals.under_windmill;
+    const shrouded=before.itemLoc?.shroud==='worn';
+    return {kind:'fall',from,to,start,end,duration:ladderSeconds+fallSeconds,
+      ascent:{kind:'ladder',from,to:'windmill',start,end:landing,duration:ladderSeconds,shrouded},
+      collapse:{kind:'fall',from:'windmill',to,start:landing,end,duration:fallSeconds,reaching:false,shrouded}};
+  }
+  if(from==='windmill' && to==='reservoir'){kind='fall';duration=fallSeconds;}
   else if(from==='windmill' && to===from)return lemmingJump(before,after,start,end);
   else if((from==='hallway'&&to==='icehouse')||(from==='icehouse'&&to==='hallway')){kind='cellar_stairs';duration=2.2;}
-  else if((from==='under_windmill'&&to==='windmill')||(from==='windmill'&&to==='under_windmill')){kind='ladder';duration=.96;}
+  else if((from==='under_windmill'&&to==='windmill')||(from==='windmill'&&to==='under_windmill')){kind='ladder';duration=ladderSeconds;}
   else if(from==='south_reservoir' && to===from && ['inventory','worn'].includes(after.itemLoc?.binoculars)){
     const target=/^look at (windmill|reservoir) through binoculars$/.exec(command)?.[1];
     if(!target)return null;
@@ -174,7 +184,13 @@ export function ranchMotion(before,after,command) {
   return {kind,duration,from,to,start,end,reaching:/^(?:take|get) /.test(command),
     shrouded:before.itemLoc?.shroud==='worn'};
 }
+function returnClimbFrame(m,t){
+  const elapsed=clamp(t)*m.duration;
+  return elapsed<m.ascent.duration?[m.ascent,elapsed/m.ascent.duration]:
+    [m.collapse,(elapsed-m.ascent.duration)/m.collapse.duration];
+}
 export function ranchMotionRoom(m,t) {
+  if(m.ascent)return ranchMotionRoom(...returnClimbFrame(m,t));
   if(m.kind==='yard_ramp')return t<rampCut?m.from:m.to;
   if(m.kind==='cellar_stairs')return (m.from==='hallway'?t:1-t)<cellarCut?'hallway':'icehouse';
   if(m.kind==='ladder')return t<.9 ? 'under_windmill' : m.to;
@@ -243,6 +259,7 @@ function drawLemmingJump(c,m,time){
 }
 
 export function drawRanchMotion(c,m,t) {
+  if(m.ascent)return drawRanchMotion(c,...returnClimbFrame(m,t));
   const {start,end}=m;
   const costumeAtlas=m.shrouded?cemeteryShroudAtlas():null;
   c.save();
