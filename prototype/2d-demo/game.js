@@ -1,4 +1,4 @@
-import {rubyChoices} from './ranch-bird-offer.js';
+import {birdChoices} from './ranch-bird-offer.js';
 import {stairChoices} from './reservoir-stairs.js';
 import {canLowerGlasses} from './ranch-carry-story.js';
 import {skinkCaptureView} from './skink-capture.js';
@@ -63,7 +63,7 @@ import {isletDoorView,vertexShadowView} from './islet-shadow.js';
 import {shackDoorOpen} from './shack-story.js';
 import { roadrunnerView } from './roadrunner-story.js';
 import { recordCompanionArrival, rememberCompanionDrops, settleAfterExchange, TOWER_BOX } from './roadrunner-layout.js';
-import { drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox } from './roadrunner-art.js';
+import { drawExchangeItem, drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox } from './roadrunner-art.js';
 import {riverEndingResult,riverEndingLead} from './river-ending-story.js';
 import {createRiverEndingView} from './river-ending-view.js';
 import {drawRiverEnding,warmRiverEndingArt} from './river-ending-art.js';
@@ -164,6 +164,10 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
   if(object.kind==='companion_bird'){
     const [x,y]=object.drawAt||[object.x,object.y];
     drawRoadrunner(ctx,{x,y,...object.visualOptions},time,!preferences.video.effects,propImage);return true;
+  }
+  if(object.kind==='companion_item'||(state.chapter==='ranch'&&state.room!=='underwater'&&
+      ['bandage','credit_card'].includes(object.kind)&&object.kind===object.itemId&&!object.visualOptions?.onShelf)){
+    drawExchangeItem(ctx,object,propImage);return true;
   }
   if(object.kind==='tower_ruby' || object.itemId==='ruby' && object.kind==='ruby' && (state.chapter==='desert'||state.chapter==='ranch'||state.chapter==='islet') && !object.visualOptions?.onShelf){
     const [x,y]=object.drawAt||[object.x,object.y];
@@ -728,7 +732,7 @@ async function command(input, actions = [], observedId = null) {
     if(bogMotion)flytrapMoment={kind:bogMotion,time:clock,from:beePoint(player,clock)};
     let companion=null;
     if(['desert','ranch','islet'].includes(destination.chapter)){
-      if(!moved&&before.itemLoc.ruby!==destination.itemAt('ruby'))
+      if(!moved&&destination.chapter==='ranch')
         settleAfterExchange(before,destination,navigationScene(),player,objects());
       const priorBird=roadrunnerView(before),currentBird=roadrunnerView(destination);
       if(priorBird.birdRoom!==currentBird.birdRoom || priorBird.joined!==currentBird.joined || priorBird.alreadyCrossed!==currentBird.alreadyCrossed)
@@ -770,7 +774,7 @@ async function command(input, actions = [], observedId = null) {
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      for(const choice of [...bankChoices(destination,input),...stairChoices(destination,input),...rubyChoices(destination,input)]){
+      for(const choice of [...bankChoices(destination,input),...stairChoices(destination,input),...birdChoices(destination,input)]){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
       if(wallChoice(destination,input))

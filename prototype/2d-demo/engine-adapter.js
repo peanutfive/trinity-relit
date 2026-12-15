@@ -52,7 +52,7 @@ import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedr
 import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
 import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
 import {parseRanchYardObservation,freeRanchYardObservation,handleRanchYardObservation} from './ranch-yard-observation.js';
-import {requestRuby,parseRanchBirdOffer,freeRanchBirdOffer,handleRanchBirdOffer} from './ranch-bird-offer.js';
+import {requestFromBird,parseRanchBirdOffer,freeRanchBirdOffer,handleRanchBirdOffer} from './ranch-bird-offer.js';
 import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
 import {JAPAN_AIR,AIR_ENDING,advanceJapanAir,freeJapanAirAction,handleJapanAirAction,parseJapanAir} from './japan-air-story.js';
 import {JAPAN_BIRD_AIR,BIRD_ENDING,advanceJapanBird,freeJapanBird,parseJapanBird,waitJapanBird} from './japan-bird-return.js';
@@ -293,7 +293,7 @@ class ExplorationEngine extends GameEngine {
     this._turnStartRoom=state.room;
     this._darkCageTurn=false;
     if(handleTowerOuterApproach(state,this,command))return true;
-    if(requestRuby(state,this,command)){this._autosave();return true;}
+    if(requestFromBird(state,this,command)){this._autosave();return true;}
     const observationRefusal=(state.room==='windmill'&&missingLandingView(command))
       ||freeBankContact(command)||freeBankObservation(state,command,this.currentRoom())
       ||freeSouthDesertObservation(state,command)||freeParkedJeep(state,command);

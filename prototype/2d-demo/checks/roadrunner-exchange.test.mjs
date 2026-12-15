@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {rubyExchange,sampleExchange} from '../roadrunner-exchange.js';
-import {drawRoadrunner,drawRoadrunnerRuby} from '../roadrunner-art.js';
+import {drawRoadrunner,drawRoadrunnerRuby,drawExchangeItem} from '../roadrunner-art.js';
 import {SCENES} from '../scene-manifest.js';
 import {isSegmentWalkable} from '../world.js';
 
@@ -81,4 +81,60 @@ test('南岸狭窄路肩上让开半步，手与喙同点，走鹃回到事后�
   assert.ok(Math.hypot(f.ruby.x-(f.bird.x-side*11.5),f.ruby.y-(f.bird.y-3.3))<.5);
   const end=sampleExchange(m,m.duration);
   assert.equal(end.hero,null);assert.deepEqual([end.bird.x,end.bird.y],[250,215]);
+});
+const floorItem=(id,x,y)=>({kind:id,itemId:id,x,y});
+function withCargo(locations,groundObjects=[],fetchCount=0){
+  const state=snap(locations.ruby,11,groundObjects);
+  state.itemLoc=locations;state.counters={runner_fetch_count:fetchCount};return state;
+}
+test('交换绷带前先放下旧宝石，手与喙交接后只带着绷带离开',()=>{
+  const before=withCargo({ruby:beak,bandage:'inventory'});
+  const after=withCargo({ruby:room,bandage:beak},[floorItem('ruby',230,164)]);
+  const m=rubyExchange(before,after,'将布条喂给走鹃');
+  const release=m.prefix[0].contact;
+  assert.equal(m.id,'bandage');assert.equal(m.prefix.length,1);
+  assert.equal(sampleExchange(m,release-.04).bird.beakItem,'ruby');
+  const mid=sampleExchange(m,release+.12);
+  assert.equal(mid.bird.beakItem,null);assert.ok(mid.hiddenItems.includes('ruby'));
+  assert.equal(mid.props[0].itemId,'ruby');assert.ok(mid.props[0].y<164);
+  assert.equal(sampleExchange(m,m.contact-.05).props[0].itemId,'bandage');
+  assert.equal(sampleExchange(m,m.contact+.02).bird.beakItem,'bandage');
+  const take=rubyExchange(after,withCargo({bandage:'inventory',ruby:room}),'从走鹃喙中拿回布条');
+  assert.equal(sampleExchange(take,take.contact-.06).bird.beakItem,'bandage');
+  assert.equal(sampleExchange(take,take.contact+.10).props[0].itemId,'bandage');
+});
+test('免费请走鹃取地面信用卡，绷带先落地、随后原处取卡并送到脚边',()=>{
+  const source=floorItem('credit_card',195,161),delivery=floorItem('credit_card',243,165),bundle=floorItem('bandage',275,151);
+  const before=withCargo({bandage:beak,credit_card:room},[source],3);
+  const after=withCargo({bandage:room,credit_card:room},[delivery,bundle],4);
+  const m=rubyExchange(before,after,'向走鹃索要信用卡');
+  assert.equal(m.mode,'fetch');assert.deepEqual(m.prefix.map(s=>[s.id,s.pickup]),[['bandage',false],['credit_card',true]]);
+  const [drop,pickup]=m.prefix;
+  const waiting=sampleExchange(m,drop.contact-.01);
+  assert.equal(waiting.bird.beakItem,'bandage');assert.deepEqual(waiting.hiddenItems.sort(),['bandage','credit_card']);
+  assert.deepEqual([waiting.props[0].x,waiting.props[0].y],[source.x,source.y]);
+  const landed=sampleExchange(m,drop.contact+.36);
+  assert.deepEqual([landed.props[0].x,landed.props[0].y],[bundle.x,bundle.y]);
+  const collecting=sampleExchange(m,pickup.contact+.01);
+  assert.equal(collecting.bird.beakItem,'credit_card');assert.deepEqual(collecting.props,[]);
+  assert.deepEqual(collecting.hiddenItems,['credit_card']);
+  const final=sampleExchange(m,m.contact+.38);
+  assert.equal(final.bird.beakItem,null);assert.deepEqual([final.props[0].x,final.props[0].y],[delivery.x,delivery.y]);
+  assert.equal(final.props[0].itemId,'credit_card');
+  assert.deepEqual(sampleExchange(m,m.duration).hiddenItems,[]);
+  assert.equal(rubyExchange(before,{...after,counters:before.counters},'ask roadrunner for credit card'),null);
+  assert.equal(rubyExchange(before,after,'向走鹃索要望远镜'),null);
+});
+test('针织物在俯喙、奔跑、手中和地面都取自同一件绷带原画；卡使用独立的浅色卡面与条纹',()=>{
+  const calls=[],ctx=new Proxy({globalAlpha:1},{get:(t,k)=>k==='globalAlpha'?t[k]:(...args)=>calls.push([k,...args]),
+    set:(t,k,v)=>{t[k]=v;return true;}}),resolve=src=>({src,naturalWidth:1536,naturalHeight:512});
+  for(const pose of ['idle','offer','run']){
+    calls.length=0;
+    drawRoadrunner(ctx,{x:12,y:20,pose,bend:1,beakItem:'bandage'},1,false,resolve);
+    assert.ok(calls.some(([key,img,x])=>key==='drawImage'&&img.src.endsWith('cemetery-loose-items-v1.png')&&x===512));
+  }
+  calls.length=0;drawExchangeItem(ctx,floorItem('bandage',235,160),resolve);
+  assert.ok(calls.some(([key,img,x])=>key==='drawImage'&&img.src.endsWith('cemetery-loose-items-v1.png')&&x===512));
+  calls.length=0;drawExchangeItem(ctx,floorItem('credit_card',235,160),resolve);
+  assert.ok(calls.filter(([key])=>key==='fillRect').length>=3);
 });

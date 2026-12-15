@@ -129,7 +129,7 @@ export function createNarrativeDirector() {
     const exchange=rubyExchange(before,after,command);
     if(exchange){
       // A spoken request and the preceding handoff can share a turn.
-      push('companion_exchange',{id:'ruby_exchange:'+after.turns+':'+exchange.mode,room:after.room,
+      push('companion_exchange',{id:'ruby_exchange:'+after.turns+':'+exchange.mode+':'+(after.counters?.runner_fetch_count||0),room:after.room,
         motion:exchange,duration:exchange.duration});
     }else if(companion?.kind==='optics'){
       push('bird_optics',{id:'bird_optics:'+after.turns,duration:2.1});
@@ -281,13 +281,16 @@ export function createNarrativeDirector() {
       const frame=m.kind==='exchange'?sampleExchange(m,seconds):sampleRoadrunnerBeat(m.kind,seconds,m);
       if(frame.hero)actorVisuals.exchangeHero=frame.hero;
       hiddenKinds.push('companion_bird');
-      if(frame.hideGroundRuby)hiddenKinds.push(m.kind==='exchange'?'ruby':'tower_ruby');
+      if(frame.hiddenItems)hiddenKinds.push(...frame.hiddenItems);
+      else if(frame.hideGroundRuby)hiddenKinds.push(m.kind==='exchange'?'ruby':'tower_ruby');
       if(frame.bird){
         const bird=frame.bird;
         const depthY=m.kind==='door'?152:m.kind==='drop'?Math.max(TOWER_BOX.y+.5,bird.y):bird.y;
         groundActors.push({id:'companion:arrival',kind:'companion_bird',x:bird.x,y:bird.y,depthY,visualOptions:bird});
       }
-      if(frame.ruby)groundActors.push({id:'companion:falling-ruby',kind:'tower_ruby',
+      if(frame.props){
+        for(const prop of frame.props)groundActors.push({id:'companion:exchange-'+prop.itemId,kind:'companion_item',...prop});
+      }else if(frame.ruby)groundActors.push({id:'companion:falling-ruby',kind:'tower_ruby',
         ...frame.ruby,depthY:frame.ruby.depthY??TOWER_BOX.y+1});
     }
     return {currentEvent:type,eventId:active?.id||null,elapsed:active?.elapsed||0,duration:active?.duration||0,busy:Boolean(active?.busy||queue.some(event=>event.busy)),sceneRoom,hidePlayer:ranchHidesPlayer||Boolean(climbFrame)||japanFrame.hidePlayer||['pram_push','pram_runaway','pram_board','pram_tumble','umbrella_travel','door_cross','cliff_passage','orbit_drift','orbit_return'].includes(type),hiddenKinds,persistentActors,actorVisuals,visibleActorActions,groundActors,playerLanding:pushEvent?.motion.landing||null,queued:queue.map(event=>event.type),triggered:[...triggered],history:history.map(entry=>({...entry})),grading:null,sourceReview:{ravens:{status:'verified_once_at_phase_4',visualEnabled:false},door_cross:{status:'source_verified',visualSequence:'conditional_roadrunner_and_short_fade',fullShellAnimationPending:true}}};

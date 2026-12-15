@@ -2,7 +2,8 @@ import {isletDoorView} from './islet-shadow.js';
 
 export const TOWER_RUBY_BOX = 'tower_ruby_box';
 const beak = 'roadrunner_beak';
-export const carriedByRoadrunner=s=>['ruby','dead_lemming','credit_card'].find(id=>s.itemLoc?.[id]===beak);
+export const birdGifts=['ruby','bandage','credit_card'];
+export const carriedByRoadrunner=s=>[...birdGifts,'dead_lemming'].find(id=>s.itemLoc?.[id]===beak);
 const version = 'roadrunner_story';
 const crossed = 'roadrunner_entered_white_door';
 const joined = 'roadrunner_at_your_side';
@@ -172,7 +173,7 @@ export function performRoadrunnerAction(s,e,action,cmd) {
   }
   if(action==='bird') {
     const held={ruby:['a ruby','一颗红宝石'],dead_lemming:['a dead lemming','一只溺死的旅鼠'],
-      credit_card:['a credit card','一张信用卡']}[carriedByRoadrunner(s)];
+      bandage:['a bandage','一卷绷带'],credit_card:['a credit card','一张信用卡']}[carriedByRoadrunner(s)];
     return e.print(held?birdText+" It's holding "+held[0]+" in its beak.\n\n"+birdCn+'它的喙里衔着'+held[1]+'。':birdText+'\n\n'+birdCn);
   }
   if(s.inPocket('ruby') && action!=='take' && action!=='pocket') return e.print(pocketFirst);

@@ -1,9 +1,10 @@
 import {drawStillLemming} from './tundra-art.js';
+import {CEMETERY_ITEM_ART} from './cemetery-assets.js';
 const story = './assets/story-sprites-cutout.png';
 const detail = './assets/story-detail.png';
 const poses = './assets/companion-roadrunner-poses-v1.png';
 const box = './assets/companion-roadrunner-box-v1.png';
-export const ROADRUNNER_ART = [story, detail, poses, box];
+export const ROADRUNNER_ART = [story, detail, poses, box, CEMETERY_ITEM_ART];
 
 const clamp = t => Math.max(0, Math.min(1, t));
 const smooth = t => t * t * (3 - 2 * t);
@@ -128,6 +129,32 @@ export function drawRoadrunnerRuby(ctx,ruby,resolve=imageFor) {
   return painted;
 }
 
+// Ground, hand, and bill all use the same cloth sprite and card design.
+// The exchange coordinates are the lower edge of the item, as for the ruby.
+export function drawExchangeItem(ctx,object,resolve=imageFor){
+  const id=object.itemId??object.kind;
+  const [x,y]=object.drawAt??[object.x,object.y];
+  if(id==='ruby')return drawRoadrunnerRuby(ctx,{...object,x,y},resolve);
+  if(!['bandage','credit_card','dead_lemming'].includes(id))return false;
+  ctx.save();
+  if(Number.isFinite(object.groundY))shadow(ctx,x,object.groundY,2.9,.65,.2);
+  ctx.translate(x,y);
+  if(id==='bandage'){
+    const sheet=resolve(CEMETERY_ITEM_ART);
+    if(sheet){
+      const sw=sheet.naturalWidth/3,sh=sheet.naturalHeight,w=object.width??11,h=w*sh/sw;
+      ctx.drawImage(sheet,sw,0,sw,sh,-w/2,-h,w,h);
+    }
+  }else if(id==='credit_card'){
+    const w=object.width??7.6,h=w*.6;
+    ctx.rotate(-.15);ctx.fillStyle='#654735';ctx.fillRect(-w/2,-h+.5,w,h);
+    ctx.fillStyle='#c9b890';ctx.fillRect(-w/2,-h,w,h);
+    ctx.fillStyle='#62503d';ctx.fillRect(-w/2,-h*.77,w,h*.24);
+    ctx.fillStyle='#efe1c1';ctx.fillRect(-w*.31,-h*.31,w*.33,.38);
+  }else drawStillLemming(ctx,0,0,object.width??9);
+  ctx.restore();return true;
+}
+
 export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=imageFor) {
   if (!usable(bird)) return false;
   const pose=bird.pose || 'idle', lift=bird.lift || 0;
@@ -147,14 +174,13 @@ export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=image
   ctx.translate(0,-lift);
   if (pose==='offer') ctx.rotate(.055*(bird.bend || 0));
   const painted=stamp(ctx,frame,resolve);
-  if(bird.beakItem==='dead_lemming')drawStillLemming(ctx,9.8,-9,6.6);
-  if(bird.beakItem==='credit_card'){
-    ctx.save();ctx.translate(9.7,-11.6);ctx.rotate(-.22);ctx.fillStyle='#bea97d';ctx.fillRect(-1,-.5,3.5,2.3);
-    ctx.fillStyle='#624d39';ctx.fillRect(-1,.1,3.5,.45);ctx.restore();
-  }
-  if ((bird.carrying || bird.beakItem==='ruby') && pose!=='flutter') {
+  const cargo=bird.beakItem??(bird.carrying?'ruby':null);
+  if (cargo && pose!=='flutter') {
     const dipped=frame===idleFrames[1];
-    jewel(ctx,dipped ? 11.5 : 9,dipped ? -3.3 : -12.5,3.5,resolve);
+    const w={ruby:3.5,credit_card:5,bandage:7.2,dead_lemming:6.6}[cargo];
+    const x=dipped?11.5:pose==='run'?11.4:9;
+    const y=dipped?-3.3:pose==='run'?-10.4:-12.5;
+    drawExchangeItem(ctx,{itemId:cargo,x,y,width:w},resolve);
   }
   // The pupil occupies less than one logical pixel; briefly cover just the
   // eye with the lid colour while standing, without moving the head or feet.

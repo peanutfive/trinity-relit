@@ -8,7 +8,7 @@ import {getHotspots} from '../interaction-catalog.js';
 import {keyboardInteraction} from '../interaction-context.js';
 import {SCENES} from '../scene-manifest.js';
 import {isBlocked} from '../world.js';
-import {rubyChoices} from '../ranch-bird-offer.js';
+import {birdChoices} from '../ranch-bird-offer.js';
 
 const bank='south_reservoir',beak='roadrunner_beak',request='ask roadrunner for ruby',give='give ruby to roadrunner';
 async function shore(){
@@ -29,7 +29,7 @@ async function play(g,cmd,re,cost=1,to=g.state.room){
   assert.match(lines.join(' '),re,cmd);
 }
 const bird=s=>getHotspots(s).find(o=>o.kind==='companion_bird');
-const choice=s=>rubyChoices(s,'examine roadrunner').map(c=>c.command);
+const choice=s=>birdChoices(s,'examine roadrunner').map(c=>c.command);
 test('落水捞回原宝石，手里、鸟喙和地上是同一件；索回免费，拾取和直接拿回各一拍',async()=>{
   let g=await shore(),s=g.state;
   assert.equal(keyboardInteraction(s,bird(s),{heldItem:'ruby'}).command,give);
@@ -122,3 +122,96 @@ test('南岸到前院，鸟叼着宝石避开东南回程出口，靠近可观�
   assert.ok(!isBlocked(scene,target.x,target.y));
   assert.equal(keyboardInteraction(s,target).command,'examine roadrunner');
 });
+
+test('南岸交替递出绷带、信用卡和红宝石，一回合取出口袋物，换下的只留在原地',async()=>{
+  for(const [id,name,inspect] of [['bandage','bandage',/broad strip of gray cloth/],['credit_card','credit card',/It expires tomorrow/]]){
+    let g=await shore();
+    g.state.toPocket(id);
+    await play(g,give,/snatches/);
+    const cmd='give '+name+' to roadrunner';
+    assert.equal(keyboardInteraction(g.state,bird(g.state),{heldItem:id}).command,cmd);
+    await play(g,cmd,/out of your pocket first.*drops the ruby and snatches/s);
+    assert.equal(bird(g.state).visualOptions.beakItem,id);
+    assert.equal(g.state.itemAt('ruby'),bank);
+    assert.ok(choice(g.state).includes(request));
+    await play(g,'examine '+name,inspect);
+    await play(g,'examine roadrunner',new RegExp('holding a '+name+' in its beak'));
+    await play(g,'nw',/./,1,'front_yard');
+    g=await restore(g.serialize());
+    assert.ok(!choice(g.state).includes(request));
+    await play(g,'take '+name+' from roadrunner',/from the roadrunner/);
+    await play(g,'se',/./,1,bank);
+    await play(g,'take ruby',/ruby|Taken/);
+    assert.ok(g.state.carrying(id)&&g.state.carrying('ruby'));
+  }
+});
+
+test('喙中绷带，要求走鹃取地面的宝石，不扣时间。两件分别落地，回读后可分开拾回',async()=>{
+  const g=await shore(),s=g.state,scene=SCENES[bank];
+  s.take('bandage');
+  const player={x:229,y:189,face:'left'};
+  const snap=()=>({...s.serialize(),visual:{player:{...player},hotspots:getHotspots(s)}});
+  const move=async(cmd,re,cost=1)=>{
+    const before=snap();await play(g,cmd,re,cost);
+    rememberCompanionDrops(before,s,scene);
+    settleAfterExchange(before,s,scene,player,getHotspots(s));
+  };
+  await move(give,/snatches/);
+  await move('把绷带给走鹃',/drops the ruby and snatches the bandage/);
+  const gem=getHotspots(s).find(o=>o.itemId==='ruby');
+  player.x=158;player.y=161;player.face='right';
+  await move(request,/drops the bandage, picks up the ruby and drops it at your feet/,0);
+  const items=state=>getHotspots(state).filter(o=>['bandage','ruby'].includes(o.itemId)).map(o=>[o.itemId,o.x,o.y]);
+  const points=items(s);
+  assert.equal(points.length,2);
+  assert.ok(Math.hypot(points[0][1]-points[1][1],points[0][2]-points[1][2])>=17);
+  for(const [,x,y] of points)assert.ok(!isBlocked(scene,x,y));
+  const [,x,y]=points.find(([id])=>id==='ruby');
+  assert.ok(Math.hypot(x-player.x,y-player.y)<23&&Math.hypot(x-gem.x,y-gem.y)>25);
+  assert.ok(!bird(s).visualOptions.beakItem);
+  const saved=await restore(g.serialize());
+  assert.deepEqual(items(saved.state),points);
+  await play(saved,'take bandage',/bandage|Taken/);
+  await play(saved,'take ruby',/ruby|Taken/);
+  assert.ok(saved.state.carrying('ruby')&&saved.state.carrying('bandage'));
+});
+
+test('过大的物品与手中物仅得到歪头回应，原来叼着的物品保持不变',async()=>{
+  const g=await shore(),s=g.state;
+  s.take('splinter');s.take('bandage');
+  await play(g,'ask roadrunner for bandage',/glances at the bandage/,0);
+  await play(g,'give bandage to roadrunner',/snatches the bandage/);
+  for(const id of ['splinter','binoculars']){
+    await play(g,'give '+id+' to roadrunner',/obviously couldn't hold/);
+    assert.ok(s.carrying(id));
+    await play(g,'drop '+id,/./);
+    await play(g,'ask roadrunner for '+id,/glances/,0);
+    assert.ok(s.inRoom(id));assert.equal(s.itemAt('bandage'),beak);
+  }
+  await play(g,'向走鹃索回绷带',/drops the bandage at your feet/,0);
+  await play(g,'give bandage to roadrunner',/not holding a bandage/,0);
+});
+
+for(const [x,y,face] of [[264,244,'left'],[248,240,'up']]){
+test('南岸窄弯交回宝石，走鹃与主角不遮住绷带或宝石 '+x+','+y,async()=>{
+  const g=await shore(),s=g.state,scene=SCENES[bank],player={x,y,face};
+  s.take('bandage');
+  await play(g,give,/snatches/);
+  await play(g,'give bandage to roadrunner',/drops the ruby/);
+  for(const [key,x,y] of [['runner_foot',264,237],['ruby_floor',249,226]]){
+    s.setCnt(key+'_x_'+bank,x);s.setCnt(key+'_y_'+bank,y);
+  }
+  const before={...s.serialize(),visual:{player,hotspots:getHotspots(s)}};
+  await play(g,request,/drops the bandage/,0);
+  rememberCompanionDrops(before,s,scene);
+  settleAfterExchange(before,s,scene,player,getHotspots(s));
+  const resting=bird(s);
+  assert.ok(!isBlocked(scene,resting.x,resting.y));
+  for(const id of ['bandage','ruby']){
+    const item=getHotspots(s).find(o=>o.itemId===id);
+    assert.ok(Math.hypot(item.x-resting.x,item.y-resting.y)>=18,id);
+    assert.ok(Math.hypot(item.x-player.x,item.y-player.y)>=18,id);
+    assert.ok(!isBlocked(scene,item.x,item.y));
+  }
+});
+}

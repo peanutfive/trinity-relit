@@ -45,7 +45,7 @@ export async function playShoreGift({device,evidence,state,load,saveReload,page,
         await shot(motion+'-'+label);
       }
       if(dropping){
-        const gem=s=>s.narrative.groundActors.find(o=>o.id==='companion:falling-ruby');
+        const gem=s=>s.narrative.groundActors.find(o=>o.id==='companion:exchange-ruby'&&o.itemId==='ruby');
         await sample('fall',s=>gem(s)&&gem(s).y<gem(s).groundY-1);
         await sample('ground',s=>gem(s)&&gem(s).y>=gem(s).groundY-.1);
       }else{

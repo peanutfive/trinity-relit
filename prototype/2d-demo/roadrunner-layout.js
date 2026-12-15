@@ -1,11 +1,12 @@
-import { carriedByRoadrunner,roadrunnerView } from './roadrunner-story.js';
+import { birdGifts,carriedByRoadrunner,roadrunnerView } from './roadrunner-story.js';
+import {nearbyDrop} from './ranch-floor-items.js';
 import { rememberPossessionDrop,positionPossessionDrop } from './loose-items.js';
 import { findPath, isSegmentWalkable } from './world.js';
 
 export const TOWER_BOX={x:185,y:171,width:34,height:14,perch:[178,161],gem:[190,161],stand:[193,179],sand:[164,179]};
 const islandPerch=[374,52];
 const birdId='companion:roadrunner';
-const beakItems=['ruby','credit_card','dead_lemming'];
+const beakItems=[...birdGifts,'dead_lemming'];
 const inspect={label:'观察',command:'examine roadrunner'};
 const gemActions=[{label:'观察',command:'examine ruby'},{label:'拿取',command:'take ruby'}];
 const ellipse=(x,y,rx,ry)=>({kind:'ellipse',x,y,rx,ry,priority:4});
@@ -73,19 +74,35 @@ function settleNear(scene,player,hotspots){
     const overlaps=Math.abs(x-player.x)<21 && y<player.y+18 && y>player.y-43;
     return clearance-(overlaps?60:0)-(exitDistance([x,y])<25?30:0);
   }
+  // On a narrow bend two gifts can fill all near-side footprints. Walk
+  // farther up the same path instead of finishing on top of either item.
+  if(busy.some(o=>beakItems.includes(o.itemId))&&!reachable.some(p=>clearance(p)>=18)){
+    for(const r of [38,47,56,65]){
+      for(let i=0;i<24;i++){
+        const a=i*Math.PI/12;
+        const at=[Math.round(player.x+r*Math.cos(a)),Math.round(player.y+r*Math.sin(a))];
+        if(clearance(at)>=18&&isSegmentWalkable(scene,player,at))reachable.push(at);
+      }
+      if(reachable.some(p=>clearance(p)>=18))break;
+    }
+  }
   reachable.sort((a,b)=>clearance(b)-clearance(a));
   const [x,y]=reachable[0]||scene.spawn;
   return clearPaintedProp(scene,x,y);
 }
+function fetched(before,state){
+  if((before.counters?.runner_fetch_count??0)!==state.cnt('runner_fetch_count'))
+    return birdGifts[state.cnt('runner_fetch_item')-1];
+}
 // F can be pressed on the exact footprint of the bird. After the exchange,
-// leave enough space to distinguish it from the traveller and the dropped gem.
+// leave enough space to distinguish it from the traveller and the gifts.
 export function settleAfterExchange(before,state,scene,player,objects){
-  if(before.room!==state.room||state.chapter!=='ranch'||before.itemLoc.ruby===state.itemAt('ruby'))return;
-  if(![before.itemLoc.ruby,state.itemAt('ruby')].includes('roadrunner_beak'))return;
+  if(before.room!==state.room||state.chapter!=='ranch')return;
+  if(carriedByRoadrunner(before)===carriedByRoadrunner(state)&&!fetched(before,state))return;
   const bird=objects.find(o=>o.id===birdId);
   if(!bird)return;
-  const gem=objects.find(o=>o.itemId==='ruby');
-  if(Math.hypot(bird.x-player.x,bird.y-player.y)>=21&&(!gem||Math.hypot(bird.x-gem.x,bird.y-gem.y)>=18))return;
+  const gifts=objects.filter(o=>beakItems.includes(o.itemId));
+  if(Math.hypot(bird.x-player.x,bird.y-player.y)>=21&&gifts.every(o=>Math.hypot(bird.x-o.x,bird.y-o.y)>=18))return;
   const [x,y]=settleNear(scene,player,objects);
   state.setCnt('runner_foot_x_'+state.room,x);
   state.setCnt('runner_foot_y_'+state.room,y);
@@ -109,8 +126,41 @@ export function recordCompanionArrival(before,state,scene,player,entrance,object
   return {kind:'follow',room:state.room,path,beakItem:carriedByRoadrunner(state)};
 }
 
+function deliveryPoint(player,scene,occupied,bird){
+  const clear=o=>o&&(Math.abs(o.x-player.x)>=12||o.y>player.y+8||o.y<player.y-43);
+  const preferred=nearbyDrop(player,scene,bird?[...occupied,bird]:occupied);
+  if(clear(preferred)&&Math.hypot(preferred.x-player.x,preferred.y-player.y)<24)return preferred;
+  // The road can turn between the eight standard drop directions. Search
+  // that bend before falling back to the player's exact footprint.
+  const exits=Object.values(scene.exitAnchors||{});
+  for(const r of [19,26,34,43,52,62])for(let i=0;i<24;i++){
+    const a=i*Math.PI/12;
+    const at={x:Math.round(player.x+r*Math.cos(a)),y:Math.round(player.y+r*Math.sin(a))};
+    if(!clear(at)||occupied.some(o=>Math.hypot(o.x-at.x,o.y-at.y)<17))continue;
+    if(exits.some(([x,y])=>Math.hypot(x-at.x,y-at.y)<21))continue;
+    if(isSegmentWalkable(scene,player,at))return at;
+  }
+  return preferred||nearbyDrop(player,scene,occupied)||player;
+}
 export function rememberCompanionDrops(before,state,scene){
   if(state.room==='underwater')return;
+  const requested=fetched(before,state);
+  if(requested){
+    // Re-fetching an object changes its position even though its room ID
+    // stays the same. Reserve both footprints in this single command.
+    const {player,hotspots}=before.visual;
+    const prior=carriedByRoadrunner(before);
+    const bird=hotspots.find(o=>o.id===birdId);
+    const occupied=hotspots.filter(o=>o.itemId&&o.itemId!==requested&&state.inRoom(o.itemId));
+    for(const id of [requested,prior]){
+      if(!id||!state.inRoom(id))continue;
+      const point=deliveryPoint(player,scene,occupied,bird);
+      state.setCnt(id+'_floor_x_'+state.room,Math.round(point.x));
+      state.setCnt(id+'_floor_y_'+state.room,Math.round(point.y));
+      occupied.push(point);
+    }
+    return;
+  }
   for(const id of beakItems){
     if(before.itemLoc[id]!==state.itemAt(id) && state.inRoom(id))
       rememberPossessionDrop(before,state,scene,id,id+'_floor',['roadrunner_beak']);

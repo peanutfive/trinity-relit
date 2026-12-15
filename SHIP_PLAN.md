@@ -735,8 +735,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T218 池沿普通入水独立于跳水，核对屏息、来向、随身物品和走鹃。[双端实走](prototype/2d-demo/tools/browser-reservoir-stairs.mjs)
 - [x] T219 南岸下潜找回宝石，走鹃衔取与直接取回。[交接检查](prototype/2d-demo/checks/shore-gift.test.mjs)
 - [x] T220 索回落地和跨院随行。[双端实走](prototype/2d-demo/tools/browser-shore-gift.mjs)
-- [ ] T221 走鹃衔取绷带与换物。
-- [ ] T222 请走鹃捡回地面物品。
+- [x] T221 南岸用绷带换下宝石，前院取回及折返。[换物检查](prototype/2d-demo/checks/shore-gift.test.mjs)
+- [x] T222 走鹃按请求放下旧物、衔起地面小物并送到脚边。[双端实走](prototype/2d-demo/tools/browser-bird-fetch.mjs)
+- [ ] T223 前院与前平台展示、指向宝石。
+- [ ] T224 走鹃回应和随行。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)
