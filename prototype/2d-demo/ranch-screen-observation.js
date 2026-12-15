@@ -34,13 +34,25 @@ function localTarget(room, noun){
 export function parseRanchScreenObservation(s,raw){
   if(!passages[s.room])return null;
   const input=raw.trim().toLowerCase();
+  if(localTarget(s.room,'gate')&&/^(?:knock on (?:the )?(?:iron )?gate|敲(?:一敲)?(?:铁门|大门))$/.test(input))
+    return {type:'simple',verb:'screen_observe',noun:'gate',observation:'knock'};
+  if(s.room==='back_yard'){
+    const glance=/^look (behind|over|under) (?:the )?(iron gate|gate|screen door)$/.exec(input)
+      ||/^(探看门后|越过门看|查看门底)(铁门|纱门)$/.exec(input);
+    if(glance){
+      const noun=targets[glance[2]],observation=({behind:'through',over:'inspect',under:'under',
+        '探看门后':'through','越过门看':'inspect','查看门底':'under'})[glance[1]];
+      if(noun==='gate'||observation==='through')return {type:'simple',verb:'screen_observe',noun,observation};
+    }
+  }
   if(localTarget(s.room,'screen')){
     const press=input.match(/^(knock on|push|pull) (?:the )?(?:screen door|door)$/)
       ||input.match(/^(敲|推|拉)(?:纱门|门)$/);
     if(press)return {type:'simple',verb:'screen_observe',noun:'screen',
       observation:({'knock on':'knock','敲':'knock','推':'push','拉':'pull'})[press[1]]??press[1]};
-    if(input==='look through screen'||input==='touch screen')
-      return {type:'simple',verb:'screen_observe',noun:'screen',implicit:true,observation:input==='touch screen'?'touch':'through'};
+    const abbreviated=/^(examine|look at|knock on|listen to|look through|touch) (?:the )?screen$/.exec(input);
+    if(abbreviated)return {type:'simple',verb:'screen_observe',noun:'screen',implicit:true,
+      observation:abbreviated[1]==='knock on'?'knock':verbs[abbreviated[1]]};
   }
   const match=input.match(/^(examine|x|look at|look through|look in|look inside|listen to|look over|climb|search|touch) (?:the )?(.+)$/)
     ||input.match(/^(观察|查看|透过|往里看|倾听|贴近听|探看|攀爬|爬|搜寻|搜索|触摸|摸)(.+)$/);
@@ -74,6 +86,7 @@ export function handleRanchScreenObservation(s,e,cmd){
   const door=doors[cmd.noun], name=door?.name||'stone wall', cn=door?.cn||'石墙';
   let text;
   switch(cmd.observation){
+    case 'under':text=bil("You don't see anything unusual under the iron gate.",'铁门底下看不出什么异样。');break;
     case 'knock':text=s.hasFlag(door.flag)?bil("It's already open.",'门已经开着了。'):bil("There's no answer.",'无人应门。');break;
     case 'push':text=bil('Pushing around the screen door would accomplish nothing.','推这扇纱门无济于事。');break;
     case 'pull':text=bil('Pulling on the screen door would have no desirable effect.','拉这扇纱门也没什么用。');break;

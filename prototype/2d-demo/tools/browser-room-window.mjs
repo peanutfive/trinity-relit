@@ -140,6 +140,10 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     return playScreenHall({towardBedroom,start,save,load,state,action,inspect,windowLens,equip,clear,
       click,shot,point,crossRooms});
   }
+  if(process.argv.includes('--yard-gates')){
+    const {playYardGates}=await import('./browser-yard-gates.mjs');
+    return playYardGates({start,save,load,state,action,inspect,equip,clear,click,shot,point,page});
+  }
   await start('t224-ui-final','front-deck-after-bird-gestures');
   await toggle(true);await pass();
   const arrival=await save('southeast-before-window');

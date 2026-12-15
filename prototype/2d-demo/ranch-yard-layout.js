@@ -281,7 +281,8 @@ export function yardLensMotion(before,after,command){
   const completedPendingView=completedOpenTurn(before,after);
   if(!views || after.room!==before.room || (after.turns<=before.turns&&!completedPendingView) ||
     !['inventory','worn'].includes(after.itemLoc?.binoculars))return null;
-  const target=/^look at (house|wall|reservoir|water|road|gate|path|ramp|deck|floor|outside door|hallway|screen door|left door|front door|outer door|stove pipes|stairway|window) through binoculars$/.exec(command)?.[1];
+  const opticalCommand=before.room==='back_yard'?command.replace(/^look at (?:the )?(?:screen|door) through /,'look at screen door through '):command;
+  const target=/^look at (house|wall|reservoir|water|road|gate|path|ramp|deck|floor|outside door|hallway|screen door|left door|front door|outer door|stove pipes|stairway|window) through binoculars$/.exec(opticalCommand)?.[1];
   if(!target)return null;
   const northwestGateView=after.room==='nw_ranch'&&target==='gate';
   const frontDoor=frontDoors[after.room];

@@ -93,6 +93,7 @@ function getTarget(room,text){
     return id==='path'?'road':id;
   }
   if(room===back){
+    if(['door','screen','门'].includes(name))return 'screen door';
     if(name==='dust')return name;
     return southernNames.get(name)??byName.get(name);
   }
@@ -117,6 +118,14 @@ export function parseRanchYardObservation(s,raw){
   if(s.room===northeast&&/^(?:open (?:the )?(?:iron )?gate|打开铁门)$/.test(input))
     return {type:'simple',verb:'yard_examine',noun:'gate'};
   if(s.room===back){
+    const facing=/^look (north|west)$/.exec(input);
+    if(facing)return {type:'simple',verb:'yard_direction',noun:facing[1][0]};
+    if(/^(?:search (?:the )?ground|搜寻地面)$/.test(input))return {type:'simple',verb:'yard_examine',noun:'ground'};
+    if(/^(?:touch (?:the )?ground|触摸地面)$/.test(input))return {type:'simple',verb:'yard_touch',noun:'ground'};
+    if(/^(?:look (?:toward|in) (?:the )?hallway|望向走廊)$/.test(input))return {type:'simple',verb:'yard_inside',noun:'hallway'};
+    if(/^(?:listen to (?:the )?hallway|倾听走廊)$/.test(input))return {type:'simple',verb:'yard_listen',noun:'hallway'};
+    if(input==='smell'||input==='闻闻')return {type:'simple',verb:'yard_smell',noun:'surroundings'};
+    if(input==='examine patch')return {type:'simple',verb:'yard_examine',noun:'patch'};
     if(input==='enter hallway'||input==='进入走廊')return {type:'direction',dir:'s'};
     if(input==='look around')return {type:'simple',verb:'yard_around',noun:'surroundings'};
     if(input==='look into house')return {type:'simple',verb:'yard_inside',noun:'house'};
@@ -169,6 +178,8 @@ export function parseRanchYardObservation(s,raw){
     else verb='examine';
   }
   if(!noun||interiorViews[s.room]&&verb!=='focus')return null;
+  if(through&&noun==='screen door'&&/^(?:the )?screen$/.test(through[1]))
+    return {type:'simple',verb:'yard_focus',noun,implicit:true};
   if((s.room===yard||s.room===northeast)&&noun==='water'&&verb==='inside')verb='examine';
   if(s.room===back&&verb!=='focus'&&['screen door','gate','hallway','wall'].includes(noun))return null;
   if(noun==='outside door'&&verb!=='focus'&&input!=='examine outside door')return null;
@@ -194,6 +205,7 @@ export function freeRanchYardObservation(s,cmd){
   if(!cmd?.verb?.startsWith('yard_')||!visibleTargets[s.room]||cmd.noun==='surroundings')return null;
   const id=cmd.noun;
   if(cmd.verb==='yard_direction'||cmd.verb==='yard_up')return null;
+  if(id==='patch'&&s.room===back)return bil("You can't see any patch here.",'这里看不到那块地方。');
   if(id==='outside door'&&cmd.verb==='yard_examine')return bil('[Please try to express that another way.]','[请换个说法。]');
   if(id==='gate'&&(s.room===northeast||s.room===deck||s.room===north))return bil("You can't see that here.",'在这里看不到它。');
   if(id==='tin'||id==='adobe'||id==='staircase'||id==='dust')return bil('[The word "'+id+'" isn\'t in the vocabulary that you can use.]','[这里不能使用“'+id+'”这个词。]');
@@ -221,7 +233,7 @@ function observeDoor(s,e,verb,side){
   if(verb==='read'){e.print(bil('How can you read a left door?','左门上有什么可读的？'));return;}
   e.print(bil('It looks as if the left door is '+(opened?'open.':'closed.'),opened?'左门开着。':'左门关着。'));
 }
-function focus(s,e,id){
+function focus(s,e,id,implicit=false){
   const spec=subject(id,s.room),setting=yardFocusId(id,s.room);
   if(!s.carrying('binoculars')&&!s.wearing('binoculars')){e.print(holdGlasses);return;}
   if(id==='ground'){e.print(bil("The pair of binoculars won't focus that closely.",'距离太近，望远镜对不上焦。'));return;}
@@ -230,8 +242,8 @@ function focus(s,e,id){
   const barren=id==='desert'||id==='mountains';
   const en=['stove pipes','window'].includes(id)?'They appear much closer now.':id==='tower'?'Peering closely, you can see that the searchlight is still shining on the tower.':barren?'Peering closely, you can see that the '+(id==='desert'?'desert is':'mountains are')+' barren and featureless.':'It appears much closer now.';
   const cn=id==='tower'?'仔细望去，探照灯依然照在塔上。':barren?'仔细望去，'+spec.cn+'一片荒芜，看不出有什么特别之处。':'眼前的景物近了许多。';
-  e.print(bil((change?'You focus the binoculars on the '+spec.en+'. ':'')+en,
-    (change?'你把望远镜对准'+spec.cn+'，调好焦距。':'')+cn));
+  e.print(bil((implicit?'[the screen door] ':'')+(change?'You focus the binoculars on the '+spec.en+'. ':'')+en,
+    (implicit?'[纱门] ':'')+(change?'你把望远镜对准'+spec.cn+'，调好焦距。':'')+cn));
 }
 export function handleRanchYardObservation(s,e,cmd){
   if(handleWallAction(s,e,cmd))return true;
@@ -239,6 +251,11 @@ export function handleRanchYardObservation(s,e,cmd){
   const verb=cmd.verb.slice(5),id=cmd.noun,onDeck=s.room===deck;
   if(verb==='around'){e.describeRoom();return true;}
   if(verb==='outside'){e.print(bil("You're already outside.",'你已经在外面了。'));return true;}
+  if(verb==='smell'){e.print(bil("You don't smell anything unusual.",'你没闻到什么异样的气味。'));return true;}
+  if(verb==='touch'&&id==='ground'){e.print(bil("Fiddling with the ground wouldn't do anything useful.",'在地上摸索也没什么用。'));return true;}
+  if(id==='hallway'&&s.room===back&&verb==='listen'){
+    e.print(bil('At the moment, the hallway is silent.','走廊里静悄悄的。'));return true;
+  }
   if(id==='surroundings'){e.print(quiet);return true;}
   if(verb==='up'){e.print(bil("You don't see anything unusual.",'你没看到什么异样。'));return true;}
   if(verb==='bottom'){e.print(bil("You're already at the bottom of the ramp.",'你已经在坡道底端了。'));return true;}
@@ -259,7 +276,7 @@ export function handleRanchYardObservation(s,e,cmd){
       bil('You see the desert that way.','往那边望去是一片沙漠。'));
     return true;
   }
-  if(verb==='focus'){focus(s,e,id);return true;}
+  if(verb==='focus'){focus(s,e,id,cmd.implicit);return true;}
   if(id==='gate'){
     const shut=gateClosed(s);
     if(verb==='inside')e.print(shut?bil('The iron gate is closed.','铁门关着。'):limited);

@@ -50,6 +50,16 @@ export function ranchDoorDetailNoun(state, input) {
 }
 
 export function ranchDoorObservationChoices(state, input) {
+  if(state.room==='back_yard'&&input==='examine hallway')return [
+    {id:'yard-listen-hallway',label:'侧耳听',command:'listen to hallway'},
+  ];
+  if(state.room==='back_yard'&&input==='examine path')return [
+    {id:'yard-search-ground',label:'俯身细看',command:'search ground'},
+    {id:'yard-smell',label:'闻一闻',command:'smell'},
+  ];
+  if(state.room==='back_yard'&&input==='search ground')return [
+    {id:'yard-touch-ground',label:'摸摸地面',command:'touch ground'},
+  ];
   if (state.room === 'back_yard' && input === 'examine stone wall') return [
     {id:'yard-wall-over', label:'朝墙外看', command:'look over stone wall'},
     {id:'yard-wall-climb', label:'试着攀墙', command:'climb stone wall'},
@@ -66,6 +76,11 @@ export function ranchDoorObservationChoices(state, input) {
     {id:prefix + '-peek', label:'透过门看', command:'look through ' + door.noun},
     {id:prefix + '-listen', label:'贴近听听', command:'listen to ' + door.noun},
   ];
+  if(door.noun==='iron gate'){
+    actions.push({id:'yard-gate-knock',label:'敲门',command:'knock on iron gate'});
+    if(state.room==='back_yard'&&door.verb==='look through')
+      actions.push({id:'yard-gate-under',label:'俯看门底',command:'look under gate'});
+  }
   if(door.noun==='screen door'){
     actions.push({id:'room-screen-knock',label:'敲门',command:'knock on screen door'});
     if(door.verb==='look through')actions.push({id:'screen-mesh',label:'摸摸纱网',command:'touch screen'});

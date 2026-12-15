@@ -745,8 +745,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T228 厨房与走廊的外门。[双端实走](prototype/2d-demo/tools/browser-kitchen-window.mjs)
 - [x] T229 纱门两侧的敲门、透看与对焦。[实走](prototype/2d-demo/tools/browser-screen-hall.mjs)
 - [x] T230 走廊及冰库观察、时钟和保焦。[时钟测试](prototype/2d-demo/checks/kitchen-crossing.test.mjs)
-- [ ] T231 后院铁门与纱门的四种开闭组合。
-- [ ] T232 后院和西北角的铁门往返与焦点。
+- [x] T231 后院铁门与纱门的四种开闭组合。[观察测试](prototype/2d-demo/checks/ranch-door-inspection.test.mjs)
+- [x] T232 后院和西北角的铁门往返与焦点。[实走](prototype/2d-demo/tools/browser-yard-gates.mjs)
+- [ ] T233 浴室洗手池取回物品和负重。
+- [ ] T234 走鹃叼回池中绷带及落地拾取。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

@@ -362,7 +362,7 @@ function reset() {
 }
 
 function updateLabels(roomId=engine.state.room) {
-  $('.location').classList.toggle('clear-bedroom-window',roomId==='bedroom');
+  $('.location').classList.toggle('clear-left-landmark',roomId==='bedroom'||roomId==='back_yard');
   const room = engine.rooms[roomId];
   const labelState=previousScene?.room===roomId && engine.state.room!==roomId ? previousScene : engine.state;
   const aboard=roomId==='the_river' && ferryView(labelState).onboard;

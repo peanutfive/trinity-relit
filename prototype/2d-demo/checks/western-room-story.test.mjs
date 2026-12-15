@@ -81,3 +81,59 @@ test('后院举镜区分走廊、两扇门与墙面，近景过近不会重置�
   await go(g,'take binoculars',back,1);
   await go(g,'e',spare,1);
 });
+
+test('后院四种开闭组合里，“门”指纱门，铁门只受自己的门闩控制',async()=>{
+  const screen='back_yard_screen_door_open',gate='back_yard_iron_gate_open';
+  const arrived=await arrive(back);
+  for(const openScreen of [true,false])for(const openGate of [true,false]){
+    const g=await restore(arrived.serialize());
+    if(!openScreen)await go(g,'close screen door',back,1);
+    if(openGate)await go(g,'open iron gate',back,1);
+    const response=open=>open?/already open/:/no answer/;
+    await see(g,'knock on door',response(openScreen));
+    await see(g,'knock on screen',response(openScreen));
+    await see(g,'敲铁门',response(openGate));
+    await see(g,'look behind screen door',/Little can be seen/);
+    await see(g,'look behind gate',openGate?/Little can be seen/:/iron gate is closed/);
+    await see(g,'look over gate',openGate?/gate is open/:/gate is closed/);
+    await see(g,'look under gate',/under the iron gate/);
+    await see(g,'examine screen',/the screen door.*screen door is/);
+    await see(g,'listen to screen',/screen door is silent/);
+    for(const dir of ['north','west'])await see(g,'look '+dir,/stone wall that way/);
+    assert.equal(g.state.hasFlag(screen),openScreen);
+    assert.equal(g.state.hasFlag(gate),openGate);
+  }
+});
+
+test('纱门切铁门要重调焦距，越过铁门和开关门后仍保焦，回到备用房沿用纱门焦点',async()=>{
+  let g=await arrive(back);
+  const look=n=>'look at '+n+' through binoculars';
+  await see(g,look('door'),/focus the binoculars on the screen door/);
+  await see(g,look('screen'),/screen door.*It appears much closer/);
+  await see(g,look('gate'),/focus the binoculars on the iron gate/);
+  await go(g,'open iron gate',back,1);
+  await go(g,'nw','nw_ranch',1);
+  await see(g,look('iron gate'),/^It appears/);
+  await see(g,'knock on gate',/already open/);
+  await go(g,'close iron gate','nw_ranch',1);
+  g=await restore(g.serialize());
+  await see(g,'knock on iron gate',/no answer/);
+  await see(g,look('iron gate'),/^It appears/);
+  await go(g,'open iron gate','nw_ranch',1);
+  await go(g,'se',back,1);
+  await see(g,look('gate'),/^It appears/);
+  await see(g,look('screen door'),/focus the binoculars on the screen door/);
+  await go(g,'e',spare,1);
+  await see(g,look('screen door'),/^It appears/);
+});
+
+test('观察后院地面、气味和走廊不触发离场，无法看见的地块免费',async()=>{
+  const g=await arrive(back);
+  await see(g,'examine patch',/see any patch/,0);
+  await see(g,'search ground',/ground/);
+  await see(g,'touch ground',/Fiddling with the ground/);
+  await see(g,'smell',/smell anything unusual/);
+  await see(g,'look toward hallway',/Little can be seen/);
+  await see(g,'listen to hallway',/hallway is silent/);
+  assert.equal(g.state.room,back);
+});
