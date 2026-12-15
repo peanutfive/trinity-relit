@@ -40,6 +40,7 @@ import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.
 import {basinContents} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
 import {drawBedroomMarkDetail} from './ranch-bedroom-layout.js';
+import {bankChoices} from './reservoir-entry.js';
 import {wallChoice} from './ranch-wall.js';
 import {wallArrival} from './ranch-wall-motion.js';
 import {ranchDoorDetailNoun,ranchDoorObservationChoices,drawRanchDoorDetail} from './ranch-door-inspection.js';
@@ -648,6 +649,8 @@ async function command(input, actions = [], observedId = null) {
     }
     if(!moved && before.itemLoc.key_barrow!==destination.itemAt('key_barrow'))
       rememberSkeletonKeyDrop(before,destination,navigationScene());
+    if(!moved && destination.room==='south_reservoir' && destination.inRoom('binoculars'))
+      rememberPossessionDrop(before,destination,navigationScene(),'binoculars','shore_glasses');
     if(!moved && destination.inRoom('watch') && before.itemLoc.watch!==destination.room
       && hasLocalWatchControls(destination))
       rememberPossessionDrop(before,destination,navigationScene(),'watch','watch_floor');
@@ -662,6 +665,7 @@ async function command(input, actions = [], observedId = null) {
       rememberCompanionDrops(before,destination,navigationScene());
     if(!moved && before.itemLoc.slip!==destination.itemAt('slip') && destination.inRoom('slip'))
       rememberBookmarkDrop(before,destination,navigationScene());
+    const viaRim=before.room==='south_reservoir'&&destination.room==='reservoir'&&input==='jump in water';
     if (moved) {
       cryptInspection.hide();
       if(desertClockView(destination))propImage(desertSkyPlate);
@@ -670,7 +674,9 @@ async function command(input, actions = [], observedId = null) {
       if (source.timer) source.timer.perTurn = timerCallback;
       engine.state = source;
       applyingCommand = false;
-      await ensureSceneArt(destination.room,destination);
+      const plates=[ensureSceneArt(destination.room,destination)];
+      if(viaRim&&preferences.video.effects)plates.push(ensureSceneArt('edge_reservoir',destination));
+      await Promise.all(plates);
       engine.state = destination;
       previousScene = before;
       beginBarrowArrival(destination,before.room);
@@ -686,7 +692,7 @@ async function command(input, actions = [], observedId = null) {
       if (scene) [player.x, player.y] = scene.spawn;
       const arrivalDirection=before.chapter==='japan'&&engine.state.room==='moor'?'out':travelDirection;
       const wallLanding=input==='jump over wall'?wallArrival(destination.room):null;
-      lastArrival=wallLanding??roomArrival(navigationScene(),{fromRoom:before.room,direction:arrivalDirection,exits:exits()});
+      lastArrival=wallLanding??roomArrival(navigationScene(),{fromRoom:viaRim?'edge_reservoir':before.room,direction:arrivalDirection,exits:exits()});
       const crossedDoor=ranchDoors(scene).find(door=>door.dir && door.dir===lastArrival?.entrance);
       if(crossedDoor && lastArrival.matched)engine.state.setFlag(crossedDoor.flag+'_crossed');
       if(lastArrival){player.x=lastArrival.x;player.y=lastArrival.y;player.face=lastArrival.face;}
@@ -759,6 +765,9 @@ async function command(input, actions = [], observedId = null) {
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
+      for(const choice of bankChoices(destination,input)){
+        actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
+      }
       if(wallChoice(destination,input))
         actions.push({id:'wall-vault',label:'翻过石墙',run:()=>{closeDialog();command('jump over wall');}});
       const doorDetail=ranchDoorDetailNoun(destination,input);
@@ -1331,7 +1340,7 @@ function currentGardenLemming(room=engine.state.room){
 
 function waitForArrivalBeat(){
   const event=director.getState().currentEvent;
-  return event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
+  return event==='ranch_plunge' || event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
 }
 
 function update(dt) {

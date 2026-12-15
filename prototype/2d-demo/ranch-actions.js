@@ -14,7 +14,7 @@ import { RANCH_WINDMILL_LANDING_LAYOUT } from './ranch-windmill-landing-layout.j
 import { RANCH_PERIMETER_LAYOUT } from './ranch-perimeter-layout.js';
 import { RANCH_RESERVOIR_LAYOUT } from './ranch-reservoir-layout.js';
 import { CUPBOARD_ITEM_NAMES, cupboardSlots, ROOMS, reservoirBottomLit, windmillBinocularsLocation } from './ranch-story.js';
-import { groundItems } from './loose-items.js';
+import { groundItems, positionPossessionDrop } from './loose-items.js';
 import { indoorFloorPoint } from './ranch-floor-items.js';
 import { passageHotspots } from './scene-passages.js';
 import {canPlaceInBasin} from './ranch-basin.js';
@@ -262,6 +262,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   }
   const loose=groundItems(state,layout.looseAnchor,placement?['binoculars']:[]);
   for(const object of loose){
+    if(southBank&&object.itemId==='binoculars')Object.assign(object,positionPossessionDrop(state,object,'shore_glasses'));
     const point=indoorFloorPoint(state,object.itemId,layout.looseAnchor);
     if(point){
       object.x=point.x;

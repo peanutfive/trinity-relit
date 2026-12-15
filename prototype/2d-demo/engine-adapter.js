@@ -1,3 +1,4 @@
+import {parseBankContact,freeBankContact,handleBankContact} from './reservoir-entry.js';
 import {parseHallwayView,freeHallwayView,handleHallwayView} from './hallway-observation.js';
 import {noteSoutheastCrossing,southeastPassage} from './southeast-gate.js';
 import {handleSalvage} from './reservoir-salvage.js';
@@ -104,6 +105,8 @@ class ExplorationParser extends Parser {
       const view=parseLandingObservation(text);
       if(view)return view;
     }
+    const contact=parseBankContact(state,text);
+    if(contact)return contact;
     const interior=parseHallwayView(state,text)||parseBankObservation(state,text)||parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
     if(interior)return interior;
     const offer=parseRanchBirdOffer(state,text);
@@ -291,7 +294,7 @@ class ExplorationEngine extends GameEngine {
     this._darkCageTurn=false;
     if(handleTowerOuterApproach(state,this,command))return true;
     const observationRefusal=(state.room==='windmill'&&missingLandingView(command))
-      ||freeBankObservation(state,command,this.currentRoom())
+      ||freeBankContact(command)||freeBankObservation(state,command,this.currentRoom())
       ||freeSouthDesertObservation(state,command)||freeParkedJeep(state,command);
     if(observationRefusal){this.print(observationRefusal);return true;}
     if(state.room==='underwater'&&!reservoirBottomLit(state)&&command.verb==='time'){
@@ -476,6 +479,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleBankContact(this.state,this,command))return true;
     if(handleHallwayView(this.state,this,command))return true;
     if(handleParkedWallet(this.state,this,command))return true;
     if(handleDesertWatch(this.state,this,command))return true;

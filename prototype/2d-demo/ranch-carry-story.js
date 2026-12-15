@@ -87,7 +87,7 @@ export function handleRanchCarry(s,e,cmd){
   // Only handle a loose pair. Pocket, cupboard and worn-item actions
   // retain their own rules and inventory checks.
   if(['kitchen','icehouse','front_yard','se_room','sw_yard','se_yard',
-      'front_deck','back_yard','nw_ranch','ne_ranch','ne_yard'].includes(s.room)&&cmd.type==='simple'&&
+      'front_deck','back_yard','nw_ranch','ne_ranch','ne_yard','south_reservoir'].includes(s.room)&&cmd.type==='simple'&&
       ['binoculars','pair of binoculars','望远镜','双筒望远镜'].includes(cmd.noun)){
     if(cmd.verb==='drop'&&s.carrying('binoculars')){
       s.drop('binoculars');

@@ -11,9 +11,14 @@ const gemActions=[{label:'观察',command:'examine ruby'},{label:'拿取',comman
 const ellipse=(x,y,rx,ry)=>({kind:'ellipse',x,y,rx,ry,priority:4});
 
 const legacyRestingSpots=new WeakMap();
+function clearPaintedProp(layout,x,y){
+  const box=layout.companionExclusion;
+  if(box&&x>=box.left&&x<=box.right&&y>=box.top&&y<=box.bottom)return box.rest;
+  return [x,y];
+}
 function rememberedFeet(state,layout){
   const x=state.cnt('runner_foot_x_'+state.room), y=state.cnt('runner_foot_y_'+state.room);
-  if(x && y)return [x,y];
+  if(x && y)return clearPaintedProp(layout,x,y);
   if(!legacyRestingSpots.has(layout)){
     const [sx,sy]=layout.spawn;
     legacyRestingSpots.set(layout,settleNear(layout,{x:sx,y:sy},[]));
@@ -60,7 +65,8 @@ function settleNear(scene,player,hotspots){
     return overlaps ? clearance-60 : clearance;
   }
   reachable.sort((a,b)=>clearance(b)-clearance(a));
-  return reachable[0] || scene.spawn;
+  const [x,y]=reachable[0]||scene.spawn;
+  return clearPaintedProp(scene,x,y);
 }
 export function recordCompanionArrival(before,state,scene,player,entrance,objects){
   const old=roadrunnerView(before),now=roadrunnerView(state);

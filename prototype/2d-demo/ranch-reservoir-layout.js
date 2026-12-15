@@ -39,6 +39,8 @@ export const RANCH_RESERVOIR_LAYOUT = {
   },
   south_reservoir: {
     objectId:559, spawn:[213,157], looseAnchor:[157,160],
+    // The distant windmill overlaps the near path in this perspective.
+    companionExclusion:{left:384,right:433,top:66,bottom:138,rest:[440,37]},
     walkablePolygons:[
       across([[0,153,182],[50,155,180],[91,152,181],[125,152,180],[167,154,177],
         [199,149,174],[222,145,172],[251,144,169],[277,142,164],[307,134,157],

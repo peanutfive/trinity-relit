@@ -13,6 +13,7 @@ import {mountainLensMotion} from './mountain-optics-art.js';
 import {northBankLensMotion} from './north-bank-art.js';
 import {findPath,isBlocked} from './world.js';
 import {wallVaultMotion,drawWallVault} from './ranch-wall-motion.js';
+import {reservoirPlunge,plungePose,drawPlunge} from './reservoir-plunge-motion.js';
 
 const art = new Map();
 function plate(name) {
@@ -166,7 +167,7 @@ function lemmingJump(before,after,start,end){
     start,end,source:{x,y},path,distances,launch};
 }
 
-function rampLeg(scene,from,to){
+function walkLeg(scene,from,to){
   const path=findPath(scene,from,to);
   if(!path.length)return null;
   const distances=[0];
@@ -178,8 +179,8 @@ function yardRamp(before,after,start,end){
   if(after.visual.effects===false)return null;
   const yard=RANCH_PERIMETER_LAYOUT.front_yard,porch=RANCH_DECK_LAYOUT.front_deck;
   const up=before.room==='front_yard';
-  const first=up?rampLeg(yard,start,[115,108]):rampLeg(porch,start,[Math.max(start.x,384),148]);
-  const last=up?rampLeg(porch,[316,136],end):rampLeg(yard,[133,113],end);
+  const first=up?walkLeg(yard,start,[115,108]):walkLeg(porch,start,[Math.max(start.x,384),148]);
+  const last=up?walkLeg(porch,[316,136],end):walkLeg(yard,[133,113],end);
   if(!first||!last)return null;
   return {kind:'yard_ramp',duration:2.1,from:before.room,to:after.room,start,end,first,last,
     shrouded:before.itemLoc?.shroud==='worn'};
@@ -195,6 +196,8 @@ export function ranchMotion(before,after,command) {
   if(before.chapter!=='ranch')return null;
   // These rooms also share a ramp. A skipped vault must not play a ramp walk.
   if(command==='jump over wall')return wallVaultMotion(before,after,command);
+  if(command==='jump in water'&&(from==='south_reservoir'||from==='edge_reservoir'))
+    return reservoirPlunge(before,after,command,walkLeg);
   const lens=northBankLensMotion(before,after,command)??yardLensMotion(before,after,command);
   if(lens)return lens;
   if((from==='front_yard' && to==='front_deck')||(from==='front_deck' && to==='front_yard'))
@@ -222,6 +225,7 @@ function returnClimbFrame(m,t){
     [m.collapse,(elapsed-m.ascent.duration)/m.collapse.duration];
 }
 export function ranchMotionRoom(m,t) {
+  if(m.kind==='plunge')return plungePose(m,t).room;
   if(m.kind==='wall_vault')return t<m.cut?m.from:m.to;
   if(m.ascent)return ranchMotionRoom(...returnClimbFrame(m,t));
   if(m.kind==='yard_ramp')return t<rampCut?m.from:m.to;
@@ -296,7 +300,9 @@ export function drawRanchMotion(c,m,t) {
   const {start,end}=m;
   const costumeAtlas=m.shrouded?cemeteryShroudAtlas():null;
   c.save();
-  if(m.kind==='wall_vault'){
+  if(m.kind==='plunge'){
+    drawPlunge(c,m,t,costumeAtlas,drawSwimmer);
+  }else if(m.kind==='wall_vault'){
     drawWallVault(c,m,t,costumeAtlas);
   }else if(m.kind==='cellar_stairs'){
     drawCellarStairs(c,m,t,costumeAtlas);
