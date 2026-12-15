@@ -21,7 +21,8 @@ const optics='look at reservoir through binoculars';
 
 export async function playReservoirViews({cross,load,saveReload,state,evidence,device,point,until,page,click,menu,records,drain,shot,walkWithKeys}){
   const touch=device==='touch';
-  const file=join(process.env.PLAYED_LANDING_DIR||join(evidence,'t183-landing-inspection-played'),device+'-intact-landing-before-inspection.json');
+  const cargo=process.argv.includes('--retrieve-cargo');
+  const file=cargo?(process.env.PLAYED_CARGO_DECK||join(evidence,'t185-mill-lit','deck-before-collapse.json')):join(process.env.PLAYED_LANDING_DIR||join(evidence,'t183-landing-inspection-played'),device+'-intact-landing-before-inspection.json');
   const initial=JSON.parse(await readFile(file)).engine.state;
   assert.equal(initial.room,'windmill');assert.equal(initial.itemLoc.splinter,'inventory');
   assert.equal(initial.itemLoc.binoculars,'windmill');
@@ -46,7 +47,8 @@ export async function playReservoirViews({cross,load,saveReload,state,evidence,d
     }
     const after=await until(s=>s.room===target&&s.lastCommand===command&&s.turns===before.turns+cost&&
       (focus===undefined||s.narrative.currentEvent==='ranch_focus'&&s.narrative.elapsed>=1.05),before.room+' '+command);
-    assert.equal(after.desertClock.seconds-before.desertClock.seconds,cost*15);
+    if(before.desertClock)assert.equal(after.desertClock.seconds-before.desertClock.seconds,cost*15);
+    else assert.equal(after.desertClock,null);
     if(touch&&[pool,bottom].includes(target)&&after.mode==='dialogue'){
       const stage=await page.locator('canvas').boundingBox();
       const dialog=await page.locator('#dialogue').boundingBox();
@@ -67,7 +69,7 @@ export async function playReservoirViews({cross,load,saveReload,state,evidence,d
       assert.equal(lines.some(l=>l.includes('调好焦距')),focus);
       assert.ok(await page.locator('.location').isVisible());
     }
-    records.push({from:before.room,to:target,input:touch?'touch':'F',command,delta:cost,time:after.desertClock.display,lines});
+    records.push({from:before.room,to:target,input:touch?'touch':'F',command,delta:cost,time:after.desertClock?.display??null,lines});
     return after;
   }
   async function selectGlasses(){
@@ -83,9 +85,64 @@ export async function playReservoirViews({cross,load,saveReload,state,evidence,d
     await use(at,'look in reservoir',{pattern:/黑沉浑浊/});
   }
 
+  const glow=spot([282,104],[300,86],[300,86]);
+  const sediment=spot([249,204],[265,222],[265,222]);
+  if(cargo){
+    await load(file,{birdVisible:false});
+    assert.equal(initial.itemLoc.lemming,'cage');
+    assert.ok(!initial.flags.includes('cottage_cage_open'));
+    await use(deckGlasses,'take binoculars',{to:pool,cost:0});
+    await use(null,'d',{to:bottom});
+    const floor=(await state()).objects.filter(o=>o.itemId).map(o=>o.itemId).sort();
+    assert.deepEqual(floor,['bandage','binoculars','cage','spade','splinter']);
+    await use(sediment,'examine bottom',{pattern:/几英尺/,name:'cargo-visible-on-bottom'});
+    await use(sediment,'take all',{pattern:/快憋不住气了/,name:'batch-retrieval'});
+    const full=await state();
+    assert.equal(full.score,initial.score+1);
+    for(const item of ['binoculars','cage','splinter','spade'])assert.ok(full.inventory.includes(item));
+    assert.deepEqual(full.objects.filter(o=>o.itemId).map(o=>o.itemId),['bandage']);
+    assert.ok(!full.flags.includes('cottage_cage_open'));
+    assert.match(records.at(-1).lines.join(' '),/太重|拿不动|重了|负重/);
+    await shot('bandage-left-on-bottom');
+    await use(glow,'look up',{to:pool,pattern:/拼命划回了水面/,name:'resurfaced-with-cargo'});
+    const actual=await saveReload('afloat-with-retrieved-cargo',undefined,{
+      binoculars:'inventory',bandage:'underwater',lemming:'destroyed',dead_lemming:'cage',
+    },initial);
+    const saved=JSON.parse(await readFile(actual)).engine.state;
+    assert.equal(saved.itemLoc.cage,'inventory');assert.ok(!saved.flags.includes('cottage_cage_open'));
+    await use(null,'d',{to:bottom});
+    const back=await state();
+    assert.deepEqual(back.inventory,full.inventory);
+    const bandage=back.objects.find(o=>o.itemId==='bandage');
+    const at=spot([bandage.x+17,bandage.y+17],[bandage.x,bandage.y],[bandage.pointerShape.x,bandage.pointerShape.y]);
+    await use(at,bandage.actions.find(a=>a.command.startsWith('examine ')).command,{name:'bandage-still-on-floor'});
+    assert.equal((await state()).score,full.score);
+    await move(357,181);
+    await use(null,'u',{to:pool});
+    await selectGlasses();
+    if(touch){await menu();await click('#tab-controls');await click('#menu-bag');}
+    else await page.keyboard.press('i');
+    const strap=page.getByRole('button',{name:'挂上望远镜',exact:true});
+    const beforeWear=await state();
+    if(touch)await strap.tap();else await strap.click();
+    await until(s=>s.lastCommand==='wear binoculars'&&s.turns===beforeWear.turns+1,'挂上望远镜');
+    const strapped=await drain();
+    records.push({command:'wear binoculars',input:'背包按钮',delta:1,lines:strapped});
+    if((await state()).heldItem)await click('#clear-hand');
+    await use(null,'d',{to:bottom});
+    await use(at,'take bandage',{name:'last-bandage-picked-up'});
+    const cleared=await state();
+    assert.equal(cleared.score,full.score);
+    assert.ok(cleared.inventory.includes('bandage'));assert.ok(cleared.inventory.includes('binoculars'));
+    assert.ok(!cleared.objects.some(o=>o.itemId));
+    await move(357,181);
+    await use(null,'u',{to:pool});
+    await saveReload('afloat-with-final-bandage',undefined,{
+      binoculars:'worn',bandage:'inventory',lemming:'destroyed',dead_lemming:'cage',
+    },initial);
+    return;
+  }
   if(process.argv.includes('--submerged-views')){
-    const glow=spot([282,104],[300,86],[300,86]);
-    const sediment=spot([249,204],[265,222],[265,222]);
     await load(file,{birdVisible:false});
     await use(deckGlasses,'take binoculars',{to:pool,cost:0});
     await use(null,'d',{to:bottom});

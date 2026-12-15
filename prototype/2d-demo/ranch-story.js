@@ -1,3 +1,4 @@
+import {recoverBinoculars} from './reservoir-salvage.js';
 import {ranchFoothillEntrance,southernFoothillEntrance} from './southern-foothills-story.js';
 import {bankObservations,bankFocus,ladderView,stairView,skyView} from './reservoir-observation.js';
 import {landingObservationEvents} from './windmill-landing-observation.js';
@@ -138,14 +139,6 @@ const opticActions = [
     }, text: '',
   },
 ];
-
-function recoverBinoculars(s) {
-  s.take(optics);
-  if (!s.hasFlag(scored)) {
-    s.addScore(1);
-    s.setFlag(scored);
-  }
-}
 
 function inspectFromBank(target,cn) {
   const setting=bankFocus[target];

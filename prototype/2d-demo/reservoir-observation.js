@@ -34,6 +34,7 @@ const millParts=new Map([
 // Keep visual verbs as "examine" so the same darkness rule also
 // covers looking around, checking the bottom and looking up.
 function submergedView(input){
+  if(['全部拿起','全部拿走','拿全部','打捞散物'].includes(input))return simple('take','all');
   if(/^(?:look up|抬头看|向上看|(?:examine|look at|x) (?:the )?surface|(?:观察|查看)水面)$/.test(input))
     return simple('examine','surface');
   if(/^(?:look around|look down|往下看|向下看|低头看)$/.test(input)||

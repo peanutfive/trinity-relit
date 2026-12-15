@@ -1,3 +1,4 @@
+import {handleSalvage} from './reservoir-salvage.js';
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
 import {parseBankObservation,freeBankObservation} from './reservoir-observation.js';
@@ -470,6 +471,7 @@ class ExplorationEngine extends GameEngine {
     if(handleRanchScreenObservation(this.state,this,command))return true;
     if(handleRanchBirdOffer(this.state,this,command))return true;
     if(handleRanchYardObservation(this.state,this,command))return true;
+    if(this.state.room==='underwater'&&reservoirBottomLit(this.state)&&handleSalvage(this.state,this,command))return true;
     if(handleRanchCarry(this.state,this,command))return true;
     if(handleJapanAirAction(this.state,this,command))return true;
     if(handleSkinkCauldron(this.state,this,command))return true;

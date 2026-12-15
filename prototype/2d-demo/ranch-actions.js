@@ -1,3 +1,4 @@
+import {hasSubmergedCargo} from './reservoir-salvage.js';
 import { RANCH_HOUSE_ACCESS_LAYOUT } from './ranch-house-access-layout.js';
 import { RANCH_KITCHEN_LAYOUT } from './ranch-kitchen-layout.js';
 import { RANCH_CLOSET_LAYOUT } from './ranch-closet-layout.js';
@@ -158,8 +159,10 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   }
   if(state.room==='underwater'){
     if(!reservoirBottomLit(state))return objects;
+    const gather=observed?.has('underwater:bottom')&&hasSubmergedCargo(state);
     for(const [id,x,y,label,command] of [
-      ['surface',300,86,'抬头看','look up'],['bottom',265,222,'观察池底','examine bottom'],
+      ['surface',300,86,'抬头看','look up'],
+      ['bottom',265,222,gather?'打捞散物':'观察池底',gather?'take all':'examine bottom'],
     ]){
       objects.push({id:'underwater:'+id,kind:'ranch_view',baked:true,x,y,label,radius:15,
         pointerShape:{kind:'ellipse',x,y,rx:16,ry:10,priority:-1},physicalHint:label,actions:[{label,command}]});
