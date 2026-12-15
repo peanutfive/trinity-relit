@@ -12,7 +12,10 @@ export const southernFoothillEntrance={to:SOUTHERN_FOOTHILLS,walkTurns:30,
   act(s){s.setCnt(originCounter,Math.max(0,origins.indexOf(s.room)));}};
 
 function isSteep(s,direction){
-  if(s.room===RANCH_FOOTHILLS)return steep.includes(direction);
+  if(s.room===RANCH_FOOTHILLS){
+    if(direction==='se' && southeastRidgeApproaches.has(ridgeApproach(s)))return false;
+    return steep.includes(direction);
+  }
   if(direction==='ne')return !!origins[s.counters?.[originCounter]];
   return direction==='e'||direction==='se';
 }
@@ -42,26 +45,31 @@ export function southernFoothillRoom(toFlat,toDirt,horizonEvents){
 }
 
 const ridgeOrigin='ranch_foothills_origin';
-const ridgeApproaches=[null,'nw_ranch','tower_eastern_foothills','east_of_tower','shallow_crater','ne_of_tower'];
+const ridgeApproaches=[null,'nw_ranch','tower_eastern_foothills','east_of_tower','shallow_crater','ne_of_tower',
+  'ne_ranch','north_reservoir'];
+const southeastRidgeApproaches=new Set(['ne_ranch','north_reservoir']);
+const ridgeApproach=s=>ridgeApproaches[s.counters?.[ridgeOrigin]];
 export const towerSideRidgeEntrance={to:RANCH_FOOTHILLS,walkTurns:20,
   text:'You walk for several minutes.\n\n你走了几分钟。',
   act(s){s.setCnt(ridgeOrigin,ridgeApproaches.indexOf(s.room));}};
 
 export const ranchFoothillEntrance={to:RANCH_FOOTHILLS,chapter:'desert',walkTurns:20,
   text:'You amble for several minutes.\n\n你缓步走了几分钟。',
-  act(s){s.setCnt(ridgeOrigin,1);}};
+  act(s){s.setCnt(ridgeOrigin,ridgeApproaches.indexOf(s.room));}};
 
 export const southboundRidge={to:RANCH_FOOTHILLS,walkTurns:30,
   act(s){s.setCnt(ridgeOrigin,2);}};
 
 export function ranchFoothillRoom(horizonEvents,northRoute){
-  const back={to:'nw_ranch',chapter:'ranch',walkTurns:30};
   return {name:'Foothills',cn:'牧场北麓',
     desc:()=>'Rugged foothills slope eastward, away from the desert wasteland.\n\n荒凉的沙漠向东渐渐升高，连上崎岖的山麓。',
     exits(s){
-      const origin=ridgeApproaches[s.counters?.[ridgeOrigin]];
-      const exits=origin==='nw_ranch'?{s:back,sw:back}:{};
-      if(origin && origin!=='nw_ranch'){
+      const origin=ridgeApproach(s);
+      const ranchReturn=origin==='nw_ranch' || southeastRidgeApproaches.has(origin);
+      const back={to:origin,chapter:'ranch',walkTurns:30};
+      const exits=ranchReturn?{s:back,sw:back}:{};
+      if(southeastRidgeApproaches.has(origin))exits.se=back;
+      if(origin && !ranchReturn){
         exits.s={to:SOUTHERN_FOOTHILLS,possibleTargets:[SOUTHERN_FOOTHILLS,'north_reservoir'],walkTurns:30,
           chapter:to=>to==='north_reservoir'?'ranch':null,
           act(state,engine,to){if(to===SOUTHERN_FOOTHILLS)southernFoothillEntrance.act(state);}};
@@ -72,6 +80,7 @@ export function ranchFoothillRoom(horizonEvents,northRoute){
       const backWest={to:origin,walkTurns:30};
       if(origin==='shallow_crater' || origin==='east_of_tower')exits.sw=backWest;
       if(origin==='east_of_tower' || origin==='shallow_crater' || origin==='ne_of_tower')exits.w=backWest;
+      else if(origin==='north_reservoir')exits.w=back;
       else if(origin)exits.w={to:'east_of_tower',possibleTargets:['east_of_tower','shallow_crater'],walkTurns:30};
       if(origin==='east_of_tower' || origin==='ne_of_tower')exits.nw=backWest;
       else if(origin){
@@ -79,7 +88,7 @@ export function ranchFoothillRoom(horizonEvents,northRoute){
           act(state,engine,to){if(to===northRoute.to)northRoute.act(state,engine,to);}};
       }
       exits.n=northRoute;
-      for(const dir of steep)exits[dir]={to:RANCH_FOOTHILLS,when:()=>false,fail:steepFoothillText};
+      for(const dir of steep)if(isSteep(s,dir))exits[dir]={to:RANCH_FOOTHILLS,when:()=>false,fail:steepFoothillText};
       return exits;
     },
     events:foothillEvents(RANCH_FOOTHILLS,horizonEvents,['ne','e'])};

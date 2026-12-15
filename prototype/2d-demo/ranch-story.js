@@ -504,7 +504,21 @@ export const RANCH_STORY_ROOMS = {
     },
     events: [inspectFromSouth('windmill', '风车'), inspectFromSouth('reservoir', '蓄水池'), ...opticActions],
   },
-  north_reservoir: { ...RANCH.north_reservoir, events: opticActions },
+  ne_ranch: {
+    ...RANCH.ne_ranch,
+    exits(s) {
+      return {...RANCH.ne_ranch.exits(s), n:ranchFoothillEntrance,
+        ne:ranchFoothillEntrance, nw:ranchFoothillEntrance};
+    },
+  },
+  north_reservoir: {
+    ...RANCH.north_reservoir,
+    exits(s) {
+      return {...RANCH.north_reservoir.exits(s), n:ranchFoothillEntrance,
+        ne:ranchFoothillEntrance, e:ranchFoothillEntrance, nw:ranchFoothillEntrance};
+    },
+    events:opticActions,
+  },
   under_windmill: {
     ...RANCH.under_windmill,
     onEnter: restoreWindmillState,

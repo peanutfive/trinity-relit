@@ -326,10 +326,48 @@ test('从东面山麓进入北麓后，南与西南的每个目的地都在画�
     const exits=sceneExits(destination,next);
     const arrival=roomArrival(scene,{fromRoom:ridge,direction:heading,exits});
     assert.deepEqual([arrival.x,arrival.y],point);assert.equal(arrival.entrance,entry);
-    assert.equal(arrival.matched,false);
+    assert.equal(arrival.matched,destination!=='southern_foothills');
     assert.ok(exits.every(exit=>Math.hypot(arrival.x-exit.x,arrival.y-exit.y)>exit.radius+7));
     assert.ok(sceneBoundaries(destination,next).every(edge=>Math.hypot(arrival.x-edge.x,arrival.y-edge.y)>=49));
     assert.ok(isSegmentWalkable(scene,arrival,ground),destination);
     assert.deepEqual(findPath(scene,arrival,scene.spawn).at(-1),scene.spawn);
+  }
+});
+
+test('牧场东北角和北岸各条山路能从原有环道踏入，折返可沿对应肩口走回环道',()=>{
+  const ridge='ranch_foothills';
+  const paths={
+    n:[[248,108],[246,91],[239,73],[237,56],[234,41]],
+    nw:[[125,92],[110,78],[87,68],[72,59],[61,48]],
+    ne:[[335,99],[342,78],[356,69],[373,56]],
+    e:[[360,106],[389,99],[421,88],[446,81],[465,80]],
+  };
+  for(const from of ['ne_ranch','north_reservoir']){
+    const scene=SCENES[from];
+    for(const point of [[102,45],[303,61],[454,28],[320,189]])assert.ok(isBlocked(scene,...point));
+    const outbound=from==='north_reservoir'?['nw','n','ne','e']:['nw','n','ne'];
+    for(const dir of outbound){
+      const state=roomState(from),path=paths[dir];
+      assert.deepEqual(findPath(scene,scene.spawn,path[0]).at(-1),path[0]);
+      for(let i=1;i<path.length;i++)assert.ok(isSegmentWalkable(scene,path[i-1],path[i]));
+      const exit=sceneExits(from,state).find(edge=>edge.dir===dir);
+      assert.equal(exit.target,ridge);assert.deepEqual([exit.x,exit.y],path.at(-1));
+      assert.ok(approachingExit(exit,{x:path.at(-2)[0],y:path.at(-2)[1]},exit));
+      ROOMS[from].exits(state)[dir].act(state);state.room=ridge;state.chapter='desert';
+      const edges=sceneExits(ridge,state);
+      const entry=roomArrival(SCENES[ridge],{fromRoom:from,direction:dir,exits:edges});
+      const expected={n:['s',228,236],ne:['sw',111,238],nw:['se',415,202],e:['w',61,185]}[dir];
+      assert.deepEqual([entry.entrance,entry.x,entry.y],expected);assert.ok(entry.matched);
+      assert.ok(edges.every(edge=>Math.hypot(entry.x-edge.x,entry.y-edge.y)>edge.radius+7));
+      assert.ok(isSegmentWalkable(SCENES[ridge],entry,SCENES[ridge].exitAnchors[entry.entrance]));
+      for(const edge of edges.filter(edge=>edge.target===from)){
+        const returns=sceneExits(from,roomState(from));
+        const landing=roomArrival(scene,{fromRoom:ridge,direction:edge.dir,exits:returns});
+        const returnSide={se:'nw',s:'n',sw:'ne',w:'e'}[edge.dir];
+        assert.equal(landing.entrance,returnSide);assert.ok(landing.matched);
+        assert.ok(returns.every(exit=>Math.hypot(landing.x-exit.x,landing.y-exit.y)>exit.radius+7));
+        assert.deepEqual(findPath(scene,landing,scene.spawn).at(-1),scene.spawn);
+      }
+    }
   }
 });

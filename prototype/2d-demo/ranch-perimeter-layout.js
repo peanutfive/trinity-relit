@@ -1,4 +1,5 @@
 import { across, along } from './desert-trails-layout.js';
+import {northRanchScrub} from './ranch-foothills-layout.js';
 
 // Coordinates are feet on the 480 × 288 background. Chapter rules supply the
 // destinations. Reserved scenery has no exit sensor.
@@ -65,14 +66,20 @@ export const RANCH_PERIMETER_LAYOUT = {
       along([[113,217,266],[130,210,275],[145,222,278],[165,231,282],[191,233,282],
         [220,232,281],[242,230,279],[266,226,276],[288,223,273]]),
       across([[248,104,121],[271,99,114],[309,93,107],[355,90,104],[410,90,103],[480,89,102]]),
+      ...northRanchScrub.paths,
     ],
-    exitAnchors: { w:[16,88], s:[249,275], e:[461,96] },
+    exitAnchors: { w:[16,88], s:[249,275], e:[461,96],...northRanchScrub.anchors },
+    exitApproaches:northRanchScrub.approaches,
+    exitLabelAnchors:northRanchScrub.labels,
     hiddenExitDirs: ['se','sw','in'],
     sourceArrivals: {
       nw_ranch:{x:57,y:88,face:'right',entrance:'w'},
       front_yard:{x:255,y:236,face:'up',entrance:'s'},
       north_reservoir:{x:422,y:97,face:'left',entrance:'e'},
-      ranch_foothills:{x:333,y:99,face:'left',entrance:'ne'},
+      ranch_foothills:{x:242,y:100,face:'down',entrance:'n',byDirection:{
+        sw:{x:333,y:99,face:'left',entrance:'ne'},
+        se:{x:93,y:71,face:'right',entrance:'nw'},
+      }},
     },
     blockedPolygons: [
       [[0,106],[104,111],[150,116],[183,129],[202,147],[214,172],[214,210],

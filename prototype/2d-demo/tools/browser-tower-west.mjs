@@ -251,7 +251,8 @@ async function play(touch){
     assert.equal(after.navigation.arrival?.fromRoom,before.room);
     const expectedEntrance=typeof entrance==='object'?entrance[after.room]:entrance;
     if(expectedEntrance)assert.equal(after.navigation.arrival?.entrance,expectedEntrance);
-    assert.equal(after.navigation.arrival.matched,returnExit);
+    const expectedReturn=typeof returnExit==='function'?returnExit(after.room):returnExit;
+    assert.equal(after.navigation.arrival.matched,expectedReturn);
     assert.ok(after.exits.every(e=>exitDistance(e,after.player)>e.radius),'返程落点落在出口感应范围内');
     assert.ok(after.roadrunner.joined);assert.equal(after.roadrunner.visible,birdFollows);
     assert.equal(after.roadrunner.birdRoom,birdFollows?after.room:before.roadrunner.birdRoom);
@@ -486,6 +487,10 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(process.argv.includes('--north-ranch-ridge')){
+      const {playNorthRanchRidge}=await import('./browser-north-ranch-ridge.mjs');
+      await playNorthRanchRidge({load,walk,saveReload,state,approaches,source,records,device,evidence,page,click,menu,until,shot});return;
+    }
     if(process.argv.includes('--ridge-northwest')){
       const {playNorthwestRidge}=await import('./browser-northwest-ridge.mjs');
       await playNorthwestRidge({load,walk,state,saveReload,map,approaches,source,records,page});return;

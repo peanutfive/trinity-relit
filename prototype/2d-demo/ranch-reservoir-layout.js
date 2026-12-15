@@ -1,4 +1,5 @@
 import { across, along } from './desert-trails-layout.js';
+import {northRanchScrub} from './ranch-foothills-layout.js';
 
 // Coordinates follow the two banks of the dirt paths in each 480 × 288 plate.
 // Matching stairs share a single F hotspot per scene; water and ladder stops
@@ -14,16 +15,21 @@ export const RANCH_RESERVOIR_LAYOUT = {
         [179,55,83],[201,45,72],[226,32,61],[246,23,51],[270,10,41],[288,4,34]]),
       along([[111,350,380],[126,361,399],[142,380,414],[161,393,427],
         [185,407,441],[207,419,454],[231,429,466],[253,439,478],[275,449,488],[288,455,492]]),
+      ...northRanchScrub.paths,
+      across([[340,99,118],[361,96,120],[387,88,110],[411,78,103],[432,74,95],
+        [450,70,92],[480,69,91]]),
     ],
-    exitAnchors:{w:[16,89],sw:[23,275],se:[464,275]},
-    exitApproaches:{w:[-1,0],sw:[-0.6,1],se:[0.6,1]},
+    exitAnchors:{w:[16,89],sw:[23,275],se:[464,275],e:[465,80],...northRanchScrub.anchors},
+    exitApproaches:{w:[-1,0],sw:[-0.6,1],se:[0.6,1],e:[1,-.1],...northRanchScrub.approaches},
+    exitLabelAnchors:{...northRanchScrub.labels,e:[427,48]},
     sourceArrivals:{
       ne_ranch:{x:59,y:92,face:'right',entrance:'w'},
       front_yard:{x:45,y:229,face:'up',entrance:'sw'},
       under_windmill:{x:448,y:231,face:'up',entrance:'se'},
-      // Both approaches reach the strip north of the reservoir wall.
       ranch_foothills:{x:242,y:100,face:'down',entrance:'n',byDirection:{
         sw:{x:345,y:108,face:'left',entrance:'ne'},
+        se:{x:93,y:71,face:'right',entrance:'nw'},
+        w:{x:422,y:84,face:'left',entrance:'e'},
       }},
     },
     hiddenExitDirs:['s'],

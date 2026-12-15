@@ -1,3 +1,22 @@
+import {along} from './desert-trails-layout.js';
+
+// Both adjacent ranch views show this rock band and the same dry gaps between shrubs.
+export const northRanchScrub={
+  paths:[
+    along([[38,39,69],[48,46,75],[60,55,89],[68,71,101],[78,89,128],[92,102,145],[105,112,153]]),
+    along([[30,217,251],[41,217,252],[57,220,255],[73,221,257],[91,227,267],[108,225,270],[128,222,265]]),
+    along([[43,362,395],[56,354,391],[69,336,377],[79,324,361],[93,314,357],[110,310,358]]),
+  ],
+  anchors:{nw:[61,48],n:[234,41],ne:[373,56]},
+  approaches:{nw:[-.8,-1],n:[0,-1],ne:[.8,-1]},
+  labels:{nw:[198,53],n:[237,23],ne:[369,28]},
+};
+
+const fromNorthRanch={x:228,y:236,face:'up',entrance:'s',byDirection:{
+  ne:{x:111,y:238,face:'up',entrance:'sw'},
+  nw:{x:415,y:202,face:'left',entrance:'se'},
+}};
+
 // Coordinates are feet in the 480 × 288 game canvas.
 export const RANCH_FOOTHILLS_LAYOUT={ranch_foothills:{
   chapter:'desert',objectId:225,image:'./assets/desert-ranch-foothills-v1.webp',
@@ -11,10 +30,14 @@ export const RANCH_FOOTHILLS_LAYOUT={ranch_foothills:{
   exitAnchors:{n:[128,139],ne:[194,156],e:[328,177],se:[453,196],
     s:[228,274],sw:[78,267],w:[18,184],nw:[51,132]},
   exitApproaches:{n:[-.4,-1],ne:[.5,-1],e:[.8,-.6],se:[1,-.15],sw:[-.7,1]},
-  exitLabels:{ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
+  lockedExitLabels:{ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
   exitLabelAnchors:{n:[197,97],nw:[150,78],ne:[205,124],e:[316,143],se:[423,162]},
   sourceArrivals:{
     nw_ranch:{x:228,y:236,face:'up',entrance:'s'},
+    ne_ranch:fromNorthRanch,
+    north_reservoir:{...fromNorthRanch,byDirection:{...fromNorthRanch.byDirection,
+      e:{x:61,y:185,face:'right',entrance:'w'},
+    }},
     tower_eastern_foothills:{x:130,y:177,face:'down',entrance:'n'},
     ne_of_tower:{x:61,y:185,face:'right',entrance:'w',byDirection:{
       se:{x:78,y:165,face:'down',entrance:'nw'},
