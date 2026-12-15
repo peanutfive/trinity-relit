@@ -30,16 +30,21 @@ export function handleFoothillSlope(s,engine,command){
   return true;
 }
 
-export function easternFoothillRooms(westward,horizonEvents){
+export function easternFoothillRooms(westward,horizonEvents,southboundRidge){
   return {[EASTERN_FOOTHILLS]:{
     name:'Foothills',cn:'东面山麓',
     desc:()=> 'The trackless desert slopes upward to join the foothills in the east.\n\n荒漠中无路可循。地势向东渐渐升高，一直连到山脚。',
     exits(s){
-      const origin=approaches[s.counters?.[sourceCounter]];
+      const source=s.counters?.[sourceCounter];
+      const origin=Number.isInteger(source)?approaches[source]:undefined;
       const exits={w:westward,sw:origin?{to:origin,walkTurns:30}
         :{to:north,possibleTargets:[north,northeast],walkTurns:30}};
-      // Other approaches can still lead to the unauthored southern foothills.
+      // Only the approach from northeast of the tower fixes the southern return.
       if(origin===northeast)exits.s={to:northeast,walkTurns:30};
+      else if(origin!==undefined){
+        exits.s={to:southboundRidge.to,possibleTargets:[southboundRidge.to,northeast],walkTurns:30,
+          act(state,engine,destination){if(destination===southboundRidge.to)southboundRidge.act(state);}};
+      }
       for(const dir of trackless)exits[dir]={to:EASTERN_FOOTHILLS,when:()=>false,fail:tracklessDesertRefusal};
       for(const dir of steep)exits[dir]={to:EASTERN_FOOTHILLS,when:()=>false,fail:steepSlope};
       return exits;

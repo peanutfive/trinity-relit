@@ -2,7 +2,7 @@ export const RANCH_FOOTHILLS='ranch_foothills';
 export const SOUTHERN_FOOTHILLS='southern_foothills';
 const dirt='southern_dirt_road',flat='highway_eastern_desert';
 const southeastRanch='se_ranch';
-const originCounter='southern_foothills_origin',origins=[null,dirt,flat,southeastRanch];
+const originCounter='southern_foothills_origin',origins=[null,dirt,flat,southeastRanch,RANCH_FOOTHILLS];
 const steep=['ne','e','se'];
 export const steepFoothillText='The foothills are much too steep and rugged to climb.\n\n山坡又陡又崎岖，实在爬不上去。';
 const foothillView='The foothills are as rugged and formidable as the mountains beyond them.\n\n眼前的山麓和更远处的群山一样崎岖险峻。';
@@ -45,12 +45,22 @@ export const ranchFoothillEntrance={to:RANCH_FOOTHILLS,chapter:'desert',walkTurn
   text:'You amble for several minutes.\n\n你缓步走了几分钟。',
   act(s){s.setCnt('ranch_foothills_origin',1);}};
 
-export function ranchFoothillRoom(horizonEvents){
+export const southboundRidge={to:RANCH_FOOTHILLS,walkTurns:30,
+  act(s){s.setCnt('ranch_foothills_origin',2);}};
+
+export function ranchFoothillRoom(horizonEvents,northRoute){
   const back={to:'nw_ranch',chapter:'ranch',walkTurns:30};
   return {name:'Foothills',cn:'牧场北麓',
     desc:()=>'Rugged foothills slope eastward, away from the desert wasteland.\n\n荒凉的沙漠向东渐渐升高，连上崎岖的山麓。',
     exits(s){
       const exits=s.counters?.ranch_foothills_origin===1?{s:back,sw:back}:{};
+      if(s.counters?.ranch_foothills_origin===2){
+        exits.s={to:SOUTHERN_FOOTHILLS,possibleTargets:[SOUTHERN_FOOTHILLS,'north_reservoir'],walkTurns:30,
+          chapter:to=>to==='north_reservoir'?'ranch':null,
+          act(state,engine,to){if(to===SOUTHERN_FOOTHILLS)southernFoothillEntrance.act(state);}};
+        exits.sw={to:'north_reservoir',possibleTargets:['north_reservoir','ne_ranch'],walkTurns:30,chapter:'ranch'};
+      }
+      exits.n=northRoute;
       for(const dir of steep)exits[dir]={to:RANCH_FOOTHILLS,when:()=>false,fail:steepFoothillText};
       return exits;
     },

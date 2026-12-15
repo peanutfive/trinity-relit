@@ -467,7 +467,7 @@ test('从塔脚抬头辨认塔北的南方地标，再绕山麓、西侧土路�
     await act(direction,neighbor,20);
     assert.equal(roadrunnerView(engine.state).birdRoom,neighbor);
     await engine.deserialize(engine.serialize());
-    if(neighbor===foot)assert.equal(engine.currentRoom().exits(engine.state).s,undefined);
+    if(neighbor===foot)assert.deepEqual(engine.currentRoom().exits(engine.state).s.possibleTargets,['ranch_foothills','ne_of_tower']);
     await act(back,north,neighbor===foot?30:20);
     await act('s','base_of_tower',20);
     assert.ok(engine.state.has('spade')&&roadrunnerView(engine.state).visible);
@@ -494,11 +494,11 @@ test('从塔北或塔东北步入荒地和山麓，原版返程在读档后仍�
     assert.match(await act('ne',foot,20),/You walk for several minutes/);
     await engine.deserialize(engine.serialize());
     if(origin===east)assert.equal(engine.currentRoom().exits(engine.state).s.to,east);
-    else assert.equal(engine.currentRoom().exits(engine.state).s,undefined);
+    else assert.deepEqual(engine.currentRoom().exits(engine.state).s.possibleTargets,['ranch_foothills','ne_of_tower']);
     await act('sw',origin,30);
     await engine.deserialize(flatSave);
     await act('e',foot,30);
-    assert.equal(engine.currentRoom().exits(engine.state).s,undefined);
+    assert.deepEqual(engine.currentRoom().exits(engine.state).s.possibleTargets,['ranch_foothills','ne_of_tower']);
     assert.deepEqual(engine.currentRoom().exits(engine.state).sw.possibleTargets,[north,east]);
     await act('w',EASTERN_DESERT,30);
     assert.equal(easternDesertOrigin(engine.state),null);

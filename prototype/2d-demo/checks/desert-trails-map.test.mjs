@@ -355,3 +355,44 @@ test('从牧场西北角发现北麓后，地图分别记录北口和两个返�
   assert.deepEqual(map.nodes.map(n=>n.id),[hill]);
   assert.deepEqual(map.nodes[0].exits.filter(e=>e.to===ranch).map(e=>e.direction),['s','sw']);
 });
+
+test('牧场北麓北行连接东面山麓，未走过的南返分支留白，查图不选择终点',t=>{
+  const ridge='ranch_foothills', east='tower_eastern_foothills', fork='ne_of_tower';
+  const state=new GameState();
+  state.chapter='desert';state.room=ridge;state.visited=new Set([ridge]);
+  const scenes=Object.fromEntries([ridge,east,fork].map(id=>[id,{chapter:'desert'}]));
+  const chart=()=>buildChapterMap({state,scenes,rooms:DESERT_ROOMS});
+  assert.equal(chart().edges.length,0);
+  DESERT_ROOMS[ridge].exits(state).n.act(state);
+  state.room=east;state.visited.add(east);
+  t.mock.method(Math,'random',()=>assert.fail('打开地图不应抽取方向'));
+  const model=chart(),nodes=illustratedMapNodes(model);
+  const north=nodes.find(n=>n.id===east),south=nodes.find(n=>n.id===ridge);
+  assert.ok(north.y<south.y && north.x===south.x);
+  const returns=map=>map.edges.filter(e=>e.from===east && e.direction==='s');
+  assert.deepEqual(returns(model).map(e=>e.to),[ridge]);
+  assert.ok(returns(model)[0].uncertain);
+  assert.ok(model.edges.every(e=>chartConnection(e,nodes,'desert',model.edges).schematic));
+  state.visited.add(fork);
+  assert.deepEqual(new Set(returns(chart()).map(e=>e.to)),new Set([ridge,fork]));
+});
+
+test('北麓由北侧抵达后，南边两条路只标已访去处，旧牧场北口不再是返程',t=>{
+  const ridge='ranch_foothills', hill='southern_foothills', shore='north_reservoir';
+  const state=new GameState();
+  state.chapter='desert';state.room=ridge;state.setCnt('ranch_foothills_origin',2);
+  state.visited=new Set([ridge,'nw_ranch',shore]);
+  const scenes=Object.fromEntries([ridge,hill,shore,'nw_ranch','ne_ranch'].map(id=>
+    [id,{chapter:[ridge,hill].includes(id)?'desert':'ranch'}]));
+  const routes=()=>buildChapterMap({state,scenes}).nodes.find(n=>n.id===ridge).exits;
+  t.mock.method(Math,'random',()=>assert.fail('打开地图不应抽取山路去向'));
+  assert.deepEqual(routes().map(e=>[e.direction,e.to,e.chapterLabel]),[
+    ['s',shore,'牧场'],['sw',shore,'牧场'],
+  ]);
+  state.visited.add(hill);state.visited.add('ne_ranch');
+  const links=routes();
+  assert.deepEqual(links.map(e=>[e.direction,e.to]),[
+    ['s',hill],['s',shore],['sw',shore],['sw','ne_ranch'],
+  ]);
+  assert.ok(links.every(e=>e.label.includes('可能抵达')));
+});

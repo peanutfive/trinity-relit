@@ -45,6 +45,7 @@ export const DESERT_ARRIVAL_LAYOUT = {
     exitLabels:{n:'北 · 荒漠',nw:'西北 · 荒漠',ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
     exitApproaches:{nw:[-.8,-1],ne:[.9,-1],se:[1,.55]},
     sourceArrivals:{
+      ranch_foothills:{x:235,y:237,face:'up',entrance:'s'},
       tower_eastern_desert:{x:53,y:184,face:'right',entrance:'w'},
       north_of_tower:{x:156,y:238,face:'up',entrance:'sw'},
       ne_of_tower:{x:235,y:237,face:'up',entrance:'s',byDirection:{

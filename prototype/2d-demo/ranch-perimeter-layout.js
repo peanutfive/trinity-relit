@@ -72,6 +72,7 @@ export const RANCH_PERIMETER_LAYOUT = {
       nw_ranch:{x:57,y:88,face:'right',entrance:'w'},
       front_yard:{x:255,y:236,face:'up',entrance:'s'},
       north_reservoir:{x:422,y:97,face:'left',entrance:'e'},
+      ranch_foothills:{x:333,y:99,face:'left',entrance:'ne'},
     },
     blockedPolygons: [
       [[0,106],[104,111],[150,116],[183,129],[202,147],[214,172],[214,210],

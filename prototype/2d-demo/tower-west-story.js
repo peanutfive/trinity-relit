@@ -1,4 +1,4 @@
-import {RANCH_FOOTHILLS,ranchFoothillRoom,SOUTHERN_FOOTHILLS,southernFoothillRoom,handleSouthernFoothills} from './southern-foothills-story.js';
+import {RANCH_FOOTHILLS,ranchFoothillRoom,southboundRidge,SOUTHERN_FOOTHILLS,southernFoothillRoom,handleSouthernFoothills} from './southern-foothills-story.js';
 import {SOUTHERN_DIRT_ROAD,enterSouthernDirtRoad,southernDirtRoadRoom,tracklessSouthDirections} from './southern-dirt-road-story.js';
 import {SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
 import {easternFoothillRooms,enterFoothills,handleFoothillSlope,towerWalkText,EASTERN_FOOTHILLS} from './eastern-foothills-story.js';
@@ -165,13 +165,14 @@ function landscapeEvents(room,trail){
 }
 
 export const TOWER_WEST_ROOMS={
-  [RANCH_FOOTHILLS]:ranchFoothillRoom(horizonEvents),
+  [RANCH_FOOTHILLS]:ranchFoothillRoom(horizonEvents,{...enterFoothills(RANCH_FOOTHILLS),
+    text:'You walk along for several minutes.\n\n你沿路走了几分钟。'}),
   [SOUTHERN_FOOTHILLS]:southernFoothillRoom(easternHighwayDesertEntrance,enterSouthernDirtRoad(SOUTHERN_FOOTHILLS),horizonEvents),
   [SOUTHERN_DIRT_ROAD]:southernDirtRoadRoom({...easternHighwayDesertEntrance,walkTurns:30,text:towerWalkText},horizonEvents,tracklessDesertRefusal),
   [EASTERN_HIGHWAY_DESERT]:easternHighwayDesertRoom(horizonEvents),
   [WESTERN_HIGHWAY_DESERT]:westernHighwayDesertRoom(horizonEvents),
   ...SOUTH_DESERT_ROOMS,
-  ...easternFoothillRooms(enterEasternDesert(EASTERN_FOOTHILLS),horizonEvents),
+  ...easternFoothillRooms(enterEasternDesert(EASTERN_FOOTHILLS),horizonEvents,southboundRidge),
   ...easternTowerRooms({enterEasternDesert,enterFoothills,horizonEvents}),
   ...southTowerRooms(horizonEvents),
   parked_jeep_interior:parkedJeepRoom,

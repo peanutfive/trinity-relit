@@ -281,3 +281,55 @@ test('西北角的北向岔路与原西北斜路分开，两条山麓回程都�
     assert.deepEqual(findPath(hills,hills.spawn,landmark.approach).at(-1),landmark.approach);
   for(const point of [[452,265],[401,248],[320,110],[150,82]])assert.ok(isBlocked(hills,...point));
 });
+
+test('北麓北口通向东面山麓的南口，南返两种目的地分别落在对应来路',()=>{
+  const south='ranch_foothills',east='tower_eastern_foothills',tower='ne_of_tower';
+  const state=roomState(south,'desert');
+  const northRoute=DESERT_ROOMS[south].exits(state).n;
+  const oldEast=roomState(east,'desert');
+  assert.ok(!sceneExits(east,oldEast).some(exit=>exit.dir==='s'));
+  northRoute.act(state);state.room=east;
+  const eastExits=sceneExits(east,state);
+  const southExit=eastExits.find(exit=>exit.dir==='s');
+  assert.deepEqual(southExit.possibleTargets,[south,tower]);
+  assert.ok(!sceneBoundaries(east,state).some(exit=>exit.dir==='s'));
+  const crossings=[
+    [south,'n',east,'s',[235,237],eastExits,[[235,253],[235,265],[235,274]]],
+    [east,'s',south,'n',[130,177],sceneExits(south,roomState(south,'desert')),[[142,160],[134,149],[128,139]]],
+    [east,'s',tower,'n',[227,234],SCENES[tower].exits,[[225,252],SCENES[tower].exitAnchors.n]],
+  ];
+  for(const [from,heading,to,entrance,feet,exits,path] of crossings){
+    const scene=SCENES[to],arrival=roomArrival(scene,{fromRoom:from,direction:heading,exits});
+    assert.ok(arrival.matched);assert.equal(arrival.entrance,entrance);assert.deepEqual([arrival.x,arrival.y],feet);
+    assert.ok(exits.every(exit=>Math.hypot(arrival.x-exit.x,arrival.y-exit.y)>exit.radius+7));
+    const samples=[feet,...path];
+    for(let i=1;i<samples.length;i++)assert.ok(isSegmentWalkable(scene,samples[i-1],samples[i]),to);
+    assert.deepEqual(findPath(scene,arrival,scene.spawn).at(-1),scene.spawn);
+  }
+});
+
+test('从东面山麓进入北麓后，南与西南的每个目的地都在画中的山脚或路肩落地',()=>{
+  const ridge='ranch_foothills';
+  const state=roomState(ridge,'desert');state.setCnt('ranch_foothills_origin',2);
+  const routes=sceneExits(ridge,state);
+  for(const [heading,destination,entry,point,ground] of [
+    ['s','southern_foothills','n',[179,209],[198,220]],
+    ['s','north_reservoir','n',[242,100],[215,105]],
+    ['sw','north_reservoir','ne',[345,108],[294,105]],
+    ['sw','ne_ranch','ne',[333,99],[289,103]],
+  ]){
+    const route=routes.find(exit=>exit.dir===heading);
+    assert.ok(route.possibleTargets.includes(destination));
+    const scene=SCENES[destination],next=roomState(ridge,'desert');
+    DESERT_ROOMS[ridge].exits(state)[heading].act?.(next,undefined,destination);
+    next.room=destination;next.chapter=scene.chapter;
+    const exits=sceneExits(destination,next);
+    const arrival=roomArrival(scene,{fromRoom:ridge,direction:heading,exits});
+    assert.deepEqual([arrival.x,arrival.y],point);assert.equal(arrival.entrance,entry);
+    assert.equal(arrival.matched,false);
+    assert.ok(exits.every(exit=>Math.hypot(arrival.x-exit.x,arrival.y-exit.y)>exit.radius+7));
+    assert.ok(sceneBoundaries(destination,next).every(edge=>Math.hypot(arrival.x-edge.x,arrival.y-edge.y)>=49));
+    assert.ok(isSegmentWalkable(scene,arrival,ground),destination);
+    assert.deepEqual(findPath(scene,arrival,scene.spawn).at(-1),scene.spawn);
+  }
+});

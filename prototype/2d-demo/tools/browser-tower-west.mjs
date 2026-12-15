@@ -191,7 +191,7 @@ async function play(touch){
     }
     return [...input];
   }
-  async function walk(dir,to,entrance,{moves=20,interrupted=false,refused=false,refusalText=/荒漠|荒地|沙漠/,birdFollows=true,arrivalText}={}){
+  async function walk(dir,to,entrance,{moves=20,interrupted=false,arrivesAtDeadline=false,returnExit=true,refused=false,refusalText=/荒漠|荒地|沙漠/,birdFollows=true,arrivalText}={}){
     const before=await state(),targets=[to].flat();
     const exit=before.exits.find(e=>e.dir===dir&&(targets.includes(e.target)||refused));
     assert.ok(exit,before.room+' '+dir+' → '+to);await tick(550);
@@ -230,7 +230,8 @@ async function play(touch){
       records.push({refused:dir,lines,turns:after.turns});return;
     }
     if(interrupted){
-      assert.equal(after.room,before.room);assert.ok(after.dead);
+      if(arrivesAtDeadline)assert.ok(targets.includes(after.room));else assert.equal(after.room,before.room);
+      assert.ok(after.dead);
       assert.equal(after.turns,original.counters.desert_clock_arrival_turn+124);
       await drain();assert.equal((await state()).ending.phase,'bank');
       for(const phase of ['bank','boat','aboard']){
@@ -250,7 +251,7 @@ async function play(touch){
     assert.equal(after.navigation.arrival?.fromRoom,before.room);
     const expectedEntrance=typeof entrance==='object'?entrance[after.room]:entrance;
     if(expectedEntrance)assert.equal(after.navigation.arrival?.entrance,expectedEntrance);
-    assert.ok(after.navigation.arrival.matched);
+    assert.equal(after.navigation.arrival.matched,returnExit);
     assert.ok(after.exits.every(e=>exitDistance(e,after.player)>e.radius),'返程落点落在出口感应范围内');
     assert.ok(after.roadrunner.joined);assert.equal(after.roadrunner.visible,birdFollows);
     assert.equal(after.roadrunner.birdRoom,birdFollows?after.room:before.roadrunner.birdRoom);
@@ -485,9 +486,9 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
-    if(process.argv.includes('--ranch-running')||process.argv.includes('--western-ranch-running')||process.argv.includes('--crater-running')){
+    if(process.argv.includes('--ranch-running')||process.argv.includes('--western-ranch-running')||process.argv.includes('--crater-running')||process.argv.includes('--foothill-ridge')||process.argv.includes('--southern-ridge-branch')){
       const {playRanchRunning}=await import('./browser-ranch-running.mjs');
-      await playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession,walkWithKeys});return;
+      await playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession,walkWithKeys,walk,approaches,source,map,inspect});return;
     }
     if(process.argv.includes('--ranch-reservoir-time')||process.argv.includes('--north-reservoir-time')){
       const {playReservoirTime,playNorthernReservoirTime}=await import('./browser-ranch-reservoir-time.mjs');

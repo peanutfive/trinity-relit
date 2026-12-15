@@ -25,6 +25,7 @@ export const SOUTHERN_FOOTHILLS_LAYOUT={
       }},
       // The desert's southeast approach returns through the western plain.
       highway_eastern_desert:{x:52,y:205,face:'right',entrance:'w'},
+      ranch_foothills:{x:179,y:209,face:'down',entrance:'n'},
     },
     lookouts:{
       foothills:{approach:[296,208],points:[[278,148],[311,122],[361,104],[415,90],

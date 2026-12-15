@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 
 const bank='south_reservoir',corner='se_ranch',flat='highway_eastern_desert';
 
-export async function playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession,walkWithKeys}){
+export async function playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession,walkWithKeys,walk,approaches,source,map,inspect}){
   const mobile=device==='touch';
   const bankFile=join(evidence,'t149-reservoir-accepted',device+'-south-bank-from-corner.json');
   const cornerFile=join(evidence,'t148-southeast-first',device+'-southeast-before-trails.json');
@@ -56,6 +56,10 @@ export async function playRanchRunning({load,saveReload,state,evidence,device,po
     assert.deepEqual(s.inventory,before.inventory);assert.ok(s.roadrunner.visible);assert.equal(s.roadrunner.birdRoom,target);
     await drain();await watch();
     records.push({command,from:before.room,to:target,delta:cost,turns:s.turns,time:s.desertClock.display,entrance,foot});
+  }
+  if(process.argv.includes('--foothill-ridge')||process.argv.includes('--southern-ridge-branch')){
+    const {playFoothillRidge}=await import('./browser-foothill-ridge.mjs');
+    return playFoothillRidge({cross,load,saveReload,state,walk,approaches,source,records,evidence,device,map,inspect});
   }
   if(process.argv.includes('--western-ranch-running')||process.argv.includes('--crater-running')){
     const {playWesternTrails}=await import('./browser-western-ranch-running.mjs');

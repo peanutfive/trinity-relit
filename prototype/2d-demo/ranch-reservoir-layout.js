@@ -21,6 +21,10 @@ export const RANCH_RESERVOIR_LAYOUT = {
       ne_ranch:{x:59,y:92,face:'right',entrance:'w'},
       front_yard:{x:45,y:229,face:'up',entrance:'sw'},
       under_windmill:{x:448,y:231,face:'up',entrance:'se'},
+      // Both approaches reach the strip north of the reservoir wall.
+      ranch_foothills:{x:242,y:100,face:'down',entrance:'n',byDirection:{
+        sw:{x:345,y:108,face:'left',entrance:'ne'},
+      }},
     },
     hiddenExitDirs:['s'],
     blockedPolygons:[
