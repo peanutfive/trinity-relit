@@ -1,21 +1,5 @@
 // Coordinates refer to the room paintings at their 480 × 288 game size.
 const views = {
-  ne_yard: [
-    {
-      id: 'stone-wall', label: '石围墙', command: 'examine stone wall', feet: [373, 85],
-      polygons: [
-        [[115, 25], [210, 24], [304, 25], [399, 23], [408, 32], [405, 54],
-          [342, 52], [268, 59], [182, 53], [114, 58]],
-        [[400, 33], [414, 36], [432, 119], [449, 194], [469, 287], [439, 287],
-          [425, 210], [414, 134], [405, 75]],
-      ],
-    },
-    {
-      id: 'deck', label: '平台板沿', command: 'examine deck', feet: [233, 197],
-      polygons: [[[195, 205], [254, 205], [258, 212], [257, 244], [249, 244],
-        [248, 214], [195, 213]]],
-    },
-  ],
   bedroom: [
     {
       id: 'floor', label: '木地板', command: 'examine floor', feet: [104, 241],

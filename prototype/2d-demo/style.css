@@ -70,6 +70,13 @@ main,main:fullscreen{width:100%;height:100%;height:100dvh;margin:0;padding:0;max
 
 /* The portrait viewport has room below the landscape stage for reading. */
 @media (max-aspect-ratio: 3/4) {
+  /* Keep the item controls clear of the lower paths and door thresholds. */
+  .stage:has(#hand-kit:not([hidden])) { overflow:visible; }
+  .stage #hand-kit { top:calc(100% + 10px); bottom:auto; }
+  #hand-kit :is(#held-item,#clear-hand) { min-height:36px; min-width:36px; }
+  #hand-kit #hand-status { position:static; transform:none; padding:0 5px; border:0; }
+  .stage:has(#hand-kit:not([hidden])) #hint { top:calc(100% + 62px); bottom:auto; }
+  .stage:has(#hand-kit:not([hidden])) #surface-water { bottom:10px; }
   .stage:is(.reading-wall-map,.watching-lemming,.viewing-scene-detail) { overflow:visible; }
   .stage:is(.reading-wall-map,.watching-lemming,.viewing-scene-detail) #dialogue {
     top:calc(100% + 8px);

@@ -157,7 +157,7 @@ async function replay(touch) {
   }
   async function yardViews(){
     for(const [id,cmd,x,y,expected] of [
-      ['ne_yard:stone-wall','examine stone wall',260,42,/三四英尺/],
+      ['ne_yard:wall','examine stone wall',260,42,/三四英尺/],
       ['ne_yard:deck','examine deck',218,209,/看不清/]]){
       if(!touch)await approach(id);
       const {pages}=await action(cmd,touch?()=>point(x,y):()=>page.keyboard.press('f'),{screenshot:id.split(':')[1]});

@@ -307,8 +307,8 @@ export function drawRanchMotion(c,m,t) {
       c.translate(240,143);c.scale(zoom,zoom);
       const [cx,cy]=m.focusAt;
       c.drawImage(image,-cx,-cy,480,288);
-      if(m.overlay){
-        const overlay=propImage(m.overlay);
+      for(const url of m.overlays??[]){
+        const overlay=propImage(url);
         if(overlay)c.drawImage(overlay,-cx,-cy,480,288);
       }
       if(m.from==='se_ranch'||m.from==='se_yard'){

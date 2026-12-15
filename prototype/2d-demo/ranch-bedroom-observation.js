@@ -41,6 +41,7 @@ const actions={
 export function parseRanchBedroomObservation(s,raw){
   if(!visible[s.room])return null;
   const t=raw.trim().toLowerCase();
+  if(t==='examine outside door'&&s.room===yard)return null;
   const match=t.match(/^(examine|x|look at|search|look in|look inside|look through|look out|listen to|touch|feel|open|close) (?:the )?(.+)$/)
     ||t.match(/^(观察|查看|搜寻|搜索|搜查|透过|往外看|倾听|贴近听|触摸|摸|轻推|打开|关上|关闭)(.+)$/);
   if(!match)return null;
@@ -66,7 +67,7 @@ export function freeRanchBedroomObservation(s,cmd){
   }
   return null;
 }
-function floorDescription(s,ground){
+export function floorDescription(s,ground){
   const loose=s.roomItems().filter(id=>ITEMS[id]&&!ITEMS[id].fixed);
   const en=[],cn=[];
   for(const id of loose){
