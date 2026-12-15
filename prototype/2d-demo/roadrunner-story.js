@@ -116,6 +116,8 @@ export function advanceRoadrunner(s,e,openOnIsland) {
     // back into the room comes after glasses that were already on the floor.
     if(!s.inRoom('binoculars'))s.clearFlag('runner_followed_to_glasses');
     else if(previous!==s.room)s.setFlag('runner_followed_to_glasses');
+    if(!s.inRoom('ruby'))s.clearFlag('runner_returned_to_ruby');
+    else if(previous!==s.room)s.setFlag('runner_returned_to_ruby');
     s.setCnt(location,grounds.indexOf(s.room));
   }
 }
@@ -154,7 +156,7 @@ export function missingRoadrunnerTarget(s,action,cmd) {
   if(cmd.prep==='from' && boxNouns.includes(cmd.noun2) && s.room!=='base_of_tower')
     return "You can't see any box here.\n\n这里看不到箱子。";
   const canSee=s.has('ruby') || s.inRoom('ruby') || (s.room==='base_of_tower' && v.rubyOnBox)
-    || (v.perched && v.rubyInBeak) || (s.room==='kitchen' && loc==='cupboard');
+    || (v.visible && v.rubyInBeak) || (s.room==='kitchen' && loc==='cupboard');
   if(action==='drop' && !s.has('ruby')) return canSee ? notHeld : "You're not holding that.\n\n你手里没有那样东西。";
   return canSee ? null : missingRuby;
 }
@@ -189,6 +191,7 @@ export function performRoadrunnerAction(s,e,action,cmd) {
       e.print('You take the ruby off the box.\n\n你从箱盖上拿起了红宝石。');
       if(!s.hasFlag(scoreFlag)) {s.setFlag(scoreFlag);s.addScore(1);}
     } else if(source==='pocket') e.print('You take the ruby out of your pocket.\n\n你从口袋里取出红宝石。');
+    else if(s.chapter==='ranch')e.print('You pick up the ruby.\n\n你拾起了红宝石。');
     else e.print('Taken.\n\n你拿起了红宝石。');
     return;
   }

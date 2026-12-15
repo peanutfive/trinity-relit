@@ -1,3 +1,4 @@
+import {rubyExchange,sampleExchange} from './roadrunner-exchange.js';
 import { ranchMotion, ranchMotionRoom, drawRanchMotion } from './ranch-art.js';
 import { towerClimb, towerClimbFrame } from './shack-ladder-motion.js';
 import { sampleRoadrunnerBeat } from './roadrunner-art.js';
@@ -125,7 +126,12 @@ export function createNarrativeDirector() {
     // The follower enters on the landing side only after the cut.
     const showRanch=()=>push('ranch_'+ranch.kind,{id:`ranch_${ranch.kind}:${after.turns}`,room:before.room,motion:ranch,duration:ranch.duration});
     if(ranch?.kind==='wall_vault')showRanch();
-    if(companion?.kind==='optics'){
+    const exchange=rubyExchange(before,after,command);
+    if(exchange){
+      // A spoken request and the preceding handoff can share a turn.
+      push('companion_exchange',{id:'ruby_exchange:'+after.turns+':'+exchange.mode,room:after.room,
+        motion:exchange,duration:exchange.duration});
+    }else if(companion?.kind==='optics'){
       push('bird_optics',{id:'bird_optics:'+after.turns,duration:2.1});
     }else if(companion){
       const {duration}=sampleRoadrunnerBeat(companion.kind,0,companion);
@@ -271,16 +277,18 @@ export function createNarrativeDirector() {
     const encounter=active?.type?.startsWith('companion_') ? active :
       climbFrame?.room==='base_of_tower' ? queue.find(event=>event.type==='companion_drop') : null;
     if(encounter){
-      const m=encounter.motion,frame=sampleRoadrunnerBeat(m.kind,encounter===active?active.elapsed:0,m);
+      const m=encounter.motion,seconds=encounter===active?active.elapsed:0;
+      const frame=m.kind==='exchange'?sampleExchange(m,seconds):sampleRoadrunnerBeat(m.kind,seconds,m);
+      if(frame.hero)actorVisuals.exchangeHero=frame.hero;
       hiddenKinds.push('companion_bird');
-      if(frame.hideGroundRuby)hiddenKinds.push('tower_ruby');
+      if(frame.hideGroundRuby)hiddenKinds.push(m.kind==='exchange'?'ruby':'tower_ruby');
       if(frame.bird){
         const bird=frame.bird;
         const depthY=m.kind==='door'?152:m.kind==='drop'?Math.max(TOWER_BOX.y+.5,bird.y):bird.y;
         groundActors.push({id:'companion:arrival',kind:'companion_bird',x:bird.x,y:bird.y,depthY,visualOptions:bird});
       }
       if(frame.ruby)groundActors.push({id:'companion:falling-ruby',kind:'tower_ruby',
-        ...frame.ruby,depthY:TOWER_BOX.y+1});
+        ...frame.ruby,depthY:frame.ruby.depthY??TOWER_BOX.y+1});
     }
     return {currentEvent:type,eventId:active?.id||null,elapsed:active?.elapsed||0,duration:active?.duration||0,busy:Boolean(active?.busy||queue.some(event=>event.busy)),sceneRoom,hidePlayer:ranchHidesPlayer||Boolean(climbFrame)||japanFrame.hidePlayer||['pram_push','pram_runaway','pram_board','pram_tumble','umbrella_travel','door_cross','cliff_passage','orbit_drift','orbit_return'].includes(type),hiddenKinds,persistentActors,actorVisuals,visibleActorActions,groundActors,playerLanding:pushEvent?.motion.landing||null,queued:queue.map(event=>event.type),triggered:[...triggered],history:history.map(entry=>({...entry})),grading:null,sourceReview:{ravens:{status:'verified_once_at_phase_4',visualEnabled:false},door_cross:{status:'source_verified',visualSequence:'conditional_roadrunner_and_short_fade',fullShellAnimationPending:true}}};
   }

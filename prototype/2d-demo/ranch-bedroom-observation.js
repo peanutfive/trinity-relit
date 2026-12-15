@@ -90,7 +90,8 @@ export function floorDescription(s,ground){
   }
   if(roadrunnerView(s).visible){
     const birdFirst=s.room==='south_reservoir'||s.hasFlag('runner_followed_to_glasses');
-    const at=birdFirst&&loose.includes('binoculars')?loose.indexOf('binoculars'):loose.length;
+    let at=birdFirst&&loose.includes('binoculars')?loose.indexOf('binoculars'):loose.length;
+    if(s.hasFlag('runner_returned_to_ruby')&&loose.includes('ruby'))at=Math.min(at,loose.indexOf('ruby'));
     en.splice(at,0,'a roadrunner');cn.splice(at,0,'一只走鹃');
   }
   const surface=ground?'ground':'floor',place=ground?'地面':'地板';

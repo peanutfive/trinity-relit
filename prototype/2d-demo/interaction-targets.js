@@ -25,12 +25,16 @@ export function withinReach(player, object, inset = 0) {
 
 export function nearbyTarget(objects, player) {
   const [fx, fy] = directions[player.face] || directions.down;
-  return objects.filter(object => !object.pointerOnly && withinReach(player, object)).map(object => {
+  const candidates=objects.filter(object => !object.pointerOnly && withinReach(player, object)).map(object => {
     const dx = object.x - player.x, dy = object.y - player.y, distance = Math.hypot(dx, dy);
     const alignment = distance > .001 ? (dx * fx + dy * fy) / distance : 1;
     return { object, distance, alignment, score: distance + (1 - alignment) * 12 };
-  }).filter(hit => hit.distance <= 8 || hit.alignment >= .1)
+  });
+  const forward=candidates.filter(hit => hit.distance <= 8 || hit.alignment >= .1)
     .sort((a, b) => a.score - b.score || a.object.id.localeCompare(b.object.id))[0]?.object;
+  // On a diagonal path a follower can stand at the traveller's elbow.
+  // Never take priority over a facing target or reach behind the player.
+  return forward??candidates.find(hit=>hit.object.kind==='companion_bird'&&hit.distance<=14&&hit.alignment>=-.15)?.object;
 }
 
 export function pointerTarget(objects, point, { padding = 0 } = {}) {

@@ -1,3 +1,4 @@
+import {rubyChoices} from './ranch-bird-offer.js';
 import {stairChoices} from './reservoir-stairs.js';
 import {canLowerGlasses} from './ranch-carry-story.js';
 import {skinkCaptureView} from './skink-capture.js';
@@ -61,7 +62,7 @@ import {ferryView} from './ferry-state.js';
 import {isletDoorView,vertexShadowView} from './islet-shadow.js';
 import {shackDoorOpen} from './shack-story.js';
 import { roadrunnerView } from './roadrunner-story.js';
-import { recordCompanionArrival, rememberCompanionDrops, TOWER_BOX } from './roadrunner-layout.js';
+import { recordCompanionArrival, rememberCompanionDrops, settleAfterExchange, TOWER_BOX } from './roadrunner-layout.js';
 import { drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox } from './roadrunner-art.js';
 import {riverEndingResult,riverEndingLead} from './river-ending-story.js';
 import {createRiverEndingView} from './river-ending-view.js';
@@ -727,6 +728,8 @@ async function command(input, actions = [], observedId = null) {
     if(bogMotion)flytrapMoment={kind:bogMotion,time:clock,from:beePoint(player,clock)};
     let companion=null;
     if(['desert','ranch','islet'].includes(destination.chapter)){
+      if(!moved&&before.itemLoc.ruby!==destination.itemAt('ruby'))
+        settleAfterExchange(before,destination,navigationScene(),player,objects());
       const priorBird=roadrunnerView(before),currentBird=roadrunnerView(destination);
       if(priorBird.birdRoom!==currentBird.birdRoom || priorBird.joined!==currentBird.joined || priorBird.alreadyCrossed!==currentBird.alreadyCrossed)
         companion=recordCompanionArrival(before,destination,navigationScene(),player,moved?lastArrival?.entrance:null,objects());
@@ -767,7 +770,7 @@ async function command(input, actions = [], observedId = null) {
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      for(const choice of [...bankChoices(destination,input),...stairChoices(destination,input)]){
+      for(const choice of [...bankChoices(destination,input),...stairChoices(destination,input),...rubyChoices(destination,input)]){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
       if(wallChoice(destination,input))
@@ -1348,7 +1351,7 @@ function currentGardenLemming(room=engine.state.room){
 
 function waitForArrivalBeat(){
   const event=director.getState().currentEvent;
-  return event==='ranch_stairs' || event==='ranch_swim' || event==='ranch_plunge' || event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
+  return event==='companion_exchange' || event==='ranch_stairs' || event==='ranch_swim' || event==='ranch_plunge' || event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
 }
 
 function update(dt) {
@@ -1701,7 +1704,10 @@ function render() {
           drawActor(ctx,x,y-5,'#bca071',player.face,0,false,animation);
           ctx.restore();
         }else{
-          drawActor(ctx,player.x,player.y,'#bca071',player.face,player.walk,false,animation);
+          const exchange=story.actorVisuals?.exchangeHero;
+          if(exchange)Object.assign(animation,exchange);
+          drawActor(ctx,player.x+(exchange?.offsetX??0),player.y+(exchange?.offsetY??0),
+            '#bca071',exchange?.face??player.face,player.walk,false,animation);
           if(film.wrapped)renderTravelFilm(ctx,player,film.age);
         }
       }

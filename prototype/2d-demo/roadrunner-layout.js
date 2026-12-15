@@ -57,16 +57,38 @@ function settleNear(scene,player,hotspots){
   const offsets=[[25,9],[-25,9],[30,0],[-30,0],[31,15],[-31,15],[24,-7],[-24,-7],[9,22],[-9,22],[0,19],[0,-22]];
   const reachable=offsets.map(([dx,dy])=>[Math.round(player.x+dx),Math.round(player.y+dy)])
     .filter(p=>isSegmentWalkable(scene,player,p));
+  // On diagonal paths the nearest clear footprint can sit inside the
+  // return exit. Look along the path before settling for that position.
+  const exitDistance=([x,y])=>Math.min(Infinity,...doors.map(([ex,ey])=>Math.hypot(x-ex,y-ey)));
+  if(!reachable.some(p=>exitDistance(p)>=30&&Math.abs(p[0]-player.x)>=21)){
+    for(const dx of [-28,28,-36,36])for(const dy of [-15,15,-24,24]){
+      const at=[Math.round(player.x+dx),Math.round(player.y+dy)];
+      if(exitDistance(at)>=30&&isSegmentWalkable(scene,player,at))reachable.push(at);
+    }
+  }
   function clearance([x,y]){
-    const clearance=Math.min(40,...doors.map(([ex,ey])=>Math.hypot(x-ex,y-ey)),
+    const clearance=Math.min(40,exitDistance([x,y]),
       ...busy.map(o=>Math.hypot(x-o.x,y-o.y)));
     // Two clear footprints may still draw one silhouette over the other.
     const overlaps=Math.abs(x-player.x)<21 && y<player.y+18 && y>player.y-43;
-    return overlaps ? clearance-60 : clearance;
+    return clearance-(overlaps?60:0)-(exitDistance([x,y])<25?30:0);
   }
   reachable.sort((a,b)=>clearance(b)-clearance(a));
   const [x,y]=reachable[0]||scene.spawn;
   return clearPaintedProp(scene,x,y);
+}
+// F can be pressed on the exact footprint of the bird. After the exchange,
+// leave enough space to distinguish it from the traveller and the dropped gem.
+export function settleAfterExchange(before,state,scene,player,objects){
+  if(before.room!==state.room||state.chapter!=='ranch'||before.itemLoc.ruby===state.itemAt('ruby'))return;
+  if(![before.itemLoc.ruby,state.itemAt('ruby')].includes('roadrunner_beak'))return;
+  const bird=objects.find(o=>o.id===birdId);
+  if(!bird)return;
+  const gem=objects.find(o=>o.itemId==='ruby');
+  if(Math.hypot(bird.x-player.x,bird.y-player.y)>=21&&(!gem||Math.hypot(bird.x-gem.x,bird.y-gem.y)>=18))return;
+  const [x,y]=settleNear(scene,player,objects);
+  state.setCnt('runner_foot_x_'+state.room,x);
+  state.setCnt('runner_foot_y_'+state.room,y);
 }
 export function recordCompanionArrival(before,state,scene,player,entrance,objects){
   const old=roadrunnerView(before),now=roadrunnerView(state);

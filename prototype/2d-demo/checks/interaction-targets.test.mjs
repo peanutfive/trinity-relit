@@ -106,3 +106,12 @@ test('触摸插入的钥匙或紧邻的墙孔时，先选择手指正下方的�
   for(const target of [hole,key])
     assert.equal(pointerTarget([key,hole],{x:target.x,y:71},{padding:10}),target);
 });
+
+test('前院斜路靠近身侧的走鹃可以互动，面前的目标仍有优先权',()=>{
+  const player={x:432,y:244,face:'up'};
+  const bird=prop('bird',420,245,{kind:'companion_bird',radius:18});
+  assert.equal(nearbyTarget([bird],player),bird);
+  const ahead=prop('ahead',432,223);
+  assert.equal(nearbyTarget([bird,ahead],player),ahead);
+  assert.equal(nearbyTarget([bird],{...player,face:'right'}),undefined);
+});
