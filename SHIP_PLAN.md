@@ -715,8 +715,9 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T198 浴室洗手池可俯身观察和倾听，南侧出口可以返回备用房。[三室实走](prototype/2d-demo/tools/browser-bedroom-threshold.mjs)
 - [x] T199 已复核西北房间的方向与物品留在原地的状态。[室内走图](prototype/2d-demo/checks/western-room-story.test.mjs)
 - [x] T200 后院的门、墙、房屋与走廊可分别取景，实测两侧开关与通行。[后院实走](prototype/2d-demo/tools/browser-west-room-views.mjs)
-- [ ] T201 由后院穿过西北铁门并原路回返，校准光学焦点。
-- [ ] T202 沿北墙行至东北角，观察房屋和公路，再原路返回。
+- [x] T201 后院西北铁门可在内外两侧连续举镜，同一扇门保留焦距。[走图](prototype/2d-demo/tools/browser-north-perimeter.mjs)
+- [x] T202 北墙公路两端可分别观察，步行和赶路均实测。[计时与焦点](prototype/2d-demo/checks/north-perimeter-story.test.mjs)
+- [ ] T203 从牧场东北角南返前院，核对两处路面、方向、坡道和水库取景。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

@@ -7,9 +7,12 @@ import {reservoirViews} from './reservoir-observation.js';
 const bil=(en,cn)=>en+'\n\n'+cn;
 const yard='front_yard',deck='front_deck',corner='nw_ranch';
 const east='se_ranch',west='sw_ranch',insideEast='se_yard',insideWest='sw_yard';
-const north='ne_yard',back='back_yard';
+const north='ne_yard',back='back_yard',northeast='ne_ranch';
+const perimeter=room=>room===corner||room===northeast;
 const eastSide=new Set([insideEast,deck,north]);
 const sightlines={
+  [corner]:{se:'gate',nw:'road'},
+  [northeast]:{se:'reservoir',sw:'house',w:'road'},
   [back]:{ne:'house',se:'house',e:'screen door',s:'hallway',nw:'gate'},
   [insideWest]:{n:'hallway',ne:'house',sw:'gate'},
   [insideEast]:{n:'deck',nw:'house',se:'gate'},
@@ -33,7 +36,7 @@ const objects={
   sign:{en:'sign',cn:'告示牌',names:['sign','告示牌']},
 };
 export function yardFocusId(id,room){
-  if(id==='gate'&&room===back)return 21;
+  if(id==='gate'&&(room===back||room===corner))return 21;
   if(id==='gate'&&westernGate(room))return 17;
   return (objects[id]??southernObjects[id])?.focus;
 }
@@ -68,15 +71,22 @@ const holdGlasses=bil("You'd have to be holding the pair of binoculars to do tha
 const eastViews=['house','wall','deck','path','mountains','desert','tower','ground'];
 const deckTargets=new Set([...eastViews,'ramp','left','right']);
 const yardTargets=new Set(['house','wall','ramp','deck','reservoir','water']);
-const cornerTargets=new Set(['house','wall','road']);
+const perimeterViews=['house','wall','road','mountains','ground'];
 const southTargets=new Set(['house','wall','path','gate','mountains','desert']);
-const visibleTargets={[yard]:yardTargets,[deck]:deckTargets,[corner]:cornerTargets,
+const visibleTargets={[yard]:yardTargets,[deck]:deckTargets,[corner]:new Set([...perimeterViews,'gate']),
+  [northeast]:new Set([...perimeterViews,'reservoir']),
   [east]:southTargets,[west]:new Set([...southTargets,'tower']),[insideEast]:new Set([...eastViews,'gate']),
-  [back]:new Set(['house','wall','gate','screen door','hallway','mountains','ground']),
+  [back]:new Set(['house','wall','gate','screen door','hallway','mountains','ground','path']),
   [north]:new Set([...eastViews,'ramp','outside door']),
   [insideWest]:new Set([...southTargets,'tower','ground','ramp','deck'])};
 function getTarget(room,text){
   const name=text.trim().replace(/^the /,'').replace(/ of the /,' of ');
+  if(perimeter(room)){
+    // Inside the wall "road" denotes the path. Outside, even "path"
+    // refers to the same paved road at both ends of the north wall.
+    const id=southernNames.get(name)??byName.get(name);
+    return id==='path'?'road':id;
+  }
   if(room===back){
     if(name==='dust')return name;
     return southernNames.get(name)??byName.get(name);
@@ -97,13 +107,15 @@ function getTarget(room,text){
 export function parseRanchYardObservation(s,raw){
   if(!visibleTargets[s.room])return null;
   const input=raw.trim().toLowerCase();
+  if(s.room===northeast&&/^(?:open (?:the )?(?:iron )?gate|打开铁门)$/.test(input))
+    return {type:'simple',verb:'yard_examine',noun:'gate'};
   if(s.room===back){
     if(input==='enter hallway'||input==='进入走廊')return {type:'direction',dir:'s'};
-    if(input==='look outside')return {type:'simple',verb:'yard_outside',noun:'surroundings'};
     if(input==='look around')return {type:'simple',verb:'yard_around',noun:'surroundings'};
     if(input==='look into house')return {type:'simple',verb:'yard_inside',noun:'house'};
   }
-  if(eastSide.has(s.room)||s.room===back){
+  if(eastSide.has(s.room)||s.room===back||perimeter(s.room)){
+    if(input==='look outside')return {type:'simple',verb:'yard_outside',noun:'surroundings'};
     if(['look up','抬头看'].includes(input))return {type:'simple',verb:'yard_up',noun:'sky'};
     if(['look down','低头看'].includes(input))return {type:'simple',verb:'yard_examine',noun:'ground'};
   }
@@ -144,8 +156,7 @@ export function parseRanchYardObservation(s,raw){
   if(s.room===back&&verb!=='focus'&&['screen door','gate','hallway','wall'].includes(noun))return null;
   if(noun==='outside door'&&verb!=='focus'&&input!=='examine outside door')return null;
   if(noun==='gate'&&verb!=='read')return {type:'simple',verb:'yard_'+verb,noun};
-  if(noun==='road' && s.room!==corner)return null;
-  if(s.room===corner && (!cornerTargets.has(noun)||!['focus','examine'].includes(verb)))return null;
+  if(noun==='road'&&!perimeter(s.room))return null;
   if(verb==='read'&&!['left','right','sign','door'].includes(noun))return null;
   if(verb==='listen'&&!['left','right','door'].includes(noun))return null;
   if(verb==='inside'&&!['left','right','house','reservoir','door'].includes(noun))return null;
@@ -163,7 +174,7 @@ export function freeRanchYardObservation(s,cmd){
   const id=cmd.noun;
   if(cmd.verb==='yard_direction'||cmd.verb==='yard_up')return null;
   if(id==='outside door'&&cmd.verb==='yard_examine')return bil('[Please try to express that another way.]','[请换个说法。]');
-  if(id==='gate'&&eastSide.has(s.room)&&s.room!==insideEast)return bil("You can't see that here.",'在这里看不到它。');
+  if(id==='gate'&&(s.room===northeast||s.room===deck||s.room===north))return bil("You can't see that here.",'在这里看不到它。');
   if(id==='tin'||id==='adobe'||id==='staircase'||id==='dust')return bil('[The word "'+id+'" isn\'t in the vocabulary that you can use.]','[这里不能使用“'+id+'”这个词。]');
   if(id==='water'&&(southernCorner(s.room)||s.room===insideWest))return bil('[To what are you referring?]','[你指的是什么？]');
   if(id==='door'&&s.room===deck)return bil('Which door do you mean, the right door or the left door?','你指哪扇门，右门还是左门？');
@@ -215,7 +226,7 @@ export function handleRanchYardObservation(s,e,cmd){
   if(verb==='climb'){e.print(bil("You're already at the top of the ramp.",'你已经在坡道顶端了。'));return true;}
   if(verb==='direction'){
     if(sightlines[s.room]){
-      const target=sightlines[s.room][id]??(onDeck?'desert':'wall');
+      const target=sightlines[s.room][id]??(onDeck||perimeter(s.room)?'desert':'wall');
       const {en,cn}=objects[target]??southernObjects[target];
       e.print(bil('You see the '+en+' that way.','往那边看，能看见'+cn+'。'));
       return true;
@@ -252,12 +263,16 @@ export function handleRanchYardObservation(s,e,cmd){
           '东面有一扇'+(screenOpen?'敞开':'关闭')+'的纱门，南面通往走廊。']
         :onDeck?[' Two doors lead inside.','两扇门通往屋内。']
         :s.room===insideWest?[' A hallway opens to the north.','北面是走廊的入口。']
-        :s.room===yard||s.room===east?[' A deck is attached to the front.','屋前连着一座平台。']:['',''];
+        :s.room===yard||s.room===east||s.room===northeast?[' A deck is attached to the front.','屋前连着一座平台。']:['',''];
       e.print(bil('The ranch house is squat and ugly, with adobe walls and a cheap tin roof.'+detail[0],
         '牧场房屋低矮丑陋，墙用土坯砌成，屋顶覆着廉价铁皮。'+detail[1]));
       break;
     }
     case 'road':
+      if(s.room===northeast){
+        e.print(bil('The paved road bends west and south, along the outside of the stone wall.','铺面公路沿石墙外侧向西和向南弯去。'));
+        break;
+      }
       e.print(bil('The paved road leads northeast towards the tower, and bends east along the north side of the stone wall.',
         '铺面公路向东北通往高塔，沿石墙北侧向东拐去。'));break;
     case 'wall':

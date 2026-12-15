@@ -348,7 +348,15 @@ class ExplorationEngine extends GameEngine {
       return true;
     }
     const carryRefusal=freeHallwayView(state,command)||southeastPassage(state,command)||freeRanchScreenObservation(state,command)||freeBasin(state,command)||freeRanchBedroomObservation(state,command)||freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||freeRanchCarry(state,command);
-    if(carryRefusal){this.print(carryRefusal);return true;}
+    if(carryRefusal){
+      // At the northeast corner the original's unseen gate leaves the
+      // current turn open, even across a save. Repeated misses do not stack.
+      if(state.room==='ne_ranch'&&command.noun==='gate'&&command.verb?.startsWith('yard_')){
+        state.setFlag('ne_ranch_unseen_gate');
+        this._autosave();
+      }
+      this.print(carryRefusal);return true;
+    }
     this._darkCageTurn=darkCageTurn(state,command);
     const missingGarlic=unavailableGarlic(state,garlicAction(state,command));
     if(missingGarlic){this.print(missingGarlic);return true;}
@@ -581,8 +589,17 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleParsed(command) {
-    if (command.type === 'direction' && command.running) return this._handleDirection(command.dir, true);
-    return super._handleParsed(command);
+    const pending=this.state.room==='ne_ranch'&&this.state.hasFlag('ne_ranch_unseen_gate');
+    const sameTurn=pending&&command.cmd!=='wait';
+    if(pending)this.state.clearFlag('ne_ranch_unseen_gate');
+    if(sameTurn)this.state.turns--;
+    const handled=command.type==='direction'&&command.running
+      ?await this._handleDirection(command.dir,true):await super._handleParsed(command);
+    if(pending&&!handled){
+      if(sameTurn)this.state.turns++;
+      this.state.setFlag('ne_ranch_unseen_gate');
+    }
+    return handled;
   }
 
   async _handleDirection(dir, running = false) {
@@ -631,7 +648,8 @@ class ExplorationEngine extends GameEngine {
     if(road){
       const travelTurns = running ? road.turns - 10 : road.turns;
       this.print(running ? runningText : road.text);
-      if(interruptDesertRoad(this.state,this,travelTurns,this._shadowTurnStart))return true;
+      const elapsed=this.state.turns-this._shadowTurnStart+travelTurns-1;
+      if(interruptDesertRoad(this.state,this,elapsed,this._shadowTurnStart))return true;
       if(road.chapter&&!(await this.activateChapter(road.chapter)))return false;
       if(road.act)await road.act(this.state,this,road.to);
       this.state.turns+=travelTurns-1;
