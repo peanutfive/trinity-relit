@@ -3,13 +3,17 @@ import {highwayDesertEvents} from './highway-desert-story.js';
 export const JUNCTION_WESTERN_DESERT='junction_western_desert';
 const junction='tower_far_south_highway',bend='tower_crossroads_highway',crossing='tower_desert_crossroads';
 const originCounter='junction_western_desert_origin';
-const approaches=[null,junction,bend,crossing];
+const southernFlat='crossroads_southern_desert';
+const approaches=[null,junction,bend,crossing,southernFlat];
 
 export const junctionDesertEntrance={
   to:JUNCTION_WESTERN_DESERT, walkTurns:20, canRun:true,
   text:'You amble for several minutes.\n\n你缓步走了几分钟。',
   act(s){s.setCnt(originCounter,approaches.indexOf(s.room));},
 };
+
+// Approaching across sand takes longer than leaving a paved road.
+export const junctionDesertFromSouthernFlat={...junctionDesertEntrance,walkTurns:30};
 
 export function junctionDesertRoom(horizonEvents,refusal){
   function returnRoad(candidates,origin){

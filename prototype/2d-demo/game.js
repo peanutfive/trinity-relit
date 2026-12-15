@@ -1,4 +1,5 @@
 import {skinkCaptureView} from './skink-capture.js';
+import {drawNorthBankWindmill} from './north-bank-art.js';
 import {skinkGripCut,drawSkinkGrip,SKINK_POCKET_SECONDS,captureBeat,captureCue,capturePose,circlePose,drawFissureLight,heldSkinkPose,paintCaptureSkink,skinkBodyTarget} from './skink-capture-art.js';
 import {skinkView,darkTunnel} from './underground-skink.js';
 import {skinkMotion,skinkPose,flightPage,drawTunnelSkink,drawSkinkDetail} from './underground-skink-art.js';
@@ -368,7 +369,8 @@ function hasLocalWatchControls(state) {
 function updateHud() {
   if (applyingCommand) return;
   const reading = pages.length > 0;
-  $('.location').hidden = reading && Boolean(desertFlare);
+  const lensOpen=['ranch_focus','bird_optics'].includes(director.getState().currentEvent);
+  $('.location').hidden = lensOpen || (reading && Boolean(desertFlare));
   const hintOpen = !$('#quest').hidden;
   $('.game-shell').classList.toggle('is-reading', reading);
   $('.game-shell').classList.toggle('is-title', !started);
@@ -396,7 +398,7 @@ function updateHud() {
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
   if(engine.state.room===JEEP_CABIN && decision)
     $('#hint').textContent=matchMedia('(pointer: coarse)').matches?'':`← → 环顾 · ${control} ${decision.hint}`;
-  $('#hand-kit').hidden = !heldItem || !started || paused || reading || cryptInspection.open || director.getState().currentEvent==='bird_optics';
+  $('#hand-kit').hidden = !heldItem || !started || paused || reading || cryptInspection.open || lensOpen;
   const watchPlace=heldItem==='watch' && hasLocalWatchControls(engine.state) && engine.state.itemAt('watch');
   const inPocket=heldItem && engine.state.inPocket(heldItem);
   const equippedLabel=watchPlace==='worn'?'腕上':inPocket?'口袋':'手中';
@@ -1449,6 +1451,15 @@ function visibleRouteMarker() {
   const halfWidth = floating ? 36 : 12;
   const obstacles = [{ left: player.x - halfWidth, right: player.x + halfWidth,
     top: player.y - (floating ? 54 : 40), bottom: player.y + (floating ? 20 : 7) }];
+  // Tapping a route label commits a trip. Keep the skyline available for
+  // inspection even when the player is standing at a neighbouring exit.
+  const views=scenes[engine.state.room].lookouts;
+  for(const view of [views?.mountains,views?.foothills,views?.tower]){
+    if(!view?.points?.length)continue;
+    const xs=view.points.map(p=>p[0]),ys=view.points.map(p=>p[1]);
+    obstacles.push({left:Math.min(...xs)-4,right:Math.max(...xs)+4,
+      top:Math.min(...ys)-4,bottom:Math.max(...ys)+4});
+  }
   for(const door of ranchDoors(scenes[engine.state.room])){
     const shapes=ranchDoorOpen(engine.state,door)?[door.openingShape,door.openLeafShape]:[door.pointerShape];
     for(const shape of shapes){
@@ -1503,6 +1514,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='north_reservoir')drawNorthBankWindmill(ctx,renderState);
   if(renderRoom==='bathroom')drawBasinContents(ctx,engine.state,drawStoryProp);
   if(renderRoom==='front_deck')drawDoorMarks(ctx,ranchDoorOpen(renderState,{flag:'front_deck_right_door_open'}));
   if(renderRoom===JAPAN_BIRD_AIR){

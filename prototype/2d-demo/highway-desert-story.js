@@ -15,7 +15,8 @@ const walk='You walk for several minutes.\n\n你走了几分钟。';
 export const craterDesertEntrance={...easternHighwayDesertEntrance,text:walk};
 export function desertReturnRoute(candidates,origin){
   const targets=candidates.includes(origin)?[origin]:candidates;
-  const route={to:targets[0],walkTurns:30};
+  // Old saves without a recorded approach can still walk without guessing a return road.
+  const route={to:targets[0],walkTurns:30,canRun:Boolean(origin)};
   if(targets.length>1)route.possibleTargets=targets;
   else route.text=walk;
   return route;
@@ -40,8 +41,9 @@ export function easternHighwayDesertRoom(horizonEvents){
     desc:()=>'The desert around you is flat and empty. Only the distant tower relieves the monotony of the landscape.\n\n四周的荒漠平坦空旷，只有远处的高塔让景色有了一点变化。',
     exits(s){
       const origin=origins[s.counters?.[originCounter]];
-      const exits={se:southernFoothillEntrance,s:enterSouthernDirtRoad(EASTERN_HIGHWAY_DESERT),sw:desertReturnRoute([junction,straight],origin),w:desertReturnRoute([straight],origin),
-        nw:desertReturnRoute([straight,south],origin)};
+      const highwayReturn=candidates=>desertReturnRoute(candidates,origin);
+      const exits={se:southernFoothillEntrance,s:enterSouthernDirtRoad(EASTERN_HIGHWAY_DESERT),sw:highwayReturn([junction,straight]),w:highwayReturn([straight]),
+        nw:highwayReturn([straight,south])};
       exits.n=mixedHighwayRoute([crater,southwestRanch],origin);
       exits.ne=mixedHighwayRoute([ranchCorner,southwestRanch],origin);
       exits.e=mixedHighwayRoute([SOUTHERN_FOOTHILLS,southwestRanch],origin);

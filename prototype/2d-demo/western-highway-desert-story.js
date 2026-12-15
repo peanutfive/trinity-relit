@@ -7,7 +7,9 @@ const flank='sw_of_tower',southwestRoad='tower_southwest_road',crossing='tower_d
 const origins=[null,southTower,straight,bend,flank,southwestRoad,crossing];
 const counter='western_highway_desert_origin';
 
-export const westernHighwayDesertEntrance=highwayDesertEntrance(WESTERN_HIGHWAY_DESERT,origins,counter);
+export const westernHighwayDesertEntrance={
+  ...highwayDesertEntrance(WESTERN_HIGHWAY_DESERT,origins,counter),canRun:true,
+};
 
 export function westernHighwayDesertRoom(horizonEvents){
   const id=WESTERN_HIGHWAY_DESERT;

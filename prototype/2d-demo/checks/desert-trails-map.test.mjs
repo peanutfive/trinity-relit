@@ -462,3 +462,31 @@ test('南部岔口西侧荒地逐地揭名，查看地图不会提前决定北�
   assert.deepEqual(routes(chart(),'n'),[crossing]);
   for(const dir of ['ne','e'])assert.deepEqual(routes(chart(),dir),[bend,junction]);
 });
+
+test('南面荒地的远路不覆盖东南近路，地图不提前揭示南部荒地及单向沙径',t=>{
+  const sand='tower_southern_desert',flat='crossroads_southern_desert';
+  const junction='junction_western_desert',crossing='tower_desert_crossroads',flank='sw_of_tower';
+  const state=new GameState();
+  state.chapter='desert';state.room=flank;state.visited=new Set([sand,crossing,flank]);
+  const scenes=Object.fromEntries([...state.visited,flat,junction].map(id=>[id,{chapter:'desert'}]));
+  const chart=()=>buildChapterMap({state,rooms:DESERT_ROOMS,scenes});
+  const outgoing=(from,to)=>chart().edges.filter(e=>e.from===from&&e.to===to);
+  DESERT_ROOMS[flank].exits(state).w.act(state);
+  state.room=sand;
+  t.mock.method(Math,'random',()=>assert.fail('绘图不能选择南行的终点'));
+  assert.ok(!chart().nodes.some(n=>n.id===flat));
+  const routes=outgoing(sand,crossing);
+  assert.deepEqual(routes.filter(e=>e.uncertain).map(e=>e.direction),['s']);
+  assert.deepEqual(routes.filter(e=>!e.uncertain).map(e=>e.direction),['se']);
+  state.room=flat;state.visited.add(flat);
+  assert.deepEqual(outgoing(sand,flat).map(e=>e.direction),['s']);
+  assert.deepEqual(outgoing(flat,sand).map(e=>e.direction),['n']);
+  assert.ok(!chart().nodes.some(n=>n.id===junction));
+  DESERT_ROOMS[flat].exits(state).e.act(state);
+  state.room=junction;state.visited.add(junction);
+  assert.deepEqual(outgoing(flat,junction).map(e=>e.direction).sort(),['e','ne']);
+  assert.deepEqual(outgoing(junction,flat),[]);
+  const at=Object.fromEntries(illustratedMapNodes(chart()).map(n=>[n.id,n]));
+  assert.ok(at[flat].y>at[sand].y && at[flat].x===at[sand].x);
+  assert.ok(at[flat].x<at[junction].x && at[flat].y>at[junction].y);
+});

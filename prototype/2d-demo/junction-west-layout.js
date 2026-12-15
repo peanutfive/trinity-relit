@@ -20,6 +20,10 @@ export const JUNCTION_WEST_LAYOUT={
     exitLabels:{s:'南 · 荒漠',sw:'西南 · 荒漠'},
     unfinishedDirections:['se','w','nw'],
     sourceArrivals:{
+      // These one-way approaches clear both the western rock pile and the unmade west marker.
+      crossroads_southern_desert:{x:75,y:209,face:'right',entrance:'w',byDirection:{
+        ne:{x:132,y:246,face:'up',entrance:'sw'},
+      }},
       tower_far_south_highway:{x:423,y:140,face:'left',entrance:'e',byDirection:{
         sw:{x:351,y:142,face:'down',entrance:'ne'},
       }},

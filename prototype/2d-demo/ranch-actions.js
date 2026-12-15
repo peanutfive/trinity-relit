@@ -95,7 +95,7 @@ const waterViews={
   edge_reservoir:{at:[170,143],outline:[[4,5],[476,5],[476,104],[357,104],[350,113],[110,114],[88,103],[4,102]]},
   windmill:{at:[186,134],outline:[[2,22],[71,63],[90,107],[74,164],[2,243]]},
 };
-export function getRanchHotspots(state,{heldItem=null}={}) {
+export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   const layout = layouts[state.room];
   if (!layout) return [];
   const objects = passageHotspots(state,layout,ROOMS[state.room]);
@@ -164,14 +164,33 @@ export function getRanchHotspots(state,{heldItem=null}={}) {
   }
   const shore=waterViews[state.room];
   const lowerCage=heldItem==='cage' && state.carrying('cage');
-  const useOptics=state.room==='south_reservoir' && (state.carrying('binoculars') || state.wearing('binoculars'));
-  if(shore && (lowerCage || useOptics)){
-    const label=lowerCage?'把鸟笼放入水中':'举镜看水面';
+  const northBank=state.room==='north_reservoir';
+  const rim=[[159,129],[344,129],[360,145],[339,147],[165,147],[142,145]];
+  const useOptics=(state.room==='south_reservoir'||(northBank&&heldItem==='binoculars')) &&
+    (state.carrying('binoculars') || state.wearing('binoculars'));
+  if(shore && (lowerCage || useOptics || northBank)){
+    const label=lowerCage?'把鸟笼放入水中':useOptics?'举镜看水面':'看水面';
+    const pointerShape=northBank&&useOptics
+      ?{kind:'polygons',polygons:[rim,shore.outline]}:{kind:'polygon',points:shore.outline};
     objects.push({id:state.room+':view-water',kind:'ranch_water_view',baked:true,label:'水库',
-      x:shore.at[0],y:shore.at[1],radius:24,pointerShape:{kind:'polygon',points:shore.outline},
-      physicalHint:label,actions:[{label,command:lowerCage?'put cage in water':'look at reservoir through binoculars'}]});
+      x:shore.at[0],y:shore.at[1],radius:24,pointerShape,
+      physicalHint:label,actions:[{label,command:lowerCage?'put cage in water':useOptics?'look at reservoir through binoculars':'examine water'}]});
   }
-  if (useOptics) {
+  if(northBank){
+    if(!useOptics){
+      const id='north_reservoir:rim',seen=observed?.has(id);
+      const label=seen?'往池里看':'观察池壁';
+      objects.push({id,kind:'ranch_water_view',baked:true,label:'池壁',x:302,y:107,radius:20,
+        pointerShape:{kind:'polygon',points:rim},physicalHint:label,
+        actions:[{label,command:seen?'look in reservoir':'examine reservoir'}]});
+    }
+    const label=useOptics?'举镜远望':'观察风车';
+    objects.push({id:'north_reservoir:view-windmill',kind:'ranch_view',baked:true,
+      label:'风车',x:409,y:158,radius:19,
+      pointerShape:{kind:'polygon',points:[[445,99],[458,99],[467,108],[466,120],[459,128],
+        [467,160],[462,164],[438,164],[444,128],[437,119],[437,109]]},
+      physicalHint:label,actions:[{label,command:useOptics?'look at windmill through binoculars':'examine windmill'}]});
+  }else if (useOptics) {
     objects.push({id:'south_reservoir:view-windmill',kind:'ranch_view',baked:true,
       label:'远处的风车',x:377,y:118,radius:32,
       pointerShape:{kind:'polygon',points:[[363,117],[390,91],[394,99],[374,128]]},physicalHint:'举镜远望',

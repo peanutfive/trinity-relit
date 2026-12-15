@@ -1,11 +1,12 @@
-import {JUNCTION_WESTERN_DESERT,junctionDesertRoom} from './junction-western-desert-story.js';
+import {mountainOpticsEvents} from './mountain-optics.js';
+import {JUNCTION_WESTERN_DESERT,junctionDesertRoom,junctionDesertFromSouthernFlat} from './junction-western-desert-story.js';
 import {RANCH_FOOTHILLS,ranchFoothillRoom,southboundRidge,SOUTHERN_FOOTHILLS,southernFoothillRoom,handleSouthernFoothills} from './southern-foothills-story.js';
 import {SOUTHERN_DIRT_ROAD,enterSouthernDirtRoad,southernDirtRoadRoom,tracklessSouthDirections} from './southern-dirt-road-story.js';
-import {SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
+import {CROSSROADS_SOUTHERN_DESERT,southernFlatBlocked,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
 import {easternFoothillRooms,enterFoothills,handleFoothillSlope,towerWalkText,EASTERN_FOOTHILLS} from './eastern-foothills-story.js';
 import {easternTowerRooms} from './northeast-tower-story.js';
 import {SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,southTowerRooms} from './south-tower-story.js';
-import {EASTERN_HIGHWAY_DESERT,easternHighwayDesertRoom,easternHighwayDesertEntrance} from './highway-desert-story.js';
+import {EASTERN_HIGHWAY_DESERT,easternHighwayDesertRoom,easternHighwayDesertEntrance,highwayDesertEvents} from './highway-desert-story.js';
 import {WESTERN_HIGHWAY_DESERT,westernHighwayDesertEntrance,westernHighwayDesertRoom} from './western-highway-desert-story.js';
 import {ROADSIDE_SHED} from './roadside-shed-story.js';
 import {outerJeepDoorOpen,parkedDoorEvents,parkedJeepEntrance,parkedJeepRoom} from './parked-jeep-story.js';
@@ -36,7 +37,8 @@ const northTower='north_of_tower',northeastTower='ne_of_tower';
 const approaches=[null,road,outerRoad,northwest,west,flank];
 const originCounter='southwest_desert_origin';
 export const southwestDesertOrigin=s=>approaches[s.counters?.[originCounter]]??null;
-const enterSand={to:SOUTHWEST_DESERT,act(s){s.setCnt(originCounter,approaches.indexOf(s.room));}};
+const sandWalk='You amble for several minutes.\n\n你在荒漠中走了几分钟。';
+const enterSand={to:SOUTHWEST_DESERT,canRun:true,text:sandWalk,act(s){s.setCnt(originCounter,approaches.indexOf(s.room));}};
 export const NORTHERN_DESERT='tower_northern_desert';
 const northFromRoad='northern_desert_from_road';
 const enterNorthernFlat={to:NORTHERN_DESERT,walkTurns:20,act(s){s.setCnt(northFromRoad,1);}};
@@ -83,7 +85,6 @@ const sandLand="Nothing breaks the monotony of the barren desert around you.\n\n
 const refusedCounter='southwest_desert_refusals';
 const westward=new Set(['sw','w','nw']);
 
-const sandWalk='You amble for several minutes.\n\n你在荒漠中走了几分钟。';
 function sandRoute(candidates){
   return candidates.length===1?{to:candidates[0],text:sandWalk}
     :{to:candidates[0],possibleTargets:candidates,text:sandWalk};
@@ -99,7 +100,13 @@ function sandExits(s){
     ...sandRoute([outerRoad,NORTHERN_DESERT]),walkTurns:30,
     act:clearNorthRoadOnArrival,
   };
-  exits.ne=sandRoute(northeast);exits.e=sandRoute(east);exits.se=sandRoute(southeast);
+  // Crossing from another stretch of desert explicitly records zero. Older
+  // saves with no approach still expose their walking routes.
+  const approach=s.counters?.[originCounter];
+  const canRun=Number.isInteger(approach) && approach>=0 && approach<approaches.length;
+  for(const [heading,targets] of [['ne',northeast],['e',east],['se',southeast]]){
+    exits[heading]={...sandRoute(targets),canRun};
+  }
   for(const dir of westward)exits[dir]={to:SOUTHWEST_DESERT,when:()=>false,fail:tracklessDesertRefusal};
   return exits;
 }
@@ -117,14 +124,15 @@ export const outerRoadEndingIntro=
 const openGround=new Set([
   SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,
   EASTERN_DESERT,EASTERN_FOOTHILLS,northTower,northeastTower,'east_of_tower',
-  JUNCTION_WESTERN_DESERT,SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,ROADSIDE_SHED,WESTERN_HIGHWAY_DESERT,EASTERN_HIGHWAY_DESERT,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,RANCH_FOOTHILLS,
+  CROSSROADS_SOUTHERN_DESERT,JUNCTION_WESTERN_DESERT,SOUTH_OF_TOWER,SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY,ROADSIDE_SHED,WESTERN_HIGHWAY_DESERT,EASTERN_HIGHWAY_DESERT,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,RANCH_FOOTHILLS,
 ]);
 // Both reading the distant scene and receiving the free warning acknowledge it.
 export function handleTowerOuterApproach(s,e,cmd){
   if(cmd?.type!=='direction')return false;
   if(handleSouthernFoothills(s,e,cmd)||handleFoothillSlope(s,e,cmd))return true;
   if(openGround.has(s.room)){
-    const trackless=s.room===JUNCTION_WESTERN_DESERT ? ['s','sw'].includes(cmd.dir)
+    const trackless=s.room===CROSSROADS_SOUTHERN_DESERT ? southernFlatBlocked.includes(cmd.dir)
+      : s.room===JUNCTION_WESTERN_DESERT ? ['s','sw'].includes(cmd.dir)
       : s.room===SOUTHERN_DIRT_ROAD ? tracklessSouthDirections.includes(cmd.dir)
       : s.room===NORTHERN_DESERT ? northRefusals.includes(cmd.dir)
       : s.room===EASTERN_DESERT ? easternRefusals.includes(cmd.dir)
@@ -155,6 +163,7 @@ export function handleTowerOuterApproach(s,e,cmd){
 const examine = (id,nouns,text)=>({id,match:{verb:['examine'],noun:nouns},text});
 function horizonEvents(room){
   return [
+    ...mountainOpticsEvents(room),
     examine(room+'_distant_tower',['tower','distant tower','高塔','塔','远塔'],towerView),
     examine(room+'_mountains',['mountains','mountain','群山','山脉','远山'],mountainView),
   ];
@@ -167,6 +176,16 @@ function landscapeEvents(room,trail){
 }
 
 export const TOWER_WEST_ROOMS={
+  [CROSSROADS_SOUTHERN_DESERT]:{
+    name:'Desert',cn:'十字路口南部荒地',
+    desc:()=>'The desert is still and expectant in the gray light of dawn.\n\n灰蒙蒙的晨光里，荒漠一片寂静，仿佛在等待着什么。',
+    exits(){
+      const blocked={to:CROSSROADS_SOUTHERN_DESERT,when:()=>false,canRun:true,fail:tracklessDesertRefusal};
+      return {n:enterSouthernDesert(CROSSROADS_SOUTHERN_DESERT),ne:junctionDesertFromSouthernFlat,e:junctionDesertFromSouthernFlat,
+        ...Object.fromEntries(southernFlatBlocked.map(dir=>[dir,blocked]))};
+    },
+    events:highwayDesertEvents(CROSSROADS_SOUTHERN_DESERT,null,horizonEvents),
+  },
   [JUNCTION_WESTERN_DESERT]:junctionDesertRoom(horizonEvents,tracklessDesertRefusal),
   [RANCH_FOOTHILLS]:ranchFoothillRoom(horizonEvents,{...enterFoothills(RANCH_FOOTHILLS),
     text:'You walk along for several minutes.\n\n你沿路走了几分钟。'}),

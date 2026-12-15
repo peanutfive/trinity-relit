@@ -107,7 +107,7 @@ export function ranchFoothillRoom(horizonEvents,northRoute){
         exits.nw={to:northRoute.to,possibleTargets:[northRoute.to,'ne_of_tower'],walkTurns:30,
           act(state,engine,to){if(to===northRoute.to)northRoute.act(state,engine,to);}};
       }
-      exits.n=northRoute;
+      exits.n={...northRoute,canRun:Boolean(origin)};
       for(const dir of steep)if(isSteep(s,dir))exits[dir]={to:RANCH_FOOTHILLS,when:()=>false,fail:steepFoothillText};
       return exits;
     },

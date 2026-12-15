@@ -186,6 +186,8 @@ const VIEW_STYLE=`
 @media(max-width:350px) and (orientation:portrait){
   .chapter-map[data-local-routes=true] .map-node .map-label{font-size:26px}
 }
+.chapter-map[data-chapter=desert] .map-connection[data-active=false]{opacity:.44;stroke-width:1.8}
+.chapter-map[data-chapter=desert] .map-connection[data-active=true]{stroke-width:2.7}
 .chapter-map[data-chapter=orbit] .chapter-map-viewport{background:#18272e}.chapter-map[data-chapter=orbit] .map-connection{stroke:#c6bb95;stroke-width:1.6;stroke-dasharray:3 8}.chapter-map[data-chapter=orbit] .map-label{fill:#eee1bc;stroke:#233237;stroke-width:5}.chapter-map[data-chapter=orbit] .map-marker{fill:#2a4146;stroke:#b9c3ad}.chapter-map[data-chapter=orbit] .map-current-halo{stroke:#a2b5a4}.chapter-map[data-chapter=orbit] .chapter-map-legend,.chapter-map[data-chapter=orbit] .map-touch-hint{color:#b5bea9}.chapter-map[data-chapter=orbit] .chapter-map-legend span:first-child::before{color:#c9cfb3}.chapter-map[data-chapter=orbit] .chapter-map-legend span:last-child::before{color:#e0c58a}
 `;
 let viewSerial=0;
@@ -259,7 +261,15 @@ export function createChapterMapView({host,document:providedDocument,onClose=()=
   function select(id,{focus=false}={}){
     const node=nodes.find(entry=>entry.id===id);if(!node)return false;selected=id;
     for(const group of svg.querySelectorAll('[data-room-id]')){const active=group.getAttribute('data-room-id')===id;group.setAttribute('aria-pressed',String(active));if(active&&focus)group.focus();}
-    for(const edge of svg.querySelectorAll('[data-from]'))edge.setAttribute('data-active',String(edge.getAttribute('data-from')===id||edge.getAttribute('data-to')===id));
+    // Desert paths can be one-way. A shared SVG path may have been drawn
+    // from either end, so derive its highlight from the selected room's exits.
+    const destinations=new Set(node.exits.map(exit=>exit.to));
+    for(const edge of svg.querySelectorAll('[data-from]')){
+      const from=edge.getAttribute('data-from'),to=edge.getAttribute('data-to');
+      const other=from===id?to:to===id?from:null;
+      const active=other!==null && (model.chapter!=='desert'||destinations.has(other));
+      edge.setAttribute('data-active',String(active));
+    }
     const name=el('h3',node.cn+(node.current?' · 你在这里':''));if(node.name)name.append(el('small',node.name));detail.replaceChildren(name);
     const summary=el('div');summary.className='map-route-summary';
     if(node.exits.length){
@@ -282,7 +292,9 @@ export function createChapterMapView({host,document:providedDocument,onClose=()=
         summary.append(item);
       }
     }
-    else summary.append(el('span','沿途探索后，路线会逐渐记下。'));
+    else if(model.chapter==='desert'&&model.edges.some(edge=>edge.to===id)){
+      summary.append(el('span','尚未发现通往已知地点的出口。'));
+    }else summary.append(el('span','沿途探索后，路线会逐渐记下。'));
     detail.append(summary);
     const atypical=model.edges.some(edge=>{
       if(edge.from!==id)return false;

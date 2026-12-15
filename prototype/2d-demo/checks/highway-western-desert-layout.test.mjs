@@ -4,7 +4,7 @@ import {GameState} from '../../js/engine.js';
 import {DESERT_ROOMS} from '../shack-story.js';
 import {SCENES,sceneExits} from '../scene-manifest.js';
 import {roomArrival} from '../arrivals.js';
-import {exitDistance,findPath,isBlocked} from '../world.js';
+import {approachingExit,exitDistance,findPath,isBlocked,isSegmentWalkable} from '../world.js';
 import {nearbyTarget,pointerTarget} from '../interaction-targets.js';
 
 const flat='highway_western_desert';
@@ -21,10 +21,15 @@ function checkLanding(from,dir,to,exits){
   const arrival=roomArrival(scene,{fromRoom:from,direction:dir,exits});
   assert.ok(arrival.matched);
   assert.equal(arrival.entrance,back.dir);
-  assert.ok(exitDistance(back,arrival)<65);
+  // The proximity label seen at arrival must be the way back, including on touch.
+  assert.ok(exitDistance(back,arrival)<55);
+  assert.ok(exits.filter(exit=>exit!==back).every(exit=>exitDistance(exit,arrival)>exitDistance(back,arrival)));
   assert.ok(exits.every(e=>exitDistance(e,arrival)>e.radius+7));
   assert.deepEqual(findPath(scene,arrival,scene.spawn).at(-1),scene.spawn);
-  assert.deepEqual(findPath(scene,arrival,back).at(-1),[back.x,back.y]);
+  assert.ok(isSegmentWalkable(scene,arrival,back));
+  assert.ok(approachingExit(back,arrival,back),from+' '+dir+' → '+to+' '+back.dir);
+  assert.equal(approachingExit(back,back,arrival),false);
+  assert.ok(!pointerTarget(scene.objects,back,{padding:5}),to+' '+back.dir+' 的路肩可直接点地');
 }
 
 test('十三个来向及八方向每一处可能落点均从刚经过的路肩入场，可在原地折返',()=>{

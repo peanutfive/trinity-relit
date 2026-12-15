@@ -7,6 +7,8 @@ import {RANCH_WINDMILL_LANDING_LAYOUT} from './ranch-windmill-landing-layout.js'
 import {RANCH_DECK_LAYOUT} from './ranch-deck-layout.js';
 import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
 import {yardLensMotion} from './ranch-yard-layout.js';
+import {mountainLensMotion} from './mountain-optics-art.js';
+import {northBankLensMotion} from './north-bank-art.js';
 import {findPath,isBlocked} from './world.js';
 
 const art = new Map();
@@ -148,10 +150,12 @@ function yardRamp(before,after,start,end){
 }
 
 export function ranchMotion(before,after,command) {
-  if(before.chapter!=='ranch')return null;
   const from=before.room,to=after.room;
   const start=before.visual?.player, end=after.visual?.player;
   if(!start||!end)return null;
+  if(before.chapter==='desert')return mountainLensMotion(before,after,command);
+  if(before.chapter!=='ranch')return null;
+  if(from==='north_reservoir')return northBankLensMotion(before,after,command);
   const lens=yardLensMotion(before,after,command);
   if(lens)return lens;
   if((from==='front_yard' && to==='front_deck')||(from==='front_deck' && to==='front_yard'))

@@ -9,6 +9,7 @@ export const SOUTH_HIGHWAY='tower_south_highway';
 export const FAR_SOUTH_HIGHWAY='tower_far_south_highway';
 export const CROSSROADS_HIGHWAY='tower_crossroads_highway';
 const crater='shallow_crater',routeCounter='crater_west_route';
+const enterEastFlat={...easternHighwayDesertEntrance,canRun:true};
 const walk=to=>({to,walkTurns:20,text:'You walk for several minutes.\n\n你走了几分钟。'});
 
 export function recordCraterApproach(s,destination){
@@ -91,19 +92,19 @@ export function southTowerRooms(horizonEvents){
     [SOUTH_OF_TOWER]:{
       name:'South of Tower',cn:'塔南',
       desc:()=>'A paved road bears north towards the tower, and south into the desert.\n\n一条铺面公路向北通往高塔，向南延伸进荒漠。',
-      exits:()=>({n:walk('base_of_tower'),ne:walk('east_of_tower'),e:walk(crater),se:easternHighwayDesertEntrance,s:walk(SOUTH_HIGHWAY),sw:westernHighwayDesertEntrance,w:walk('sw_of_tower'),nw:walk('west_of_tower')}),
+      exits:()=>({n:walk('base_of_tower'),ne:walk('east_of_tower'),e:walk(crater),se:enterEastFlat,s:walk(SOUTH_HIGHWAY),sw:westernHighwayDesertEntrance,w:walk('sw_of_tower'),nw:walk('west_of_tower')}),
       events:highwayEvents(SOUTH_OF_TOWER,'tower_south',horizonEvents),
     },
     [SOUTH_HIGHWAY]:{
       name:'Paved Road',cn:'塔南公路',
       desc:()=>'A paved road, straight and level, bears in a north/south line across the desert.\n\n笔直平坦的铺面公路从北向南穿过荒漠。',
-      exits:()=>({n:walk(SOUTH_OF_TOWER),ne:easternHighwayDesertEntrance,e:easternHighwayDesertEntrance,se:easternHighwayDesertEntrance,s:walk(FAR_SOUTH_HIGHWAY),sw:westernHighwayDesertEntrance,w:westernHighwayDesertEntrance,nw:westernHighwayDesertEntrance}),
+      exits:()=>({n:walk(SOUTH_OF_TOWER),ne:enterEastFlat,e:enterEastFlat,se:enterEastFlat,s:walk(FAR_SOUTH_HIGHWAY),sw:westernHighwayDesertEntrance,w:westernHighwayDesertEntrance,nw:westernHighwayDesertEntrance}),
       events:highwayEvents(SOUTH_HIGHWAY,'tower_south_highway',horizonEvents),
     },
     [FAR_SOUTH_HIGHWAY]:{
       name:'Paved Road',cn:'南部公路岔口',
       desc:()=>'A paved road bears north and south across the desert. Another road bends northwest, and a dirt trail wanders off to the southeast.\n\n一条铺面公路自北向南穿过荒漠。另一条路弯向西北，还有一条土路蜿蜒着通向东南。',
-      exits:()=>({n:walk(SOUTH_HIGHWAY),ne:easternHighwayDesertEntrance,e:enterSouthernDirtRoad(FAR_SOUTH_HIGHWAY),se:enterSouthernDirtRoad(FAR_SOUTH_HIGHWAY),nw:walk(CROSSROADS_HIGHWAY),s:walk(ROADSIDE_SHED),w:junctionDesertEntrance,sw:junctionDesertEntrance}),
+      exits:()=>({n:walk(SOUTH_HIGHWAY),ne:enterEastFlat,e:enterSouthernDirtRoad(FAR_SOUTH_HIGHWAY),se:enterSouthernDirtRoad(FAR_SOUTH_HIGHWAY),nw:walk(CROSSROADS_HIGHWAY),s:walk(ROADSIDE_SHED),w:junctionDesertEntrance,sw:junctionDesertEntrance}),
       events:highwayEvents(FAR_SOUTH_HIGHWAY,'tower_far_south_highway',horizonEvents),
     },
     [CROSSROADS_HIGHWAY]:{

@@ -80,7 +80,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='ranch_pipes')return seen?find('take ')||find('examine '):find('examine ');
   if(object.kind==='ranch_water_view')return actions[0]?.command;
   if(object.kind==='ranch_yard_view' || object.kind==='ranch_door_writing')return actions[0]?.command;
-  if(object.kind==='ranch_view')return find('look at ');
+  if(object.kind==='ranch_view')return find('look at ')||find('examine ');
   if(object.kind==='waterfall_spray')return actions[0].command;
   if(object.kind==='cottage_threshold')return find('enter ');
   if(object.kind==='cottage_door')return find('close ') || (seen && find('open ')) || find('examine ');

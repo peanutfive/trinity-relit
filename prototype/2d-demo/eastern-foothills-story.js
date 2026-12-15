@@ -42,7 +42,7 @@ export function easternFoothillRooms(westward,horizonEvents,southboundRidge){
       // Only the approach from northeast of the tower fixes the southern return.
       if(origin===northeast)exits.s={to:northeast,walkTurns:30};
       else if(origin!==undefined){
-        exits.s={to:southboundRidge.to,possibleTargets:[southboundRidge.to,northeast],walkTurns:30,
+        exits.s={to:southboundRidge.to,possibleTargets:[southboundRidge.to,northeast],walkTurns:30,canRun:source===0,
           act(state,engine,destination){if(destination===southboundRidge.to)southboundRidge.act(state);}};
       }
       for(const dir of trackless)exits[dir]={to:EASTERN_FOOTHILLS,when:()=>false,fail:tracklessDesertRefusal};

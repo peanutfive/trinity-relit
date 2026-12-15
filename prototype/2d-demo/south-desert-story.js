@@ -1,4 +1,5 @@
 import {JUNCTION_WESTERN_DESERT,junctionDesertEntrance} from './junction-western-desert-story.js';
+import {parseMountainOptics,missingMountainOptics} from './mountain-optics.js';
 import {RANCH_FOOTHILLS,SOUTHERN_FOOTHILLS} from './southern-foothills-story.js';
 import {SOUTHERN_DIRT_ROAD} from './southern-dirt-road-story.js';
 import {SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY} from './south-tower-story.js';
@@ -7,6 +8,8 @@ import {WESTERN_HIGHWAY_DESERT,westernHighwayDesertEntrance} from './western-hig
 import {ROADSIDE_SHED,parseShedSound} from './roadside-shed-story.js';
 
 export const SOUTHERN_DESERT='tower_southern_desert';
+export const CROSSROADS_SOUTHERN_DESERT='crossroads_southern_desert';
+export const southernFlatBlocked=['se','s','sw','w','nw'];
 export const DESERT_CROSSROADS='tower_desert_crossroads';
 export const SOUTHWEST_ROAD='tower_southwest_road';
 export const EASTERN_DESERT='tower_eastern_desert';
@@ -14,6 +17,8 @@ const northwestSand='tower_southwest_desert',west='west_of_tower',flank='sw_of_t
 // These indices are stored in existing saves. Append new approaches at the end.
 const approaches=[null,flank,DESERT_CROSSROADS,west,SOUTHWEST_ROAD];
 const originCounter='southern_desert_origin';
+const leaveRoadText='You amble for several minutes.\n\n你缓步走了几分钟。';
+const desertAmble='You amble along for several minutes.\n\n你缓步走了几分钟。';
 export const southernDesertOrigin=s=>approaches[s.counters?.[originCounter]]??null;
 
 const bil=(en,cn)=>en+'\n\n'+cn;
@@ -27,20 +32,35 @@ export const tracklessDesertRefusal=s=>trackless[(s.counters?.southwest_desert_r
 export function enterSouthernDesert(from){
   // A walk from barren ground clears the original's remembered approach.
   const origin=Math.max(0,approaches.indexOf(from));
-  return {to:SOUTHERN_DESERT,walkTurns:from===northwestSand?30:20,
-    act(s){s.setCnt(originCounter,origin);}};
+  const fromFlat=from===CROSSROADS_SOUTHERN_DESERT||from===northwestSand;
+  return {
+    to:SOUTHERN_DESERT,walkTurns:fromFlat?30:20,
+    canRun:origin>0||fromFlat,
+    text:fromFlat||from===west?desertAmble:leaveRoadText,
+    act(s){s.setCnt(originCounter,origin);},
+  };
 }
 function southernExits(s){
+  // A recorded zero means the last leg crossed open sand. Older saves may
+  // instead lack this counter, in which case keep their original routes.
+  const saved=s.counters?.[originCounter];
+  const known=Number.isInteger(saved)&&saved>=0&&saved<approaches.length;
   const origin=southernDesertOrigin(s);
+  const longRoad={walkTurns:30,canRun:known,text:desertAmble};
+  const returnToRoad=origin===DESERT_CROSSROADS||origin===SOUTHWEST_ROAD;
   const exits={
-    n:{to:northwestSand,walkTurns:30,act(s){s.setCnt('southwest_desert_origin',0);}},
-    ne:{to:west,walkTurns:30},
-    se:origin===SOUTHWEST_ROAD?{to:SOUTHWEST_ROAD,walkTurns:30}:{to:DESERT_CROSSROADS,walkTurns:1},
+    n:{...longRoad,to:northwestSand,act(s){s.setCnt('southwest_desert_origin',0);}},
+    ne:{...longRoad,to:west},
+    // The short trail takes a single turn even while running. From the
+    // southwest road, the same heading retraces a much longer walk.
+    se:origin===SOUTHWEST_ROAD ? {...longRoad,to:origin}
+      : {to:DESERT_CROSSROADS,walkTurns:1,canRun:known},
+    e:returnToRoad||origin===flank ? {...longRoad,to:origin}
+      : {...longRoad,to:SOUTHWEST_ROAD,possibleTargets:[SOUTHWEST_ROAD,flank]},
   };
-  exits.e=[flank,DESERT_CROSSROADS,SOUTHWEST_ROAD].includes(origin)
-    ?{to:origin,walkTurns:30}
-    :{to:SOUTHWEST_ROAD,possibleTargets:[SOUTHWEST_ROAD,flank],walkTurns:30};
-  if(origin===DESERT_CROSSROADS||origin===SOUTHWEST_ROAD)exits.s={to:origin,walkTurns:30};
+  if(returnToRoad)exits.s={...longRoad,to:origin};
+  else if(known)exits.s={...longRoad,to:CROSSROADS_SOUTHERN_DESERT,
+    possibleTargets:[CROSSROADS_SOUTHERN_DESERT,DESERT_CROSSROADS]};
   for(const dir of ['sw','w','nw'])exits[dir]={to:SOUTHERN_DESERT,when:()=>false,fail:tracklessDesertRefusal};
   return exits;
 }
@@ -88,13 +108,18 @@ const directions={
 };
 const local=s=>[SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD].includes(s.room);
 const towerRoads=[SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY];
-const towerOutlooks=[EASTERN_DESERT,'north_of_tower','ne_of_tower','east_of_tower','south_of_tower',ROADSIDE_SHED,WESTERN_HIGHWAY_DESERT,EASTERN_HIGHWAY_DESERT,JUNCTION_WESTERN_DESERT,SOUTHERN_DIRT_ROAD,...towerRoads];
+const highwayFlats=[WESTERN_HIGHWAY_DESERT,EASTERN_HIGHWAY_DESERT,JUNCTION_WESTERN_DESERT,CROSSROADS_SOUTHERN_DESERT];
+const towerOutlooks=[EASTERN_DESERT,'north_of_tower','ne_of_tower','east_of_tower','south_of_tower',
+  ROADSIDE_SHED,SOUTHERN_DIRT_ROAD,...highwayFlats,...towerRoads];
+const quietGround=[...highwayFlats,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,RANCH_FOOTHILLS];
 const namedRoad=Object.values(roadNames).flat();
 
 export function parseSouthDesert(s,raw){
   if(!local(s)&&s.room!=='tower_eastern_foothills'&&s.room!==SOUTHERN_FOOTHILLS&&s.room!==RANCH_FOOTHILLS&&!towerOutlooks.includes(s.room))return null;
   const text=raw.trim().toLowerCase();
-  if((s.room===JUNCTION_WESTERN_DESERT||s.room===WESTERN_HIGHWAY_DESERT||s.room===EASTERN_HIGHWAY_DESERT||s.room===SOUTHERN_DIRT_ROAD||s.room===SOUTHERN_FOOTHILLS||s.room===RANCH_FOOTHILLS)&&['listen','听听','倾听','听听四周'].includes(text)){
+  const lens=parseMountainOptics(s,text);
+  if(lens)return lens;
+  if(quietGround.includes(s.room)&&['listen','听听','倾听','听听四周'].includes(text)){
     return {type:'simple',verb:'highway_desert_listen',noun:'surroundings'};
   }
   const sound=parseShedSound(s,text);
@@ -109,6 +134,7 @@ const whichRoad=bil('Which road do you mean, the southeast road, the southwest r
 const whichPaved=bil('Which paved road do you mean, the southeast road or the southwest road?','你指的是弯向东南的公路，还是贯穿西南的公路？');
 const notHere=(noun,cn)=>bil("You can't see any "+noun+' here.','这里看不到'+cn+'。');
 export function freeSouthDesertObservation(s,cmd){
+  if(cmd?.verb==='mountain_focus')return missingMountainOptics(s,cmd);
   if(s.room===ROADSIDE_SHED&&cmd?.verb==='roadside_listen'&&cmd.noun==='voices'){
     return "You can't hear that here.\n\n你在这里听不清那声音。";
   }
@@ -119,7 +145,7 @@ export function freeSouthDesertObservation(s,cmd){
     if(['steep slopes','陡坡'].includes(cmd.noun))return notHere('steep slopes','陡坡');
   }
   if(towerOutlooks.includes(s.room)&&cmd?.verb==='examine'){
-    const highwayFlat=s.room===WESTERN_HIGHWAY_DESERT||s.room===EASTERN_HIGHWAY_DESERT||s.room===JUNCTION_WESTERN_DESERT;
+    const highwayFlat=highwayFlats.includes(s.room);
     const dirt=s.room===SOUTHERN_DIRT_ROAD;
     if((towerRoads.includes(s.room)||highwayFlat)&&roadNames.southeast.includes(cmd.noun))return notHere('southeast road','东南公路');
     if(highwayFlat||dirt){

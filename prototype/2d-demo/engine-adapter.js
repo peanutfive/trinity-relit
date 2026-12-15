@@ -1,5 +1,6 @@
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
+import {parseBankObservation,missingBankOptics} from './reservoir-observation.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
 import {recordCraterApproach,restoreCraterApproach} from './south-tower-story.js';
 import {parseParkedJeep,freeParkedJeep,handleParkedWallet} from './parked-jeep-story.js';
@@ -57,7 +58,7 @@ import { advanceFerry, leaveFerry } from './ferry-voyage.js';
 import { unseenFerryTarget } from './ferry-shore.js';
 import { missingSandbarFeature } from './sandbar-ground.js';
 import { initializeRoadrunner, restoreRoadrunner, birdAtOpenDoor, advanceRoadrunner, roadrunnerAction,
-  missingRoadrunnerTarget, performRoadrunnerAction, roadrunnerWait, recordSceneryFocus } from './roadrunner-story.js';
+  missingRoadrunnerTarget, performRoadrunnerAction, roadrunnerWait } from './roadrunner-story.js';
 import { ranchCollapseDue, RANCH_RIVER_ENDING } from './river-ending-story.js';
 import { beginPrologueTurn, finishPrologueTurn, restoreGardenMoves } from './prologue-ending-story.js';
 import {arborLight} from './arbor-light-state.js';
@@ -95,7 +96,7 @@ class ExplorationParser extends Parser {
       const command = super.parse(heading);
       return command?.type === 'direction' ? {...command, running:true} : null;
     }
-    const interior=parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
+    const interior=parseBankObservation(state,text)||parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
     if(interior)return interior;
     const offer=parseRanchBirdOffer(state,text);
     if(offer)return offer;
@@ -280,8 +281,8 @@ class ExplorationEngine extends GameEngine {
     this._turnStartRoom=state.room;
     this._darkCageTurn=false;
     if(handleTowerOuterApproach(state,this,command))return true;
-    const jeepRefusal=freeSouthDesertObservation(state,command) || freeParkedJeep(state,command);
-    if(jeepRefusal){this.print(jeepRefusal);return true;}
+    const observationRefusal=missingBankOptics(state,command)||freeSouthDesertObservation(state,command)||freeParkedJeep(state,command);
+    if(observationRefusal){this.print(observationRefusal);return true;}
     const clockReply=freeDesertWatch(state,command);
     if(clockReply){this.print(clockReply);return true;}
     if(state.room==='windmill' && command.verb==='take'){
@@ -500,7 +501,6 @@ class ExplorationEngine extends GameEngine {
     const oldAxeLocation=upstairs && this.state.itemAt('axe');
     const handled=await super._handleAction(command);
     if (upstairs && this.state.itemAt('axe')!==oldAxeLocation) this.state.setFlag('arbor_axe_moved');
-    if(handled) recordSceneryFocus(this.state,command);
     return handled;
   }
 

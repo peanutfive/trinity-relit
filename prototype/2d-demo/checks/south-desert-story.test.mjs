@@ -70,7 +70,7 @@ test('两片荒地之间来回会清除之前的返程记忆，拒绝方向共�
   assert.equal(southernDesertOrigin(session.state),null);
   const exits=session.currentRoom().exits(session.state);
   assert.deepEqual(exits.e.possibleTargets,[highway,flank]);
-  assert.equal(exits.s,undefined);
+  assert.deepEqual(exits.s.possibleTargets,['crossroads_southern_desert',crossroads]);
   assert.match(await go('nw',sand,0),/Nothing but trackless desert lies that way/);
   await session.deserialize(session.serialize());
   await go('n',north,30);

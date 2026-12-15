@@ -1,3 +1,4 @@
+import {reservoirViews} from './reservoir-observation.js';
 // Object names are kept separate from commands so water and the reservoir can
 // have different close views while sharing one optical focus.
 const bil=(en,cn)=>en+'\n\n'+cn;
@@ -95,7 +96,7 @@ export function handleRanchYardObservation(s,e,cmd){
   if(verb==='focus'){focus(s,e,objects[id]);return true;}
   if(id==='left'||id==='right'){observeDoor(s,e,verb,id);return true;}
   if(verb==='inside'){
-    e.print(id==='reservoir'?bil('The reservoir is filled to the brim with black, murky water.','蓄水池里盛满了黑沉浑浊的水。'):limited);return true;
+    e.print(id==='reservoir'?reservoirViews.inside:limited);return true;
   }
   switch(id){
     case 'house':
@@ -110,9 +111,9 @@ export function handleRanchYardObservation(s,e,cmd){
     case 'ramp':
       e.print(onDeck?bil('The gentle ramp leads down to the front yard.','缓坡向下通往前院。'):bil('The gentle ramp leads up to the deck.','缓坡向上通往平台。'));break;
     case 'reservoir':
-      e.print(bil('The reservoir resembles a big aboveground swimming pool, sixty feet long and thirty across, with tall concrete sides.','蓄水池像座大型地上游泳池，长六十英尺、宽三十英尺，四周是高高的混凝土池壁。'));break;
+      e.print(reservoirViews.reservoir);break;
     case 'water':
-      e.print(bil('You stand on tiptoe and peer into the reservoir. But little can be seen beneath the murky water.','你踮起脚朝蓄水池里看，浑浊的水下几乎什么也看不清。'));break;
+      e.print(reservoirViews.water);break;
     case 'deck':
       if(onDeck)e.describeRoom();else e.print(limited);
       break;

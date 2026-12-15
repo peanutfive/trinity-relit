@@ -11,7 +11,7 @@ export const SOUTHERN_DIRT_ROAD_LAYOUT={
     exitAnchors:{n:[234,119],nw:[48,121],w:[19,166],e:[459,171],ne:[391,118],
       sw:[100,263],s:[240,274],se:[381,262]},
     exitApproaches:{nw:[-1,-.51],sw:[-.8,1],s:[0,1],se:[.8,1]},
-    exitLabelAnchors:{nw:[216,66],w:[96,148]},
+    exitLabelAnchors:{nw:[216,66],ne:[376,65],w:[96,148]},
     exitLabels:{sw:'西南 · 旷野',s:'南 · 旷野',se:'东南 · 旷野'},
     sourceArrivals:{
       tower_far_south_highway:{x:56,y:166,face:'right',entrance:'w',byDirection:{se:northwest}},

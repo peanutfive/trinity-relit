@@ -1,10 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createPrologueSession} from '../engine-adapter.js';
 import {desertClockView} from '../desert-clock.js';
-import {setShadowSymbol} from '../islet-shadow.js';
 import {canRunRanchDirection} from '../ranch-running.js';
-import {roadrunnerView} from '../roadrunner-story.js';
+import {atTower,restore,go} from './desert-road-fixture.mjs';
+
 const flat='highway_eastern_desert',crater='shallow_crater',nw='nw_ranch',sw='sw_ranch',se='se_ranch';
 const generalNorth=[crater,sw],generalNortheast=[nw,sw];
 const approaches=[
@@ -19,26 +18,6 @@ const approaches=[
   [se,['run se','run se','run s','run e'],'run sw',generalNorth,[se]],
 ];
 const returnDir={shallow_crater:'s',sw_ranch:'nw',nw_ranch:'sw',se_ranch:'sw'};
-async function atTower(){
-  const game=createPrologueSession();
-  await game.transitionChapter({to:'islet',roomCandidates:['islet']});
-  game.state.setFlag('river_ferry_crossed');setShadowSymbol(game.state,7);
-  game.state.take('spade');game.state.wear('watch');
-  for(const cmd of ['enter door','w','d','d'])await game.processInput(cmd);
-  return game;
-}
-async function restore(save){
-  const game=createPrologueSession();await game.deserialize(save);return game;
-}
-async function go(game,cmd,target,cost){
-  const before=game.state.turns,clock=desertClockView(game.state).seconds;
-  await game.processInput(cmd);
-  assert.equal(game.state.room,target,cmd);assert.equal(game.state.dead,false);
-  assert.equal(game.state.turns-before,cost);
-  assert.equal(desertClockView(game.state).seconds-clock,cost*15);
-  assert.ok(game.state.has('spade') && game.state.wearing('watch'));
-  assert.equal(roadrunnerView(game.state).birdRoom,target);
-}
 for(const [origin,commands,entry,north,northeast] of approaches){
   test(origin+' 来向北及东北的完整去处、走跑耗时和返程',async t=>{
     const game=await atTower(),draw=t.mock.method(Math,'random',()=>0);

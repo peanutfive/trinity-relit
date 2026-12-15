@@ -1,4 +1,5 @@
 import { isletDoorView } from './islet-shadow.js';
+import {mountainOpticsCommand} from './mountain-optics.js';
 import { groundItems, carriedItemActions } from './loose-items.js';
 import { ferryView } from './ferry-state.js';
 import { ferryShoreGeometry, FERRY_ABOARD_POINTS } from './ferry-visual-layout.js';
@@ -63,9 +64,10 @@ export function getIsletHotspots(state,options={}) {
       barrel:'悬筒', lines:'线缆', shelters:'远处的房舍', jeep:'吉普车'};
     for (const [noun, spot] of Object.entries(layout.lookouts)) {
       const [x,y] = spot.approach;
-      const verb=spot.command==='listen'?'倾听':'观察';
-      const actions=[action(verb,spot.command||'examine '+noun)];
-      if(noun==='foothills')actions.push({id:'foothills-climb',label:'试着攀爬',command:'climb foothills'});
+      const optics=mountainOpticsCommand(state,noun,options.heldItem);
+      const verb=optics?'举镜观察':spot.command==='listen'?'倾听':'观察';
+      const actions=[action(verb,optics||spot.command||'examine '+noun)];
+      if(!optics&&noun==='foothills')actions.push({id:'foothills-climb',label:'试着攀爬',command:'climb foothills'});
       objects.push({
         id:room+':'+noun.replaceAll(' ','-'), kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:spot.label||labels[noun], baked:true,
         x,y,radius:16, pointerShape:{kind:'polygon',points:spot.points,priority:1,

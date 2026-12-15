@@ -18,6 +18,7 @@ export const SOUTH_DESERT_LAYOUT={
     exitApproaches:{n:[0,-1],ne:[1,-.65],e:[1,0],se:[1,.75],s:[0,1],sw:[-.7,1],w:[-1,0],nw:[-.8,-1]},
     exitLabels:{sw:'西南 · 远沙',w:'西 · 旷野',nw:'西北 · 荒地'},unfinishedDirections:['e','s'],
     sourceArrivals:{
+      crossroads_southern_desert:{x:261,y:235,face:'up',entrance:'s'},
       sw_of_tower:{x:416,y:173,face:'left',entrance:'e'},
       west_of_tower:{x:352,y:133,face:'left',entrance:'ne'},
       tower_southwest_desert:{x:231,y:143,face:'down',entrance:'n'},
@@ -81,7 +82,7 @@ export const SOUTH_DESERT_LAYOUT={
     sourceArrivals:{
       highway_western_desert:{x:422,y:180,face:'left',entrance:'e',byDirection:{
         n:{x:237,y:236,face:'up',entrance:'s'},
-        nw:{x:443,y:231,face:'up',entrance:'se'},
+        nw:{x:434,y:234,face:'up',entrance:'se'},
       }},
       sw_of_tower:{x:399,y:104,face:'left',entrance:'ne'},
       [crossing]:{x:70,y:238,face:'right',entrance:'sw'},

@@ -4,7 +4,38 @@ import {readFile} from 'node:fs/promises';
 
 const bank='south_reservoir',corner='se_ranch',flat='highway_eastern_desert';
 
-export async function playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession,walkWithKeys,walk,approaches,source,map,inspect}){
+// The command-line allowlist and dispatch share a single table. Only the
+// selected browser scenario is loaded.
+const scenarios=new Map([
+  ['--north-bank-focus',['north-bank-focus','playNorthBankFocus']],
+  ['--mountain-optics',['mountain-optics','playMountainOptics']],
+  ['--mountain-optics-approach',['mountain-optics','playMountainOptics']],
+  ['--mountain-optics-continuation',['mountain-optics','playMountainOptics']],
+  ['--southwest-desert-running',['southwest-desert-running','playSouthwestDesertRunning']],
+  ['--southwest-loop',['southwest-loop','playSouthwestLoop']],
+  ['--western-trails',['western-trails','playWesternTrails']],
+  ['--crossroads-south',['crossroads-south','playCrossroadsSouth']],
+  ['--crossroads-south-link',['crossroads-south','playCrossroadsSouth']],
+  ['--south-highway-running',['south-highway-running','playSouthHighwayRunning']],
+  ['--western-flat-running',['western-flat-running','playWesternFlatRunning']],
+  ['--eastern-flat-west',['eastern-flat-west','playEasternFlatWest']],
+  ['--junction-north',['junction-west','playJunctionNorth']],
+  ['--junction-west',['junction-west','playJunctionWest']],
+  ['--eastern-flat-north',['eastern-flat-north','playEasternFlatNorth']],
+  ['--dirt-ridge',['dirt-ridge','playDirtRidge']],
+  ['--southern-ridge-fork',['southern-ridge-fork','playSouthernRidgeFork']],
+  ['--western-ranch-ridge',['western-ranch-ridge','playWesternRanchRidge']],
+  ['--ridge-running',['ridge-running','playRidgeRunning']],
+  ['--foothill-ridge',['foothill-ridge','playFoothillRidge']],
+  ['--southern-ridge-branch',['foothill-ridge','playFoothillRidge']],
+]);
+const localRoutes=new Set(['--ranch-running','--western-ranch-running','--crater-running']);
+export function isRanchRoute(argv){
+  return argv.some(flag=>scenarios.has(flag)||localRoutes.has(flag));
+}
+
+export async function playRanchRunning(context){
+  const {load,saveReload,state,evidence,device,point,until,page,tick,click,menu,records,drain,watch,shot,touchSession,walkWithKeys,walk,approaches,source,map,inspect}=context;
   const mobile=device==='touch';
   const bankFile=join(evidence,'t149-reservoir-accepted',device+'-south-bank-from-corner.json');
   const cornerFile=join(evidence,'t148-southeast-first',device+'-southeast-before-trails.json');
@@ -50,43 +81,23 @@ export async function playRanchRunning({load,saveReload,state,evidence,device,po
     const s=await until(v=>v.room!==before.room,'抵达 '+target);
     const command=(run?'run ':'')+dir;
     assert.ok([target].flat().includes(s.room),s.room+' 应为 '+[target].flat().join('/'));assert.equal(s.lastCommand,command);
-    assert.equal(s.turns-before.turns,cost);assert.equal(s.desertClock.seconds-before.desertClock.seconds,cost*15);
+    assert.equal(s.turns-before.turns,cost);
+    if(before.desertClock)assert.equal(s.desertClock.seconds-before.desertClock.seconds,cost*15);
+    else assert.equal(s.desertClock,null);
     const expectedEntrance=typeof entrance==='string'?entrance:entrance[s.room];
     assert.equal(s.navigation.arrival.fromRoom,before.room);assert.equal(s.navigation.arrival.entrance,expectedEntrance);
     const expectedFoot=Array.isArray(foot)?foot:foot[s.room];
     assert.deepEqual([s.player.x,s.player.y],expectedFoot);assert.equal(s.score,before.score);
     assert.deepEqual(s.inventory,before.inventory);assert.ok(s.roadrunner.visible);assert.equal(s.roadrunner.birdRoom,s.room);
-    await drain();await watch();
-    records.push({command,from:before.room,to:s.room,delta:cost,turns:s.turns,time:s.desertClock.display,entrance:expectedEntrance,foot:expectedFoot});
+    const lines=await drain();await watch();
+    records.push({command,from:before.room,to:s.room,delta:cost,turns:s.turns,time:s.desertClock?.display??null,entrance:expectedEntrance,foot:expectedFoot});
+    return lines;
   }
-  if(process.argv.includes('--junction-west')||process.argv.includes('--junction-north')){
-    const {playJunctionWest,playJunctionNorth}=await import('./browser-junction-west.mjs');
-    const play=process.argv.includes('--junction-north')?playJunctionNorth:playJunctionWest;
-    return play({cross,load,walk,saveReload,approaches,source,state,records,map,inspect});
-  }
-  if(process.argv.includes('--eastern-flat-north')){
-    const {playEasternFlatNorth}=await import('./browser-eastern-flat-north.mjs');
-    return playEasternFlatNorth({cross,load,saveReload,state,source,map,walk,approaches,device,evidence});
-  }
-  if(process.argv.includes('--dirt-ridge')){
-    const {playDirtRidge}=await import('./browser-dirt-ridge.mjs');
-    return playDirtRidge({cross,load,saveReload,state,source,map,shot});
-  }
-  if(process.argv.includes('--southern-ridge-fork')){
-    const {playSouthernRidgeFork}=await import('./browser-southern-ridge-fork.mjs');
-    return playSouthernRidgeFork({cross,load,saveReload,state,walk,approaches,source,records,map,shot});
-  }
-  if(process.argv.includes('--western-ranch-ridge')){
-    const {playWesternRanchRidge}=await import('./browser-western-ranch-ridge.mjs');
-    return playWesternRanchRidge({cross,load,saveReload,state,walk,approaches,source,records,map});
-  }
-  if(process.argv.includes('--ridge-running')){
-    const {playRidgeRunning}=await import('./browser-ridge-running.mjs');
-    return playRidgeRunning({load,cross,markerAt,walk,approaches,device,saveReload,evidence,shot,records});
-  }
-  if(process.argv.includes('--foothill-ridge')||process.argv.includes('--southern-ridge-branch')){
-    const {playFoothillRidge}=await import('./browser-foothill-ridge.mjs');
-    return playFoothillRidge({cross,load,saveReload,state,walk,approaches,source,records,evidence,device,map,inspect});
+  const scenario=scenarios.get(process.argv.find(flag=>scenarios.has(flag)));
+  if(scenario){
+    const [moduleName,entry]=scenario;
+    const play=(await import(`./browser-${moduleName}.mjs`))[entry];
+    return play({...context,cross,markerAt});
   }
   if(process.argv.includes('--western-ranch-running')||process.argv.includes('--crater-running')){
     const {playWesternTrails}=await import('./browser-western-ranch-running.mjs');

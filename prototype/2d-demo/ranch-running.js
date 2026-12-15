@@ -3,6 +3,12 @@ import {isReservoirWallDirection} from './ranch-screen-observation.js';
 
 // All pairs below were run in both directions in the original game.
 const trails = [
+  ['base_of_tower','west_of_tower'], ['west_of_tower','sw_of_tower'],
+  ['base_of_tower','sw_of_tower'], ['sw_of_tower','tower_southwest_road'],
+  ['tower_southwest_road','tower_desert_crossroads'],
+  ['base_of_tower','south_of_tower'], ['south_of_tower','tower_south_highway'],
+  ['tower_south_highway','tower_far_south_highway'], ['tower_far_south_highway','tower_crossroads_highway'],
+  ['tower_crossroads_highway','tower_desert_crossroads'],
   ['base_of_tower','shallow_crater'], ['shallow_crater','nw_ranch'],
   ['nw_ranch','ne_ranch'], ['nw_ranch','sw_ranch'], ['sw_ranch','se_ranch'],
   ['ne_ranch','front_yard'], ['se_ranch','front_yard'],

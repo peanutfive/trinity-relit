@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+globalThis.Image=class{complete=true;naturalWidth=1280;set src(value){this.url=value;}};
+const {drawNorthBankWindmill}=await import('../north-bank-art.js');
+const {drawRanchMotion,ranchMotion}=await import('../ranch-art.js');
+function recorded(draw){
+  const calls=[];
+  draw(new Proxy({},{get:(_,key)=>(...args)=>calls.push([key,...args])}));
+  return calls;
+}
+function state(flags=[]){
+  return {room:'north_reservoir',chapter:'ranch',turns:1,flags,counters:{},
+    itemLoc:{binoculars:'worn'},visual:{effects:true,player:{x:409,y:158}}};
+}
+const imageOf=calls=>calls.find(([key])=>key==='drawImage')?.[1].url;
+
+test('北岸上同一座风车保持轮叶和塔脚的落位，塌台的缺口在普通远景也随存档恢复',()=>{
+  const whole=recorded(c=>drawNorthBankWindmill(c,state()));
+  const broken=recorded(c=>drawNorthBankWindmill(c,state(['binoculars_broken'])));
+  assert.ok(imageOf(whole).endsWith('/ranch-reservoir-under_windmill-v1.png'));
+  assert.ok(imageOf(broken).endsWith('/ranch-reservoir-under_windmill-damaged-v1.png'));
+  assert.notDeepEqual(whole.filter(v=>v[0]==='lineTo'),broken.filter(v=>v[0]==='lineTo'));
+  for(const calls of [whole,broken]){
+    assert.deepEqual(calls.filter(v=>v[0]==='translate'),[['translate',452,163],['translate',-282,-164]]);
+    assert.equal(calls.filter(v=>v[0]==='arc').length,16);
+    assert.ok(calls.findIndex(v=>v[0]==='clip')<calls.findIndex(v=>v[0]==='drawImage'));
+  }
+  assert.deepEqual(recorded(c=>drawNorthBankWindmill(c,{room:'south_reservoir'})),[]);
+});
+
+test('北岸实景镜头随木台状态、目标和上次焦距变化，已有焦距和关闭动态均直接呈现终帧',()=>{
+  for(const flags of [[],['binoculars_broken']]){
+    for(const [target,focus] of [['reservoir',1],['windmill',2]]){
+      const before=state(flags);
+      const after={...before,turns:2,counters:{binoculars_shore_target:focus}};
+      const command='look at '+target+' through binoculars';
+      const m=ranchMotion(before,after,command);
+      const first=recorded(c=>drawRanchMotion(c,m,0)),last=recorded(c=>drawRanchMotion(c,m,1));
+      const file=target==='reservoir'?'north_reservoir':flags.length?'under_windmill-damaged':'under_windmill';
+      assert.ok(imageOf(last).endsWith('/ranch-reservoir-'+file+'-v1.png'));
+      assert.notDeepEqual(first,last);
+      const repeated=ranchMotion({...before,counters:after.counters},after,command);
+      assert.deepEqual(recorded(c=>drawRanchMotion(c,repeated,0)),last);
+      const still=ranchMotion(before,{...after,visual:{...after.visual,effects:false}},command);
+      assert.deepEqual(recorded(c=>drawRanchMotion(c,still,0)),last);
+      assert.equal(ranchMotion(before,{...after,itemLoc:{binoculars:'pocket'}},command),null);
+      assert.equal(ranchMotion(before,after,'examine '+target),null);
+    }
+  }
+});

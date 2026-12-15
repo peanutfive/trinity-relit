@@ -7,6 +7,7 @@ import {desertClockView} from '../desert-clock.js';
 import {departingRanchRoad} from '../ranch-road-time.js';
 import {WESTERN_HIGHWAY_DESERT as flat} from '../western-highway-desert-story.js';
 import {DESERT_ROOMS} from '../shack-story.js';
+import {canRunRanchDirection} from '../ranch-running.js';
 import {buildChapterMap} from '../chapter-map.js';
 
 const south='south_of_tower',highway='tower_south_highway',bend='tower_crossroads_highway';
@@ -25,10 +26,12 @@ test('六处来路的十三个入口和八个出口均保留原版的回合和�
     const engine=createPrologueSession(),s=engine.state;
     s.chapter='desert';s.room=origin;
     for(const direction of entrances){
+      assert.ok(canRunRanchDirection(s,DESERT_ROOMS[origin],direction));
       const entry=departingRanchRoad(s,DESERT_ROOMS[origin],direction);
       assert.equal(entry.to,flat);assert.equal(entry.turns,20);
       entry.act(s);s.room=flat;
       for(const [dir,choices] of Object.entries({n,ne:diagonal,e:[highway],se:[highway],s:[bend],sw:[bend],w,nw:n})){
+        assert.ok(canRunRanchDirection(s,DESERT_ROOMS[flat],dir));
         const exits=DESERT_ROOMS[flat].exits(s);
         assert.deepEqual(exits[dir].possibleTargets||[exits[dir].to],choices);
         for(const [draw,target] of [[0,choices[0]],[0.99,choices.at(-1)]]){
@@ -76,7 +79,7 @@ test('从塔脚进入西侧荒地，以远景定向、读图、存档并按来�
   assert.deepEqual(game.serialize().state,save.state);
   await game.deserialize(arrival);
   await go('e',highway,30);await go('w',flat,20);
-  assert.deepEqual(game.currentRoom().exits(game.state).ne,{to:highway,walkTurns:30,text:'You walk for several minutes.\n\n你走了几分钟。'});
+  assert.deepEqual(game.currentRoom().exits(game.state).ne,{to:highway,walkTurns:30,canRun:true,text:'You walk for several minutes.\n\n你走了几分钟。'});
   await game.deserialize(game.serialize());
   await go('ne',highway,30);
   assert.equal(roadrunnerView(game.state).birdRoom,highway);

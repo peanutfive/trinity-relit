@@ -1,4 +1,5 @@
 import {ranchFoothillEntrance,southernFoothillEntrance} from './southern-foothills-story.js';
+import {northBankObservations} from './reservoir-observation.js';
 import {easternHighwayDesertEntrance} from './highway-desert-story.js';
 import { ROOMS as RANCH } from '../js/data/ranch.js';
 import { ITEMS } from '../js/data/items.js';
@@ -145,7 +146,7 @@ function recoverBinoculars(s) {
   }
 }
 
-function inspectFromSouth(target, cn) {
+function inspectFromBank(target, cn) {
   return {
     id: 'ranch_focus_' + target,
     match: { verb: ['examine'], noun: [target, cn], noun2: [optics] },
@@ -158,6 +159,7 @@ function inspectFromSouth(target, cn) {
       const setting=target==='reservoir'?1:2;
       const refocus=s.cnt('binoculars_shore_target')!==setting || s.hasFlag('binoculars_focused_on_roadrunner');
       s.setCnt('binoculars_shore_target',setting);
+      s.clearFlag('binoculars_focused_on_roadrunner');
       const en=refocus?'You focus the binoculars on the '+target+'. ':'';
       const zh=refocus?'你用望远镜对准'+cn+'调好焦距。':'';
       e.print(en+'It appears much closer now.\n\n'+zh+'眼前的景物一下子近了许多。');
@@ -510,7 +512,7 @@ export const RANCH_STORY_ROOMS = {
       if (s.room !== 'south_reservoir') return;
       tickBreath(s, eng);
     },
-    events: [inspectFromSouth('windmill', '风车'), inspectFromSouth('reservoir', '蓄水池'), ...opticActions],
+    events: [inspectFromBank('windmill', '风车'), inspectFromBank('reservoir', '蓄水池'), ...opticActions],
   },
   ne_ranch: {
     ...RANCH.ne_ranch,
@@ -525,7 +527,8 @@ export const RANCH_STORY_ROOMS = {
       return {...RANCH.north_reservoir.exits(s), n:ranchFoothillEntrance,
         ne:ranchFoothillEntrance, e:ranchFoothillEntrance, nw:ranchFoothillEntrance};
     },
-    events:opticActions,
+    events:[inspectFromBank('windmill','风车'),inspectFromBank('reservoir','蓄水池'),
+      ...northBankObservations,...opticActions],
   },
   under_windmill: {
     ...RANCH.under_windmill,
