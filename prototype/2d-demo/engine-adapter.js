@@ -290,6 +290,10 @@ class ExplorationEngine extends GameEngine {
       ||freeBankObservation(state,command,this.currentRoom())
       ||freeSouthDesertObservation(state,command)||freeParkedJeep(state,command);
     if(observationRefusal){this.print(observationRefusal);return true;}
+    if(state.room==='underwater'&&!reservoirBottomLit(state)&&command.verb==='time'){
+      this.print(this.currentRoom().desc(state));
+      return true;
+    }
     const clockReply=freeDesertWatch(state,command);
     if(clockReply){this.print(clockReply);return true;}
     if(state.room==='windmill' && command.verb==='take'){

@@ -698,8 +698,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T181 北岸可分别观察池壁和水面，存读后能继续从池沿向内看。[实走](prototype/2d-demo/tools/browser-north-bank-focus.mjs)
 - [x] T182 沿北岸到风车下，可分辨梯子、风轮和水面，并在翻折后检查木梯。[实走](prototype/2d-demo/tools/browser-under-windmill-views.mjs)
 - [x] T183 木台可以俯视池面、观察踏板。伸手取镜、留在台上、撤下再登三条落水路线均可潜水取回望远镜。[实走](prototype/2d-demo/tools/browser-under-windmill-views.mjs)
-- [ ] T184 由落水档核实池面和池沿的观察、出水及潜水时钟。
-- [ ] T185 回到南岸，校验水面、风车与台阶交互。
+- [x] T184 落水后可在反光处看水，浮上池沿后可看水和池壁。[实走](prototype/2d-demo/tools/browser-reservoir-views.mjs)
+- [x] T185 南岸能沿石阶折返，远处风车的木台状态和取景一致。
+- [x] T186 水下可借光看泥沙和水面。黑暗中视觉尝试不扣气，听声耗气。已核实强制上浮和再次下潜。[明暗检查](prototype/2d-demo/checks/reservoir-views.test.mjs)
+- [ ] T187 核实落水物的分趟拾取与负重。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

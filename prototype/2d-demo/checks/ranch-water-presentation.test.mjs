@@ -76,7 +76,7 @@ test('牧场的缓坡与铁门只绘一条地面路，潜水与竖梯保留高�
 
 test('水面观察从可走的南岸发起，水面与上岸台阶的触区独立',()=>{
   const shore=state('south_reservoir');
-  assert.ok(!getRanchHotspots(shore).some(o=>o.id==='south_reservoir:view-water'));
+  assert.equal(pointerTarget(getRanchHotspots(shore),{x:240,y:48}).actions[0].command,'examine water');
   shore.take('binoculars');
   const targets=getRanchHotspots(shore);
   const water=pointerTarget(targets,{x:240,y:48});

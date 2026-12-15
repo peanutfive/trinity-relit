@@ -41,15 +41,21 @@ function polygon(c,points){
   c.closePath();
 }
 
-export function drawNorthBankWindmill(c,state){
-  if(state.room!=='north_reservoir')return;
+const bankSites={
+  north_reservoir:{x:452,y:163,scale:.4},
+  south_reservoir:{x:409,y:123,scale:.34},
+};
+
+export function drawNorthBankWindmill(c,state,room=state.room){
+  const site=bankSites[room];
+  if(!site)return;
   const broken=damaged(state);
   const image=propImage(broken?brokenMill:mill);
   if(!image)return;
   c.save();
   c.fillStyle='rgba(72,43,34,.2)';
-  c.beginPath();c.ellipse(455,161,15,2,-.12,0,2*Math.PI);c.fill();
-  c.translate(452,163);c.scale(.4,.4);c.translate(-282,-164);
+  c.beginPath();c.ellipse(site.x+3,site.y-2,site.scale*37.5,site.scale*5,-.12,0,2*Math.PI);c.fill();
+  c.translate(site.x,site.y);c.scale(site.scale,site.scale);c.translate(-282,-164);
   c.beginPath();
   // Keep the tiny slits between the original vanes. All contours use the
   // same winding so clipped overlapping wooden joints remain solid.
@@ -71,6 +77,16 @@ export function drawNorthBankWindmill(c,state){
 }
 
 const sights={
+  reservoir:{
+    reservoir:{focusAt:[168,125],zoom:2.6,plateURL:'./assets/ranch-reservoir-reservoir-v1.png'},
+  },
+  edge_reservoir:{
+    reservoir:{focusAt:[154,69],zoom:2.6,plateURL:'./assets/ranch-reservoir-edge_reservoir-v1.png'},
+  },
+  south_reservoir:{
+    reservoir:{focusAt:[153,53],zoom:2.2,plateURL:'./assets/ranch-reservoir-south_reservoir-v1.png'},
+    windmill:{focusAt:[279,89],zoom:2.2},
+  },
   north_reservoir:{
     reservoir:{focusAt:[234,168],zoom:2.8,plateURL:bank},
     windmill:{focusAt:[280,82],zoom:2.2},

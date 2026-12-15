@@ -3,11 +3,15 @@ import assert from 'node:assert/strict';
 
 globalThis.Image=class{complete=true;naturalWidth=1619;naturalHeight=971;set src(url){this.url=url;this.onload?.();}};
 const {ranchMotion,drawRanchMotion}=await import('../ranch-art.js');
-function state(effects=true,location='inventory'){
-  return {room:'south_reservoir',chapter:'ranch',itemLoc:{binoculars:location},visual:{effects,player:{x:235,y:133}}};
+function state(effects=true,location='inventory',flags=['binoculars_broken']){
+  return {room:'south_reservoir',chapter:'ranch',turns:21,counters:{},flags,
+    itemLoc:{binoculars:location},visual:{effects,player:{x:235,y:133}}};
 }
-function shot(command,t,after=state()){
-  const m=ranchMotion(after,after,command);
+function observed(before,noun){
+  return {...before,turns:before.turns+1,counters:{binoculars_shore_target:noun==='reservoir'?1:2}};
+}
+function shot(command,t,before=state()){
+  const m=ranchMotion(before,observed(before,command.split(' ')[2]),command);
   assert.ok(m);
   const log=[];
   const ctx=new Proxy({},{get:(_,key)=>(...args)=>log.push([key,...args])});
@@ -19,6 +23,8 @@ test('南岸真实水面与风车有独立画心，并沿用同一双圆镜框',
   const waterImage=water.find(c=>c[0]==='drawImage'),millImage=mill.find(c=>c[0]==='drawImage');
   assert.ok(waterImage[1].url.endsWith('/ranch-reservoir-south_reservoir-v1.png'));
   assert.ok(millImage[1].url.endsWith('/ranch-reservoir-under_windmill-damaged-v1.png'));
+  const intact=shot('look at windmill through binoculars',.7,state(true,'inventory',[]));
+  assert.ok(intact.find(c=>c[0]==='drawImage')[1].url.endsWith('/ranch-reservoir-under_windmill-v1.png'));
   assert.deepEqual(waterImage.slice(2),[-153,-53,480,288]);
   assert.deepEqual(millImage.slice(2),[-279,-89,480,288]);
   const lenses=water.filter(c=>c[0]==='arc');
@@ -29,14 +35,14 @@ test('持有并明确对准目标才举镜；关闭动效时从第一帧就是�
     const cmd='look at '+noun+' through binoculars';
     for(const location of ['south_reservoir','pocket']){
       const inaccessible=state(true,location);
-      assert.equal(ranchMotion(inaccessible,inaccessible,cmd),null);
+      assert.equal(ranchMotion(inaccessible,observed(inaccessible,noun),cmd),null);
     }
     const still=state(false,'worn');
     assert.deepEqual(shot(cmd,0,still),shot(cmd,.95,still));
     assert.deepEqual(shot(cmd,0,still),shot(cmd,.95));
     assert.notDeepEqual(shot(cmd,0),shot(cmd,.95));
   }
-  assert.equal(ranchMotion(state(),state(),'examine reservoir'),null);
+  assert.equal(ranchMotion(state(),observed(state(),'reservoir'),'examine reservoir'),null);
 });
 
 function jumpStates(floor=false){

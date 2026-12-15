@@ -1,5 +1,5 @@
 import {ranchFoothillEntrance,southernFoothillEntrance} from './southern-foothills-story.js';
-import {bankObservations,bankFocus} from './reservoir-observation.js';
+import {bankObservations,bankFocus,ladderView,stairView,skyView} from './reservoir-observation.js';
 import {landingObservationEvents} from './windmill-landing-observation.js';
 import {easternHighwayDesertEntrance} from './highway-desert-story.js';
 import { ROOMS as RANCH } from '../js/data/ranch.js';
@@ -167,6 +167,10 @@ function inspectFromBank(target,cn) {
     }, text:'',
   };
 }
+
+const bankLenses=[inspectFromBank('reservoir','蓄水池'),inspectFromBank('windmill','风车')];
+const stairLens=inspectFromBank('stairway','台阶');
+const ladderLens=inspectFromBank('ladder','梯子');
 
 const dropInWater = [
   {
@@ -506,14 +510,22 @@ export const RANCH_STORY_ROOMS = {
   south_reservoir: {
     ...RANCH.south_reservoir,
     exits(s){
-      return {...RANCH.south_reservoir.exits(s),e:southernHillPath,se:southernHillPath,
+      const up={to:'edge_reservoir',text:'You climb the stairway.\n\n你沿台阶走了上去。'};
+      return {...RANCH.south_reservoir.exits(s),u:up,n:up,e:southernHillPath,se:southernHillPath,
         s:southernHillPath,sw:southernHillPath};
     },
     onTurn(s, eng) {
       if (s.room !== 'south_reservoir') return;
       tickBreath(s, eng);
     },
-    events: [inspectFromBank('windmill', '风车'), inspectFromBank('reservoir', '蓄水池'), ...opticActions],
+    events: [
+      ...bankLenses,stairLens,ladderLens,stairView,ladderView,
+      {id:'distant_mill',match:{verb:['bank_distant'],noun:['windmill']},
+        text:"You couldn't do that from where you're standing.\n\n你站的地方离风车太远，爬不到那儿。"},
+      {id:'south_ground',match:{verb:['bank_ground'],noun:['roadrunner']},
+        text:'You see a roadrunner on the ground.\n\n你看见一只走鹃站在地上。'},
+      ...bankObservations,...opticActions,
+    ],
   },
   ne_ranch: {
     ...RANCH.ne_ranch,
@@ -528,7 +540,7 @@ export const RANCH_STORY_ROOMS = {
       return {...RANCH.north_reservoir.exits(s), n:ranchFoothillEntrance,
         ne:ranchFoothillEntrance, e:ranchFoothillEntrance, nw:ranchFoothillEntrance};
     },
-    events:[inspectFromBank('windmill','风车'),inspectFromBank('reservoir','蓄水池'),
+    events:[...bankLenses,
       ...bankObservations,...opticActions],
   },
   under_windmill: {
@@ -545,9 +557,7 @@ export const RANCH_STORY_ROOMS = {
       return s.hasFlag(broken) ? exits : { ...exits, u: { to: 'windmill', text: climbUp } };
     },
     events: [
-      inspectFromBank('ladder','梯子'),inspectFromBank('windmill','风车'),inspectFromBank('reservoir','蓄水池'),
-      {id:'mill_ladder',match:{verb:['examine'],noun:['ladder']},
-        text:'The ladder leads up the side of the windmill.\n\n梯子沿着风车的一侧向上延伸。'},
+      ...bankLenses,ladderLens,ladderView,
       {id:'mill_broken_ladder',match:{verb:['climb'],noun:['ladder']},when:s=>s.hasFlag(broken),
         text:s=>RANCH.under_windmill.exits(s).u.fail},
       {id:'mill_fixed_timbers',match:{verb:['take_mill_part'],noun:['ladder']},
@@ -597,9 +607,10 @@ export const RANCH_STORY_ROOMS = {
     },
     exits(s) {
       const enter = { to: 'reservoir', text: 'SPLASH!\n\n扑通！' };
-      return { ...RANCH.edge_reservoir.exits(s), n: enter, in: enter };
+      const down={to:'south_reservoir',text:'You descend the stairway.\n\n你走下台阶。'};
+      return { ...RANCH.edge_reservoir.exits(s), n: enter, in: enter, d:down, s:down };
     },
-    events: opticActions,
+    events:[...bankLenses,stairLens,stairView,skyView,...bankObservations,...opticActions],
   },
   reservoir: {
     ...RANCH.reservoir,
@@ -612,7 +623,12 @@ export const RANCH_STORY_ROOMS = {
       for (const id of s.roomItems()) s.moveItem(id, 'underwater');
       tickBreath(s, eng);
     },
-    events: [...dropInWater, ...opticActions, holdBreath],
+    events: [
+      ...dropInWater,...bankLenses,skyView,
+      {id:'swimmer_surroundings',match:{verb:['examine'],noun:['reservoir']},
+        act(s,e){e.describeRoom();},text:''},
+      ...bankObservations,...opticActions,holdBreath,
+    ],
   },
   underwater: {
     ...RANCH.underwater,
@@ -638,6 +654,18 @@ export const RANCH_STORY_ROOMS = {
         id: 'reservoir_dark_search', match: { verb: ['take', 'examine', 'search'] },
         when: s => !reservoirBottomLit(s), text: darkRefusal,
       },
+      {id:'submerged_floor',match:{verb:['examine'],noun:['bottom']},
+        act(s,eng){eng.describeRoom();},text:''},
+      {id:'submerged_surface',match:{verb:['examine'],noun:['surface']},
+        text:"Little can be seen from where you're standing.\n\n从这里往上看，几乎什么也看不清。"},
+      ...['ambient','water'].map(noun=>({
+        id:'submerged_listen_'+noun,match:{verb:['underwater_listen'],noun:[noun]},
+        act(s,eng){
+          eng.print(noun==='water'?'At the moment, the reservoir is silent.\n\n此刻，蓄水池静悄悄的。'
+            :"You don't hear anything unusual.\n\n你没听见什么异样。");
+          if(!reservoirBottomLit(s))tickBreath(s,eng);
+        },text:'',
+      })),
       {
         id: 'reservoir_take_binoculars', match: { verb: ['take'], noun: [optics] },
         when: s => windmillBinocularsLocation(s) === 'underwater',

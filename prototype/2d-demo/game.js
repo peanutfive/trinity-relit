@@ -443,7 +443,9 @@ function stopMovement() {
 
 function show(text, actions = []) {
   $('.stage').classList.toggle('watching-lemming',Boolean(gardenFlight));
-  $('.stage').classList.toggle('viewing-scene-detail',['ranch_focus','bird_optics','ranch_lemming_jump'].includes(director.getState().currentEvent));
+  const inWater=['reservoir','underwater'].includes(engine.state.room);
+  $('.stage').classList.toggle('viewing-scene-detail',inWater||
+    ['ranch_focus','bird_optics','ranch_lemming_jump'].includes(director.getState().currentEvent));
   closeQuest();
   dialogSource = text;
   dialogActions = actions;
@@ -1514,7 +1516,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
-  if(renderRoom==='north_reservoir')drawNorthBankWindmill(ctx,renderState);
+  drawNorthBankWindmill(ctx,renderState,renderRoom);
   if(renderRoom==='bathroom')drawBasinContents(ctx,engine.state,drawStoryProp);
   if(renderRoom==='front_deck')drawDoorMarks(ctx,ranchDoorOpen(renderState,{flag:'front_deck_right_door_open'}));
   if(renderRoom===JAPAN_BIRD_AIR){
@@ -1705,7 +1707,7 @@ function render() {
   if(renderRoom==='underwater'){
     const lantern=reservoirLanternLit(renderState);
     const bottomLight=renderObjects.find(o=>o.itemId===(lantern?'lantern':'splinter'));
-    drawBottomVisibility(ctx,player,reservoirBottomLit(renderState),bottomLight,lantern);
+    drawBottomVisibility(ctx,player,reservoirBottomLit(renderState),bottomLight,lantern,preferences.video.effects?clock:0);
   }
   director.draw(ctx, renderRoom, engine.state, clock);
   if(renderRoom==='top_of_arbor'){

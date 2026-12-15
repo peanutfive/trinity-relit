@@ -44,8 +44,9 @@ test('一段水泥阶只显示一个交互点，踏向阶梯不会自动进出�
     ['south_reservoir', 'edge_reservoir', 'u', 'n'], ['edge_reservoir', 'south_reservoir', 'd', 's'],
   ]) {
     const room = rooms[id], original = ROOMS[id].exits(state);
-    assert.equal(original[command], to);
-    assert.equal(original[alias], to);
+    assert.equal(original[command].to,to);
+    assert.equal(original[alias].to,to);
+    assert.match(original[command].text,/stairway/);
     const stairs = sceneExits(id, state, ROOMS).filter(exit => exit.target === to);
     assert.equal(stairs.length,1);
     assert.equal(stairs[0].dir,command);

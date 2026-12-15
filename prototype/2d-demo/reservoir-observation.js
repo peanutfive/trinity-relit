@@ -1,21 +1,84 @@
+import {roadrunnerView} from './roadrunner-story.js';
+
 // Both banks share a focus setting. Looking at the water through the lenses
 // targets the reservoir, but with the naked eye the two descriptions differ.
-export const bankFocus={reservoir:1,windmill:2,ladder:12};
+export const bankFocus={reservoir:1,windmill:2,ladder:12,stairway:13};
 const names=new Map([
   ['windmill','windmill'],['风车','windmill'],['reservoir','reservoir'],['蓄水池','reservoir'],
   ['水库','reservoir'],['water','water'],['水面','water'],['池水','water'],
 ]);
-const shore=s=>['north_reservoir','south_reservoir','under_windmill'].includes(s.room);
+const waterLevel=s=>s.room==='reservoir'||s.room==='edge_reservoir';
+const shore=s=>waterLevel(s)||['north_reservoir','south_reservoir','under_windmill'].includes(s.room);
+const basinParts=new Map([
+  ['edge of reservoir','reservoir'],['edge of the reservoir','reservoir'],['concrete sides','reservoir'],
+  ['pool','reservoir'],['池壁','reservoir'],['混凝土池壁','reservoir'],
+  ['stairs','stairway'],['stairway','stairway'],['台阶','stairway'],['石阶','stairway'],['楼梯','stairway'],
+  ['landing','windmill'],['木台','windmill'],
+]);
+const simple=(verb,noun)=>({type:'simple',verb,noun});
+const absent={edge:'边缘',wall:'墙',steps:'台阶',ladder:'梯子',stairs:'楼梯'};
+const missingViews={
+  bottom:"You can't see the bottom from here.\n\n从这里看不到池底。",
+  inside:'[What do you want to look in?]\n\n[你想往什么里面看？]',
+  rim:'[The word "rim" isn\'t in the vocabulary that you can use.]\n\n[这里不能使用“rim”这个词。]',
+  which_sides:'Which sides do you mean, the reservoir or the windmill?\n\n你想看蓄水池的侧面，还是风车的侧面？',
+  which_bottom:'Which bottom do you mean, the reservoir or the windmill?\n\n你想看蓄水池的底部，还是风车的底部？',
+};
+
 const millParts=new Map([
   ['ladder','ladder'],['rungs','ladder'],['梯子','ladder'],['木梯','ladder'],['梯级','ladder'],
   ['landing','windmill'],['planks','windmill'],['beams','windmill'],
   ['木台','windmill'],['木板','windmill'],['横梁','windmill'],
 ]);
 
+// Keep visual verbs as "examine" so the same darkness rule also
+// covers looking around, checking the bottom and looking up.
+function submergedView(input){
+  if(/^(?:look up|抬头看|向上看|(?:examine|look at|x) (?:the )?surface|(?:观察|查看)水面)$/.test(input))
+    return simple('examine','surface');
+  if(/^(?:look around|look down|往下看|向下看|低头看)$/.test(input)||
+    /^(?:examine|look at|look in|look inside|x) (?:the )?(?:water|reservoir|bottom(?: of (?:the )?reservoir)?)$/.test(input)||
+    /^(?:观察|查看|往里看)(?:池底|池水|水库|蓄水池|水底)$/.test(input))return simple('examine','bottom');
+  if(input==='listen'||input==='听')return simple('underwater_listen','ambient');
+  if(/^(?:listen to (?:the )?(?:water|reservoir)|(?:听|倾听)(?:池水|水声|水|蓄水池))$/.test(input))
+    return simple('underwater_listen','water');
+  return null;
+}
+
 export function parseBankObservation(s,input){
+  if(s.room==='underwater')return submergedView(input);
   if(!shore(s))return null;
   const under=s.room==='under_windmill';
-  const name=text=>names.get(text)||(under?millParts.get(text):null);
+  const south=s.room==='south_reservoir',near=waterLevel(s);
+  const name=text=>names.get(text)||((under||south)&&millParts.get(text))||
+    ((south||near)&&basinParts.get(text))||null;
+  if(near||south){
+    if(['look down','低头看','往下看','向下看'].includes(input)){
+      if(near)return simple('examine','water');
+      if(roadrunnerView(s).visible&&!s.roomItems().length)return simple('bank_ground','roadrunner');
+    }
+    if(near){
+      if(['look up','抬头看','向上看'].includes(input))return simple('bank_sky','sky');
+      const vague=/^(?:examine|x|look at) (?:the )?(rim|sides|bottom)$/.exec(input)?.[1];
+      if(vague)return simple('bank_missing',vague==='rim'?vague:'which_'+vague);
+      if(input==='look in')return simple('bank_missing','inside');
+      if(input==='look through water')return simple('examine','water');
+      if(/^(?:examine|x|look at) (?:the )?bottom of (?:the )?reservoir$/.test(input)||input==='观察池底')
+        return simple('bank_missing','bottom');
+    }
+    const absentTarget=/^(?:climb|look over|look at|examine|x) (?:the )?(edge|wall|steps|ladder|stairs)(?: through binoculars)?$/.exec(input)?.[1];
+    if(['edge','wall','steps'].includes(absentTarget))return simple('bank_missing',absentTarget);
+    if(near&&(/^(?:观察|查看|爬|爬上)(?:梯子|木梯)$/.test(input)||absentTarget==='ladder'))
+      return simple('bank_missing','ladder');
+    if(s.room==='reservoir'&&(/^(?:观察|查看)(?:台阶|楼梯|石阶)$/.test(input)||absentTarget==='stairs'))
+      return simple('bank_missing','stairs');
+    if(south){
+      if(/^(?:climb|go up) (?:the )?(?:stairs|stairway|reservoir)$/.test(input)||
+        /^(?:爬|爬上|走上|上)(?:楼梯|石阶|台阶|蓄水池)$/.test(input))return {type:'direction',dir:'u'};
+      if(/^(?:climb (?:the )?(?:ladder|windmill)|爬上?(?:梯子|木梯|风车))$/.test(input))
+        return simple('bank_distant','windmill');
+    }
+  }
   if(under){
     if(['look up','抬头看','向上看'].includes(input))return {type:'simple',verb:'examine',noun:'ladder'};
     const climb=/^(?:climb|go up) (?:the )?(ladder|rungs|windmill|landing)$/.test(input)||
@@ -34,7 +97,6 @@ export function parseBankObservation(s,input){
     if(!target)return null;
     return {type:'compound',verb:'examine',noun:target==='water'?'reservoir':target,prep:'through',noun2:'binoculars'};
   }
-  if(s.room==='south_reservoir')return null;
   const match=/^(examine|x|look at|look inside|look in|listen to) (?:the )?(.+)$/.exec(input)
     ||/^(观察|查看|往里看|倾听|听)(.+)$/.exec(input);
   const noun=match&&name(match[2]);
@@ -46,12 +108,16 @@ export function parseBankObservation(s,input){
 
 export function freeBankObservation(s,cmd,room){
   if(!shore(s))return null;
+  if(cmd.verb==='bank_missing'){
+    if(Object.hasOwn(missingViews,cmd.noun))return missingViews[cmd.noun];
+    if(Object.hasOwn(absent,cmd.noun))return "You can't see any "+cmd.noun+" here.\n\n这里看不到"+absent[cmd.noun]+'。';
+  }
   if(s.room==='under_windmill'){
     // A failed directional move is free. Trying the ladder itself is a turn.
     if(cmd.dir==='u'&&s.hasFlag('binoculars_broken'))return room.exits(s).u.fail;
     if(cmd.verb==='examine'&&cmd.noun==='platform')return "You can't see any platform here.\n\n这里看不到平台。";
   }
-  if(cmd.verb==='examine'&&cmd.noun2==='binoculars'&&['windmill','reservoir','ladder'].includes(cmd.noun)
+  if(cmd.verb==='examine'&&cmd.noun2==='binoculars'&&Object.hasOwn(bankFocus,cmd.noun)
      &&!s.has('binoculars')&&!s.inRoom('binoculars')){
     return "You can't see any binoculars here.\n\n这里看不到望远镜。";
   }
@@ -65,15 +131,15 @@ export const reservoirViews={
 };
 
 function observation(id,verb,noun,text){
-  return {id:'north_bank_'+id,match:{verb,noun},text};
+  return {id:'bank_'+id,match:{verb,noun},text};
 }
 export const bankObservations=[
   observation('water',['examine','bank_inside'],['water'],
-    reservoirViews.water),
+    s=>waterLevel(s)?'Little can be seen beneath the murky water.\n\n浑浊的水下几乎什么也看不清。':reservoirViews.water),
   observation('reservoir',['examine'],['reservoir'],
     reservoirViews.reservoir),
   observation('inside',['bank_inside'],['reservoir'],
-    reservoirViews.inside),
+    s=>s.room==='reservoir'?"The reservoir you're in is filled to the brim with black, murky water.\n\n你所在的蓄水池里盛满了黑沉浑浊的水。":reservoirViews.inside),
   observation('windmill',['examine'],['windmill'],s=>{
     const broken=s.hasFlag('binoculars_broken');
     return 'The windmill is a squat, unsightly affair of beams and planks. A rickety ladder climbs the side to a '+
@@ -86,3 +152,11 @@ export const bankObservations=[
   observation('water_sound',['bank_listen'],['reservoir','water'],
     'At the moment, the reservoir is silent.\n\n此刻，蓄水池静悄悄的。'),
 ];
+
+export const stairView=observation('stairs',['examine'],['stairway'],s=>s.room==='edge_reservoir'
+  ?'The stairway leads down to the ground.\n\n台阶向下通到地面。'
+  :'The stairway leads up to the edge of the reservoir.\n\n台阶向上通到蓄水池边沿。');
+export const ladderView=observation('ladder',['examine'],['ladder'],
+  'The ladder leads up the side of the windmill.\n\n梯子沿着风车的一侧向上延伸。');
+export const skyView=observation('sky',['bank_sky'],['sky'],
+  "You don't see anything unusual.\n\n你没看到什么异样。");

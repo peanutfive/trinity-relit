@@ -90,8 +90,41 @@ export function drawSwimmer(c,room,player,time,moving=false,costumeAtlas=null) {
   }
   c.restore();
 }
-export function drawBottomVisibility(c,player,lit,bottomLight,lantern) {
+function drawSubmergedDetails(c,time){
+  c.save();
+  // Short reflections overhead dissolve at the edges. The bubbles below them
+  // drift upwards independently of the swimmer's own trail.
+  c.lineCap='round';
+  for(let i=0;i<3;i++){
+    const phase=time*.55+i*2.3, x=285+i*6+Math.sin(phase)*2, y=78+i*3;
+    c.beginPath();c.moveTo(x,y);
+    c.bezierCurveTo(x+5,y-2,x+10,y+1.5*Math.cos(phase),x+16-i*2,y-1);
+    c.strokeStyle='rgba(158,190,163,.30)';c.lineWidth=.65;c.stroke();
+    const rise=(time*.18+i*.34)%1;
+    const bx=300+Math.sin(i*2+rise*3)*5,by=101-18*rise;
+    c.globalAlpha=Math.sin(Math.PI*rise);
+    ellipse(c,bx,by,1.15+rise*.55,1.35+rise*.55,'rgba(173,199,176,.48)');
+    c.globalAlpha=1;
+  }
+  // The flat suspended silt follows the angle of the floor rather than
+  // forming an upright cloud in front of the player.
+  for(let i=0;i<3;i++){
+    const phase=time*.38+i*2.1;
+    c.save();c.translate(256+i*8+Math.sin(phase)*2,224-i*2+Math.cos(phase));c.scale(1,.26);
+    const haze=c.createRadialGradient(0,0,0,0,0,11+i);
+    haze.addColorStop(0,'rgba(171,148,91,.32)');haze.addColorStop(1,'rgba(148,137,89,0)');
+    c.fillStyle=haze;c.fillRect(-14,-14,28,28);c.restore();
+  }
+  c.fillStyle='rgba(161,152,104,.48)';
+  for(let i=0;i<13;i++){
+    const a=i*2.4+time*.36,r=3+i*.8;
+    c.fillRect(265+Math.cos(a)*r,222+Math.sin(a)*r*.36,1.1,.75);
+  }
+  c.restore();
+}
+export function drawBottomVisibility(c,player,lit,bottomLight,lantern,time=0) {
   if(!lit){c.fillStyle='#040c0e';c.fillRect(0,0,480,288);return;}
+  drawSubmergedDetails(c,time);
   const at=bottomLight||player;
   const glow=c.createRadialGradient(at.x,at.y,10,at.x,at.y,136);
   glow.addColorStop(0,lantern?'#e2c98c55':'#ccbf6233');glow.addColorStop(.28,'#1d342d14');
@@ -157,8 +190,7 @@ export function ranchMotion(before,after,command) {
   if(!start||!end)return null;
   if(before.chapter==='desert')return mountainLensMotion(before,after,command);
   if(before.chapter!=='ranch')return null;
-  if(from===to && (from==='north_reservoir'||from==='under_windmill'))return northBankLensMotion(before,after,command);
-  const lens=yardLensMotion(before,after,command);
+  const lens=northBankLensMotion(before,after,command)??yardLensMotion(before,after,command);
   if(lens)return lens;
   if((from==='front_yard' && to==='front_deck')||(from==='front_deck' && to==='front_yard'))
     return yardRamp(before,after,start,end);
@@ -175,11 +207,6 @@ export function ranchMotion(before,after,command) {
   else if(from==='windmill' && to===from)return lemmingJump(before,after,start,end);
   else if((from==='hallway'&&to==='icehouse')||(from==='icehouse'&&to==='hallway')){kind='cellar_stairs';duration=2.2;}
   else if((from==='under_windmill'&&to==='windmill')||(from==='windmill'&&to==='under_windmill')){kind='ladder';duration=ladderSeconds;}
-  else if(from==='south_reservoir' && to===from && ['inventory','worn'].includes(after.itemLoc?.binoculars)){
-    const target=/^look at (windmill|reservoir) through binoculars$/.exec(command)?.[1];
-    if(!target)return null;
-    return {kind:'focus',duration:2.25,from,to,start,end,target,still:after.visual.effects===false};
-  }
   else return null;
   return {kind,duration,from,to,start,end,reaching:/^(?:take|get) /.test(command),
     shrouded:before.itemLoc?.shroud==='worn'};
@@ -270,17 +297,13 @@ export function drawRanchMotion(c,m,t) {
   }else if(m.kind==='lemming_jump'){
     drawLemmingJump(c,m,t*m.duration);
   }else if(m.kind==='focus'){
-    const water=m.target==='reservoir';
-    // Focus on the water just inside the coping visible on the south bank.
-    // Sample the loaded south-bank plate so the lens retains its reflections and perspective.
-    const src=m.plateURL || (water?'./assets/ranch-reservoir-south_reservoir-v1.png':null);
-    const image=src?propImage(src):plate('ranch-reservoir-under_windmill-damaged');
+    const image=propImage(m.plateURL);
     if(image){
       c.fillStyle='#0c1211';c.fillRect(0,0,480,288);
       c.beginPath();c.arc(185,140,91,0,2*Math.PI);c.moveTo(295+91,140);c.arc(295,140,91,0,2*Math.PI);c.clip();
       const finalZoom=m.zoom??2.2,zoom=m.still?finalZoom:finalZoom-.4*(1-clamp(t/.32));
       c.translate(240,143);c.scale(zoom,zoom);
-      const [cx,cy]=m.focusAt??(water?[153,53]:[279,89]);
+      const [cx,cy]=m.focusAt;
       c.drawImage(image,-cx,-cy,480,288);
     }
   }else if(m.kind==='ladder'){
