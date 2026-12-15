@@ -144,3 +144,32 @@ test('东南房和卧室用同一个窗焦点，穿过前门后回看左门需�
   await go(g,'sw',se,1);
   await act(g,lens('front door'),/focus the binoculars on the front door/);
 });
+
+test('从东南房到卧室依次看五处窗，推窗后保焦，门与窗不串用',async()=>{
+  const g=await enterHouse();
+  await act(g,lens('window'),/focus the binoculars on the windows/);
+  for(const [cmd,to] of [['w',kitchen],['n',nw],['n','spare_room'],['e','bedroom']]){
+    await go(g,cmd,to,1);
+    await act(g,'examine window',/windows are closed/);
+    await act(g,'push window',/stubborn/);
+    await act(g,'look through window',/Little can be seen/);
+    await act(g,'listen to window',/windows are silent/);
+    await act(g,lens('window'),/^They appear much closer/);
+    if(to===nw)await act(g,'knock on door',/see any door/,0);
+  }
+});
+test('厨房与走廊共用外门，敲门时保持原有门态和房间',async()=>{
+  let g=await enterHouse();
+  const key='hallway_outer_door_open';
+  await go(g,'w',kitchen,1);
+  for(const [room,other,dir] of [[kitchen,hall,'w'],[hall,kitchen,'e']]){
+    if(g.state.hasFlag(key))await go(g,'close outer door',room,1);
+    g=await restore(g.serialize());
+    await act(g,'knock on outer door',/no answer/);
+    assert.ok(!g.state.hasFlag(key));
+    await go(g,'open door',room,1);
+    await act(g,'敲外门',/already open/);
+    assert.ok(g.state.hasFlag(key));
+    await go(g,dir,other,1);
+  }
+});

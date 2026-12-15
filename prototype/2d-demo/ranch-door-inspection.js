@@ -1,3 +1,4 @@
+import {roomWindows} from './ranch-windows.js';
 import {RANCH_KITCHEN_LAYOUT} from './ranch-kitchen-layout.js';
 import {RANCH_HOUSE_ACCESS_LAYOUT} from './ranch-house-access-layout.js';
 import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
@@ -52,7 +53,7 @@ export function ranchDoorObservationChoices(state, input) {
     {id:'yard-wall-over', label:'朝墙外看', command:'look over stone wall'},
     {id:'yard-wall-climb', label:'试着攀墙', command:'climb stone wall'},
   ];
-  if(['se_room','bedroom'].includes(state.room)&&input==='examine window')return [
+  if(roomWindows[state.room]&&input==='examine window')return [
     {id:'room-window-through',label:'透过玻璃看',command:'look through window'},
     {id:'room-window-push',label:'推一推',command:'push window'},
     {id:'room-window-listen',label:'贴近听听',command:'listen to window'},
@@ -66,6 +67,8 @@ export function ranchDoorObservationChoices(state, input) {
   ];
   if(state.room==='se_room'&&door.noun==='front door')
     actions.push({id:'room-front-knock',label:'敲门',command:'knock on front door'});
+  if(['kitchen','hallway'].includes(state.room)&&door.noun==='outer door')
+    actions.push({id:'room-outer-knock',label:'敲门',command:'knock on outer door'});
   return actions.filter(action => action.command !== input);
 }
 

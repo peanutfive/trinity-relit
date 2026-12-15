@@ -1,3 +1,4 @@
+import {roomWindows} from './ranch-windows.js';
 import {propImage} from './art.js';
 
 const plateURL='./assets/ranch-se_room-v1.png';
@@ -100,7 +101,8 @@ function paintWindow(ctx,plate){
 // Both room art and binoculars call this in world coordinates. Rasterize at
 // five times game resolution once, so close inspection preserves the grain.
 export function drawRanchWindow(ctx,room){
-  if(room!=='se_room'&&room!=='bedroom')return false;
+  const window=roomWindows[room];
+  if(!window)return false;
   const plate=propImage(plateURL);
   if(!cached||cachedPlate!==plate){
     const surface=ctx.canvas?.ownerDocument?.createElement('canvas')??
@@ -113,8 +115,8 @@ export function drawRanchWindow(ctx,room){
     }
   }
   ctx.save();
-  if(room==='bedroom'){ctx.translate(104-26*.68,30-27*.68);ctx.scale(.68,.68);}
-  else ctx.translate(318,13);
+  ctx.translate(...window.origin);
+  if(window.scale!==1)ctx.scale(window.scale,window.scale);
   if(cached)ctx.drawImage(cached,0,0,width,height);
   else paintWindow(ctx,plate);
   ctx.restore();return true;

@@ -47,6 +47,10 @@ export function parseThresholdView(s,t){
   const room=s.room;
   if(room==='ne_yard')return t==='examine bedroom'?answer(unavailable.bedroom,true):null;
   if(!directions[room]&&room!=='bathroom')return null;
+  if(['kitchen','hallway','nw_room'].includes(room)&&/^(?:knock (?:on )?(?:the )?(?:outer )?door|敲(?:一敲)?(?:外门|门))$/.test(t)){
+    if(room==='nw_room')return answer(unavailable.door,true);
+    return answer(s.hasFlag('hallway_outer_door_open')?bil("It's already open.",'门已经开着了。'):bil("There's no answer.",'无人应门。'));
+  }
   if(['look down','低头看','向下看'].includes(t))return inspect('floor');
   const heading=/^(?:look (n|ne|e|se|s|sw|w|nw|north|east|south|west)|向([东南西北])看)$/.exec(t);
   if(heading){

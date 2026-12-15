@@ -1,3 +1,4 @@
+import {roomWindows} from './ranch-windows.js';
 import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
 import {RANCH_HOUSE_ACCESS_LAYOUT} from './ranch-house-access-layout.js';
 import {RANCH_DECK_LAYOUT} from './ranch-deck-layout.js';
@@ -210,18 +211,20 @@ function floorView(label,at,center,outline){
 const viewsByRoom={front_yard:yardViews,front_deck:deckViews,nw_ranch:cornerViews,ne_ranch:northeastCornerViews,se_ranch:southeastViews,
   se_room:{
     ...floorView('木地板',[155,226],[155,243],[[130,243],[175,242],[179,249],[129,251]]),
-    window:{label:'窗户',at:[344,94],center:[344,40],zoom:3,regions:[[[318,13],[370,13],[370,68],[318,68]]]},
+    window:roomWindows.se_room,
   },
-  bedroom:{window:{label:'窗户',at:[104,71],center:[104,30],zoom:4.3,regions:[[[86,12],[122,12],[122,49],[86,49]]]}},
+  bedroom:{window:roomWindows.bedroom},
+  spare_room:{window:roomWindows.spare_room},
 
-  nw_room:floorView('木地板',[309,219],[309,237],[[288,234],[330,233],[333,240],[286,242]]),
-  kitchen:floorView('木地板',[160,226],[159,248],[[137,244],[180,243],[184,251],[137,253]]),
+  nw_room:{window:roomWindows.nw_room,...floorView('木地板',[309,219],[309,237],[[288,234],[330,233],[333,240],[286,242]])},
+  kitchen:{window:roomWindows.kitchen,...floorView('木地板',[160,226],[159,248],[[137,244],[180,243],[184,251],[137,253]])},
   hallway:floorView('木地板',[258,208],[260,223],[[246,220],[277,219],[278,226],[246,227]]),
   icehouse:floorView('石地面',[250,202],[253,220],[[236,215],[271,215],[274,223],[237,225]]),
   se_yard:eastYardViews,ne_yard:northeastYardViews,back_yard:backyardViews,sw_ranch:southwestViews,sw_yard:southwestYardViews};
 const plates={
   front_yard:'./assets/ranch-perimeter-front_yard-v1.png',
   front_deck:'./assets/ranch-front-deck-v1.png',
+  spare_room:'./assets/ranch-spare_room-v1.png',
   se_room:RANCH_KITCHEN_LAYOUT.se_room.image,bedroom:'./assets/ranch-bedroom-v1.png',
   nw_room:RANCH_KITCHEN_LAYOUT.nw_room.image,kitchen:RANCH_KITCHEN_LAYOUT.kitchen.image,
   hallway:RANCH_HOUSE_ACCESS_LAYOUT.hallway.image,icehouse:RANCH_KITCHEN_LAYOUT.icehouse.image,

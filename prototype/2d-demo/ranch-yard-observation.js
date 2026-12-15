@@ -151,7 +151,7 @@ export function parseRanchYardObservation(s,raw){
     const view=/^look (n|ne|e|se|s|sw|w|nw)$/.exec(input);
     if(view)return {type:'simple',verb:'yard_direction',noun:view[1]};
   }
-  if(s.room!=='bedroom'&&(input==='listen'||input==='听听'))return {type:'simple',verb:'yard_listen',noun:'surroundings'};
+  if(!['bedroom','spare_room'].includes(s.room)&&(input==='listen'||input==='听听'))return {type:'simple',verb:'yard_listen',noun:'surroundings'};
   let verb,noun;
   const through=input.match(/^(?:look at |examine )(.+?) (?:through|with) (?:the )?(?:pair of )?binoculars$/)
     ||input.match(/^look through (?:the )?(?:pair of )?binoculars at (.+)$/)

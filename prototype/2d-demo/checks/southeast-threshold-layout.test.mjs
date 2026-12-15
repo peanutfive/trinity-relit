@@ -74,7 +74,7 @@ test('东南房地板可举镜，厨房门边可查看，厨房通口与室内�
   assert.equal(pick(held,[244,170]),undefined);
 });
 
-for(const [room,x,y] of [['se_room',344,40],['bedroom',104,30]]){
+for(const [room,x,y] of [['se_room',344,40],['bedroom',104,30],['kitchen',168,40],['nw_room',325,31],['spare_room',168,31]]){
   test(room+' · 画中玻璃的点击、键盘靠近及举镜共用同一个中心',()=>{
     const s=roomState(room);
     const bare=getHotspots(s),glass=pick(bare,[x,y]);

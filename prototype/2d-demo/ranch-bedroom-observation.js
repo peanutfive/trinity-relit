@@ -16,12 +16,12 @@ const nouns={
 };
 const lookup=new Map(Object.entries(nouns).flatMap(([k,values])=>values.map(value=>[value,k])));
 const visible={
-  kitchen:new Set(['floor']),
+  kitchen:new Set(['floor','windows']),
   hallway:new Set(['floor']),
   icehouse:new Set(['floor']),
   se_room:new Set(['floor','windows']),
-  nw_room:new Set(['floor']),
-  spare_room:new Set(['floor']),
+  nw_room:new Set(['floor','windows']),
+  spare_room:new Set(['floor','windows']),
   bathroom:new Set(['floor']),
   [yard]:new Set(['door','wall','deck','ground']),
   [bedroom]:new Set(['door','corner','floor','windows'])
@@ -58,7 +58,7 @@ export function parseRanchBedroomObservation(s,raw){
     ||t.match(/^(观察|查看|搜寻|搜索|搜查|透过|往外看|倾听|贴近听|触摸|摸|轻推|打开|关上|关闭)(.+)$/);
   if(!match)return null;
   const label=match[2],noun=lookup.get(label),action=verbs[match[1]];
-  if(s.room!==yard&&s.room!==bedroom&&noun!=='floor'&&!(s.room==='se_room'&&noun==='windows'))return null;
+  if(s.room!==yard&&s.room!==bedroom&&noun!=='floor'&&!(visible[s.room].has('windows')&&noun==='windows'))return null;
   if(noun==='windows'&&action==='inside'&&visible[s.room].has(noun))
     return {type:'simple',verb:'bedroom_observe',noun,observation:'through',label};
   if(noun==='door'&&action==='inside')return {type:'simple',verb:'bedroom_observe',noun,observation:'through',label};

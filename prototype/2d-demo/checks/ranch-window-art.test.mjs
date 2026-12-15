@@ -19,7 +19,7 @@ function recorder(canvas){
 
 test('其他房间不画窗。东南房与卧室相同的窗画保持图上比例、落在门框与地板以外',()=>{
   const {ctx,calls}=recorder();
-  for(const room of ['hallway','front_deck','spare_room'])assert.equal(drawRanchWindow(ctx,room),false);
+  for(const room of ['hallway','front_deck','icehouse'])assert.equal(drawRanchWindow(ctx,room),false);
   assert.deepEqual(calls,[]);
   assert.equal(drawRanchWindow(ctx,'se_room'),true);
   assert.deepEqual(calls.slice(0,2),[['save'],['translate',318,13]]);

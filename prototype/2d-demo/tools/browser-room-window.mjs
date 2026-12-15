@@ -4,7 +4,11 @@ import {join} from 'node:path';
 
 const deck='front_deck',inside='se_room',doorOpen='front_deck_left_door_open';
 const glass={stand:[344,94],point:[344,40]};
-const bedroomGlass={stand:[104,71],point:[104,30]};
+const windows={
+  se_room:glass,bedroom:{stand:[104,71],point:[104,30],approach:[85,135]},
+  kitchen:{stand:[168,98],point:[168,40]},nw_room:{stand:[325,79],point:[325,31]},
+  spare_room:{stand:[168,79],point:[168,31]},
+};
 const door={stand:[404,158],open:[435,154],closed:[442,140]};
 const towardBedroom=[
   ['w','kitchen',[78,164],[35,164]],['n','nw_room',[225,103],[225,67]],
@@ -18,10 +22,10 @@ const towardFrontDoor=[
 export async function playRoomWindow({device,evidence,load,saveReload,state,page,point,until,shot,menu,click,drain,records,walkWithKeys}){
   const touch=device==='touch';
   let baseline;
-  async function start(folder,name){
+  async function start(folder,name,room=deck){
     const file=join(evidence,folder,device+'-'+name+'.json');
     baseline=JSON.parse(await readFile(file)).engine.state;
-    assert.equal(baseline.room,deck);
+    assert.equal(baseline.room,room);
     assert.equal(baseline.itemLoc.binoculars,'inventory');
     await load(file);
     return baseline;
@@ -101,7 +105,8 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
   }
   async function windowChoice(id,cmd,answer,photo){
     await clear();
-    await inspect('examine window',glass.stand,glass.point,{next:id,caption:/关|闭/,photo});
+    const window=windows[(await state()).room];
+    await inspect('examine window',window.stand,window.point,{next:id,caption:/关|闭/,photo},window.approach);
     await action(cmd,()=>click(id),{caption:answer});
   }
   async function knock(open){
@@ -112,8 +117,8 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
   }
   async function windowLens(refocus,photo){
     await equip();
-    const bedroom=(await state()).room==='bedroom',window=bedroom?bedroomGlass:glass;
-    await inspect('look at window through binoculars',window.stand,window.point,{focus:refocus,photo},bedroom?[85,135]:window.stand);
+    const window=windows[(await state()).room];
+    await inspect('look at window through binoculars',window.stand,window.point,{focus:refocus,photo},window.approach);
   }
   async function crossRooms(route){
     for(const [dir,to,near,threshold] of route){
@@ -123,6 +128,11 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
         if(touch)await point(...threshold);else await walkWithKeys(before.room,[threshold]);
       },{to});
     }
+  }
+  if(process.argv.includes('--kitchen-window')){
+    const {playKitchenWindow}=await import('./browser-kitchen-window.mjs');
+    return playKitchenWindow({towardBedroom,towardFrontDoor,start,save,load,state,action,inspect,windowLens,
+      windowChoice,clear,click,shot,point,crossRooms,page});
   }
   await start('t224-ui-final','front-deck-after-bird-gestures');
   await toggle(true);await pass();

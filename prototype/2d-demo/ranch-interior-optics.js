@@ -3,9 +3,9 @@
 const common=['floor','ground'];
 export const interiorViews={
   se_room:new Set([...common,'front door','window']),
-  bedroom:new Set(['window']),
-  nw_room:new Set(common),
-  kitchen:new Set([...common,'outer door','stove pipes','wall','ceiling']),
+  bedroom:new Set(['window']),spare_room:new Set(['window']),
+  nw_room:new Set([...common,'window']),
+  kitchen:new Set([...common,'window','outer door','stove pipes','wall','ceiling']),
   hallway:new Set([...common,'outer door','stairway','wall','ceiling']),
   icehouse:new Set([...common,'stairway','wall','ceiling']),
 };
@@ -31,7 +31,7 @@ for(const [noun,id] of [['pipe','stove pipes'],['pipes','stove pipes'],['墙','w
 export function indoorTarget(room,name){
   if(['window','windows','glass','窗','窗子','窗户','玻璃'].includes(name))
     return interiorViews[room].has('window')?'window':undefined;
-  if(room==='bedroom')return undefined;
+  if(room==='bedroom'||room==='spare_room')return undefined;
   const id=names.get(name);
   if(id==='door'){
     if(room==='se_room')return 'front door';

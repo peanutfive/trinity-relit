@@ -51,7 +51,7 @@ test('六个门面的上部供观察，门把和门洞分别开合与通行，�
       assert.equal(ranchDoorDetailNoun(state,'look through '+noun),noun);
       assert.equal(ranchDoorDetailNoun(state,'listen to '+noun),null);
       assert.deepEqual(ranchDoorObservationChoices(state,'examine '+noun).map(a=>a.command),
-        ['look through '+noun,'listen to '+noun]);
+        ['look through '+noun,'listen to '+noun,...(noun==='outer door'?['knock on outer door']:[])]);
     }
   }
   assert.deepEqual(ranchDoorObservationChoices(stateAt('sw_ranch'),'examine iron gate'),[]);

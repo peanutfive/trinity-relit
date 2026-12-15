@@ -1,3 +1,4 @@
+import {roomWindows} from './ranch-windows.js';
 import { paintCharacter } from './character.js';
 import {drawRanchWindow} from './ranch-window-art.js';
 import { cemeteryShroudAtlas } from './cemetery-art.js';
@@ -333,7 +334,7 @@ export function drawRanchMotion(c,m,t) {
       c.translate(240,143);c.scale(zoom,zoom);
       const [cx,cy]=m.focusAt;
       c.drawImage(image,-cx,-cy,480,288);
-      if(m.from==='se_room'||m.from==='bedroom'){
+      if(roomWindows[m.from]){
         c.save();c.translate(-cx,-cy);
         drawRanchWindow(c,m.from);
         c.restore();
