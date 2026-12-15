@@ -1,3 +1,4 @@
+import {parseThresholdView,freeThresholdView} from './ranch-threshold.js';
 import {CUPBOARD_ITEM_NAMES} from './ranch-story.js';
 import {ITEMS} from './exploration-items.js';
 import {cageContents} from './cottage-cage.js';
@@ -8,13 +9,15 @@ const yard='ne_yard',bedroom='bedroom',doorFlag='ne_yard_outside_door_open';
 const doorClosed=bil('The outside door is closed.','外门关着。');
 const limited=bil("Little can be seen from where you're standing.",'从你站的地方看不清多少。');
 const nouns={
-  door:['door','outside door','外门','门'],wall:['wall','stone wall','石墙','围墙'],
+  door:['door','doorway','outside door','外门','门'],wall:['wall','stone wall','石墙','围墙'],
   deck:['deck','raised deck','front deck','前平台','平台'],corner:['corner','矩形印迹','地板印迹','印迹','痕迹','角落'],
   floor:['ground','floor','地面','地板'],windows:['window','windows','glass','玻璃','窗','窗子','窗户'],
   bed:['bed','床'],mattress:['mattress','床垫']
 };
 const lookup=new Map(Object.entries(nouns).flatMap(([k,values])=>values.map(value=>[value,k])));
 const visible={
+  spare_room:new Set(['floor']),
+  bathroom:new Set(['floor']),
   [yard]:new Set(['door','wall','deck','ground']),
   [bedroom]:new Set(['door','corner','floor','windows'])
 };
@@ -41,11 +44,15 @@ const actions={
 export function parseRanchBedroomObservation(s,raw){
   if(!visible[s.room])return null;
   const t=raw.trim().toLowerCase();
+  const threshold=parseThresholdView(s.room,t);
+  if(threshold)return threshold;
   if(t==='examine outside door'&&s.room===yard)return null;
   const match=t.match(/^(examine|x|look at|search|look in|look inside|look through|look out|listen to|touch|feel|open|close) (?:the )?(.+)$/)
     ||t.match(/^(观察|查看|搜寻|搜索|搜查|透过|往外看|倾听|贴近听|触摸|摸|轻推|打开|关上|关闭)(.+)$/);
   if(!match)return null;
   const label=match[2],noun=lookup.get(label),action=verbs[match[1]];
+  if((s.room==='spare_room'||s.room==='bathroom')&&noun!=='floor')return null;
+  if(noun==='door'&&action==='inside')return {type:'simple',verb:'bedroom_observe',noun,observation:'through',label};
   if(!noun||!actions[noun].includes(action))return null;
   // Preserve the shared door's ordinary open/close events and other rooms' input.
   if(!visible[s.room].has(noun)&&!absent[noun]&&noun!=='windows')return null;
@@ -54,6 +61,8 @@ export function parseRanchBedroomObservation(s,raw){
 }
 export function freeRanchBedroomObservation(s,cmd){
   if(!visible[s.room]||!cmd)return null;
+  const refusal=freeThresholdView(s,cmd);
+  if(refusal)return refusal;
   if(cmd.type==='direction'&&!s.hasFlag(doorFlag) &&
       (s.room===yard&&['w','in'].includes(cmd.dir)||s.room===bedroom&&cmd.dir==='e'))return doorClosed;
   if(cmd.verb==='bedroom_observe'&&!visible[s.room].has(cmd.noun)){
@@ -87,20 +96,28 @@ const windowReplies={
   through:limited,listen:bil('At the moment, the windows are silent.','此刻，窗边没有动静。'),
   touch:bil("Fiddling with the windows wouldn't do anything useful.",'摆弄窗户也没什么用。')
 };
+function describeInterior(s,e){
+  e.describeRoom();
+  // Items without a roomDesc are absent from the engine's ordinary listing.
+  if(s.inRoom('binoculars')&&!e.items?.binoculars?.roomDesc)
+    e.print(bil("There's a pair of binoculars here.",'这里有一副望远镜。'));
+  if(s.inRoom('cage')){
+    if(!e.items?.cage?.roomDesc)e.print(bil("There's a birdcage here.",'地上放着一只鸟笼。'));
+    const contents=cageContents(s);
+    if(contents)e.print(contents);
+  }
+}
 export function handleRanchBedroomObservation(s,e,cmd){
+  if(cmd?.verb==='threshold_view'){
+    if(cmd.text)e.print(cmd.text);else describeInterior(s,e);
+    return true;
+  }
   if(cmd?.verb!=='bedroom_observe'||!visible[s.room]?.has(cmd.noun))return false;
   const action=cmd.observation;
   switch(cmd.noun){
     case 'corner':
       if(action==='touch')e.print(bil("Fiddling with the corner wouldn't do anything useful.",'在这处角落摸索也没什么用。'));
-      else{
-        e.describeRoom();
-        if(s.inRoom('cage')){
-          e.print(bil("There's a birdcage here.",'地上放着一只鸟笼。'));
-          const contents=cageContents(s);
-          if(contents)e.print(contents);
-        }
-      }
+      else describeInterior(s,e);
       break;
     case 'ground':
     case 'floor':{

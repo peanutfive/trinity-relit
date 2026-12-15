@@ -6,6 +6,26 @@ const views = {
       polygons: [[[73, 252], [135, 250], [137, 257], [72, 260]]],
     },
   ],
+  spare_room: [
+    {
+      id: 'floor', label: '木地板', command: 'examine floor', feet: [311, 225],
+      polygons: [[[289, 239], [331, 238], [334, 245], [289, 247]]],
+    },
+    {
+      id: 'bathroom-frame', label: '北侧门框', command: 'examine bathroom', feet: [257, 77],
+      polygons: [[[249, 9], [256, 9], [256, 54], [249, 57]]],
+    },
+    {
+      id: 'bedroom-frame', label: '东侧门框', command: 'examine bedroom', feet: [390, 126],
+      polygons: [[[412, 102], [417, 97], [417, 134], [412, 146]]],
+    },
+  ],
+  bathroom: [
+    {
+      id: 'floor', label: '木地板', command: 'examine floor', feet: [314, 201],
+      polygons: [[[291, 216], [334, 215], [338, 223], [290, 225]]],
+    },
+  ],
 };
 
 export function bedroomViewHotspots(state) {
@@ -23,8 +43,10 @@ export function drawBedroomMarkDetail(ctx, loadImage, portrait = false) {
 
   // Include the adjoining darker boards and the base of the wall as scale cues.
   const scaleX = plate.naturalWidth / 480, scaleY = plate.naturalHeight / 288;
-  const width = portrait ? 318 : 270, height = width * 84 / 162;
-  const x = (480 - width) / 2, y = portrait ? 16 : 9;
+  // The inspection point is on the faded boards. Leave the player and the
+  // original patch visible to the left of the enlarged wood grain.
+  const width = portrait ? 288 : 270, height = width * 84 / 162;
+  const x = 468 - width, y = portrait ? 16 : 9;
   ctx.save();
   ctx.fillStyle = '#25251c';
   ctx.fillRect(x - 2, y - 2, width + 4, height + 4);

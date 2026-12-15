@@ -774,6 +774,7 @@ async function command(input, actions = [], observedId = null) {
         for(const id of basinContents(destination))
           actions.push({id:'basin-take-'+id,label:'取回'+ITEMS[id].cn,run:()=>command('take '+ITEMS[id].aliases[0]+' from sink')});
         actions.push({id:'basin-under',label:'俯身看池底',run:()=>command('look under sink')});
+        actions.push({id:'basin-listen',label:'俯耳听听',run:()=>command('listen to sink')});
         actions.push({id:'basin-lift',label:'试着抬起洗手池',run:()=>command('take sink')});
       }
       if(['ne_yard','bedroom'].includes(destination.room) && /^(?:open|close|examine) (?:outside )?door$/.test(input)){

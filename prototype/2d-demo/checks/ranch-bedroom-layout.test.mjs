@@ -55,7 +55,7 @@ test('木板痕迹、门扇和开放的门槛独立可选，地板和平台中�
   }
 });
 
-test('近看按同一幅卧室原画的实际像素截取浅色板缝，竖屏增加取景尺寸', () => {
+test('近看按同一幅卧室原画的实际像素截取浅色板缝，竖屏放大且不挡左侧站位和原来的印迹', () => {
   const calls = [];
   const ctx = {save() {}, restore() {}, fillRect() {}, strokeRect() {}, drawImage(...args) { calls.push(args); }};
   assert.equal(drawBedroomMarkDetail(ctx, () => null), false);
@@ -69,8 +69,8 @@ test('近看按同一幅卧室原画的实际像素截取浅色板缝，竖屏�
       const [source, sx, sy, sw, sh, x, y, w, h] = calls.at(-1);
       assert.equal(source, plate);
       assert.deepEqual([sx, sy, sw, sh], [46, 43, 162, 84].map(v => v * scale));
-      assert.equal(2 * x + w, 480);
-      assert.ok(y > 0 && y + h < 188 && w > 250 && (portrait ? w > 300 : w < 300));
+      assert.ok(x >= 180 && x + w <= 470);
+      assert.ok(y > 0 && y + h < 188 && w > 250 && (portrait ? w > 280 : w < 280));
       assert.ok(Math.abs(w / h - sw / sh) < .001);
     }
   }

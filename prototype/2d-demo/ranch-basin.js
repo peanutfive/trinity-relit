@@ -27,6 +27,7 @@ export function parseBasin(s,raw){
     return null;
   }
   if(inspect.test(t)||/^(?:查看|观察|检查)(?:洗手池|水池|霉斑|排水口)$/.test(t))return {type:'simple',verb:'basin_inspect'};
+  if(/^(?:listen to (?:the )?sink|倾听洗手池)$/.test(t))return {type:'simple',verb:'basin_listen'};
   if(t==='look under sink'||t==='look under the sink'||t==='看看池底')return {type:'simple',verb:'basin_under'};
   const pocket=/^take (?:the )?(.+?) from (?:your |the )?pocket$/.exec(t);
   const pocketId=nounIds.get(pocket?.[1]);
@@ -74,6 +75,7 @@ export function handleBasin(s,e,cmd){
   if(s.room!=='bathroom'||!cmd?.verb?.startsWith('basin_'))return false;
   const id=cmd.noun;
   if(cmd.verb==='basin_inspect'){e.print(describe(s));return true;}
+  if(cmd.verb==='basin_listen'){e.print(bil('At the moment, the sink is silent.','此刻，洗手池里没有动静。'));return true;}
   if(cmd.verb==='basin_under'){e.print(bil("You don't see anything unusual under the sink.",'池底下没有什么异样。'));return true;}
   const name=itemName(s,id),cn=ITEMS[id].cn;
   if(cmd.verb==='basin_look_body'){e.print(ITEMS.dead_lemming.desc);return true;}

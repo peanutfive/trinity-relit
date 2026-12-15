@@ -37,7 +37,8 @@ export function parseRanchScreenObservation(s,raw){
   const match=input.match(/^(examine|x|look at|look through|look in|look inside|listen to|look over|climb|search|touch) (?:the )?(.+)$/)
     ||input.match(/^(观察|查看|透过|往里看|倾听|贴近听|探看|攀爬|爬|搜寻|搜索|触摸|摸)(.+)$/);
   if(!match)return null;
-  const noun=targets[match[2]], action=verbs[match[1]];
+  const noun=s.room==='spare_room'&&match[2]==='doorway'?'screen':targets[match[2]];
+  const action=verbs[match[1]];
   if(!localTarget(s.room,noun))return null;
   if((action==='climb'||action==='over')&&noun!=='wall')return null;
   return {type:'simple',verb:'screen_observe',noun,observation:action};
