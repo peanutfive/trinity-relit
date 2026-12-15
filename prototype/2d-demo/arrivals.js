@@ -20,7 +20,9 @@ export function roomArrival(scene,{fromRoom,direction,exits=[]}={}){
   if(fromRoom==='herb_garden' && direction==='enter white door')direction='in';
   const returns=exits.filter(exit=>exit.target===fromRoom || exit.possibleTargets?.includes(fromRoom));
   const source = scene.sourceArrivals?.[fromRoom];
-  const landingPoint = source?.byDirection?.[direction] ?? source;
+  const directed = source?.byDirection?.[direction];
+  const landingPoint = directed?.requiresReturn && !returns.some(exit=>exit.dir===directed.entrance)
+    ? source : directed ?? source;
   if (landingPoint && !isBlocked(scene, landingPoint.x, landingPoint.y)) {
     const exit=returns.find(e=>landingPoint.matchTarget || e.dir===landingPoint.entrance);
     return { ...landingPoint, entrance:exit?.dir??landingPoint.entrance, fromRoom, matched:Boolean(exit) };

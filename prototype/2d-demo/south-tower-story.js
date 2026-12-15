@@ -25,9 +25,21 @@ export function westFromCrater(s){
   return s.counters?.[routeCounter]===2?'desert_5':walk(SOUTH_OF_TOWER);
 }
 
+// The retired desert rooms keep their original east passage for games that explored them.
+// Both live states and the chapter-chart view provide the same saved list of visits.
+export function hasLegacyCraterEast(s){
+  if(s.counters?.[routeCounter]===2 || s.flags?.has?.('legacy_crater_east'))return true;
+  for(const id of s.visited ?? []){
+    if(/^(?:desert_[1-9]|foothills_[1-3]|paved_road_[1-6])$/.test(id))return true;
+  }
+  return false;
+}
+
 export function restoreCraterApproach(s){
-  // Only the room saved in the file determines whether its original west path is retained.
-  if(s.room===crater&&s.counters[routeCounter]==null)s.setCnt(routeCounter,2);
+  if(s.room!==crater)return;
+  if(s.counters[routeCounter]==null)s.setCnt(routeCounter,2);
+  // A detour can change the western approach before the first visit to the old sand.
+  if(s.counters[routeCounter]===2)s.setFlag('legacy_crater_east');
 }
 
 const generalRoad=['road','paved road','公路','路','铺面公路'];

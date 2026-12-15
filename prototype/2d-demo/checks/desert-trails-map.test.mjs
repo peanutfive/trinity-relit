@@ -396,3 +396,30 @@ test('北麓由北侧抵达后，南边两条路只标已访去处，旧牧场�
   ]);
   assert.ok(links.every(e=>e.label.includes('可能抵达')));
 });
+
+test('北麓西北岔路按来路更新，地图只披露走过的终点',t=>{
+  const ridge='ranch_foothills', crater='shallow_crater', northeast='ne_of_tower';
+  const hills='tower_eastern_foothills', east='east_of_tower';
+  const scenes=Object.fromEntries([ridge,crater,northeast,hills,east].map(id=>[id,{chapter:'desert'}]));
+  const state=new GameState();
+  state.chapter='desert';state.visited=new Set([ridge,crater,northeast]);
+  function from(room,dir){
+    state.room=room;
+    DESERT_ROOMS[room].exits(state)[dir].act(state);
+    state.room=ridge;
+  }
+  function paths(){
+    const map=buildChapterMap({state,scenes,rooms:DESERT_ROOMS});
+    return map.edges.filter(e=>e.from===ridge && e.direction==='nw').map(e=>[e.to,!!e.uncertain]);
+  }
+  t.mock.method(Math,'random',()=>assert.fail('看图时不选择西北方向的终点'));
+  from(crater,'ne');
+  assert.deepEqual(paths(),[[northeast,true]]);
+  state.visited.add(hills);
+  assert.deepEqual(paths(),[[hills,true],[northeast,true]]);
+  from(northeast,'se');
+  assert.deepEqual(paths(),[[northeast,false]]);
+  state.visited.add(east);
+  from(east,'e');
+  assert.deepEqual(paths(),[[east,false]]);
+});

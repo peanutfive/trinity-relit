@@ -202,7 +202,7 @@ async function retrieveItem(id,item) {
 }
 
 try {
-  const { file,save } = await playedFerryCheckpoint({stage:'crater',url,output});
+  const { file,save } = await playedFerryCheckpoint({stage:'legacyCrater',url,output});
   const arrivalRooms = save.engine.state.visited.filter(room => SCENES[room]?.chapter==='desert');
   const arrivalMap=buildChapterMap({state:save.engine.state,rooms:DESERT_ROOMS,scenes:SCENES,chapter:'desert'});
   const arrivalRoads=new Set(arrivalMap.edges.map(({from,to})=>edgePair(from,to)));
@@ -262,7 +262,7 @@ try {
   await shot('paved-road-arrival');
   assert.deepEqual(errors, []);
   await writeFile(join(output, 'result.json'), `${JSON.stringify({
-    checkpoint: '仅通过现有动作抵达浅坑，未预置状态', visits: [...visited], roads: trailRoads,
+    checkpoint: '从历史浅坑实走存档恢复旧路网', visits: [...visited], roads: trailRoads,
     playableExits: trailRoads.length, coveredPoints, connectors, pavedArrival, roomAfterReload: restored.room, restoredFeet: feet(restored),
     recoveredItem: groundItem, errors,
   }, null, 2)}\n`);

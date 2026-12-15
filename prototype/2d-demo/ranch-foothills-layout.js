@@ -11,12 +11,21 @@ export const RANCH_FOOTHILLS_LAYOUT={ranch_foothills:{
   exitAnchors:{n:[128,139],ne:[194,156],e:[328,177],se:[453,196],
     s:[228,274],sw:[78,267],w:[18,184],nw:[51,132]},
   exitApproaches:{n:[-.4,-1],ne:[.5,-1],e:[.8,-.6],se:[1,-.15],sw:[-.7,1]},
-  unfinishedDirections:['w','nw'],
   exitLabels:{ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
   exitLabelAnchors:{n:[197,97],nw:[150,78],ne:[205,124],e:[316,143],se:[423,162]},
   sourceArrivals:{
     nw_ranch:{x:228,y:236,face:'up',entrance:'s'},
     tower_eastern_foothills:{x:130,y:177,face:'down',entrance:'n'},
+    ne_of_tower:{x:61,y:185,face:'right',entrance:'w',byDirection:{
+      se:{x:78,y:165,face:'down',entrance:'nw'},
+    }},
+    shallow_crater:{x:111,y:238,face:'up',entrance:'sw',byDirection:{
+      e:{x:61,y:185,face:'right',entrance:'w'},
+    }},
+    east_of_tower:{x:61,y:185,face:'right',entrance:'w',byDirection:{
+      ne:{x:111,y:238,face:'up',entrance:'sw'},
+      se:{x:78,y:165,face:'down',entrance:'nw'},
+    }},
   },
   lookouts:{
     foothills:{approach:[267,180],points:[[180,124],[207,104],[231,103],[256,85],[276,78],

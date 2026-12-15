@@ -45,7 +45,10 @@ export const DESERT_ARRIVAL_LAYOUT = {
     exitLabels:{n:'北 · 荒漠',nw:'西北 · 荒漠',ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
     exitApproaches:{nw:[-.8,-1],ne:[.9,-1],se:[1,.55]},
     sourceArrivals:{
-      ranch_foothills:{x:235,y:237,face:'up',entrance:'s'},
+      ranch_foothills:{x:235,y:237,face:'up',entrance:'s',byDirection:{
+        // The wandering route arrives across the southeast apron. Only the south exit leads back.
+        nw:{x:335,y:247,face:'left',entrance:'s'},
+      }},
       tower_eastern_desert:{x:53,y:184,face:'right',entrance:'w'},
       north_of_tower:{x:156,y:238,face:'up',entrance:'sw'},
       ne_of_tower:{x:235,y:237,face:'up',entrance:'s',byDirection:{
@@ -59,7 +62,7 @@ export const DESERT_ARRIVAL_LAYOUT = {
     },
   },
   shallow_crater: {
-    chapter: 'desert', objectId: 456, image: './assets/desert-shallow-crater-v4.webp',
+    chapter: 'desert', objectId: 456, image: './assets/desert-shallow-crater-v5.webp',
     spawn: [232,169], looseAnchor: [238,177],
     sourceArrivals: {
       islet: {x:222,y:174,face:'right',entrance:'door'},
@@ -68,6 +71,9 @@ export const DESERT_ARRIVAL_LAYOUT = {
       base_of_tower: {x:42,y:140,face:'right',entrance:'nw'},
       east_of_tower: {x:285,y:118,face:'down',entrance:'n'},
       south_of_tower: {x:61,y:159,face:'right',entrance:'w'},
+      ranch_foothills:{x:375,y:134,face:'down',entrance:'ne',byDirection:{
+        w:{x:430,y:139,face:'left',entrance:'e',requiresReturn:true},
+      }},
       highway_eastern_desert: {x:237,y:241,face:'up',entrance:'s',byDirection:{
         ne:{x:98,y:246,face:'up',entrance:'sw'},
       }},
@@ -82,6 +88,9 @@ export const DESERT_ARRIVAL_LAYOUT = {
       along([[99,54,72],[105,43,68],[113,30,60],[122,20,52],[132,12,48],[144,12,56],[153,36,71]]),
       along([[68,290,307],[75,283,305],[83,282,306],[92,287,313],[100,287,313],
         [111,280,309],[121,267,299],[137,251,284],[155,232,272]]),
+      // The new wash crosses the northeast rim, west of the old eastward valley.
+      along([[83,408,427],[91,398,420],[100,390,416],[110,380,405],[117,371,398],
+        [128,358,387],[137,344,378],[150,329,357],[164,313,348],[177,294,338]]),
       // The centre wash passes between two ledges. The western one curls
       // behind an outcrop before turning southwest at the bottom of the frame.
       [[203,213],[230,221],[250,219],[265,216],[274,218],[257,236],[249,245],
@@ -90,9 +99,9 @@ export const DESERT_ARRIVAL_LAYOUT = {
         [84,224],[104,234],[115,244],[107,258],[89,276],[78,288],[23,288],
         [53,268],[78,254],[84,246],[78,239],[65,234],[51,226],[50,217],[60,206],[78,196]],
     ],
-    exitAnchors: { w:[16,144], nw:[55,110], n:[294,81], e:[464,126], se:[422,275],
+    exitAnchors: { w:[16,144], nw:[55,110], n:[294,81], ne:[410,92], e:[464,126], se:[422,275],
       s:[239,274],sw:[68,275] },
-    exitApproaches: { nw:[.6,-1], n:[0,-1], se:[1,0.6],s:[0,1],sw:[-1,.56] },
+    exitApproaches: { nw:[.6,-1], n:[0,-1], ne:[.8,-1],se:[1,0.6],s:[0,1],sw:[-1,.56] },
   },
   desert_5: {
     chapter: 'desert', image: './assets/desert-west-v1.png',

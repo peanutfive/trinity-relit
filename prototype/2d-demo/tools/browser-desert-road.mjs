@@ -167,7 +167,7 @@ async function checkShoulderCorner() {
 }
 
 try {
-  const { file,save } = await playedFerryCheckpoint({stage:'crater',url,output});
+  const { file,save } = await playedFerryCheckpoint({stage:'legacyCrater',url,output});
   await page.goto(roadsOnly.href);
   await page.waitForFunction(() => window.render_game_to_text && JSON.parse(window.render_game_to_text()).art === 'loaded');
   await page.locator('#start').click(); await drain();

@@ -9,12 +9,16 @@ const routeTool = fileURLToPath(new URL('./browser-cemetery-ferry.mjs',import.me
 const stages = {
   river: { room:'the_river', environment:'PLAYED_FERRY_RIVER' },
   crater: { room:'shallow_crater', environment:'PLAYED_FERRY_CRATER' },
+  legacyCrater: {
+    room:'shallow_crater', environment:'PLAYED_FERRY_CRATER',
+    archive:fileURLToPath(new URL('../../../artifacts/agent-team/evidence/t102-bird-onward-crater/crater-played.json',import.meta.url)),
+  },
 };
 
 export async function playedFerryCheckpoint({ stage, url, output }) {
   const { room,environment } = stages[stage];
   const folder = join(output,'normal-ferry-route');
-  const provided = process.env[environment];
+  const provided = process.env[environment] || stages[stage].archive;
   if (!provided) {
     await promisify(execFile)(process.execPath,[routeTool,`--${stage}-checkpoint`],{
       env:{...process.env,DEMO_URL:String(url),QA_OUTPUT:folder},

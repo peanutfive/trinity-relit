@@ -10,11 +10,14 @@ export const NORTHEAST_TOWER_LAYOUT={
       sw:[368,159],w:[461,197],nw:[347,272]},
     exitApproaches:{n:[0,1],ne:[-.7,1],e:[-1,0],se:[-.8,-1],s:[0,-1],
       sw:[.75,-1],w:[1,0],nw:[.8,1]},
-    exitLabelAnchors:{sw:[369,59]},unfinishedDirections:['se','e'],
+    exitLabelAnchors:{sw:[369,59],se:[124,101]},
     sourceArrivals:{
       base_of_tower:{x:338,y:183,face:'down',entrance:'sw'},
       north_of_tower:{x:415,y:198,face:'left',entrance:'w'},
       east_of_tower:{x:231,y:191,face:'down',entrance:'s'},
+      ranch_foothills:{x:58,y:201,face:'right',entrance:'e',byDirection:{
+        nw:{x:109,y:181,face:'down',entrance:'se'},
+      }},
       tower_eastern_desert:{x:322,y:238,face:'up',entrance:'nw'},
       tower_eastern_foothills:{x:227,y:234,face:'up',entrance:'n',
         byDirection:{sw:{x:137,y:237,face:'up',entrance:'ne'}}},

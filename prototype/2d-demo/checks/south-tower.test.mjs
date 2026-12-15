@@ -28,6 +28,12 @@ async function atBase(){
   return {game,go};
 }
 
+async function reopenBeforeCraterRouteTracking(game){
+  const save=game.serialize();
+  delete save.state.counters.crater_west_route;
+  await game.deserialize(save);
+}
+
 function westOnMap(game){
   const scenes=Object.fromEntries([legacy,crater,south].map(id=>[id,{chapter:'desert'}]));
   const model=buildChapterMap({state:game.state,rooms:DESERT_ROOMS,scenes,chapter:'desert'});
@@ -81,7 +87,7 @@ test('老浅坑存档沿旧西路往返，经正式地点再进入浅坑后走�
 
 test('旧塔脚存档查看浅坑地图不套用旧西路，之后正常抵达与图中方向一致',async()=>{
   const {game,go}=await atBase();
-  await go('se',crater,20);await go('e','desert_6');await go('w',crater);await go('w',legacy);
+  await go('se',crater,20);await reopenBeforeCraterRouteTracking(game);await go('e','desert_6');await go('w',crater);await go('w',legacy);
   await go('e',crater);await go('nw',base,20);
   const old=game.serialize();delete old.state.counters.crater_west_route;
   await game.deserialize(old);
@@ -93,7 +99,7 @@ test('旧塔脚存档查看浅坑地图不套用旧西路，之后正常抵达�
 
 test('在旧东侧沙地保存后西行能接续旧西路，旧版浅坑档未探索的目的地继续隐藏',async()=>{
   const {game,go}=await atBase();
-  await go('se',crater,20);await go('e','desert_6');
+  await go('se',crater,20);await reopenBeforeCraterRouteTracking(game);await go('e','desert_6');
   const old=game.serialize();delete old.state.counters.crater_west_route;
   await game.deserialize(old);
   await go('w',crater);
@@ -228,7 +234,7 @@ test('浅坑两条南路均进同一片东侧荒地，来自浅坑才可沿北�
       assert.ok(game.state.has('spade'));assert.equal(roadrunnerView(game.state).birdRoom,crater);
     }
   }
-  await game.deserialize(fresh);await go('e','desert_6');await go('w',crater);
+  await game.deserialize(fresh);await reopenBeforeCraterRouteTracking(game);await go('e','desert_6');await go('w',crater);
   const old=game.serialize();delete old.state.counters.crater_west_route;
   await game.deserialize(old);assert.equal(game.currentRoom().exits(game.state).w,legacy);
   await go('s',flat,20);await game.deserialize(game.serialize());await go('ne',crater,30);

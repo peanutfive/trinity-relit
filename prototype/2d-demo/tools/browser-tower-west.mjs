@@ -117,14 +117,14 @@ async function play(touch){
     if(saved.counters.desert_clock_arrival_turn==null)assert.equal(s.desertClock,null);
     else assert.equal(s.desertClock.seconds,4*3600+58*60+45+(saved.turns-saved.counters.desert_clock_arrival_turn)*15);
   }
-  async function saveReload(name,expectedWallet,discoveredItems={}){
+  async function saveReload(name,expectedWallet,discoveredItems={},baseline=original){
     const before=await state();await progress();await click('#save-now');
     assert.match(await page.locator('#save-message').innerText(),/已保存当前探索进度/);
     const download=page.waitForEvent('download');await click('#export-save');
     const file=join(output,device+'-'+name+'.json');await(await download).saveAs(file);
     const saved=JSON.parse(await readFile(file)).engine.state;
     const {wallet,snapshot,...possessions}=saved.itemLoc;
-    const {wallet:priorWallet,snapshot:priorSnapshot,...priorPossessions}=original.itemLoc;
+    const {wallet:priorWallet,snapshot:priorSnapshot,...priorPossessions}=baseline.itemLoc;
     assert.deepEqual(possessions,{...priorPossessions,...discoveredItems});
     if(expectedWallet){
       assert.equal(wallet,expectedWallet);
@@ -486,6 +486,14 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(process.argv.includes('--ridge-northwest')){
+      const {playNorthwestRidge}=await import('./browser-northwest-ridge.mjs');
+      await playNorthwestRidge({load,walk,state,saveReload,map,approaches,source,records,page});return;
+    }
+    if(process.argv.includes('--ridge-west')){
+      const {playWesternRidge}=await import('./browser-western-ridge.mjs');
+      await playWesternRidge({load,walk,state,saveReload,map,approaches,source,records,device,evidence});return;
+    }
     if(process.argv.includes('--ranch-running')||process.argv.includes('--western-ranch-running')||process.argv.includes('--crater-running')||process.argv.includes('--foothill-ridge')||process.argv.includes('--southern-ridge-branch')){
       const {playRanchRunning}=await import('./browser-ranch-running.mjs');
       await playRanchRunning({load,saveReload,state,evidence,device,point,until,page,tick,click,records,drain,watch,shot,touchSession,walkWithKeys,walk,approaches,source,map,inspect});return;

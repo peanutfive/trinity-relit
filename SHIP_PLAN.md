@@ -671,7 +671,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T154 已接通牧场西北角至牧场北麓的新路。原版和网页均走通南与西南返程，远景观察、坡脚止步、主动试爬和地图均经双端验证。
 - [x] T155 从牧场北麓可向北进入东面山麓，两个南返结果、章节地图和抵达截止时间前后的存读均已实测。
 - [x] T156 从东面山麓折回后可走南或西南，四种去向均在桌面和触屏走通。[山路实走](prototype/2d-demo/tools/browser-foothill-ridge.mjs)
-- [ ] T157 已在原版实走塔东和浅坑东北通往牧场北麓的路线，规则候选待接入场景。
+- [x] T157 从塔东三条路和浅坑东北进入牧场北麓，按来向折返。[山路实走](prototype/2d-demo/tools/browser-western-ridge.mjs)
+- [x] T158 浅坑正东接入北麓。旧存档绕行后仍能返回荒地，原有土路与公路已复查。[旧档回归](prototype/2d-demo/checks/crater-east-compat.test.mjs)
+- [x] T159 接通塔东北与牧场北麓，实走西北岔路的两种落点。[岔路实走](prototype/2d-demo/tools/browser-northwest-ridge.mjs)
+- [ ] T160 已在原版核实牧场东北角和水库北岸七条进山路线，待接入地形并实走。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

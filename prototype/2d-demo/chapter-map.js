@@ -16,7 +16,7 @@ const DEFAULT_CHAPTER_ROOMS={prologue:PROLOGUE_ROOMS,wabe:WABE_ROOMS,japan:JAPAN
 const CHAPTER_LABELS={prologue:'序章',wabe:'异境',japan:'日本游乐场',underground:'地下洞室',orbit:'地球轨道',pacific:'太平洋小岛',tundra:'北极冻原',islet:'雾中小岛',desert:'新墨西哥沙漠',ranch:'牧场'};
 const DIRECTIONS={n:'北',ne:'东北',e:'东',se:'东南',s:'南',sw:'西南',w:'西',nw:'西北',u:'上',d:'下',in:'进入',out:'出去'};
 const DIRECTION_ORDER=Object.keys(DIRECTIONS);
-const groupPassages=chapter=>chapter==='orbit'||chapter==='ranch';
+const groupPassages=chapter=>chapter==='orbit'||chapter==='ranch'||chapter==='desert';
 const list=value=>value instanceof Set?[...value]:Array.isArray(value)?[...value]:[];
 const own=(object,key)=>Object.hasOwn(object||{},key);
 const compare=(a,b)=>String(a).localeCompare(String(b),'en');
@@ -142,17 +142,18 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
         const stairAlias = id==='waterfall' && to==='cemetery' ? 'u'
           : id==='cemetery' && to==='waterfall' ? 'd' : null;
         if(direction===stairAlias)continue;
+        const uncertain=candidates.length>1;
         const label=stairAlias ? DIRECTIONS[direction]+' / '+DIRECTIONS[stairAlias]
-          : DIRECTIONS[direction]+(candidates.length>1?' · 可能抵达':'');
+          : DIRECTIONS[direction]+(uncertain?' · 可能抵达':'');
         const doorState=closed?{closed:true,...(exit.closedLabel?{closedLabel:exit.closedLabel}:{})}:{};
         if(!known.has(to)){
           const cn=scenes[to].mapLabel||definitions[to]?.cn||scenes[to].label||'未知地点';
-          byId.get(id).exits.push({direction,label,to,cn,chapterLabel:labels[owners[to]],...doorState});
+          byId.get(id).exits.push({direction,label,to,cn,chapterLabel:labels[owners[to]],...(uncertain?{uncertain}:{}),...doorState});
           continue;
         }
         const edge={id:`${id}:${direction}:${to}`,from:id,to,direction,label,...doorState};
-        if(candidates.length>1)edge.uncertain=true;
-        edges.push(edge);byId.get(id).exits.push({direction,label,to,cn:byId.get(to).cn,name:byId.get(to).name,...doorState});
+        if(uncertain)edge.uncertain=true;
+        edges.push(edge);byId.get(id).exits.push({direction,label,to,cn:byId.get(to).cn,name:byId.get(to).name,...(uncertain?{uncertain}:{}),...doorState});
       }
     }
   }
@@ -240,11 +241,18 @@ export function createChapterMapView({host,document:providedDocument,onClose=()=
     const name=el('h3',node.cn+(node.current?' · 你在这里':''));if(node.name)name.append(el('small',node.name));detail.replaceChildren(name);
     const summary=el('div');summary.className='map-route-summary';
     if(node.exits.length){
-      // Orbit movement and the reservoir steps use several commands for one passage.
-      const groups=groupPassages(model.chapter)?Object.values(node.exits.reduce((all,exit)=>{(all[exit.to]??=[]).push(exit);return all;},{})):node.exits.map(exit=>[exit]);
+      // Several bearings can reach the same place. Keep each bearing in the detail.
+      const groups=groupPassages(model.chapter)
+        ? Object.values(node.exits.reduce((all,exit)=>{
+            const key=exit.uncertain?'possible:'+exit.to:exit.to;
+            (all[key]??=[]).push(exit);
+            return all;
+          },{}))
+        : node.exits.map(exit=>[exit]);
       for(const group of groups){
-        const first=group[0],directions=group.map(exit=>exit.label).join(' / ');
-        const heading=group.length>=8?'漂行':directions;
+        const first=group[0];
+        const directions=group.map(exit=>exit.uncertain?DIRECTIONS[exit.direction]:exit.label).join(' / ');
+        const heading=model.chapter==='orbit' && group.length>=8?'漂行':directions+(first.uncertain?' · 可能抵达':'');
         const chapter=first.chapterLabel?'（'+first.chapterLabel+'）':'';
         const closed=group.every(exit=>exit.closed)?'（'+(first.closedLabel||'门已关')+'）':'';
         const item=el('span',heading+' · '+first.cn+chapter+closed);

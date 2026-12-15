@@ -1,3 +1,4 @@
+import {towerSideRidgeEntrance} from './southern-foothills-story.js';
 import {towerWalkText} from './eastern-foothills-story.js';
 
 const northeast='ne_of_tower',east='east_of_tower';
@@ -20,12 +21,13 @@ export function easternTowerRooms({enterEasternDesert,enterFoothills,horizonEven
     name:'Northeast of Tower',cn:'塔东北',
     desc:()=>'The tower on the southwest horizon stands alone against the surrounding desert.\n\n西南方的地平线上，高塔孤零零地立在荒漠中。',
     exits:()=>({s:walk(east),sw:walk('base_of_tower'),w:walk('north_of_tower'),n:enterFoothills(northeast),
-      ne:enterFoothills(northeast),nw:enterEasternDesert(northeast)}),
+      ne:enterFoothills(northeast),nw:enterEasternDesert(northeast),e:towerSideRidgeEntrance,se:towerSideRidgeEntrance}),
     events:outlook(northeast,'tower_northeast','sw',horizonEvents),
   },[east]:{
     name:'East of Tower',cn:'塔东',
     desc:()=>'This bleak stretch of desert lies between the tower to the west, and a range of mountains to the east.\n\n这片荒凉的沙漠向两侧伸展，西边是高塔，东边是绵延的群山。',
-    exits:()=>({n:walk(northeast),nw:walk('north_of_tower'),w:walk('base_of_tower'),s:walk('shallow_crater'),sw:walk('south_of_tower')}),
+    exits:()=>({n:walk(northeast),nw:walk('north_of_tower'),w:walk('base_of_tower'),s:walk('shallow_crater'),sw:walk('south_of_tower'),
+      ne:towerSideRidgeEntrance,e:towerSideRidgeEntrance,se:towerSideRidgeEntrance}),
     events:[...outlook(east,'tower_east','w',horizonEvents),
       {id:'tower_east_horizon',match:{verb:['examine'],noun:['horizon','地平线']},
         text:"Little can be seen from where you're standing.\n\n从你站的地方望去，看不清多少东西。"}],
