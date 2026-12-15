@@ -1,3 +1,4 @@
+import {canLowerGlasses} from './ranch-carry-story.js';
 import {skinkCaptureView} from './skink-capture.js';
 import {drawNorthBankWindmill} from './north-bank-art.js';
 import {drawSoutheastScrub} from './southeast-ranch-art.js';
@@ -1233,6 +1234,12 @@ function inventory() {
     const strap=document.createElement('button');strap.textContent=worn?'摘下望远镜':'挂上望远镜';
     strap.onclick=()=>{closeDialog();command(worn?'remove binoculars':'wear binoculars');};
     $('#choices').append(strap);
+    if(canLowerGlasses(engine.state)){
+      const lower=document.createElement('button');lower.id='inventory-sink-glasses';
+      lower.textContent='把望远镜放入水中';
+      lower.onclick=()=>{closeDialog();command('put binoculars in water');};
+      $('#choices').append(lower);
+    }
   }
   if(engine.state.has('paperback') && (heldItem==='paperback'||heldItem==='slip')){
     const cover=heldItem==='paperback', open=engine.state.hasFlag('paperback_open');

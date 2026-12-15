@@ -88,7 +88,8 @@ export function bankChoices(s,input){
   const jump={id:'bank-plunge',label:'跳入水中',command:'jump in water'};
   if(s.room===bank)return [{id:'bank-steps',label:'走上台阶',command:'enter water'},jump];
   if(s.room===edge)return [touch,jump];
-  if(s.room==='reservoir')return [touch,{id:'pool-dive',label:'潜入水下',command:'dive'}];
+  if(s.room==='reservoir')return [touch,{id:'pool-breath',label:'屏住呼吸',command:'hold breath'},
+    {id:'pool-dive',label:'潜入水下',command:'dive'}];
   if(high.has(s.room))return [touch,{id:'bank-climb',label:'试着攀上池壁',command:'climb reservoir'}];
   return [];
 }

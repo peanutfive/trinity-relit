@@ -610,7 +610,7 @@ export const RANCH_STORY_ROOMS = {
       const down={to:'south_reservoir',text:'You descend the stairway.\n\n你走下台阶。'};
       return { ...RANCH.edge_reservoir.exits(s), n: enter, in: enter, d:down, s:down };
     },
-    events:[...bankLenses,stairLens,stairView,skyView,...bankObservations,...opticActions],
+    events:[...bankLenses,stairLens,stairView,skyView,...bankObservations,...opticActions,holdBreath],
   },
   reservoir: {
     ...RANCH.reservoir,

@@ -62,7 +62,7 @@ test('游上来先浮出水面，离开水库要再上一次，直接上行和�
   for(const cmd of ['surface','上浮','swim up'])assert.match(await act(g,cmd,pool,0),/not underwater/);
   assert.match(await act(g,'touch water',pool,0),/nothing but water/);
   assert.match(await act(g,'drink water',pool,0),/clean/);
-  assert.deepEqual(bankChoices(g.state,'examine water').map(b=>b.command),['touch water','dive']);
+  assert.deepEqual(bankChoices(g.state,'examine water').map(b=>b.command),['touch water','hold breath','dive']);
   const save=g.serialize();
   for(const cmd of ['dive','swim down','dive into water','dive under water','下潜','in']){
     const branch=await restore(save);

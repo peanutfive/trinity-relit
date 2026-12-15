@@ -38,10 +38,36 @@ export function advanceRanchCarry(s,e,startedRoom){
   if(s.hasFlag(open)&&cageHere(s)&&s.room===startedRoom)release(s,e);
 }
 
+const glassWater=new Set(['south_reservoir','edge_reservoir','reservoir','underwater']);
+export function canLowerGlasses(s){
+  return glassWater.has(s.room)&&(s.carrying('binoculars')||s.wearing('binoculars'));
+}
+function lowerGlasses(s,e,verb){
+  if(s.wearing('binoculars'))e.print(bil('[taking off the pair of binoculars first]','[你先摘下了望远镜]'));
+  if(verb==='drop'){
+    s.drop('binoculars');
+    e.print(bil('You drop the pair of binoculars.','你放下了望远镜。'));
+    return;
+  }
+  s.moveItem('binoculars','underwater');
+  if(s.room==='south_reservoir'){
+    const toss=verb==='throw';
+    e.print(bil('You '+(toss?'throw':'put')+' the pair of binoculars over the side of the reservoir. Splash!',
+      '你把望远镜从池壁上方'+(toss?'扔进':'放进')+'水里。扑通！'));
+  }else if(s.room==='underwater'){
+    e.print(bil('The pair of binoculars slowly sinks to the bottom.','望远镜缓缓沉到了池底。'));
+  }else e.print(bil('Splash! The pair of binoculars sinks into the murky water.','扑通！望远镜沉入浑浊的池水。'));
+}
 export function parseRanchCarry(s,input){
   const hasBody=s.itemAt(dead)!=null && s.itemAt(dead)!=='destroyed';
   if(!ranch(s)&&!hasBody)return null;
   const raw=input.trim().toLowerCase();
+  if(canLowerGlasses(s)){
+    const match=/^(put|throw) (?:the )?(?:pair of )?binoculars (?:in|into) (?:the )?(?:water|reservoir)$/.exec(raw)
+      ||/^(?:把|将)?(?:双筒)?望远镜(放|扔|抛)(?:进|入)(?:水中|水里|池水|蓄水池|水库)$/.exec(raw);
+    if(match)return {type:'simple',verb:'ranch_sink_glasses',noun:'binoculars',method:['put','放'].includes(match[1])?'put':'throw'};
+    if(raw==='throw binoculars'||raw==='扔望远镜')return {type:'simple',verb:'ranch_throw_where',noun:'binoculars'};
+  }
   if(waterside.has(s.room)){
     const target=raw.match(/^(put|throw|drop) (?:the )?(?:bird ?cage|cage) (?:in|into) (?:the )?(?:water|reservoir)$/);
     const cn=raw.match(/^(?:把|将)?(?:鸟笼|笼子)(扔|放|丢)(?:进|入)(?:水中|水里|水库)$/);
@@ -62,12 +88,14 @@ export function parseRanchCarry(s,input){
 }
 
 export function darkCageTurn(s,cmd){
+  if(cmd.verb==='ranch_sink_glasses')return s.room==='underwater'&&!reservoirBottomLit(s);
   return s.room==='underwater' && !reservoirBottomLit(s) && (isCageNoun(cmd.noun) || cmd.noun===dead)
     && ['open','close','drop','take','put','ranch_sink_cage'].includes(cmd.verb);
 }
 
 export function freeRanchCarry(s,cmd){
   if(!cmd)return null;
+  if(cmd.verb==='ranch_throw_where')return bil('[What do you want to throw the binoculars at?]','[你想把望远镜扔向哪里？]');
   if(s.room==='underwater'&&!reservoirBottomLit(s)){
     const cagePart=isCageNoun(cmd.noun);
     const byTouch=cagePart?s.has(cage):cmd.noun===dead?s.has(dead)||(s.has(cage)&&s.itemAt(dead)===cage):s.has(cmd.noun);
@@ -84,10 +112,18 @@ export function freeRanchCarry(s,cmd){
 }
 export function handleRanchCarry(s,e,cmd){
   if(!cmd)return false;
+  if(cmd.verb==='ranch_sink_glasses'&&canLowerGlasses(s)){
+    lowerGlasses(s,e,cmd.method);
+    return true;
+  }
+  if(cmd.verb==='drop'&&cmd.noun==='binoculars'&&canLowerGlasses(s)&&!wet(s.room)){
+    lowerGlasses(s,e,'drop');
+    return true;
+  }
   // Only handle a loose pair. Pocket, cupboard and worn-item actions
   // retain their own rules and inventory checks.
   if(['kitchen','icehouse','front_yard','se_room','sw_yard','se_yard',
-      'front_deck','back_yard','nw_ranch','ne_ranch','ne_yard','south_reservoir'].includes(s.room)&&cmd.type==='simple'&&
+      'front_deck','back_yard','nw_ranch','ne_ranch','ne_yard','south_reservoir','edge_reservoir'].includes(s.room)&&cmd.type==='simple'&&
       ['binoculars','pair of binoculars','望远镜','双筒望远镜'].includes(cmd.noun)){
     if(cmd.verb==='drop'&&s.carrying('binoculars')){
       s.drop('binoculars');
