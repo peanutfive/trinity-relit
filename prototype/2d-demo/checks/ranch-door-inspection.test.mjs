@@ -11,6 +11,8 @@ import {SCENES} from '../scene-manifest.js';
 import {findPath,isBlocked} from '../world.js';
 
 const faces = [
+  ['hallway','outer door',[318,138],[307,133],[321,163],[307,153]],
+  ['kitchen','outer door',[41,150],[51,146],[42,172],[52,168]],
   ['spare_room','screen door',[51,129],[63,134],[51,153],[63,150]],
   ['back_yard','screen door',[408,122],[395,124],[410,145],[395,145]],
   ['back_yard','iron gate',[90,32],[120,39],[87,50],[121,54]],
@@ -22,7 +24,7 @@ function stateAt(room) {
   return state;
 }
 
-test('四个门面的上部供观察，门把和门洞分别开合与通行，两侧键鼠及触屏一致',()=>{
+test('六个门面的上部供观察，门把和门洞分别开合与通行，两侧键鼠及触屏一致',()=>{
   const nav=createNavigationSceneCache();
   for(const [room,noun,closedEye,openEye,closedHandle,openHandle] of faces){
     const state=stateAt(room), scene=SCENES[room], doors=ranchDoors(scene);
@@ -84,6 +86,7 @@ test('每个门面放大同房原画，开门叠用真实门页，读档保留�
         assert.equal(calls.length,open?2:1);
         assert.equal(calls[0][0].url,scene.background.image);
         assert.equal(calls[0][8],portrait?157:123);
+        if(room==='hallway')assert.ok(calls[0][5]>340,'门的近景不盖住主角');
         if(open){
           assert.equal(calls[1][0].url,'./assets/'+door.openOverlay+'-v1.png');
           assert.deepEqual(calls[0].slice(1),calls[1].slice(1));

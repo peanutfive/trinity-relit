@@ -1,9 +1,12 @@
+import {RANCH_KITCHEN_LAYOUT} from './ranch-kitchen-layout.js';
 import {RANCH_HOUSE_ACCESS_LAYOUT} from './ranch-house-access-layout.js';
 import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
 
 // Inspection feet stand beside the handle's approach and clear of the sill.
 // The close-ups use the same painted room and moving panel as the main view.
 const views = {
+  'hallway:outer-door': {feet:[275,137], crop:[292,99,60,108]},
+  'kitchen:outer-door': {feet:[90,155], crop:[16,119,57,99]},
   'spare_room:screen-door': {feet: [78, 139], crop: [31, 104, 52, 82]},
   'back_yard:screen-door': {feet: [368, 133], crop: [378, 100, 58, 87]},
   'back_yard:iron-gate': {feet: [142, 73], crop: [58, 9, 82, 79]},
@@ -11,7 +14,7 @@ const views = {
 };
 
 function inspectionDoor(room, noun) {
-  const layout = RANCH_HOUSE_ACCESS_LAYOUT[room] || RANCH_PERIMETER_LAYOUT[room];
+  const layout = RANCH_HOUSE_ACCESS_LAYOUT[room] || RANCH_PERIMETER_LAYOUT[room] || RANCH_KITCHEN_LAYOUT[room];
   return (layout?.doorPlacements || [layout?.doorPlacement]).find(door => door?.noun === noun && views[door.id]);
 }
 
@@ -29,7 +32,7 @@ export function ranchDoorInspectionSpot(door, open) {
 }
 
 function doorForInput(state, input) {
-  const match = /^(examine|open|close|look through|listen to) (screen door|iron gate)$/.exec(input);
+  const match = /^(examine|open|close|look through|listen to) (screen door|iron gate|outer door)$/.exec(input);
   return match && inspectionDoor(state.room, match[2]) ? {verb: match[1], noun: match[2]} : null;
 }
 
@@ -45,7 +48,7 @@ export function ranchDoorObservationChoices(state, input) {
   ];
   const door = doorForInput(state,input);
   if (!door) return [];
-  const prefix = door.noun === 'screen door' ? 'screen' : 'gate';
+  const prefix = door.noun === 'screen door' ? 'screen' : door.noun === 'outer door'?'outer':'gate';
   const actions = [
     {id:prefix + '-peek', label:'透过门看', command:'look through ' + door.noun},
     {id:prefix + '-listen', label:'贴近听听', command:'listen to ' + door.noun},
@@ -58,12 +61,14 @@ export function drawRanchDoorDetail(ctx, loadImage, state, noun, portrait = fals
   if (!door) return false;
   const flags = state.flags;
   const open = state.hasFlag?.(door.flag) ?? (flags instanceof Set ? flags.has(door.flag) : flags?.includes(door.flag));
-  const layout = RANCH_HOUSE_ACCESS_LAYOUT[state.room] || RANCH_PERIMETER_LAYOUT[state.room];
+  const layout = RANCH_HOUSE_ACCESS_LAYOUT[state.room] || RANCH_PERIMETER_LAYOUT[state.room] || RANCH_KITCHEN_LAYOUT[state.room];
   const plate = loadImage(layout.image);
   const leaf = open ? loadImage('./assets/' + door.openOverlay + '-v1.png') : null;
   if (!plate?.naturalWidth || (open && !leaf?.naturalWidth)) return false;
   const [sx,sy,sw,sh] = views[door.id].crop;
-  const h = portrait ? 157 : 123, w = h * sw / sh, x = (480 - w) / 2, y = portrait ? 17 : 9;
+  // Keep the traveller visible between the stairwell and the kitchen.
+  const h = portrait ? 157 : 123, w = h * sw / sh, y = portrait ? 17 : 9;
+  const x = state.room==='hallway' ? 462-w : (480-w)/2;
   ctx.save();
   ctx.fillStyle = '#25251c'; ctx.fillRect(x-2,y-2,w+4,h+4);
   ctx.strokeStyle = '#b79b71'; ctx.lineWidth = .7; ctx.strokeRect(x-1,y-1,w+2,h+2);

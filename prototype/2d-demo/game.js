@@ -1,6 +1,7 @@
 import {skinkCaptureView} from './skink-capture.js';
 import {drawNorthBankWindmill} from './north-bank-art.js';
 import {drawSoutheastScrub} from './southeast-ranch-art.js';
+import {drawHallwayAir} from './hallway-art.js';
 import {drawSoutheastGate,southeastGateFraction,southeastGateSwing} from './southeast-gate-art.js';
 import {skinkGripCut,drawSkinkGrip,SKINK_POCKET_SECONDS,captureBeat,captureCue,capturePose,circlePose,drawFissureLight,heldSkinkPose,paintCaptureSkink,skinkBodyTarget} from './skink-capture-art.js';
 import {skinkView,darkTunnel} from './underground-skink.js';
@@ -226,7 +227,7 @@ const wallMapPortrait=window.matchMedia('(max-aspect-ratio: 3/4)');
 let focusedItem = null;
 let basinDrain=null;
 let desertFlare=null;
-const sceneDetails=new Set(['cottage-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate','snapshot']);
+const sceneDetails=new Set(['cottage-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate','outer door','snapshot']);
 let walkPath = [];
 let walkTarget = null;
 let walkExit = null;
@@ -1522,6 +1523,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  drawHallwayAir(ctx,renderRoom,clock,preferences.video.effects);
   if(renderRoom==='se_ranch')drawSoutheastScrub(ctx,propImage);
   const gateView=renderRoom==='se_ranch'||renderRoom==='se_yard';
   const gateFraction=gateView?southeastGateFraction(renderState,renderRoom,preferences.video.effects?eastGateSwing:null,clock):0;
@@ -1767,7 +1769,7 @@ function render() {
   }
   if(focusedItem==='bedroom-mark' && renderRoom==='bedroom' && pages.length)
     drawBedroomMarkDetail(ctx,propImage,wallMapPortrait.matches);
-  if((focusedItem==='screen door'||focusedItem==='iron gate') && pages.length && !crossing)
+  if(['screen door','iron gate','outer door'].includes(focusedItem) && pages.length && !crossing)
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches);
   if(focusedItem==='ranch-basin' && renderRoom==='bathroom' && pages.length)
     drawBasinDetail(ctx,engine.state,propImage('./assets/ranch-bathroom-v1.png'),drawStoryProp,

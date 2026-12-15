@@ -281,6 +281,11 @@ function roomWithDoors(roomId, passages, observations=[], roomNote='', describe=
           exits[dir] = crossed && target && target !== roomId ? {...closed,rememberedTo:target} : closed;
         }
       }
+      if(roomId==='back_yard'||roomId==='sw_yard'){
+        const entry={to:'hallway',text:'You step into the hallway.\n\n你走进了走廊。'};
+        if(roomId==='back_yard')exits.s=entry;
+        else{exits.n=entry;exits.in=entry;}
+      }
       if(roomId==='nw_ranch'||roomId==='sw_ranch'){
         const flat={...easternHighwayDesertEntrance,chapter:'desert'};
         exits.w=flat;exits.sw=flat;

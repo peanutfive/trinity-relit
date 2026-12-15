@@ -1,3 +1,4 @@
+import {parseHallwayView,freeHallwayView,handleHallwayView} from './hallway-observation.js';
 import {noteSoutheastCrossing,southeastPassage} from './southeast-gate.js';
 import {handleSalvage} from './reservoir-salvage.js';
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
@@ -103,7 +104,7 @@ class ExplorationParser extends Parser {
       const view=parseLandingObservation(text);
       if(view)return view;
     }
-    const interior=parseBankObservation(state,text)||parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
+    const interior=parseHallwayView(state,text)||parseBankObservation(state,text)||parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
     if(interior)return interior;
     const offer=parseRanchBirdOffer(state,text);
     if(offer)return offer;
@@ -346,7 +347,7 @@ class ExplorationEngine extends GameEngine {
       this._autosave();
       return true;
     }
-    const carryRefusal=southeastPassage(state,command)||freeRanchScreenObservation(state,command)||freeBasin(state,command)||freeRanchBedroomObservation(state,command)||freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||freeRanchCarry(state,command);
+    const carryRefusal=freeHallwayView(state,command)||southeastPassage(state,command)||freeRanchScreenObservation(state,command)||freeBasin(state,command)||freeRanchBedroomObservation(state,command)||freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||freeRanchCarry(state,command);
     if(carryRefusal){this.print(carryRefusal);return true;}
     this._darkCageTurn=darkCageTurn(state,command);
     const missingGarlic=unavailableGarlic(state,garlicAction(state,command));
@@ -467,6 +468,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleHallwayView(this.state,this,command))return true;
     if(handleParkedWallet(this.state,this,command))return true;
     if(handleDesertWatch(this.state,this,command))return true;
     if(handleBasin(this.state,this,command)||handleRanchBedroomObservation(this.state,this,command))return true;

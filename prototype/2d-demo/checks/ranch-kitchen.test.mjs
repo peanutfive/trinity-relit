@@ -20,12 +20,12 @@ async function ranchFixture(room) {
   await engine.activateChapter('ranch');
   engine.state.chapter = 'ranch';
   engine.moveTo(room);
-  async function enter(command, destination=engine.state.room) {
+  async function enter(command, destination=engine.state.room,cost=1) {
     const before=engine.state.turns;
     lines.length=0;
     await engine.processInput(command);
     assert.equal(engine.state.room,destination,command);
-    assert.equal(engine.state.turns,before+1,command);
+    assert.equal(engine.state.turns,before+cost,command);
     return lines.join('\n');
   }
   return {engine, enter};
@@ -41,7 +41,7 @@ const pairDirections = [
 test('从同一扇走廊外门进入厨房，向北走到洗手池，再沿正确入口走回来', async () => {
   const {engine,enter}=await ranchFixture('hallway');
   const state=engine.state;
-  assert.match(await enter('e'), /关/);
+  assert.match(await enter('e','hallway',0), /关/);
   await enter('open outer door');
   async function walk(from,dir,to,reverse) {
     assert.equal(state.room,from);
@@ -60,7 +60,7 @@ test('从同一扇走廊外门进入厨房，向北走到洗手池，再沿正�
   for (const [to,reverse,from,dir] of [...pairDirections].reverse()) await walk(from,dir,to,reverse);
   await enter('e','kitchen');
   await enter('close outer door');
-  assert.match(await enter('w'), /关/);
+  assert.match(await enter('w','kitchen',0), /关/);
   assert.ok(!sceneExits('kitchen',state,ROOMS).some(exit=>exit.target==='hallway'));
   await enter('open outer door');
   await enter('w','hallway');
