@@ -7,10 +7,11 @@ import {reservoirViews} from './reservoir-observation.js';
 const bil=(en,cn)=>en+'\n\n'+cn;
 const yard='front_yard',deck='front_deck',corner='nw_ranch';
 const east='se_ranch',west='sw_ranch',insideEast='se_yard',insideWest='sw_yard';
-const north='ne_yard',back='back_yard',northeast='ne_ranch';
-const perimeter=room=>room===corner||room===northeast;
+const north='ne_yard',back='back_yard',northeast='ne_ranch',southeast='se_room';
+const perimeter=room=>room===corner||room===northeast||room===yard;
 const eastSide=new Set([insideEast,deck,north]);
 const sightlines={
+  [yard]:{e:'reservoir',w:'house',nw:'wall',sw:'wall'},
   [corner]:{se:'gate',nw:'road'},
   [northeast]:{se:'reservoir',sw:'house',w:'road'},
   [back]:{ne:'house',se:'house',e:'screen door',s:'hallway',nw:'gate'},
@@ -42,13 +43,14 @@ export function yardFocusId(id,room){
 }
 const southernObjects={
   hallway:{en:'hallway',cn:'走廊',focus:20,names:['hallway','走廊']},
+  'front door':{en:'front door',cn:'前门',focus:23,names:['front door','前门']},
   'screen door':{en:'screen door',cn:'纱门',focus:22,names:['screen door','纱门']},
   corner:{en:'corner',cn:'角落',names:['corner','角落']},
   'outside door':{en:'outside door',cn:'外门',focus:19,names:['outside door','外门']},
   steps:{en:'steps',cn:'台阶',names:['steps']},
   stairs:{en:'stairs',cn:'楼梯',names:['stairs','楼梯']},
   slope:{en:'slope',cn:'斜坡',names:['slope','斜坡']},
-  floor:{en:'floor',cn:'地板',names:['floor','地板']},
+  floor:{en:'floor',cn:'地板',focus:24,names:['floor','地板']},
   gate:{en:'iron gate',cn:'铁门',focus:15,names:['iron gate','gate','铁门','大门']},
   path:{en:'path',cn:'小径',focus:14,names:['path','paths','road','小径','小路','土路','路']},
   mountains:{en:'mountains',cn:'远山',focus:10,names:['mountains','mountain','远山','山脉']},
@@ -70,20 +72,25 @@ const noGlasses=bil("You can't see any binoculars here.",'这里看不到望远�
 const holdGlasses=bil("You'd have to be holding the pair of binoculars to do that.",'得先把那副望远镜拿在手里，才能这么做。');
 const eastViews=['house','wall','deck','path','mountains','desert','tower','ground'];
 const deckTargets=new Set([...eastViews,'ramp','left','right']);
-const yardTargets=new Set(['house','wall','ramp','deck','reservoir','water']);
 const perimeterViews=['house','wall','road','mountains','ground'];
 const southTargets=new Set(['house','wall','path','gate','mountains','desert']);
-const visibleTargets={[yard]:yardTargets,[deck]:deckTargets,[corner]:new Set([...perimeterViews,'gate']),
-  [northeast]:new Set([...perimeterViews,'reservoir']),
+const visibleTargets={[yard]:new Set([...perimeterViews,'ramp','deck','reservoir','water']),[deck]:deckTargets,[corner]:new Set([...perimeterViews,'gate']),
+  [southeast]:new Set(['front door','floor']),
+  [northeast]:new Set([...perimeterViews,'reservoir','water']),
   [east]:southTargets,[west]:new Set([...southTargets,'tower']),[insideEast]:new Set([...eastViews,'gate']),
   [back]:new Set(['house','wall','gate','screen door','hallway','mountains','ground','path']),
   [north]:new Set([...eastViews,'ramp','outside door']),
   [insideWest]:new Set([...southTargets,'tower','ground','ramp','deck'])};
 function getTarget(room,text){
   const name=text.trim().replace(/^the /,'').replace(/ of the /,' of ');
+  if(room===southeast){
+    if(['door','front door','门','前门'].includes(name))return 'front door';
+    if(['floor','地板'].includes(name))return 'floor';
+    return null;
+  }
   if(perimeter(room)){
     // Inside the wall "road" denotes the path. Outside, even "path"
-    // refers to the same paved road at both ends of the north wall.
+    // refers to the same paved road along the north and east sides of the wall.
     const id=southernNames.get(name)??byName.get(name);
     return id==='path'?'road':id;
   }
@@ -119,6 +126,15 @@ export function parseRanchYardObservation(s,raw){
     if(['look up','抬头看'].includes(input))return {type:'simple',verb:'yard_up',noun:'sky'};
     if(['look down','低头看'].includes(input))return {type:'simple',verb:'yard_examine',noun:'ground'};
   }
+  // Entering a named door is an action. Walking into it by direction
+  // when closed is refused without advancing the clock.
+  if(s.room===deck&&/^(?:enter (?:the )?left door|进入左门)$/.test(input))
+    return s.hasFlag('front_deck_left_door_open')?{type:'direction',dir:'sw'}:{type:'simple',verb:'yard_inside',noun:'left'};
+  if(s.room===yard){
+    if(/^(?:(?:climb|go up|ascend) (?:the )?ramp|上坡|爬上坡道)$/.test(input))return {type:'direction',dir:'u'};
+    if(/^(?:go down (?:the )?ramp|下坡)$/.test(input))return {type:'simple',verb:'yard_bottom',noun:'ramp'};
+    if(/^(?:enter (?:the )?ramp|进入坡道)$/.test(input))return {type:'simple',verb:'yard_enter',noun:'ramp'};
+  }
   if(eastSide.has(s.room)){
     if(input==='enter deck'||input==='进入平台'||(s.room===deck&&['get on deck','climb deck'].includes(input)))
       return {type:'simple',verb:'yard_enter',noun:'deck'};
@@ -142,17 +158,18 @@ export function parseRanchYardObservation(s,raw){
     ||input.match(/^(?:用|透过)(?:双筒)?望远镜(?:观察|看)(.+)$/);
   if(through){verb='focus';noun=getTarget(s.room,through[1]);}
   else{
-    const match=input.match(/^(examine|x|look at|look over|look inside|look through|look in|listen to|read) (.+)$/)
+    const match=input.match(/^(examine|x|look at|look over|look inside|look through|look into|look in|listen to|read) (.+)$/)
       ||input.match(/^(观察|查看|往里看|透过|贴近听|倾听|阅读)(.+)$/);
     if(!match)return null;
     noun=getTarget(s.room,match[2]);
     const action=match[1];
     if(['read','阅读'].includes(action))verb='read';
     else if(['listen to','贴近听','倾听'].includes(action))verb='listen';
-    else if(['look inside','look through','look in','往里看','透过'].includes(action))verb='inside';
+    else if(['look inside','look through','look into','look in','往里看','透过'].includes(action))verb='inside';
     else verb='examine';
   }
-  if(!noun)return null;
+  if(!noun||s.room===southeast&&verb!=='focus')return null;
+  if((s.room===yard||s.room===northeast)&&noun==='water'&&verb==='inside')verb='examine';
   if(s.room===back&&verb!=='focus'&&['screen door','gate','hallway','wall'].includes(noun))return null;
   if(noun==='outside door'&&verb!=='focus'&&input!=='examine outside door')return null;
   if(noun==='gate'&&verb!=='read')return {type:'simple',verb:'yard_'+verb,noun};
@@ -164,9 +181,13 @@ export function parseRanchYardObservation(s,raw){
 }
 
 export function freeRanchYardObservation(s,cmd){
+  if(cmd?.type==='direction'&&s.room===deck&&['sw','nw','in','w'].includes(cmd.dir)){
+    const exit=ROOMS[deck].exits(s)[cmd.dir];
+    if(!exit.when(s))return exit.fail;
+  }
   if(cmd?.type==='direction'&&westernGate(s.room)&&gateClosed(s)&&
     (s.room===west?['ne','in']:['sw','out']).includes(cmd.dir))return bil('The iron gate is closed.','铁门关着。');
-  if(cmd?.type==='direction'&&(s.room===north||s.room===insideEast||s.room===back)){
+  if(cmd?.type==='direction'&&(s.room===north||s.room===insideEast||s.room===back||s.room===yard)){
     const exit=ROOMS[s.room].exits(s)[cmd.dir];
     if(exit?.to===s.room&&exit.fail)return exit.fail;
   }
@@ -219,7 +240,9 @@ export function handleRanchYardObservation(s,e,cmd){
   if(verb==='outside'){e.print(bil("You're already outside.",'你已经在外面了。'));return true;}
   if(id==='surroundings'){e.print(quiet);return true;}
   if(verb==='up'){e.print(bil("You don't see anything unusual.",'你没看到什么异样。'));return true;}
+  if(verb==='bottom'){e.print(bil("You're already at the bottom of the ramp.",'你已经在坡道底端了。'));return true;}
   if(verb==='enter'){
+    if(id==='ramp'){e.print(bil("That's impossible.",'那不可能。'));return true;}
     e.print(onDeck?bil("You're already on the deck.",'你已经在平台上了。'):bil('[Which way do you want to go?]','[你想往哪边走？]'));
     return true;
   }
@@ -269,6 +292,10 @@ export function handleRanchYardObservation(s,e,cmd){
       break;
     }
     case 'road':
+      if(s.room===yard){
+        e.print(bil('The paved road bends north, along the outside of the stone wall.','铺面公路沿石墙外侧向北弯去。'));
+        break;
+      }
       if(s.room===northeast){
         e.print(bil('The paved road bends west and south, along the outside of the stone wall.','铺面公路沿石墙外侧向西和向南弯去。'));
         break;

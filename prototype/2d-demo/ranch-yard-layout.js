@@ -2,21 +2,30 @@ import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
 import {RANCH_HOUSE_ACCESS_LAYOUT} from './ranch-house-access-layout.js';
 import {RANCH_DECK_LAYOUT} from './ranch-deck-layout.js';
 import {RANCH_EAST_YARDS_LAYOUT} from './ranch-east-yards-layout.js';
+import {RANCH_KITCHEN_LAYOUT} from './ranch-kitchen-layout.js';
 import {yardFocusId} from './ranch-yard-observation.js';
 import {southeastGateClosed} from './southeast-gate.js';
 
 // Points on the 480 × 288 painting. Feet stay on the trails while the
 // pointer can select the wall itself or the water behind it.
 const yardViews={
+  road:{label:'铺面公路',at:[208,185],center:[211,182],zoom:2.5,
+    regions:[[[193,181],[199,181],[194,197],[188,198]]]},
+  ground:{label:'沙土地',at:[236,145],bareOnly:true,
+    regions:[[[250,142],[264,139],[271,144],[259,150],[249,149]]]},
+  deck:{label:'前平台',at:[118,108],center:[84,104],zoom:3.8,
+    regions:[[[58,90],[103,88],[104,117],[56,118]]]},
+  ramp:{label:'木坡道',at:[177,121],center:[132,113],zoom:3.8,
+    regions:[[[110,115],[135,121],[144,123],[144,126],[130,124],[110,119]]]},
   house:{label:'牧场屋',at:[202,92],center:[44,91],zoom:4.4,
     regions:[[[0,52],[52,54],[56,68],[53,117],[0,123]]]},
   wall:{label:'石围墙',at:[192,211],center:[149,187],
     regions:[[[142,0],[151,0],[148,36],[153,76],[157,101],[149,101],[142,66],[139,32]],
       [[152,128],[162,129],[158,173],[146,222],[129,287],[117,287],[137,211],[151,165]]]},
-  reservoir:{label:'水泥池壁',at:[345,209],center:[347,151],
+  reservoir:{label:'水泥池壁',at:[345,209],center:[338,149],zoom:3.2,
     regions:[[[330,83],[360,56],[398,48],[479,42],[479,51],[365,63],[341,86],[340,163],[332,166]],
       [[332,159],[363,174],[397,188],[479,192],[479,200],[394,197],[333,172]]]},
-  water:{label:'池水',at:[388,230],center:[402,125],
+  water:{label:'池水',at:[388,230],center:[402,125],zoom:3.1,
     regions:[[[343,88],[367,65],[411,56],[479,53],[479,189],[401,187],[343,160]]]},
 };
 const deckViews={
@@ -47,8 +56,9 @@ const northeastCornerViews={
   house:{label:'牧场屋',at:[242,205],center:[99,201],zoom:3.1,
     regions:[[[0,174],[144,171],[155,202],[149,205],[149,240],[0,240]]]},
   reservoir:{label:'蓄水池',at:[271,182],center:[321,179],zoom:2.8,
-    regions:[[[300,194],[320,161],[374,126],[479,125],[479,141],[382,141],[335,171],[308,200],[302,282],[293,282]],
-      [[308,200],[335,171],[382,141],[479,141],[479,287],[305,287]]]},
+    regions:[[[300,194],[320,161],[374,126],[479,125],[479,141],[382,141],[335,171],[308,200],[302,282],[293,282]]]},
+  water:{label:'池水',at:[270,215],center:[378,203],zoom:3.2,
+    regions:[[[308,200],[335,171],[382,141],[479,141],[479,287],[305,287]]]},
 };
 const southeastViews={
   house:{label:'牧场屋',at:[137,146],center:[96,49],zoom:3.3,
@@ -99,16 +109,18 @@ const backyardViews={
 };
 // Use the existing inspection points so the approach, visible leaf and ordinary
 // door controls stay in step when the traveller raises the binoculars.
-const backyardSubjects={
+const opticalSubjects={
   'back_yard:stone-wall':'wall','back_yard:west-wall':'wall',
   'back_yard:iron-gate:inspection':'gate','back_yard:screen-door:inspection':'screen door',
   'nw_ranch:iron-gate:inspection':'gate',
+  'front_deck:left-door:inspection':'left door',
+  'se_room:front-door:inspection':'front door',
 };
 export function applyBackyardOptics(state,heldItem,objects){
-  if((state.room!=='back_yard'&&state.room!=='nw_ranch')||heldItem!=='binoculars'||
+  if(heldItem!=='binoculars'||
     !(state.carrying('binoculars')||state.wearing('binoculars')))return objects;
   for(const spot of objects){
-    const subject=backyardSubjects[spot.id];
+    const subject=opticalSubjects[spot.id];
     if(subject){
       spot.physicalHint='举镜观察';
       spot.actions=[{label:'举镜观察',command:'look at '+subject+' through binoculars'}];
@@ -162,9 +174,14 @@ const westDoors={
   sw_yard:RANCH_HOUSE_ACCESS_LAYOUT.sw_yard.doorPlacement,
 };
 const northwestGate=RANCH_PERIMETER_LAYOUT.nw_ranch.doorPlacement;
+const frontDoors={
+  front_deck:RANCH_DECK_LAYOUT.front_deck.doorPlacements.find(d=>d.noun==='left door'),
+  se_room:RANCH_KITCHEN_LAYOUT.se_room.doorPlacement,
+};
 const lensDoors={
   nw_ranch:[northwestGate],sw_ranch:[westDoors.sw_ranch],sw_yard:[westDoors.sw_yard],
   ne_yard:[northeastDoor],front_deck:RANCH_DECK_LAYOUT.front_deck.doorPlacements,back_yard:backyard.doorPlacements,
+  se_room:[frontDoors.se_room],
 };
 const doorOpen=(s,door)=>s.hasFlag?.(door.flag)??s.flags?.includes?.(door.flag);
 const shutGateViews={
@@ -172,10 +189,13 @@ const shutGateViews={
   se_yard:{center:[366,191],regions:[[[347,178],[386,177],[386,204],[347,205]]]},
 };
 const viewsByRoom={front_yard:yardViews,front_deck:deckViews,nw_ranch:cornerViews,ne_ranch:northeastCornerViews,se_ranch:southeastViews,
+  se_room:{floor:{label:'木地板',at:[155,226],center:[155,243],zoom:3.8,priority:0,
+    regions:[[[130,243],[175,242],[179,249],[129,251]]]}},
   se_yard:eastYardViews,ne_yard:northeastYardViews,back_yard:backyardViews,sw_ranch:southwestViews,sw_yard:southwestYardViews};
 const plates={
   front_yard:'./assets/ranch-perimeter-front_yard-v1.png',
   front_deck:'./assets/ranch-front-deck-v1.png',
+  se_room:RANCH_KITCHEN_LAYOUT.se_room.image,
   nw_ranch:RANCH_PERIMETER_LAYOUT.nw_ranch.image,
   ne_ranch:RANCH_PERIMETER_LAYOUT.ne_ranch.image,
   se_ranch:RANCH_PERIMETER_LAYOUT.se_ranch.image,
@@ -202,6 +222,7 @@ export function yardViewHotspots(s,heldItem){
   const objects=[];
   for(const [id,spec] of Object.entries(views)){
     if(spec.requiresGlasses&&!glasses)continue;
+    if(spec.bareOnly&&glasses)continue;
     const view=positionedView(s,id,spec);
     objects.push({id:s.room+':'+(view.hotspotId??id),kind:'ranch_yard_view',baked:true,label:view.label,
       x:view.at[0],y:view.at[1],radius:17,
@@ -225,16 +246,17 @@ export function yardLensMotion(before,after,command){
     before.flags?.includes('ne_ranch_unseen_gate')&&!after.flags?.includes('ne_ranch_unseen_gate');
   if(!views || after.room!==before.room || (after.turns<=before.turns&&!completedPendingView) ||
     !['inventory','worn'].includes(after.itemLoc?.binoculars))return null;
-  const target=/^look at (house|wall|reservoir|water|road|gate|path|deck|outside door|hallway|screen door) through binoculars$/.exec(command)?.[1];
+  const target=/^look at (house|wall|reservoir|water|road|gate|path|ramp|deck|floor|outside door|hallway|screen door|left door|front door) through binoculars$/.exec(command)?.[1];
   if(!target)return null;
   const northwestGateView=after.room==='nw_ranch'&&target==='gate';
-  const view=northwestGateView?doorLens(after,northwestGate):
+  const frontDoor=frontDoors[after.room];
+  const view=frontDoor?.noun===target?doorLens(after,frontDoor):northwestGateView?doorLens(after,northwestGate):
     after.room==='back_yard'?backyardLens(after,target,before.visual.player):
     views[target]&&positionedView(after,target,views[target]);
   if(!view)return null;
-  const focus=yardFocusId(target,before.room);
+  const focus=yardFocusId(target==='left door'?'left':target,before.room);
   if((shutGateViews[before.room]||westDoors[before.room]||before.room==='ne_yard'||before.room==='back_yard'||
-    before.room==='ne_ranch'||northwestGateView)&&
+    before.room==='ne_ranch'||before.room==='se_room'||frontDoor?.noun===target||northwestGateView)&&
     (!focus||after.counters?.binoculars_shore_target!==focus))return null;
   const retained=before.counters?.binoculars_shore_target===focus &&
     !before.flags?.includes('binoculars_focused_on_roadrunner');

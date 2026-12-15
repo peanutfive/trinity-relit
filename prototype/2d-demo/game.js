@@ -227,7 +227,7 @@ const wallMapPortrait=window.matchMedia('(max-aspect-ratio: 3/4)');
 let focusedItem = null;
 let basinDrain=null;
 let desertFlare=null;
-const sceneDetails=new Set(['cottage-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate','outer door','snapshot']);
+const sceneDetails=new Set(['cottage-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate','outer door','front door','left door','snapshot']);
 let walkPath = [];
 let walkTarget = null;
 let walkExit = null;
@@ -448,9 +448,6 @@ function stopMovement() {
 
 function show(text, actions = []) {
   $('.stage').classList.toggle('watching-lemming',Boolean(gardenFlight));
-  const inWater=['reservoir','underwater'].includes(engine.state.room);
-  $('.stage').classList.toggle('viewing-scene-detail',inWater||
-    ['ranch_focus','bird_optics','ranch_lemming_jump'].includes(director.getState().currentEvent));
   closeQuest();
   dialogSource = text;
   dialogActions = actions;
@@ -469,7 +466,6 @@ function paintDialog() {
     propImage(desertSkyPlate);
     desertFlare={stage:flareStage,start:null};
   }
-  $('.stage').classList.toggle('reading-wall-map',sceneDetails.has(focusedItem)||Boolean(desertFlare));
   $('#dialogue').hidden = false;
   $('#speaker').textContent = engine.rooms[engine.state.room].cn;
   $('#page').textContent = `${pageIndex + 1} / ${pages.length}`;
@@ -490,7 +486,7 @@ function paintDialog() {
 }
 
 function closeDialog() {
-  $('.stage').classList.remove('reading-wall-map','watching-lemming','viewing-scene-detail');
+  $('.stage').classList.remove('watching-lemming');
   focusedItem = null;basinDrain=null;desertFlare=null;
   if(gripMoment?.kind==='hold')gripMoment=null;
   if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
@@ -791,7 +787,7 @@ async function command(input, actions = [], observedId = null) {
           const side=door[2],isReading=side==='right' && ['read','examine'].includes(door[1]);
           if(isReading)focusedItem='ranch-door-writing';
           if(side==='right' && !isReading)actions.push({id:'yard-read',label:'辨认门上的字',run:()=>command('read right door')});
-          actions.push({id:'yard-listen',label:'贴门听听',run:()=>command('listen to '+side+' door')});
+          if(side==='right')actions.push({id:'yard-listen',label:'贴门听听',run:()=>command('listen to '+side+' door')});
         }
       }
       if(destination.room==='cottage' && ['examine map','read map'].includes(input) && destination.hasFlag('cottage_wall_map_studied')){
@@ -1770,7 +1766,7 @@ function render() {
   }
   if(focusedItem==='bedroom-mark' && renderRoom==='bedroom' && pages.length)
     drawBedroomMarkDetail(ctx,propImage,wallMapPortrait.matches);
-  if(['screen door','iron gate','outer door'].includes(focusedItem) && pages.length && !crossing)
+  if(['screen door','iron gate','outer door','front door','left door'].includes(focusedItem) && pages.length && !crossing)
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches);
   if(focusedItem==='ranch-basin' && renderRoom==='bathroom' && pages.length)
     drawBasinDetail(ctx,engine.state,propImage('./assets/ranch-bathroom-v1.png'),drawStoryProp,

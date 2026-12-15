@@ -4,7 +4,13 @@ const bil=(en,cn)=>en+'\n\n'+cn;
 const limited=bil("Little can be seen from where you're standing.",'从你站的地方看不清多少。');
 const plain=bil("You don't see anything unusual.",'你没看到什么异样。');
 const ordinary=bil("You don't see anything unusual in that direction.",'往那边看，没有什么异样。');
+const frontClosed=bil('The front door is closed.','前门关着。');
 const directions={
+  se_room:{
+    n:bil('You see the ranch house that way.','往那边看，能看见牧场房屋。'),
+    e:bil('You see the front door that way.','往那边看，能看见前门。'),
+    w:bil('You see the kitchen that way.','往那边看，能看见厨房。'),
+  },
   bedroom:{e:bil('You see the outside door that way.','往那边看，能看见外门。'),w:ordinary},
   nw_room:{n:ordinary,w:ordinary,s:bil('You see the kitchen that way.','往那边看，能看见厨房。')},
   spare_room:{
@@ -34,14 +40,15 @@ const inspect=noun=>({type:'simple',verb:'bedroom_observe',noun,observation:'ins
 const unknown=word=>answer(bil('[The word "'+word+'" isn\'t in the vocabulary that you can use.]','[这里不能使用“'+word+'”这个词。]'),true);
 
 // A glance through a doorway must not invoke the corresponding exit.
-export function parseThresholdView(room,t){
+export function parseThresholdView(s,t){
+  const room=s.room;
   if(room==='ne_yard')return t==='examine bedroom'?answer(unavailable.bedroom,true):null;
   if(!directions[room]&&room!=='bathroom')return null;
   if(['look down','低头看','向下看'].includes(t))return inspect('floor');
   const heading=/^(?:look (n|ne|e|se|s|sw|w|nw|north|east|south|west)|向([东南西北])看)$/.exec(t);
   if(heading){
     const dir=heading[1]||heading[2];
-    const text=room==='bathroom'?ordinary:directions[room][compass[dir]||dir];
+    const text=room==='bathroom'?ordinary:directions[room][compass[dir]||dir]??(room==='se_room'?ordinary:null);
     return text?answer(text):null;
   }
   if(/^(?:examine|enter) spare room$/.test(t))return unknown('spare');
@@ -57,12 +64,25 @@ export function parseThresholdView(room,t){
     if(['enter bathroom','进入浴室'].includes(t))return {type:'direction',dir:'n'};
     if(['examine bedroom','examine bathroom','look in bathroom','查看卧室','查看浴室'].includes(t))return answer(limited);
   }
-  if(room==='bathroom'||room==='nw_room'){
+  if(room==='se_room'){
+    if(['examine house','examine room','查看房屋','查看房间'].includes(t))return answer(null);
+    if(t==='examine deck'||t==='查看平台')return answer(bil("You can't see any deck here.",'这里看不到平台。'),true);
+    const front=/^(examine|look at|look through|look in|listen to|enter) (?:the )?(?:front door|door|doorway)$/.exec(t)
+      ||/^(查看|观察|透过|倾听|进入)(?:前门|门)$/.exec(t);
+    if(front){
+      const open=s.hasFlag('front_deck_left_door_open');
+      if(['enter','进入'].includes(front[1]))return answer(bil("That's impossible.",'那不可能。'));
+      if(['listen to','倾听'].includes(front[1]))return answer(bil('At the moment, the front door is silent.','此刻，前门后没有动静。'));
+      if(['look through','look in','透过'].includes(front[1]))return answer(open?limited:frontClosed);
+      return answer(bil('It looks as if the front door is '+(open?'open.':'closed.'),open?'前门开着。':'前门关着。'));
+    }
+  }
+  if(room==='bathroom'||room==='nw_room'||room==='se_room'){
     if(Object.hasOwn(smallRoomViews,t))return answer(smallRoomViews[t]);
     if(t==='look around')return answer(null);
     if(t==='examine doorway')return answer(unavailable.doorway,true);
   }
-  if(room==='nw_room'){
+  if(room==='nw_room'||room==='se_room'){
     if(t==='examine kitchen'||t==='查看厨房')return answer(limited);
     if(t==='examine table')return answer(unavailable.table,true);
     if(t==='examine chair')return unknown('chair');
@@ -80,6 +100,7 @@ export function parseThresholdView(room,t){
 export function freeThresholdView(s,cmd){
   if(cmd?.verb==='threshold_view'&&cmd.free)return cmd.text;
   if(cmd?.type!=='direction')return null;
+  if(s.room==='se_room'&&cmd.dir==='e'&&!s.hasFlag('front_deck_left_door_open'))return frontClosed;
   if(s.room==='bathroom'&&cmd.dir==='n')return bil("There's no exit that way.",'那边没有出口。');
   if(Object.hasOwn(directions,s.room)){
     const exit=ROOMS[s.room].exits(s)[cmd.dir];

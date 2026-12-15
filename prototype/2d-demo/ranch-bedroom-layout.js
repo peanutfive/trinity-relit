@@ -36,6 +36,12 @@ const views = {
       polygons: [[[194, 246], [203, 246], [204, 261], [198, 260]]],
     },
   ],
+  se_room: [
+    {
+      id:'kitchen-frame',label:'厨房门框',command:'examine kitchen',feet:[65,142],
+      polygons:[[[39,104],[45,96],[45,149],[40,160]]],
+    },
+  ],
 };
 
 export function bedroomViewHotspots(state) {

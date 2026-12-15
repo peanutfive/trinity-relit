@@ -16,6 +16,7 @@ const nouns={
 };
 const lookup=new Map(Object.entries(nouns).flatMap(([k,values])=>values.map(value=>[value,k])));
 const visible={
+  se_room:new Set(['floor']),
   nw_room:new Set(['floor']),
   spare_room:new Set(['floor']),
   bathroom:new Set(['floor']),
@@ -45,7 +46,7 @@ const actions={
 export function parseRanchBedroomObservation(s,raw){
   if(!visible[s.room])return null;
   const t=raw.trim().toLowerCase();
-  const threshold=parseThresholdView(s.room,t);
+  const threshold=parseThresholdView(s,t);
   if(threshold)return threshold;
   if(t==='examine outside door'&&s.room===yard)return null;
   const match=t.match(/^(examine|x|look at|search|look in|look inside|look through|look out|listen to|touch|feel|open|close) (?:the )?(.+)$/)

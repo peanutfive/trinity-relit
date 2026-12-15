@@ -77,11 +77,20 @@ main,main:fullscreen{width:100%;height:100%;height:100dvh;margin:0;padding:0;max
   #hand-kit #hand-status { position:static; transform:none; padding:0 5px; border:0; }
   .stage:has(#hand-kit:not([hidden])) #hint { top:calc(100% + 62px); bottom:auto; }
   .stage:has(#hand-kit:not([hidden])) #surface-water { bottom:10px; }
-  .stage:is(.reading-wall-map,.watching-lemming,.viewing-scene-detail) { overflow:visible; }
-  .stage:is(.reading-wall-map,.watching-lemming,.viewing-scene-detail) #dialogue {
+}
+/* Leave the actor, the ground and dropped items visible during ordinary
+   observations as well as close-ups. Short viewports use the in-scene panel. */
+@media (max-aspect-ratio: 3/4) and (min-height: 480px) {
+  .stage:has(#dialogue:not([hidden])) { overflow:visible; }
+  .stage:has(#dialogue:not([hidden])) #dialogue {
     top:calc(100% + 8px);
     bottom:auto;
-    max-height:calc((100dvh - 60vw) / 2 - 16px);
+    max-height:calc((100dvh - 60vw) / 2 - 16px - env(safe-area-inset-bottom, 0px));
     overscroll-behavior:contain;
   }
+}
+@media (max-aspect-ratio: 3/4) and (min-height: 680px) {
+  .stage #text { font-size:clamp(15px, 3.8cqw, 18px); }
+  .stage .dialogue-top { font-size:12px; }
+  .stage #next, .stage #choices button { min-height:40px; font-size:13px; padding:5px 12px; }
 }

@@ -178,7 +178,7 @@ test('从厨房取道东南房间进入前廊，左门两侧共用开关，右�
   assert.ok(!sceneBoundaries('kitchen',state,ROOMS).some(exit=>exit.target==='se_room'));
   await enter('e','se_room');
   assert.deepEqual(visible('se_room','front_deck'),[]);
-  assert.match(await enter('e'),/closed/i);
+  assert.match(await enter('e','se_room',0),/closed/i);
   await enter('w','kitchen');
   await enter('e','se_room');
   await enter('open front door');
@@ -188,7 +188,7 @@ test('从厨房取道东南房间进入前廊，左门两侧共用开关，右�
   await enter('e','front_deck');
   assert.deepEqual(visible('front_deck','se_room'),['sw']);
   await enter('close left door');
-  assert.match(await enter('sw'),/closed/i);
+  assert.match(await enter('sw','front_deck',0),/closed/i);
   await engine.deserialize(engine.serialize());
   assert.deepEqual(visible('front_deck','se_room'),[]);
   await enter('open left door');
@@ -197,7 +197,7 @@ test('从厨房取道东南房间进入前廊，左门两侧共用开关，右�
     await enter('e','front_deck');
   }
   await enter('open right door');
-  for(const command of ['w','in']) assert.match(await enter(command),/northwest or southwest/i);
+  for(const command of ['w','in']) assert.match(await enter(command,'front_deck',0),/northwest or southwest/i);
   await enter('sw','se_room');
   await enter('close front door');
   assert.ok(engine.state.hasFlag(right));
