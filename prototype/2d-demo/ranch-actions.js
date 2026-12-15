@@ -115,7 +115,6 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   }
   objects.push(...companionHotspots(state,layout));
   for(const door of ranchDoors(layout)) objects.push(...doorHotspots(state,layout,door));
-  applyBackyardOptics(state,heldItem,objects);
   // The player can feel for the only door in the dark. Loose objects have
   // no visible target until light reaches the boards again.
   if(state.room==='closet' && !closetView(state).lit)return objects;
@@ -152,6 +151,8 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
       pointerShape:spot.pointerShape,actions:[{label:'查看',command:'examine '+noun},{label:'试着取下',command:'take '+noun}],
       ...(kind==='ranch_sink' && canPlaceInBasin(heldItem) && state.has(heldItem)?{deposit:'put '+ITEMS[heldItem].aliases[0]+' in sink'}:{})});
   }
+  // Resolve the lens only after the room's fixtures and door leaves exist.
+  applyBackyardOptics(state,heldItem,objects);
   if(layout.floorMarkPlacement){
     const {id,approach,pointerShape}=layout.floorMarkPlacement;
     objects.push({id,kind:'ranch_floor_mark',label:'地板痕迹',baked:true,x:approach[0],y:approach[1],radius:25,

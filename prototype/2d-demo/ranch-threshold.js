@@ -5,9 +5,12 @@ const limited=bil("Little can be seen from where you're standing.",'从你站的
 const plain=bil("You don't see anything unusual.",'你没看到什么异样。');
 const ordinary=bil("You don't see anything unusual in that direction.",'往那边看，没有什么异样。');
 const frontClosed=bil('The front door is closed.','前门关着。');
+const houseView=bil('You see the ranch house that way.','往那边看，能看见牧场房屋。');
 const directions={
+  kitchen:{n:houseView,e:houseView,w:bil('You see the outer door that way.','往那边看，能看见外门。')},
+  hallway:{},icehouse:{},
   se_room:{
-    n:bil('You see the ranch house that way.','往那边看，能看见牧场房屋。'),
+    n:houseView,
     e:bil('You see the front door that way.','往那边看，能看见前门。'),
     w:bil('You see the kitchen that way.','往那边看，能看见厨房。'),
   },
@@ -48,7 +51,7 @@ export function parseThresholdView(s,t){
   const heading=/^(?:look (n|ne|e|se|s|sw|w|nw|north|east|south|west)|向([东南西北])看)$/.exec(t);
   if(heading){
     const dir=heading[1]||heading[2];
-    const text=room==='bathroom'?ordinary:directions[room][compass[dir]||dir]??(room==='se_room'?ordinary:null);
+    const text=room==='bathroom'?ordinary:directions[room][compass[dir]||dir]??(['se_room','kitchen'].includes(room)?ordinary:null);
     return text?answer(text):null;
   }
   if(/^(?:examine|enter) spare room$/.test(t))return unknown('spare');
@@ -64,6 +67,17 @@ export function parseThresholdView(s,t){
     if(['enter bathroom','进入浴室'].includes(t))return {type:'direction',dir:'n'};
     if(['examine bedroom','examine bathroom','look in bathroom','查看卧室','查看浴室'].includes(t))return answer(limited);
   }
+  if(room==='kitchen'){
+    if(t==='examine wall'||t==='查看墙壁')return answer(unavailable.wall,true);
+    if(t==='enter kitchen')return answer(bil("You're already in the kitchen.",'你已经在厨房里了。'));
+    if(t==='examine doorway')return {type:'simple',verb:'examine',noun:'outer door'};
+    if(t==='look in floor'||t==='往里看地板')return answer(bil("You can't look inside a floor.",'你没法往地板里面看。'));
+    if(/^(?:listen to (?:the )?(?:stove )?pipes?|倾听炉管)$/.test(t))
+      return answer(bil('At the moment, the stove pipes are silent.','此刻，炉管里没有动静。'));
+    if(/^(?:examine|look at|x) (?:the )?(?:pipe|pipes|stove pipes)$/.test(t)||['查看炉管','观察炉管'].includes(t))
+      return {type:'simple',verb:'examine',noun:'stove pipes'};
+    if(t==='examine stove')return answer(bil('[the stove pipes] You see nothing unusual in the stove pipes.','[炉管] 炉管里没有什么异样。'));
+  }
   if(room==='se_room'){
     if(['examine house','examine room','查看房屋','查看房间'].includes(t))return answer(null);
     if(t==='examine deck'||t==='查看平台')return answer(bil("You can't see any deck here.",'这里看不到平台。'),true);
@@ -77,6 +91,7 @@ export function parseThresholdView(s,t){
       return answer(bil('It looks as if the front door is '+(open?'open.':'closed.'),open?'前门开着。':'前门关着。'));
     }
   }
+  if(['kitchen','hallway','icehouse'].includes(room)&&Object.hasOwn(smallRoomViews,t))return answer(smallRoomViews[t]);
   if(room==='bathroom'||room==='nw_room'||room==='se_room'){
     if(Object.hasOwn(smallRoomViews,t))return answer(smallRoomViews[t]);
     if(t==='look around')return answer(null);

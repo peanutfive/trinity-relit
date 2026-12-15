@@ -18,8 +18,8 @@ const grounds = [null, 'base_of_tower', 'shallow_crater', 'nw_ranch', 'ne_ranch'
   'west_of_tower', 'nw_of_tower', 'tower_nw_road', 'tower_outer_road', 'tower_southwest_desert', 'sw_of_tower', 'tower_southern_desert', 'tower_desert_crossroads', 'tower_southwest_road', 'tower_northern_desert',
   'tower_eastern_desert', 'tower_eastern_foothills', 'north_of_tower', 'ne_of_tower', 'east_of_tower', 'south_of_tower',
   'tower_south_highway','tower_far_south_highway','tower_crossroads_highway','tower_roadside_shed','highway_western_desert','highway_eastern_desert','southern_dirt_road','southern_foothills','ranch_foothills','junction_western_desert','crossroads_southern_desert',
-  'se_room'];
-const indoors = new Set(['hallway','kitchen','bedroom','spare_room','bathroom','nw_room','se_room']);
+  'se_room','icehouse'];
+const indoors = new Set(['hallway','kitchen','bedroom','spare_room','bathroom','nw_room','se_room','icehouse']);
 const outerDoors = ['ne_yard_outside_door_open','front_deck_left_door_open','front_deck_right_door_open',
   'back_yard_screen_door_open','hallway_outer_door_open'];
 const birdNouns = ['roadrunner','bird','走鹃','鸟'];
@@ -65,6 +65,8 @@ function meetAtTower(s) {
   offerGem(s);
 }
 export function restoreRoadrunner(s) {
+  if((s.room==='kitchen'||s.room==='icehouse')&&s.inRoom('binoculars')&&roadrunnerView(s).visible)
+    s.setFlag('runner_followed_to_glasses');
   if(s.hasFlag(version)) return;
   initializeRoadrunner(s);
   if(s.itemAt('ruby') && ![beak,TOWER_RUBY_BOX].includes(s.itemAt('ruby'))) s.setFlag(scoreFlag);
@@ -108,7 +110,14 @@ export function advanceRoadrunner(s,e,openOnIsland) {
     }
     return;
   }
-  if(followsHere(s,grounds[s.cnt(location)])) s.setCnt(location,grounds.indexOf(s.room));
+  const previous=grounds[s.cnt(location)];
+  if(followsHere(s,previous)){
+    // The most recent arrival is listed first. A bird following the player
+    // back into the room comes after glasses that were already on the floor.
+    if(!s.inRoom('binoculars'))s.clearFlag('runner_followed_to_glasses');
+    else if(previous!==s.room)s.setFlag('runner_followed_to_glasses');
+    s.setCnt(location,grounds.indexOf(s.room));
+  }
 }
 
 export function roadrunnerWait(s) {

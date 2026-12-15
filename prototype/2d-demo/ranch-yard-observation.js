@@ -1,3 +1,4 @@
+import {interiorViews,indoorSubjects,indoorTarget} from './ranch-interior-optics.js';
 import {floorDescription} from './ranch-bedroom-observation.js';
 import {ROOMS} from '../js/data/ranch.js';
 import {southeastGateClosed} from './southeast-gate.js';
@@ -7,7 +8,7 @@ import {reservoirViews} from './reservoir-observation.js';
 const bil=(en,cn)=>en+'\n\n'+cn;
 const yard='front_yard',deck='front_deck',corner='nw_ranch';
 const east='se_ranch',west='sw_ranch',insideEast='se_yard',insideWest='sw_yard';
-const north='ne_yard',back='back_yard',northeast='ne_ranch',southeast='se_room';
+const north='ne_yard',back='back_yard',northeast='ne_ranch';
 const perimeter=room=>room===corner||room===northeast||room===yard;
 const eastSide=new Set([insideEast,deck,north]);
 const sightlines={
@@ -36,14 +37,14 @@ const objects={
   door:{en:'door',cn:'门',names:['door','门']},
   sign:{en:'sign',cn:'告示牌',names:['sign','告示牌']},
 };
+const subject=(id,room)=>interiorViews[room]?indoorSubjects[id]:objects[id]??southernObjects[id];
 export function yardFocusId(id,room){
   if(id==='gate'&&(room===back||room===corner))return 21;
   if(id==='gate'&&westernGate(room))return 17;
-  return (objects[id]??southernObjects[id])?.focus;
+  return subject(id,room)?.focus;
 }
 const southernObjects={
   hallway:{en:'hallway',cn:'走廊',focus:20,names:['hallway','走廊']},
-  'front door':{en:'front door',cn:'前门',focus:23,names:['front door','前门']},
   'screen door':{en:'screen door',cn:'纱门',focus:22,names:['screen door','纱门']},
   corner:{en:'corner',cn:'角落',names:['corner','角落']},
   'outside door':{en:'outside door',cn:'外门',focus:19,names:['outside door','外门']},
@@ -75,7 +76,7 @@ const deckTargets=new Set([...eastViews,'ramp','left','right']);
 const perimeterViews=['house','wall','road','mountains','ground'];
 const southTargets=new Set(['house','wall','path','gate','mountains','desert']);
 const visibleTargets={[yard]:new Set([...perimeterViews,'ramp','deck','reservoir','water']),[deck]:deckTargets,[corner]:new Set([...perimeterViews,'gate']),
-  [southeast]:new Set(['front door','floor']),
+  ...interiorViews,
   [northeast]:new Set([...perimeterViews,'reservoir','water']),
   [east]:southTargets,[west]:new Set([...southTargets,'tower']),[insideEast]:new Set([...eastViews,'gate']),
   [back]:new Set(['house','wall','gate','screen door','hallway','mountains','ground','path']),
@@ -83,11 +84,7 @@ const visibleTargets={[yard]:new Set([...perimeterViews,'ramp','deck','reservoir
   [insideWest]:new Set([...southTargets,'tower','ground','ramp','deck'])};
 function getTarget(room,text){
   const name=text.trim().replace(/^the /,'').replace(/ of the /,' of ');
-  if(room===southeast){
-    if(['door','front door','门','前门'].includes(name))return 'front door';
-    if(['floor','地板'].includes(name))return 'floor';
-    return null;
-  }
+  if(interiorViews[room])return indoorTarget(room,name);
   if(perimeter(room)){
     // Inside the wall "road" denotes the path. Outside, even "path"
     // refers to the same paved road along the north and east sides of the wall.
@@ -168,7 +165,7 @@ export function parseRanchYardObservation(s,raw){
     else if(['look inside','look through','look into','look in','往里看','透过'].includes(action))verb='inside';
     else verb='examine';
   }
-  if(!noun||s.room===southeast&&verb!=='focus')return null;
+  if(!noun||interiorViews[s.room]&&verb!=='focus')return null;
   if((s.room===yard||s.room===northeast)&&noun==='water'&&verb==='inside')verb='examine';
   if(s.room===back&&verb!=='focus'&&['screen door','gate','hallway','wall'].includes(noun))return null;
   if(noun==='outside door'&&verb!=='focus'&&input!=='examine outside door')return null;
@@ -200,7 +197,7 @@ export function freeRanchYardObservation(s,cmd){
   if(id==='water'&&(southernCorner(s.room)||s.room===insideWest))return bil('[To what are you referring?]','[你指的是什么？]');
   if(id==='door'&&s.room===deck)return bil('Which door do you mean, the right door or the left door?','你指哪扇门，右门还是左门？');
   if(!visibleTargets[s.room].has(id)){
-    const spec=objects[id]??southernObjects[id],sense=cmd.verb==='yard_listen'?'hear':'see';
+    const spec=subject(id,s.room),sense=cmd.verb==='yard_listen'?'hear':'see';
     return bil("You can't "+sense+' any '+spec.en+' here.','在这里'+(sense==='hear'?'听不到':'看不到')+spec.cn+'。');
   }
   if(cmd.verb==='yard_focus'&&!s.has('binoculars')&&!s.inRoom('binoculars'))return noGlasses;
@@ -222,13 +219,13 @@ function observeDoor(s,e,verb,side){
   e.print(bil('It looks as if the left door is '+(opened?'open.':'closed.'),opened?'左门开着。':'左门关着。'));
 }
 function focus(s,e,id){
-  const spec=objects[id]??southernObjects[id],setting=yardFocusId(id,s.room);
+  const spec=subject(id,s.room),setting=yardFocusId(id,s.room);
   if(!s.carrying('binoculars')&&!s.wearing('binoculars')){e.print(holdGlasses);return;}
   if(id==='ground'){e.print(bil("The pair of binoculars won't focus that closely.",'距离太近，望远镜对不上焦。'));return;}
   const change=s.cnt('binoculars_shore_target')!==setting||s.hasFlag('binoculars_focused_on_roadrunner');
   s.setCnt('binoculars_shore_target',setting);s.clearFlag('binoculars_focused_on_roadrunner');
   const barren=id==='desert'||id==='mountains';
-  const en=id==='tower'?'Peering closely, you can see that the searchlight is still shining on the tower.':barren?'Peering closely, you can see that the '+(id==='desert'?'desert is':'mountains are')+' barren and featureless.':'It appears much closer now.';
+  const en=id==='stove pipes'?'They appear much closer now.':id==='tower'?'Peering closely, you can see that the searchlight is still shining on the tower.':barren?'Peering closely, you can see that the '+(id==='desert'?'desert is':'mountains are')+' barren and featureless.':'It appears much closer now.';
   const cn=id==='tower'?'仔细望去，探照灯依然照在塔上。':barren?'仔细望去，'+spec.cn+'一片荒芜，看不出有什么特别之处。':'眼前的景物近了许多。';
   e.print(bil((change?'You focus the binoculars on the '+spec.en+'. ':'')+en,
     (change?'你把望远镜对准'+spec.cn+'，调好焦距。':'')+cn));

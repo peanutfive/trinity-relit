@@ -17,7 +17,6 @@ const missing={
 const details={
   darkness:'"Fool," sniggers a voice in your ear.\n\n“傻瓜。”一个声音在你耳边窃笑。',
   kitchen:limited,hallway:limited,
-  floor:'You see nothing unusual on the floor.\n\n地板上没什么异样。',
   stair:'You see the stairway that way.\n\n往那边看，能看见楼梯。',
   door:'You see the outer door that way.\n\n往那边看，能看见外门。',
   corridor:'You see the hallway that way.\n\n往那边看，能看见走廊。',
@@ -38,8 +37,8 @@ const directions={hallway:{w:'stair',e:'door',n:'corridor',s:'corridor'},icehous
 export function parseHallwayView(s,text){
   const room=s.room;
   if(!Object.hasOwn(directions,room))return null;
-  const heading=/^look ([nesw])$/.exec(text);
-  if(heading&&directions[room][heading[1]])return view(directions[room][heading[1]]);
+  const heading=/^look (n|e|s|w|north|east|south|west)$/.exec(text)?.[1]?.[0];
+  if(heading&&directions[room][heading])return view(directions[room][heading]);
   if(room===kitchen||room===hall){
     if(/^(?:look (?:through|in|inside) (?:the )?(?:outer )?door|(?:透过|往里看)外?门)$/.test(text))return view('through');
     if(/^(?:listen to (?:the )?(?:outer )?door|(?:贴近听|听|倾听)外?门)$/.test(text))return view('listen');
@@ -51,12 +50,13 @@ export function parseHallwayView(s,text){
   if(detail==='steps')return refusal('steps');
   if(['stairs','stairway','楼梯','台阶'].includes(detail))return stair;
   if(['darkness','黑暗','暗处'].includes(detail))return view('darkness');
-  if(['look down','低头看','向下看'].includes(text)&&!s.roomItems().length)return view('floor');
   const climb=/^(?:climb (?:the )?stair(?:s|way)|爬(?:上)?楼梯)$/.test(text);
   if(room===hall){
     if(climb)return view('top');
     if(/^(?:go down (?:the )?stair(?:s|way)|下楼梯?|走下楼梯)$/.test(text))return {type:'direction',dir:'d'};
     if(detail==='yard')return refusal('yard');
+    if(detail==='light'&&!splinter(s))return refusal('light');
+    if(['wall','walls','墙','墙壁'].includes(detail)||['touch wall','触摸墙壁'].includes(text))return refusal('walls');
     if(['kitchen','厨房'].includes(detail))return view('kitchen');
   }else{
     if(climb||/^(?:go up (?:the )?stair(?:s|way)|上楼梯?|走上楼梯)$/.test(text))return {type:'direction',dir:'u'};
@@ -74,7 +74,7 @@ export function freeHallwayView(s,cmd){
   if(cmd.type!=='direction')return null;
   const dir=cmd.dir;
   if((s.room===hall&&dir==='e'||s.room===kitchen&&dir==='w')&&!doorOpen(s))return closed;
-  if((s.room===hall||s.room===yard)&&dir==='in')return askIn;
+  if((s.room===hall||s.room===yard||s.room===kitchen)&&dir==='in')return askIn;
   if((s.room===hall||s.room===kitchen)&&dir==='out')return askOut;
   if(s.room===hall&&dir==='u')return unseen;
   if(s.room===ice){

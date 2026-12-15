@@ -115,15 +115,20 @@ const opticalSubjects={
   'nw_ranch:iron-gate:inspection':'gate',
   'front_deck:left-door:inspection':'left door',
   'se_room:front-door:inspection':'front door',
+  'kitchen:outer-door:inspection':'outer door','hallway:outer-door:inspection':'outer door',
+  'kitchen:ranch_pipes':'stove pipes','hallway:treads':'stairway','icehouse:daylight':'stairway',
+  'icehouse:cold-wall':'wall',
 };
 export function applyBackyardOptics(state,heldItem,objects){
   if(heldItem!=='binoculars'||
     !(state.carrying('binoculars')||state.wearing('binoculars')))return objects;
-  for(const spot of objects){
+  for(const [i,spot] of objects.entries()){
     const subject=opticalSubjects[spot.id];
     if(subject){
-      spot.physicalHint='举镜观察';
-      spot.actions=[{label:'举镜观察',command:'look at '+subject+' through binoculars'}];
+      // The hallway keeps its bare stair and daylight observations between frames.
+      // Decorate this frame's target only, so stowing the glasses restores them.
+      objects[i]={...spot,kind:'ranch_yard_view',physicalHint:'举镜观察',
+        actions:[{label:'举镜观察',command:'look at '+subject+' through binoculars'}]};
     }
   }
   return objects;
@@ -177,25 +182,40 @@ const northwestGate=RANCH_PERIMETER_LAYOUT.nw_ranch.doorPlacement;
 const frontDoors={
   front_deck:RANCH_DECK_LAYOUT.front_deck.doorPlacements.find(d=>d.noun==='left door'),
   se_room:RANCH_KITCHEN_LAYOUT.se_room.doorPlacement,
+  kitchen:RANCH_KITCHEN_LAYOUT.kitchen.doorPlacement,
+  hallway:RANCH_HOUSE_ACCESS_LAYOUT.hallway.doorPlacement,
 };
 const lensDoors={
   nw_ranch:[northwestGate],sw_ranch:[westDoors.sw_ranch],sw_yard:[westDoors.sw_yard],
   ne_yard:[northeastDoor],front_deck:RANCH_DECK_LAYOUT.front_deck.doorPlacements,back_yard:backyard.doorPlacements,
-  se_room:[frontDoors.se_room],
+  se_room:[frontDoors.se_room],kitchen:[frontDoors.kitchen],hallway:[frontDoors.hallway],
 };
 const doorOpen=(s,door)=>s.hasFlag?.(door.flag)??s.flags?.includes?.(door.flag);
 const shutGateViews={
   se_ranch:{center:[206,88],regions:[[[195,83],[214,73],[214,94],[195,104]]]},
   se_yard:{center:[366,191],regions:[[[347,178],[386,177],[386,204],[347,205]]]},
 };
+const interiorSubjects={
+  kitchen:{'stove pipes':{center:[111,58],zoom:3.1}},
+  hallway:{stairway:{center:[121,154],zoom:3.1}},
+  icehouse:{stairway:{center:[390,128],zoom:2.9},wall:{center:[233,51],zoom:3.1}},
+};
+function floorView(label,at,center,outline){
+  return {floor:{label,at,center,zoom:3.8,priority:0,regions:[outline]}};
+}
 const viewsByRoom={front_yard:yardViews,front_deck:deckViews,nw_ranch:cornerViews,ne_ranch:northeastCornerViews,se_ranch:southeastViews,
-  se_room:{floor:{label:'木地板',at:[155,226],center:[155,243],zoom:3.8,priority:0,
-    regions:[[[130,243],[175,242],[179,249],[129,251]]]}},
+  se_room:floorView('木地板',[155,226],[155,243],[[130,243],[175,242],[179,249],[129,251]]),
+  nw_room:floorView('木地板',[309,219],[309,237],[[288,234],[330,233],[333,240],[286,242]]),
+  kitchen:floorView('木地板',[160,226],[159,248],[[137,244],[180,243],[184,251],[137,253]]),
+  hallway:floorView('木地板',[258,208],[260,223],[[246,220],[277,219],[278,226],[246,227]]),
+  icehouse:floorView('石地面',[250,202],[253,220],[[236,215],[271,215],[274,223],[237,225]]),
   se_yard:eastYardViews,ne_yard:northeastYardViews,back_yard:backyardViews,sw_ranch:southwestViews,sw_yard:southwestYardViews};
 const plates={
   front_yard:'./assets/ranch-perimeter-front_yard-v1.png',
   front_deck:'./assets/ranch-front-deck-v1.png',
   se_room:RANCH_KITCHEN_LAYOUT.se_room.image,
+  nw_room:RANCH_KITCHEN_LAYOUT.nw_room.image,kitchen:RANCH_KITCHEN_LAYOUT.kitchen.image,
+  hallway:RANCH_HOUSE_ACCESS_LAYOUT.hallway.image,icehouse:RANCH_KITCHEN_LAYOUT.icehouse.image,
   nw_ranch:RANCH_PERIMETER_LAYOUT.nw_ranch.image,
   ne_ranch:RANCH_PERIMETER_LAYOUT.ne_ranch.image,
   se_ranch:RANCH_PERIMETER_LAYOUT.se_ranch.image,
@@ -246,17 +266,18 @@ export function yardLensMotion(before,after,command){
     before.flags?.includes('ne_ranch_unseen_gate')&&!after.flags?.includes('ne_ranch_unseen_gate');
   if(!views || after.room!==before.room || (after.turns<=before.turns&&!completedPendingView) ||
     !['inventory','worn'].includes(after.itemLoc?.binoculars))return null;
-  const target=/^look at (house|wall|reservoir|water|road|gate|path|ramp|deck|floor|outside door|hallway|screen door|left door|front door) through binoculars$/.exec(command)?.[1];
+  const target=/^look at (house|wall|reservoir|water|road|gate|path|ramp|deck|floor|outside door|hallway|screen door|left door|front door|outer door|stove pipes|stairway) through binoculars$/.exec(command)?.[1];
   if(!target)return null;
   const northwestGateView=after.room==='nw_ranch'&&target==='gate';
   const frontDoor=frontDoors[after.room];
   const view=frontDoor?.noun===target?doorLens(after,frontDoor):northwestGateView?doorLens(after,northwestGate):
     after.room==='back_yard'?backyardLens(after,target,before.visual.player):
-    views[target]&&positionedView(after,target,views[target]);
+    interiorSubjects[after.room]?.[target]??(views[target]&&positionedView(after,target,views[target]));
   if(!view)return null;
   const focus=yardFocusId(target==='left door'?'left':target,before.room);
   if((shutGateViews[before.room]||westDoors[before.room]||before.room==='ne_yard'||before.room==='back_yard'||
-    before.room==='ne_ranch'||before.room==='se_room'||frontDoor?.noun===target||northwestGateView)&&
+    before.room==='ne_ranch'||before.room==='se_room'||before.room==='nw_room'||interiorSubjects[before.room]||
+    frontDoor?.noun===target||northwestGateView)&&
     (!focus||after.counters?.binoculars_shore_target!==focus))return null;
   const retained=before.counters?.binoculars_shore_target===focus &&
     !before.flags?.includes('binoculars_focused_on_roadrunner');

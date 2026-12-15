@@ -765,6 +765,8 @@ async function command(input, actions = [], observedId = null) {
         const noun=ITEMS[heldItem].aliases[0];
         actions.push({id:'basin-unpocket',label:'从口袋取出',run:()=>command('take '+noun+' from pocket')});
       }
+      if(destination.room==='kitchen' && input==='examine stove pipes')
+        actions.push({id:'pipes-listen',label:'贴近听听',run:()=>command('listen to stove pipes')});
       if(destination.room==='bathroom' && (input==='examine sink'||input==='look in sink')){
         focusedItem='ranch-basin';
         for(const id of basinContents(destination))

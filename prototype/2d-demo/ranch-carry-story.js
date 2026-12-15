@@ -84,6 +84,21 @@ export function freeRanchCarry(s,cmd){
 }
 export function handleRanchCarry(s,e,cmd){
   if(!cmd)return false;
+  // Only handle a loose pair. Pocket, cupboard and worn-item actions
+  // retain their own rules and inventory checks.
+  if(['kitchen','icehouse','front_yard','se_room'].includes(s.room)&&cmd.type==='simple'&&
+      ['binoculars','pair of binoculars','望远镜','双筒望远镜'].includes(cmd.noun)){
+    if(cmd.verb==='drop'&&s.carrying('binoculars')){
+      s.drop('binoculars');
+      e.print(bil('You drop the pair of binoculars.','你放下了望远镜。'));
+      return true;
+    }
+    if(cmd.verb==='take'&&s.inRoom('binoculars')&&s.carryCount()<8){
+      s.take('binoculars');
+      e.print(bil(s.hasFlag('runner_followed_to_glasses')?'Taken.':'You take the pair of binoculars.','你拿起了望远镜。'));
+      return true;
+    }
+  }
   if(cmd.verb==='ranch_sink_cage'&&waterside.has(s.room)&&s.carrying(cage)){
     const edge=['edge_reservoir','windmill','reservoir'].includes(s.room);
     const en=s.room==='underwater'?'The birdcage slowly sinks to the bottom.':edge?'Splash! The birdcage sinks into the murky water.':

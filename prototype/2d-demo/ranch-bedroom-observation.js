@@ -16,6 +16,9 @@ const nouns={
 };
 const lookup=new Map(Object.entries(nouns).flatMap(([k,values])=>values.map(value=>[value,k])));
 const visible={
+  kitchen:new Set(['floor']),
+  hallway:new Set(['floor']),
+  icehouse:new Set(['floor']),
   se_room:new Set(['floor']),
   nw_room:new Set(['floor']),
   spare_room:new Set(['floor']),
@@ -85,7 +88,10 @@ export function floorDescription(s,ground){
     const name=CUPBOARD_ITEM_NAMES[id]||ITEMS[id].aliases[0];
     en.push((/^[aeiou]/i.test(name)?'an ':'a ')+name);cn.push(ITEMS[id].cn);
   }
-  if(roadrunnerView(s).visible){en.push('a roadrunner');cn.push('一只走鹃');}
+  if(roadrunnerView(s).visible){
+    const at=s.hasFlag('runner_followed_to_glasses')&&loose.includes('binoculars')?loose.indexOf('binoculars'):loose.length;
+    en.splice(at,0,'a roadrunner');cn.splice(at,0,'一只走鹃');
+  }
   const surface=ground?'ground':'floor',place=ground?'地面':'地板';
   if(!en.length)return bil('You see nothing unusual on the '+surface+'.',place+'上没有什么特别的。');
   const last=en.pop();

@@ -28,10 +28,6 @@ const views = {
   ],
   nw_room: [
     {
-      id: 'floor', label: '木地板', command: 'examine floor', feet: [309, 219],
-      polygons: [[[288, 234], [330, 233], [333, 240], [286, 242]]],
-    },
-    {
       id: 'kitchen-frame', label: '南侧门框', command: 'examine kitchen', feet: [186, 229],
       polygons: [[[194, 246], [203, 246], [204, 261], [198, 260]]],
     },

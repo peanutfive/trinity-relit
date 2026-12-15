@@ -50,7 +50,7 @@ test('东北角与前院的路、山和水库沿用焦距，坡道与平台需�
   await go(g,'drop binoculars',front,1);
   await go(g,'n',north,1);
   await go(g,'s',front,1);
-  await inspect(g,'低头看',/pair of binoculars and a roadrunner on the ground/);
+  await inspect(g,'低头看',/roadrunner and a pair of binoculars on the ground/);
   await go(g,'take binoculars',front,1);
   assert.doesNotMatch(await inspect(g,'查看地面',/roadrunner/),/binoculars/);
 });
@@ -98,7 +98,7 @@ test('前门两面与室内地板各自调焦，走鹃跟进东南房，落地�
   await go(g,'e',deck,1);
   g=await restore(g.serialize());
   await go(g,'sw',room,1);
-  await inspect(g,'look down',/pair of binoculars and a roadrunner on the floor/);
+  await inspect(g,'look down',/roadrunner and a pair of binoculars on the floor/);
   await go(g,'take binoculars',room,1);
   await go(g,'e',deck,1);
   await inspect(g,lens('left door'),/focus the binoculars on the left door/);

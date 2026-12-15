@@ -440,7 +440,7 @@ const kitchenEvents = [
   {id:'cupboard_examine',match:{verb:['examine','search'],noun:cupboardNouns},text:s=>inspectCupboard(s,false)},
   {id:'cupboard_open_shelf',match:{verb:['open','close'],noun:cupboardNouns},text:"It's an open cupboard, with no doors.\n\n这是个敞开的橱柜，没有柜门。"},
   {id:'cupboard_fixed',match:{verb:['take'],noun:cupboardNouns},text:'The cupboard is firmly attached to the wall.\n\n橱柜牢牢固定在墙上。'},
-  {id:'kitchen_inspect_pipes',match:{verb:['examine'],noun:['pipes','stove pipes','炉管']},text:'You see nothing extraordinary in the stove pipes.\n\n炉管里没有什么特别的东西。'},
+  {id:'kitchen_inspect_pipes',match:{verb:['examine'],noun:['pipes','stove pipes','炉管']},text:'You see nothing unusual in the stove pipes.\n\n炉管里没有什么特别的东西。'},
   {id:'kitchen_fixed_pipes',match:{verb:['take'],noun:['pipes','stove pipes','炉管']},text:'The stove pipes are firmly attached to the wall.\n\n炉管牢牢固定在墙上。'},
   {id:'kitchen_knife_held',match:{verb:['take'],noun:utensilNouns},when:s=>s.carrying('knife'),
     text:"You're already holding the steak knife.\n\n你已经拿着那把牛排刀了。"},

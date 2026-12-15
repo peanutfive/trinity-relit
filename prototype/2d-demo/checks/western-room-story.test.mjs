@@ -34,7 +34,7 @@ test('西北房间没有餐桌和座椅，向南能看见厨房，北返再来�
   g=await restore(g.serialize());
   assert.doesNotMatch(await see(g,'look down',/roadrunner/),/binoculars/);
   await go(g,'s',nw,1);
-  await see(g,'查看地板',/pair of binoculars and a roadrunner/);
+  await see(g,'查看地板',/roadrunner and a pair of binoculars/);
   await go(g,'take binoculars',nw,1);
   await see(g,'look down',/^You see a roadrunner/);
   await go(g,'n',spare,1);
@@ -77,7 +77,7 @@ test('后院举镜区分走廊、两扇门与墙面，近景过近不会重置�
   await go(g,'drop binoculars',back,1);
   await go(g,'e',spare,1);
   await go(g,'w',back,1);
-  await see(g,'look down',/pair of binoculars and a roadrunner on the ground/);
+  await see(g,'look down',/roadrunner and a pair of binoculars on the ground/);
   await go(g,'take binoculars',back,1);
   await go(g,'e',spare,1);
 });

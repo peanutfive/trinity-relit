@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {retrieveGlasses,go,restore} from './desert-road-fixture.mjs';
+
+const se='se_room',kitchen='kitchen',nw='nw_room',hall='hallway',ice='icehouse';
+const lens=name=>'look at '+name+' through binoculars';
+async function enterHouse(){
+  const g=await retrieveGlasses();
+  for(const [cmd,to] of [['nw','front_yard'],['w','front_deck'],['open left door','front_deck'],['sw',se]])
+    await go(g,cmd,to,1);
+  return g;
+}
+async function act(g,cmd,match,cost=1){
+  const lines=[];g.ui.text=text=>lines.push(text);
+  await go(g,cmd,g.state.room,cost);
+  const text=lines.join(' ');
+  assert.match(text,match,cmd);
+  return text;
+}
+
+test('室内两扇外门独立，关门不阻断东南房到厨房和西北房的通路',async()=>{
+  const g=await enterHouse();
+  await go(g,'close front door',se,1);
+  await go(g,'w',kitchen,1);
+  await go(g,'open door',kitchen,1);
+  await go(g,'close door',kitchen,1);
+  await act(g,'w',/outer door is closed/,0);
+  for(const cmd of ['in','out'])await act(g,cmd,/Which way/,0);
+  for(const d of ['n','e'])await act(g,'look '+d,/ranch house that way/);
+  await act(g,'look west',/outer door that way/);
+  await act(g,'look s',/unusual in that direction/);
+  await act(g,'examine stove pipes',/nothing unusual in the stove pipes/);
+  await act(g,'倾听炉管',/pipes are silent/);
+  await act(g,lens('pipes'),/They appear much closer now/);
+  await go(g,'n',nw,1);
+  await go(g,'s',kitchen,1);
+  await go(g,'e',se,1);
+  await act(g,'e',/front door is closed/,0);
+  await go(g,'open front door',se,1);
+  await go(g,'e','front_deck',1);
+});
+
+test('从东南房经厨房和西北房到冰库，地板连续保焦，脚下地面太近不改变焦点',async()=>{
+  let g=await enterHouse();
+  await act(g,lens('floor'),/focus the binoculars on the floor/);
+  for(const [cmd,to] of [['w',kitchen],['n',nw],['s',kitchen],['open door',kitchen],['w',hall],['d',ice],['u',hall],['e',kitchen]]){
+    await go(g,cmd,to,1);
+    g=await restore(g.serialize());
+    await act(g,lens('ground'),/focus that closely/);
+    await act(g,'用望远镜看地板',/^It appears much closer/);
+  }
+  await act(g,'look in floor',/inside a floor/);
+  await act(g,'touch floor',/Fiddling with the floor/);
+});
+
+test('外门、楼梯与内墙分别对焦，走廊和冰库楼梯共用焦点，梯下看不见外门',async()=>{
+  const base=await enterHouse();
+  await go(base,'w',kitchen,1);
+  for(const name of ['outer door','stairs','wall','ceiling']){
+    const g=await restore(base.serialize());
+    if(name==='stairs')await act(g,lens(name),/see any stairs/,0);
+    else await act(g,lens(name),/focus the binoculars/);
+    await go(g,'open door',kitchen,1);
+    await go(g,'w',hall,1);
+    await act(g,lens(name),name==='stairs'?/focus the binoculars on the stairway/:/^It appears/);
+    await go(g,'d',ice,1);
+    if(name==='outer door')await act(g,lens(name),/see any outer door/,0);
+    else await act(g,lens(name),/^It appears/);
+    await act(g,lens('steps'),/see any steps/,0);
+    await act(g,'touch wall',/cool and clammy/);
+    await act(g,'examine wall',/don't need to refer/,0);
+    await go(g,'u',hall,1);
+    await act(g,lens(name),/^It appears/);
+  }
+});
+
+test('走鹃跟随上下楼，留在地下的望远镜只在原房间出现且保留进入顺序',async()=>{
+  let g=await enterHouse();
+  await go(g,'w',kitchen,1);
+  await go(g,'open outer door',kitchen,1);
+  for(const [here,away,out,back] of [[kitchen,nw,'n','s'],[ice,hall,'u','d']]){
+    if(here===ice){await go(g,'w',hall,1);await go(g,'d',ice,1);}
+    await go(g,'drop binoculars',here,1);
+    await act(g,'look down',/pair of binoculars and a roadrunner on the floor/);
+    await go(g,out,away,1);
+    assert.doesNotMatch(await act(g,'低头看',/roadrunner/),/binoculars/);
+    await go(g,back,here,1);
+    g=await restore(g.serialize());
+    await act(g,'search floor',/roadrunner and a pair of binoculars on the floor/);
+    await go(g,'take binoculars',here,1);
+    assert.doesNotMatch(await act(g,'examine floor',/roadrunner/),/binoculars/);
+  }
+});
+
+test('放镜后保存不改变排列，读回存档后走鹃排在前面，取放一次恢复原顺序',async()=>{
+  const g=await enterHouse();
+  await go(g,'w',kitchen,1);
+  await act(g,'drop binoculars',/You drop the pair/);
+  const save=g.serialize();
+  await act(g,'look down',/pair of binoculars and a roadrunner/);
+  const restored=await restore(save);
+  await act(restored,'look down',/roadrunner and a pair of binoculars/);
+  await act(restored,'take binoculars',/^Taken\./);
+  await act(restored,'drop binoculars',/You drop the pair/);
+  await act(restored,'look down',/pair of binoculars and a roadrunner/);
+  await act(restored,'take binoculars',/You take the pair/);
+});
