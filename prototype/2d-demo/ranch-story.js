@@ -1,3 +1,4 @@
+import {withSoutheastGate} from './southeast-gate.js';
 import {recoverBinoculars} from './reservoir-salvage.js';
 import {ranchFoothillEntrance,southernFoothillEntrance} from './southern-foothills-story.js';
 import {bankObservations,bankFocus,ladderView,stairView,skyView} from './reservoir-observation.js';
@@ -462,10 +463,11 @@ export const RANCH_STORY_ROOMS = {
   }]),
   sw_yard:roomWithDoors('sw_yard', [[southGate,['sw','out']]]),
   sw_ranch:roomWithDoors('sw_ranch', [[southGate,['ne','in']]]),
-  se_ranch:{...RANCH.se_ranch,
+  se_yard:withSoutheastGate('se_yard',RANCH.se_yard),
+  se_ranch:withSoutheastGate('se_ranch',{...RANCH.se_ranch,
     exits(s){
       return {...RANCH.se_ranch.exits(s),sw:{...easternHighwayDesertEntrance,chapter:'desert'},s:southernHillPath,se:southernHillPath};
-    }},
+    }}),
   hallway:{...hallway,exits(s){return {...hallway.exits(s),w:downToIcehouse,d:downToIcehouse};}},
   icehouse:{
     ...RANCH.icehouse,

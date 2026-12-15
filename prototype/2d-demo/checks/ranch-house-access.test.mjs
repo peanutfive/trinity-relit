@@ -56,12 +56,12 @@ test('内外共用一扇门，合门立即挡住两个方向别名，再开门�
     ['back_yard','spare_room','screen door',screenDoor,['e'],['w']],
   ]) {
     const {engine,enter} = await houseSession(first);
-    for (const dir of out) assert.match(await enter(dir, first, flag===southGate?1:0), /关着/);
+    for (const dir of out) assert.match(await enter(dir, first, 0), /关着/);
     await enter('open ' + name, first);
     await enter(out[0], next);
     const saved = engine.serialize();
     await enter('close ' + name, next);
-    for (const dir of back) assert.match(await enter(dir, next, flag===southGate?1:0), /关着/);
+    for (const dir of back) assert.match(await enter(dir, next, 0), /关着/);
     await engine.deserialize(saved);
     assert.ok(engine.state.hasFlag(flag));
     await enter(back[0], first);

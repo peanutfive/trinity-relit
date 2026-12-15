@@ -1,6 +1,6 @@
 import {undergroundDoorView} from './underground-story.js';
 import {drawProjectedShadow} from './projected-shadow-art.js';
-import { SCENES, BACKGROUND_ATLAS } from './scene-manifest.js';
+import { SCENES, BACKGROUND_ATLAS, activeSceneLayout } from './scene-manifest.js';
 import { paintCharacter } from './character.js';
 import { ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import { doorwayLayer } from './shack-route-art.js';
@@ -163,7 +163,7 @@ function clipOutline(c,points) {
 }
 // Repaint only traced foreground silhouettes over actors standing behind them.
 export function drawOcclusion(c,room,footY,state){
-  const scene=SCENES[room],background=scene?.background,atlas=backgrounds.get(backgroundSource(background,state));
+  const scene=activeSceneLayout(room,state),background=scene?.background,atlas=backgrounds.get(backgroundSource(background,state));
   if(!atlas?.complete||!atlas.naturalWidth)return;
   for(const cover of currentPlate(background,state)?.occluders ?? scene.occluders ?? []){
     if(footY>=cover.depthY)continue;

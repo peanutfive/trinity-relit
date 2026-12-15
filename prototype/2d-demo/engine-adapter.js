@@ -1,3 +1,4 @@
+import {noteSoutheastCrossing,southeastPassage} from './southeast-gate.js';
 import {handleSalvage} from './reservoir-salvage.js';
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
@@ -221,6 +222,7 @@ class ExplorationEngine extends GameEngine {
       this.state.setFlag('waterfall_door_spent');
       completeProjectedReturn(this.state);
     }
+    noteSoutheastCrossing(this.state,roomId);
     super.moveTo(roomId,silent);
     if(roomId==='reservoir' || roomId==='underwater')restoreRanchCarry(this.state);
     if(backFromOrbit && !silent)this.print('The white door fades away into the texture of the toadstool.\n\n白门渐渐隐入毒菌的纹理，消失了。');
@@ -344,7 +346,7 @@ class ExplorationEngine extends GameEngine {
       this._autosave();
       return true;
     }
-    const carryRefusal=freeRanchScreenObservation(state,command)||freeBasin(state,command)||freeRanchBedroomObservation(state,command)||freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||freeRanchCarry(state,command);
+    const carryRefusal=southeastPassage(state,command)||freeRanchScreenObservation(state,command)||freeBasin(state,command)||freeRanchBedroomObservation(state,command)||freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||freeRanchCarry(state,command);
     if(carryRefusal){this.print(carryRefusal);return true;}
     this._darkCageTurn=darkCageTurn(state,command);
     const missingGarlic=unavailableGarlic(state,garlicAction(state,command));

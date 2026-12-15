@@ -7,6 +7,8 @@ import {RANCH_WINDMILL_LANDING_LAYOUT} from './ranch-windmill-landing-layout.js'
 import {RANCH_DECK_LAYOUT} from './ranch-deck-layout.js';
 import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
 import {yardLensMotion} from './ranch-yard-layout.js';
+import {drawSoutheastGate} from './southeast-gate-art.js';
+import {drawSoutheastScrub} from './southeast-ranch-art.js';
 import {mountainLensMotion} from './mountain-optics-art.js';
 import {northBankLensMotion} from './north-bank-art.js';
 import {findPath,isBlocked} from './world.js';
@@ -305,6 +307,15 @@ export function drawRanchMotion(c,m,t) {
       c.translate(240,143);c.scale(zoom,zoom);
       const [cx,cy]=m.focusAt;
       c.drawImage(image,-cx,-cy,480,288);
+      if(m.overlay){
+        const overlay=propImage(m.overlay);
+        if(overlay)c.drawImage(overlay,-cx,-cy,480,288);
+      }
+      if(m.from==='se_ranch'||m.from==='se_yard'){
+        c.translate(-cx,-cy);
+        if(m.from==='se_ranch')drawSoutheastScrub(c,propImage);
+        if(m.gateClosed)drawSoutheastGate(c,m.from,1,propImage);
+      }
     }
   }else if(m.kind==='ladder'){
     if(t<.9){

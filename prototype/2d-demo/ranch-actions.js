@@ -1,3 +1,4 @@
+import {southeastHandle} from './southeast-gate.js';
 import {hasSubmergedCargo} from './reservoir-salvage.js';
 import { RANCH_HOUSE_ACCESS_LAYOUT } from './ranch-house-access-layout.js';
 import { RANCH_KITCHEN_LAYOUT } from './ranch-kitchen-layout.js';
@@ -103,6 +104,8 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   const layout = layouts[state.room];
   if (!layout) return [];
   const objects = passageHotspots(state,layout,ROOMS[state.room]);
+  const handle=southeastHandle(state);
+  if(handle)objects.push(handle);
   objects.push(...yardViewHotspots(state,heldItem),...bedroomViewHotspots(state));
   for(const wall of layout.stoneWallPlacements || []) {
     objects.push({id:state.room+':'+wall.id,kind:'ranch_yard_view',label:'石围墙',baked:true,

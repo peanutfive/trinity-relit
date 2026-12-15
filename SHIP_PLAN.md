@@ -703,7 +703,12 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T186 水下可借光看泥沙和水面。黑暗中视觉尝试不扣气，听声耗气。已核实强制上浮和再次下潜。[明暗检查](prototype/2d-demo/checks/reservoir-views.test.mjs)
 - [x] T187 水下观察泥沙后可用一拍打捞，超重物品留底。[打捞检查](prototype/2d-demo/checks/reservoir-salvage.test.mjs)
 - [x] T188 上浮挂好望远镜后可再次下潜拿到绷带，背包与得分读档后保留。[双端实走](prototype/2d-demo/tools/browser-reservoir-views.mjs)
-- [ ] T189 接续南岸取镜后的向西路线，接入牧场东南的观察与远望。
+- [x] T189 取镜后可从南岸往西，观察东南角的房屋、石墙、铁门与道路。[实走](prototype/2d-demo/tools/browser-southeast-scenery.mjs)
+- [x] T190 东南铁门双向开合、闭门碰撞、铁栏遮挡与存读已通过。
+- [x] T191 沿石墙往返西南角，重看同一条路保留焦点，两扇门独立对焦。
+- [x] T192 西南院内外观察与通行已通过，合门后尝试穿门不扣回合。[检查](prototype/2d-demo/checks/southern-corner-story.test.mjs)
+- [ ] T193 从西南院向北到走廊，接续外门与走廊观察。
+- [ ] T194 下楼到冰库，核实离开发光木片后的视野与往返。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

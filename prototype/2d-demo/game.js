@@ -1,5 +1,7 @@
 import {skinkCaptureView} from './skink-capture.js';
 import {drawNorthBankWindmill} from './north-bank-art.js';
+import {drawSoutheastScrub} from './southeast-ranch-art.js';
+import {drawSoutheastGate,southeastGateFraction,southeastGateSwing} from './southeast-gate-art.js';
 import {skinkGripCut,drawSkinkGrip,SKINK_POCKET_SECONDS,captureBeat,captureCue,capturePose,circlePose,drawFissureLight,heldSkinkPose,paintCaptureSkink,skinkBodyTarget} from './skink-capture-art.js';
 import {skinkView,darkTunnel} from './underground-skink.js';
 import {skinkMotion,skinkPose,flightPage,drawTunnelSkink,drawSkinkDetail} from './underground-skink-art.js';
@@ -249,6 +251,7 @@ let dialogSource = '';
 let dialogActions = [];
 let inventoryOpen = false;
 let clock = 0;
+let eastGateSwing = null;
 let coconutBreak=null;
 let coconutTossTime=-Infinity;
 let coastPressTime=-Infinity;
@@ -315,6 +318,7 @@ function reset() {
   director = createNarrativeDirector();
   resetWabeArt();
   resetBookmarkMotion();
+  eastGateSwing=null;
   gardenFlight=null;
   resetCageFlight();
   japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
@@ -723,6 +727,7 @@ async function command(input, actions = [], observedId = null) {
         companion={kind:'optics'};
     }
     const after = gameSnapshot();
+    eastGateSwing=preferences.video.effects?southeastGateSwing(before,after,clock):null;
     if(preferences.video.effects)animateBookmark(before,after,clock);
     if(preferences.video.effects) animateVertexMount(before,after,clock);
     director.onCommand(before, after, input,preferences.video.effects?companion:null);
@@ -914,6 +919,7 @@ async function restoreProgress(input) {
     started = true; director = createNarrativeDirector(); portrait = null; resetWabeArt();
     japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
     resetBookmarkMotion();
+    eastGateSwing=null;
     gardenFlight=null;
     resetCageFlight();
     cauldronPourTime = milkPourTime = -Infinity;
@@ -1516,6 +1522,10 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='se_ranch')drawSoutheastScrub(ctx,propImage);
+  const gateView=renderRoom==='se_ranch'||renderRoom==='se_yard';
+  const gateFraction=gateView?southeastGateFraction(renderState,renderRoom,preferences.video.effects?eastGateSwing:null,clock):0;
+  if(gateFraction>0)drawSoutheastGate(ctx,renderRoom,gateFraction,propImage);
   drawNorthBankWindmill(ctx,renderState,renderRoom);
   if(renderRoom==='bathroom')drawBasinContents(ctx,engine.state,drawStoryProp);
   if(renderRoom==='front_deck')drawDoorMarks(ctx,ranchDoorOpen(renderState,{flag:'front_deck_right_door_open'}));
@@ -1685,7 +1695,14 @@ function render() {
   if(coconutBreak && clock-coconutBreak.time>=COCONUT_SHATTER_SECONDS)coconutBreak=null;
   if(coconutBreak?.point && !crossing && preferences.video.effects)
     actors.push({y:coconutBreak.point.y,draw:()=>drawShatteredCoconut(ctx,clock-coconutBreak.time,coconutBreak.point,coconutBreak.wet)});
-  actors.sort((a, b) => a.y - b.y).forEach(actor => {actor.draw();drawOcclusion(ctx,renderRoom,actor.y,renderState);});
+  actors.sort((a, b) => a.y - b.y).forEach(actor => {
+    actor.draw();
+    // Both baked occluders in the southeast yard depict the fully open
+    // iron leaf. For every other angle, reuse the moving bars as foreground.
+    if(gateFraction===0 || renderRoom!=='se_yard')drawOcclusion(ctx,renderRoom,actor.y,renderState);
+    if(gateFraction>0 && renderRoom==='se_yard' && actor.y<205)
+      drawSoutheastGate(ctx,renderRoom,gateFraction,propImage,true);
+  });
   if(renderRoom===JEEP_CABIN && cabinSelection && !pages.length && !paused && !crossing)
     drawCabinFocus(ctx,cabinFocus(renderObjects,cabinSelection));
   const hive=hiveOpeningView(renderState);
