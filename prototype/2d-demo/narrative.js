@@ -121,6 +121,10 @@ export function createNarrativeDirector() {
     const ranch=ranchMotion(before,after,command);
     const climb=towerClimb(before,after);
     if(climb)push('tower_climb',{id:`tower_climb:${after.turns}`,room:before.room,motion:climb,duration:climb.duration});
+    // Keep the takeoff side visible until the traveller reaches the top.
+    // The follower enters on the landing side only after the cut.
+    const showRanch=()=>push('ranch_'+ranch.kind,{id:`ranch_${ranch.kind}:${after.turns}`,room:before.room,motion:ranch,duration:ranch.duration});
+    if(ranch?.kind==='wall_vault')showRanch();
     if(companion?.kind==='optics'){
       push('bird_optics',{id:'bird_optics:'+after.turns,duration:2.1});
     }else if(companion){
@@ -128,7 +132,7 @@ export function createNarrativeDirector() {
       if(duration)push('companion_'+companion.kind,{id:`companion:${after.turns}:${companion.kind}`,
         room:companion.room,motion:companion,duration});
     }
-    if(ranch)push('ranch_'+ranch.kind,{id:`ranch_${ranch.kind}:${after.turns}`,room:before.room,motion:ranch,duration:ranch.duration});
+    if(ranch&&ranch.kind!=='wall_vault')showRanch();
     if(orbitMotion)push(orbitMotion.type,{id:`${orbitMotion.type}:${after.turns}`,room:before.room,motion:orbitMotion,duration:orbitMotion.duration});
     if(cliffMotion)push('cliff_passage',{id:`cliff_passage:${after.turns}`,room:before.room,motion:cliffMotion,duration:cliffMotion.duration});
     const gained=flag=>!has(before,flag)&&has(after,flag);
@@ -214,6 +218,7 @@ export function createNarrativeDirector() {
     if(type==='boy_startled')hiddenKinds.push('boy','teenager','dish');
     const ranch=type?.startsWith('ranch_');
     const ranchHidesPlayer=ranch && type!=='ranch_lemming_jump';
+    if(type==='ranch_wall_vault'&&active.elapsed>=active.motion.cut*active.duration&&queue.some(event=>event.type==='companion_follow'))hiddenKinds.push('companion_bird');
     if(type==='ranch_fall')hiddenKinds.push('binoculars');
     let sceneRoom=ranch?ranchMotionRoom(active.motion,active.elapsed/active.duration):active?.room||state.room||lastRoom;
     if(type==='ferry_crossing' && active.elapsed >= active.duration/2) sceneRoom=active.toRoom;

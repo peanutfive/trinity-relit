@@ -12,6 +12,7 @@ import {drawSoutheastScrub} from './southeast-ranch-art.js';
 import {mountainLensMotion} from './mountain-optics-art.js';
 import {northBankLensMotion} from './north-bank-art.js';
 import {findPath,isBlocked} from './world.js';
+import {wallVaultMotion,drawWallVault} from './ranch-wall-motion.js';
 
 const art = new Map();
 function plate(name) {
@@ -192,6 +193,8 @@ export function ranchMotion(before,after,command) {
   if(!start||!end)return null;
   if(before.chapter==='desert')return mountainLensMotion(before,after,command);
   if(before.chapter!=='ranch')return null;
+  const vault=wallVaultMotion(before,after,command);
+  if(vault)return vault;
   const lens=northBankLensMotion(before,after,command)??yardLensMotion(before,after,command);
   if(lens)return lens;
   if((from==='front_yard' && to==='front_deck')||(from==='front_deck' && to==='front_yard'))
@@ -219,6 +222,7 @@ function returnClimbFrame(m,t){
     [m.collapse,(elapsed-m.ascent.duration)/m.collapse.duration];
 }
 export function ranchMotionRoom(m,t) {
+  if(m.kind==='wall_vault')return t<m.cut?m.from:m.to;
   if(m.ascent)return ranchMotionRoom(...returnClimbFrame(m,t));
   if(m.kind==='yard_ramp')return t<rampCut?m.from:m.to;
   if(m.kind==='cellar_stairs')return (m.from==='hallway'?t:1-t)<cellarCut?'hallway':'icehouse';
@@ -292,7 +296,9 @@ export function drawRanchMotion(c,m,t) {
   const {start,end}=m;
   const costumeAtlas=m.shrouded?cemeteryShroudAtlas():null;
   c.save();
-  if(m.kind==='cellar_stairs'){
+  if(m.kind==='wall_vault'){
+    drawWallVault(c,m,t,costumeAtlas);
+  }else if(m.kind==='cellar_stairs'){
     drawCellarStairs(c,m,t,costumeAtlas);
   }else if(m.kind==='yard_ramp'){
     drawYardRamp(c,m,t,costumeAtlas);

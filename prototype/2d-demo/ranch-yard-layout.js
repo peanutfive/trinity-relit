@@ -71,6 +71,8 @@ const southeastViews={
     regions:[[[283,119],[340,131],[342,137],[292,130]]]},
 };
 const eastYardViews={
+  ground:{label:'沙土地',at:[151,179],bareOnly:true,
+    regions:[[[120,180],[143,176],[158,183],[147,194],[119,191]]]},
   house:{label:'土坯屋墙',at:[129,94],center:[71,59],zoom:4,
     regions:[[[40,47],[91,25],[88,77],[69,104],[39,102]]]},
   wall:{label:'石围墙',at:[236,189],center:[239,229],zoom:4.1,
@@ -161,6 +163,8 @@ const southwestViews={
     regions:[[[229,190],[249,194],[275,198],[276,205],[249,201],[230,197]]]},
 };
 const southwestYardViews={
+  ground:{label:'沙土地',at:[344,167],bareOnly:true,
+    regions:[[[342,168],[357,160],[381,159],[384,172],[350,177]]]},
   house:{label:'土坯屋墙',at:[275,91],center:[282,40],zoom:4.3,
     regions:[[[235,19],[451,18],[458,57],[293,64],[235,58]]]},
   wall:{label:'石围墙',at:[260,189],center:[263,226],zoom:4.3,

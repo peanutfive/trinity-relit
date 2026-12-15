@@ -1,3 +1,4 @@
+import {parseWallAction,handleWallAction} from './ranch-wall.js';
 import {interiorViews,indoorSubjects,indoorTarget} from './ranch-interior-optics.js';
 import {floorDescription} from './ranch-bedroom-observation.js';
 import {ROOMS} from '../js/data/ranch.js';
@@ -74,14 +75,14 @@ const holdGlasses=bil("You'd have to be holding the pair of binoculars to do tha
 const eastViews=['house','wall','deck','path','mountains','desert','tower','ground'];
 const deckTargets=new Set([...eastViews,'ramp','left','right']);
 const perimeterViews=['house','wall','road','mountains','ground'];
-const southTargets=new Set(['house','wall','path','gate','mountains','desert']);
+const southTargets=new Set(['ground','house','wall','path','gate','mountains','desert']);
 const visibleTargets={[yard]:new Set([...perimeterViews,'ramp','deck','reservoir','water']),[deck]:deckTargets,[corner]:new Set([...perimeterViews,'gate']),
   ...interiorViews,
   [northeast]:new Set([...perimeterViews,'reservoir','water']),
   [east]:southTargets,[west]:new Set([...southTargets,'tower']),[insideEast]:new Set([...eastViews,'gate']),
   [back]:new Set(['house','wall','gate','screen door','hallway','mountains','ground','path']),
   [north]:new Set([...eastViews,'ramp','outside door']),
-  [insideWest]:new Set([...southTargets,'tower','ground','ramp','deck'])};
+  [insideWest]:new Set([...southTargets,'tower','hallway','ramp','deck'])};
 function getTarget(room,text){
   const name=text.trim().replace(/^the /,'').replace(/ of the /,' of ');
   if(interiorViews[room])return indoorTarget(room,name);
@@ -111,6 +112,8 @@ function getTarget(room,text){
 export function parseRanchYardObservation(s,raw){
   if(!visibleTargets[s.room])return null;
   const input=raw.trim().toLowerCase();
+  const wall=parseWallAction(s,input);
+  if(wall)return wall;
   if(s.room===northeast&&/^(?:open (?:the )?(?:iron )?gate|打开铁门)$/.test(input))
     return {type:'simple',verb:'yard_examine',noun:'gate'};
   if(s.room===back){
@@ -118,7 +121,7 @@ export function parseRanchYardObservation(s,raw){
     if(input==='look around')return {type:'simple',verb:'yard_around',noun:'surroundings'};
     if(input==='look into house')return {type:'simple',verb:'yard_inside',noun:'house'};
   }
-  if(eastSide.has(s.room)||s.room===back||perimeter(s.room)){
+  if(eastSide.has(s.room)||s.room===back||s.room===insideWest||southernCorner(s.room)||perimeter(s.room)){
     if(input==='look outside')return {type:'simple',verb:'yard_outside',noun:'surroundings'};
     if(['look up','抬头看'].includes(input))return {type:'simple',verb:'yard_up',noun:'sky'};
     if(['look down','低头看'].includes(input))return {type:'simple',verb:'yard_examine',noun:'ground'};
@@ -231,6 +234,7 @@ function focus(s,e,id){
     (change?'你把望远镜对准'+spec.cn+'，调好焦距。':'')+cn));
 }
 export function handleRanchYardObservation(s,e,cmd){
+  if(handleWallAction(s,e,cmd))return true;
   if(!cmd?.verb?.startsWith('yard_')||!visibleTargets[s.room])return false;
   const verb=cmd.verb.slice(5),id=cmd.noun,onDeck=s.room===deck;
   if(verb==='around'){e.describeRoom();return true;}
@@ -271,6 +275,7 @@ export function handleRanchYardObservation(s,e,cmd){
     case 'path':
     case 'desert':e.describeRoom();break;
     case 'tower':e.print(bil('The tower is a gray finger on the horizon.','远塔像一根灰色的手指，竖在地平线上。'));break;
+    case 'hallway':e.print(limited);break;
     case 'ground':e.print(floorDescription(s,true));break;
     case 'mountains':e.print(bil('The mountains loom on the eastern horizon.','群山隐隐耸立在东方的地平线上。'));break;
     case 'house': {

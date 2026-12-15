@@ -215,7 +215,7 @@ class ExplorationEngine extends GameEngine {
     return save;
   }
 
-  moveTo(roomId,silent) {
+  moveTo(roomId,silent,passage) {
     if(this.rooms[roomId])recordCraterApproach(this.state,roomId);
     const backFromOrbit=this._inputBusy && roomId==='waterfall' && this.rooms[roomId]
       && (this.state.room==='orbit_satellite' || orbitReturnView(this.state).spentFilm);
@@ -223,7 +223,7 @@ class ExplorationEngine extends GameEngine {
       this.state.setFlag('waterfall_door_spent');
       completeProjectedReturn(this.state);
     }
-    noteSoutheastCrossing(this.state,roomId);
+    if(passage!=='wall')noteSoutheastCrossing(this.state,roomId);
     super.moveTo(roomId,silent);
     if(roomId==='reservoir' || roomId==='underwater')restoreRanchCarry(this.state);
     if(backFromOrbit && !silent)this.print('The white door fades away into the texture of the toadstool.\n\n白门渐渐隐入毒菌的纹理，消失了。');

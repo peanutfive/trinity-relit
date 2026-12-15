@@ -40,6 +40,8 @@ import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.
 import {basinContents} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
 import {drawBedroomMarkDetail} from './ranch-bedroom-layout.js';
+import {wallChoice} from './ranch-wall.js';
+import {wallArrival} from './ranch-wall-motion.js';
 import {ranchDoorDetailNoun,ranchDoorObservationChoices,drawRanchDoorDetail} from './ranch-door-inspection.js';
 import {desertClockView,desertFlarePageStage} from './desert-clock.js';
 import {drawDesertFlare,desertSkyPlate} from './desert-flare-art.js';
@@ -683,7 +685,8 @@ async function command(input, actions = [], observedId = null) {
       const scene = activeSceneLayout(engine.state.room,engine.state);
       if (scene) [player.x, player.y] = scene.spawn;
       const arrivalDirection=before.chapter==='japan'&&engine.state.room==='moor'?'out':travelDirection;
-      lastArrival=roomArrival(navigationScene(),{fromRoom:before.room,direction:arrivalDirection,exits:exits()});
+      const wallLanding=input==='jump over wall'?wallArrival(destination.room):null;
+      lastArrival=wallLanding??roomArrival(navigationScene(),{fromRoom:before.room,direction:arrivalDirection,exits:exits()});
       const crossedDoor=ranchDoors(scene).find(door=>door.dir && door.dir===lastArrival?.entrance);
       if(crossedDoor && lastArrival.matched)engine.state.setFlag(crossedDoor.flag+'_crossed');
       if(lastArrival){player.x=lastArrival.x;player.y=lastArrival.y;player.face=lastArrival.face;}
@@ -756,6 +759,8 @@ async function command(input, actions = [], observedId = null) {
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
+      if(wallChoice(destination,input))
+        actions.push({id:'wall-vault',label:'翻过石墙',run:()=>{closeDialog();command('jump over wall');}});
       const doorDetail=ranchDoorDetailNoun(destination,input);
       if(doorDetail)focusedItem=doorDetail;
       for(const choice of ranchDoorObservationChoices(destination,input)){
@@ -1326,7 +1331,7 @@ function currentGardenLemming(room=engine.state.room){
 
 function waitForArrivalBeat(){
   const event=director.getState().currentEvent;
-  return event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
+  return event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
 }
 
 function update(dt) {
