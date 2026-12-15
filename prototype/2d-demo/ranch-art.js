@@ -193,8 +193,8 @@ export function ranchMotion(before,after,command) {
   if(!start||!end)return null;
   if(before.chapter==='desert')return mountainLensMotion(before,after,command);
   if(before.chapter!=='ranch')return null;
-  const vault=wallVaultMotion(before,after,command);
-  if(vault)return vault;
+  // These rooms also share a ramp. A skipped vault must not play a ramp walk.
+  if(command==='jump over wall')return wallVaultMotion(before,after,command);
   const lens=northBankLensMotion(before,after,command)??yardLensMotion(before,after,command);
   if(lens)return lens;
   if((from==='front_yard' && to==='front_deck')||(from==='front_deck' && to==='front_yard'))
