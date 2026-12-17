@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {join} from 'node:path';
+import {resolve} from 'node:path';
 
 const deck='front_deck',inside='se_room',doorOpen='front_deck_left_door_open';
 const glass={stand:[344,94],point:[344,40]};
@@ -20,14 +20,14 @@ const towardFrontDoor=[
   ['s','kitchen',[229,219],[229,255]],['e',inside,[394,158],[438,158]],
 ];
 
-export async function playRoomWindow({device,evidence,load,saveReload,state,page,point,until,shot,menu,click,drain,records,walkWithKeys,walk,approaches}){
+export async function playRoomWindow({device,evidence,load,saveReload,state,page,point,until,shot,menu,click,drain,records,walkWithKeys,walk,approaches,cross,watch}){
   const touch=device==='touch';
   let baseline;
   async function start(folder,name,room=deck,glasses='inventory',{shared=false,...options}={}){
-    const file=join(evidence,folder,(shared?'':device+'-')+name+'.json');
+    const file=resolve(evidence,folder,(shared?'':device+'-')+name+'.json');
     baseline=JSON.parse(await readFile(file)).engine.state;
     assert.equal(baseline.room,room);
-    assert.equal(baseline.itemLoc.binoculars,glasses);
+    assert.equal(baseline.itemLoc.binoculars,glasses??undefined);
     await load(file,options);
     return baseline;
   }
@@ -148,10 +148,10 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     return playScreenHall({towardBedroom,start,save,load,state,action,inspect,windowLens,equip,clear,
       click,shot,point,crossRooms});
   }
-  if(process.argv.includes('--closet-cage')){
+  if(process.argv.includes('--closet-cage')||process.argv.includes('--timed-closet')){
     const {playClosetCage}=await import('./browser-closet-cage.mjs');
     return playClosetCage({start,save,load,state,action,shot,page,click,device,point,until,walkWithKeys,
-      crossRooms,menu,clear});
+      crossRooms,menu,clear,walk,approaches,cross,watch,timed:process.argv.includes('--timed-closet')});
   }
   if(process.argv.includes('--closet-light')){
     const {playClosetLight}=await import('./browser-closet-light.mjs');

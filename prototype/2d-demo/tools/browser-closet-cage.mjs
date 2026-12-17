@@ -1,13 +1,30 @@
 import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
 
 const closet='closet',room='assembly_room',gone='ranch_snake_gone',spent='destroyed';
 const animal=s=>s.objects.find(o=>o.id==='ranch:item:lemming');
 export async function playClosetCage({start,save,load,state,action,shot,page,click,device,point,until,
-  walkWithKeys,crossRooms,menu,clear}){
+  walkWithKeys,crossRooms,menu,clear,walk,approaches,cross,watch,timed}){
   const touch=device==='touch';
-  const origin=await start('t149-closet-final','front-deck-played','front_deck','windmill',{shared:true});
-  assert.equal(origin.turns,232);assert.equal(origin.itemLoc.lemming,'cage');
+  const folder=process.env.PLAYED_CAGE_CRATER_DIR;
+  const origin=timed?await start(folder?resolve(folder):'t255-crossing','crater-played','shallow_crater',null,{shared:true}):
+    await start('t149-closet-final','front-deck-played','front_deck','windmill',{shared:true});
+  assert.equal(origin.turns,timed?224:232);assert.equal(origin.itemLoc.lemming,'cage');
   assert.equal(origin.itemLoc.cage,'inventory');assert.equal(origin.itemLoc.ruby,'tower_ruby_box');
+  // A first ranch reload initializes the still-unvisited windmill.
+  const discovered=timed?{binoculars:'windmill'}:{};
+  if(timed){
+    assert.equal(origin.counters.desert_clock_arrival_turn,201);
+    assert.equal(origin.itemLoc.watch,'worn');assert.equal(origin.score,31);
+    await watch();
+    await cross('se','nw_ranch','nw',[82,71],10,true,[389,256],[[406,267],[422,275]]);
+    await cross('e','ne_ranch','w',[57,88],10,true,[426,88],[[446,88],[464,88]]);
+    approaches.ne_ranch={s:[[254,201],[249,228],[249,248],[249,275]]};
+    await walk('s','front_yard','n',{moves:1});
+    await action('w',()=>point(142,113),{to:'front_deck'});
+    await save('timed-front-deck');
+    await watch();
+  }
   function capture(event,times){
     return async()=>{
       const before=await state();
@@ -38,7 +55,7 @@ export async function playClosetCage({start,save,load,state,action,shot,page,cli
   }
   async function checkpoint(name,where,snake='absent'){
     await check(where,snake);
-    const file=await save(name,{lemming:where});
+    const file=await save(name,{...discovered,lemming:where});
     await check(where,snake);
     return file;
   }
@@ -96,4 +113,10 @@ export async function playClosetCage({start,save,load,state,action,shot,page,cli
   await checkpoint('safe-assembly-after-return',spent);
   await enter();await checkpoint('safe-closet-after-return',spent);
   await leave();await checkpoint('safe-assembly-after-second-exit',spent);
+  if(timed){
+    await watch();
+    const end=await state();
+    assert.equal(end.turns,257);
+    assert.equal(origin.counters.desert_clock_arrival_turn+124-end.turns,68);
+  }
 }

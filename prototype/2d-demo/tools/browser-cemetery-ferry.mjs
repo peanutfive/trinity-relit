@@ -1,4 +1,5 @@
-// Produces a fresh browser-played Prologue checkpoint, then continues via the normal UI.
+// Start from a browser-played checkpoint. PLAYED_RIVER_SAVE with
+// --crater-checkpoint resumes the first sighting with the live cage and light.
 import assert from 'node:assert/strict';
 import {ranchRoadTurns} from '../ranch-road-time.js';
 import { execFile } from 'node:child_process';
@@ -17,25 +18,34 @@ const prelude = join(output, 'fresh-prologue');
 await mkdir(output, { recursive: true });
 const smoke = fileURLToPath(new URL('./browser-smoke.mjs', import.meta.url));
 const playedMoor=process.env.PLAYED_JAPAN_MOOR_SAVE;
+const playedRiver=process.env.PLAYED_RIVER_SAVE;
 const sourcePrelude=process.env.PLAYED_PROLOGUE_DIR || prelude;
-if(!playedMoor){
+if(!playedMoor&&!playedRiver){
   if(!process.env.PLAYED_PROLOGUE_DIR){
     await promisify(execFile)(process.execPath,[smoke],{env:{...process.env,DEMO_URL:url,QA_OUTPUT:prelude}});
   }
   const prologue=JSON.parse(await readFile(join(sourcePrelude,'result.json'),'utf8'));
   assert.equal(prologue.pass,true);assert.deepEqual(prologue.errors,[]);
 }
-const checkpoint=playedMoor || join(sourcePrelude,'hd2d-export.json');
+const checkpoint=playedRiver || playedMoor || join(sourcePrelude,'hd2d-export.json');
 const exported=JSON.parse(await readFile(checkpoint,'utf8'));
 const origin=exported.engine.state;
-assert.equal(origin.room,playedMoor?'moor':'bottom_of_stairs');
-if(playedMoor){
+assert.equal(origin.room,playedRiver?'the_river':playedMoor?'moor':'bottom_of_stairs');
+if(playedRiver){
+  assert.equal(checkpointStage,'crater');
+  assert.equal(origin.counters.river_ferry_phase,0);
+  assert.equal(origin.counters.desert_clock_arrival_turn,undefined);
+  for(const [id,location] of Object.entries({cage:'inventory',lemming:'cage',splinter:'inventory',
+    watch:'worn',silver_coin:'inventory',shroud:'worn'}))assert.equal(origin.itemLoc[id],location,id);
+}else if(playedMoor){
   assert.ok(origin.flags.includes('moor_door_spent'));
   assert.equal(origin.itemLoc.paper_bird,'destroyed');
   assert.equal(origin.itemLoc.spade,'inventory');
 }
-for(const item of [...(playedMoor?[]:['spade']),'shroud','bandage','silver_coin']){
-  assert.ok(!['inventory','pocket','worn'].includes(origin.itemLoc[item]));
+if(!playedRiver){
+  for(const item of [...(playedMoor?[]:['spade']),'shroud','bandage','silver_coin']){
+    assert.ok(!['inventory','pocket','worn'].includes(origin.itemLoc[item]));
+  }
 }
 
 const browser = await chromium.launch({ headless: true });
@@ -265,13 +275,15 @@ async function record(label) {
   await shot(label);
 }
 
-async function reachCemetery() {
+async function resumeCheckpoint() {
   await page.goto(url);
   await page.waitForFunction(() => window.render_game_to_text && JSON.parse(window.render_game_to_text()).art === 'loaded');
   assert.equal((await state()).mode,'title');
   await page.locator('#start').click();
   await importProgress(checkpoint,exported.engine.state.room);
   assert.equal((await state()).turns,exported.engine.state.turns);
+}
+async function reachCemetery() {
   if(!playedMoor)await visitJapan();
   const moor=await state();
   assert.ok(moor.inventory.includes('spade')&&moor.flags.includes('moor_door_spent'));
@@ -616,6 +628,12 @@ async function enterCrater() {
   assert.equal(shack.navigation.arrival?.entrance,'door');
   assert.equal(shack.navigation.arrival?.fromRoom,'islet');
   assert.equal(shack.shackDoor.open,true);
+  if(playedRiver){
+    assert.equal(shack.desertClock.seconds,4*3600+58*60+45);
+    const first=await exportProgress(join(output,'shack-with-live-cage.json'));
+    assert.equal(first.engine.state.counters.desert_clock_arrival_turn,shack.turns);
+    assert.equal(first.engine.state.itemLoc.lemming,'cage');
+  }
   await record('shack-from-islet');
   for (const {from,dir,to,entrance} of shackPassages) {
     const object = (await state()).objects.find(item=>item.id===`${from}:passage:${dir}`);
@@ -630,9 +648,12 @@ async function enterCrater() {
 }
 
 try {
-  await reachCemetery();
-  await testCrypt();
-  await reachRiver();
+  await resumeCheckpoint();
+  if(!playedRiver){
+    await reachCemetery();
+    await testCrypt();
+    await reachRiver();
+  }
   await exportProgress(join(output,'river-played.json'));
   if (checkpointStage !== 'river') {
     if (checkpointStage === 'crater') await crossFromFirstSighting();
@@ -641,11 +662,18 @@ try {
       await testSandBar();
     }
     await enterCrater();
-    await exportProgress(join(output,'crater-played.json'));
+    const saved=await exportProgress(join(output,'crater-played.json'));
+    if(playedRiver){
+      const s=saved.engine.state;
+      assert.equal(s.itemLoc.cage,'inventory');assert.equal(s.itemLoc.lemming,'cage');
+      assert.equal(s.itemLoc.splinter,'inventory');assert.equal(s.itemLoc.ruby,'tower_ruby_box');
+      assert.equal((await state()).desertClock.seconds,4*3600+58*60+45+15*(s.turns-s.counters.desert_clock_arrival_turn));
+    }
   }
   assert.deepEqual(errors,[]);
-  await writeFile(join(output,'result.json'),JSON.stringify({pass:true,receipts,errors},null,2));
-  if (checkpointStage === 'river') console.log('正常探索墓地并在初见渡船时导出河岸存档');
+  await writeFile(join(output,'result.json'),JSON.stringify({pass:true,source:checkpoint,receipts,errors},null,2));
+  if (playedRiver) console.log('从初见渡船存档经小岛抵达浅坑，活旅鼠、木片和过岛时钟已核对');
+  else if (checkpointStage === 'river') console.log('正常探索墓地并在初见渡船时导出河岸存档');
   else if (checkpointStage === 'crater') console.log('从正常开局过河并导出浅坑存档');
   else console.log('正常探索墓地、河岸候船及渡船起程通过');
 } catch (error) {

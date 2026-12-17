@@ -4,12 +4,17 @@ import {createPrologueSession} from '../engine-adapter.js';
 import {setShadowSymbol} from '../islet-shadow.js';
 import {DESERT_ENDING,desertClockView,desertEndingIntro,desertFlareStage,desertFlarePageStage,finishDesertClock} from '../desert-clock.js';
 
-async function enterFromIslet(initial=80){
+async function enterFromIslet(initial=80,withCage=false){
   let saved;
   const engine=createPrologueSession({onAutosave:copy=>{saved=copy;}});
   const lines=[];engine.ui.text=line=>lines.push(line);
   await engine.transitionChapter({to:'islet',roomCandidates:['islet']});
   engine.state.turns=initial;engine.state.wear('watch');
+  if(withCage){
+    engine.state.take('splinter');engine.state.take('cage');engine.state.placeItem('lemming','cage');
+    for(const flag of ['cottage_magpie_escaped','cage_has_lemming','cottage_cage_rules','tundra_lemming_rules'])
+      engine.state.setFlag(flag);
+  }
   engine.state.setFlag('river_ferry_crossed');setShadowSymbol(engine.state,7);
   const act=async command=>{lines.length=0;await engine.processInput(command);return lines.join('\n');};
   await act('enter door');
@@ -38,6 +43,39 @@ test('从小岛正常入棚屋重置表时，读表报动作前时间；口袋�
     const route=save();await engine.deserialize(route);
     assert.equal(desertClockView(engine.state).kind,'absent');
     await act('e');assert.match(await act('time'),/5:00:30 am/);
+  }
+});
+
+test('带活旅鼠从小岛经浅坑走到壁橱，每段路和存读都沿用过门时钟，步行与赶路均能脱险',async()=>{
+  for(const rush of [false,true]){
+    const {engine,act,save}=await enterFromIslet(200,true);
+    const first=engine.state.turns,start=desertClockView(engine.state).seconds;
+    let moves=0;
+    const travel=async(cmd,to,cost=1)=>{
+      await act(cmd);
+      moves+=cost;
+      assert.equal(engine.state.room,to,cmd);
+      assert.equal(engine.state.turns,first+moves,cmd);
+      await engine.deserialize(structuredClone(save()));
+      assert.equal(engine.state.counters.desert_clock_arrival_turn,first);
+      assert.equal(desertClockView(engine.state).seconds,start+15*moves,cmd);
+      assert.equal(engine.state.dead,false);
+    };
+    await travel('w','tower_platform');await travel('d','tower_landing');await travel('d','base_of_tower');
+    await travel('se','shallow_crater',20);
+    const prefix=rush?'run ':'';
+    await travel(prefix+'se','nw_ranch',rush?10:20);
+    await travel(prefix+'e','ne_ranch',rush?10:20);
+    await travel('s','front_yard');await travel('w','front_deck');
+    await travel('open right door','front_deck');await travel('nw','assembly_room');
+    await travel('n','closet');await travel('close closet door','closet');
+    assert.equal(engine.state.itemAt('lemming'),'cage');
+    const score=engine.state.score;
+    await travel('open cage','closet');await travel('open closet door','closet');
+    for(const [cmd,to] of [['s','assembly_room'],['w','nw_room'],['e','assembly_room'],['n','closet'],['s','assembly_room']])
+      await travel(cmd,to);
+    assert.equal(engine.state.score,score+3);
+    assert.equal(desertClockView(engine.state).display,rush?'5:12:45 am':'5:17:45 am');
   }
 });
 
