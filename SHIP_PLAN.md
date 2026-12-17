@@ -795,8 +795,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T278 滑轮、五金件与西门、书本和灯链之间的通路。[实走](prototype/2d-demo/tools/browser-shack-rope.mjs)
 - [x] T279 护栏观察与 A、D 沿倾斜平台走到两端。[回归](prototype/2d-demo/checks/tower-watch.test.mjs)
 - [x] T280 塔顶眺望和时限分歧。[双端实走](prototype/2d-demo/tools/browser-tower-rail.mjs)
-- [ ] T281 塔梯中段的缆绳和听声。
-- [ ] T282 梯台的视野、露面次数和折返时限。
+- [x] T281 梯台上看缆绳、伸手、听声和折返。[回归](prototype/2d-demo/checks/tower-landing.test.mjs)
+- [x] T282 塔梯中段的视野和车灯时限。[双端实走](prototype/2d-demo/tools/browser-landing-cables.mjs)
+- [ ] T283 塔脚钢架和仰望。
+- [ ] T284 塔底的悬绳和观察。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

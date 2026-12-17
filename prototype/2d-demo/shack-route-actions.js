@@ -6,12 +6,14 @@ import { isBlocked } from './world.js';
 import {bulbHotspots} from './shack-bulb.js';
 import {ropeHotspots} from './shack-rope.js';
 import {railHotspots} from './tower-watch.js';
+import {landingHotspots} from './tower-landing.js';
 
 export function shackRouteHotspots(state) {
   const layout=SHACK_ROUTE_LAYOUT[state.room];
   if (!layout) return [];
   const objects=passageHotspots(state,layout,DESERT_ROOMS[state.room]);
   if(state.room==='tower_platform')objects.push(...railHotspots(state));
+  if(state.room==='tower_landing')objects.push(...landingHotspots(state));
   if(state.room==='base_of_tower')objects.push({
     id:'tower:case',kind:'tower_case',label:'木箱',baked:true,x:173,y:183,faceAt:[183,171],radius:14,
     pointerShape:{kind:'polygon',points:[[168,162],[174,157],[202,157],[202,167],[197,171],[168,171]],priority:1,touchPadding:4},

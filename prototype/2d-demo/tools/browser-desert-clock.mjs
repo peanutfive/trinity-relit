@@ -16,13 +16,15 @@ const towerGuard=process.argv.includes('--tower-guard');
 const shackBulb=process.argv.includes('--shack-bulb');
 const shackRope=process.argv.includes('--shack-rope');
 const towerRail=process.argv.includes('--tower-rail');
+const landingCables=process.argv.includes('--landing-cables');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=towerRail?join(evidence,'t272-accepted',device+'-tower_platform-3.json')
+  const entry=landingCables?join(evidence,'t274-bird','tower-landing-played.json')
+    :towerRail?join(evidence,'t272-accepted',device+'-tower_platform-3.json')
     :shackRope?join(evidence,'t276-final',device+'-bulb-returned.json')
     :towerVoices||towerGuard||shackBulb?join(evidence,'t116-dual-accepted',device+'-shack-entry.json'):source;
   results.push({device,source:entry,records});
@@ -150,6 +152,12 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(landingCables){
+      const {playLandingCables}=await import('./browser-landing-cables.mjs');
+      await playLandingCables({page,touch,entry,load,checkpoint,perform,prop,point,until,click,state,tick,shot,records,finishEnding,
+        reclimb:join(evidence,'t270-accepted',device+'-early-landing.json')});
+      return;
+    }
     if(towerRail){
       const {playTowerRail}=await import('./browser-tower-rail.mjs');
       await playTowerRail({page,touch,load,checkpoint,perform,prop,point,until,click,state,tick,shot,records,finishEnding,

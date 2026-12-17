@@ -11,10 +11,15 @@ export function headlightsPage(text){
   return /A faint rumble|Headlights|LOTS of them|沙漠那头传来|车灯/.test(text);
 }
 
-export function drawHeadlights(ctx,loadImage,age,effects,portrait){
+export function headlightsBounds(portrait,playerX){
+  const w=portrait?210:180;
+  return {w,h:w*86/148,x:playerX>240?14:480-w-14,y:10};
+}
+
+export function drawHeadlights(ctx,loadImage,age,effects,portrait,playerX){
   const img=loadImage(landingPlate);
   if(!img?.naturalWidth)return false;
-  const w=portrait?210:180,h=w*86/148,x=480-w-14,y=10;
+  const {w,h,x,y}=headlightsBounds(portrait,playerX);
   ctx.save();
   ctx.fillStyle='#23251f';ctx.fillRect(x-2,y-2,w+4,h+4);
   ctx.strokeStyle='#ad9874';ctx.lineWidth=.75;ctx.strokeRect(x-1,y-1,w+2,h+2);

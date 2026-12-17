@@ -54,6 +54,8 @@ import {towerWatch,watchChoices} from './tower-watch.js';
 import {towerCue,drawTowerWatch} from './tower-watch-art.js';
 import {bulbChoices} from './shack-bulb.js';
 import {ropeChoices} from './shack-rope.js';
+import {landingChoices} from './tower-landing.js';
+import {drawLanding} from './tower-landing-art.js';
 import {drawTangle,ropeMotion} from './shack-rope-art.js';
 import {bulbMotion,bulbFrame,drawBulb} from './shack-bulb-art.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
@@ -412,7 +414,7 @@ function updateHud() {
   if (applyingCommand) return;
   const reading = pages.length > 0;
   const lensOpen=['ranch_focus','bird_optics'].includes(director.getState().currentEvent);
-  $('.location').hidden = lensOpen || (reading && (Boolean(desertFlare)||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
+  $('.location').hidden = lensOpen || (reading && (Boolean(desertFlare||headlights)||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
   const hintOpen = !$('#quest').hidden;
   $('.game-shell').classList.toggle('is-reading', reading);
   $('.game-shell').classList.toggle('is-title', !started);
@@ -431,7 +433,7 @@ function updateHud() {
     && observedObjects.has('islet:gate') && !isletDoorView(engine.state).open);
   $('#replay-umbrella').hidden = !started || engine.state.room!=='lancaster_gate'||!engine.state.hasFlag('umbrella_woman_done');
   const near = started && !cryptInspection.open && !reading && !hintOpen && !paused && !director.getState().busy ? nearby() : null;
-  $('#skip-event').hidden = !director.getState().busy || paused;
+  $('#skip-event').hidden = !director.getState().busy || paused || Boolean(headlights);
   const decision=started&&!reading&&!hintOpen&&!paused&&!director.getState().busy?keyboardInteraction(engine.state,near,{heldItem,observed:observedObjects}):null;
   const darkTouch=decision?.command==='u' && engine.state.room==='underwater'
     && navigator.maxTouchPoints>0 && !reservoirBottomLit(engine.state);
@@ -844,7 +846,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
       const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices];
+        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
@@ -1650,6 +1652,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='tower_landing')drawLanding(ctx,renderState,preferences.video.effects?clock:0);
   // The beam travels from the horizon onto the deck, behind the traveller.
   // Keep the face readable when looking across it from the railing.
   if(renderRoom==='tower_platform')
@@ -1905,7 +1908,7 @@ function render() {
   if (portrait && pages.length) drawStoryPortrait(ctx, portrait, 25, 45, 85, 95);
   if(headlights && pages.length){
     const age=headlights.start===null?0:clock-headlights.start;
-    if(drawHeadlights(ctx,propImage,age,preferences.video.effects,wallMapPortrait.matches)){
+    if(drawHeadlights(ctx,propImage,age,preferences.video.effects,wallMapPortrait.matches,player.x)){
       if(headlights.start===null)headlights.start=clock;
       return;
     }
