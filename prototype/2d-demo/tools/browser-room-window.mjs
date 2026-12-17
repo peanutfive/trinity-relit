@@ -48,7 +48,7 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     assert.equal(after.desertClock.seconds,before.desertClock.seconds+15*cost);
     assert.equal(after.score,before.score);
     assert.deepEqual([...after.inventory].sort(),[...before.inventory.filter(id=>!lost.includes(id)),...gained].sort());
-    if(after.room==='closet'){
+    if(after.room==='closet'||after.room==='assembly_room'){
       assert.equal(after.roadrunner.visible,false);
       assert.equal(after.roadrunner.birdRoom,before.roadrunner.birdRoom);
     }else assert.equal(after.roadrunner.birdRoom,after.room);
@@ -145,6 +145,11 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     const {playScreenHall}=await import('./browser-screen-hall.mjs');
     return playScreenHall({towardBedroom,start,save,load,state,action,inspect,windowLens,equip,clear,
       click,shot,point,crossRooms});
+  }
+  if(process.argv.includes('--closet-light')){
+    const {playClosetLight}=await import('./browser-closet-light.mjs');
+    return playClosetLight({start,save,load,state,action,shot,page,click,device,point,until,walkWithKeys,
+      walk,approaches,menu});
   }
   if(process.argv.includes('--closet-listen')){
     const {playClosetListen}=await import('./browser-closet-listen.mjs');

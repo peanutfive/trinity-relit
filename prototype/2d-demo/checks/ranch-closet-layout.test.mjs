@@ -31,3 +31,20 @@ test('向右前方摸壁橱门叶一路可走，向前跨过画中敞口才会�
   state.take('splinter');
   assert.equal(keyboardInteraction(state,null),null);
 });
+
+test('门缝、把手和地板各有落点，掉在地板上的木片优先于木板且可直接取回',()=>{
+  const s=new GameState();s.chapter='ranch';s.room='closet';s.setFlag('closet_door_closed');
+  const pick=(x,y,padding=0)=>pointerTarget(getRanchHotspots(s),{x,y},{padding});
+  assert.equal(pick(239,104)?.id,'closet:door');
+  assert.equal(pick(205,189),undefined);
+  s.take('splinter');
+  for(const padding of [0,8]){
+    assert.equal(pick(239,104,padding)?.actions[0].command,'examine closet door');
+    assert.equal(pick(225,128,padding)?.actions[0].command,'open closet door');
+    assert.equal(pick(205,189,padding)?.actions[0].command,'examine floor');
+  }
+  s.drop('splinter');s.setCnt('ranch_floor_closet_splinter_x',205);s.setCnt('ranch_floor_closet_splinter_y',192);
+  assert.equal(keyboardInteraction(s,pick(205,189,8)).command,'take splinter');
+  s.clearFlag('closet_door_closed');
+  assert.equal(pick(239,104)?.id,'closet:door:opening');
+});

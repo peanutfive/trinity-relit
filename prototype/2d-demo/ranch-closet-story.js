@@ -47,6 +47,24 @@ const doorSenses=[
 ];
 export function closetChoices(s,input) {
   if(s.room!==closetId || !flag(s,shut) || s.dead || flag(s,bitten))return [];
+  if(closetView(s).lit){
+    if(input==='look')return [
+      {id:'closet-south',label:'向南看',command:'look south'},
+      {id:'closet-floor',label:'看地板',command:'examine floor'},
+      {id:'closet-ceiling',label:'看天花板',command:'examine ceiling'},
+    ];
+    if(['look south','examine door','examine closet door'].includes(input))return [
+      {id:'closet-under',label:'看门缝',command:'look under door'},
+      {id:'closet-through',label:'往门外看',command:'look through door'},
+      doorSenses[0],
+    ];
+    if(input==='examine floor')return [
+      {id:'closet-feel-floor',label:'摸摸地板',command:'touch floor'},
+      ...(s.inRoom('splinter')?[{id:'closet-wood',label:'细看木片',command:'examine splinter'}]:[]),
+    ];
+    if(input==='examine splinter'&&s.carrying('splinter'))
+      return [{id:'closet-pocket',label:'试着收进口袋',command:'put splinter in pocket'}];
+  }
   if(input==='listen to door')return [
     ...(flag(s,awake)?[{id:'closet-snake',label:'听蛇的动静',command:'listen to snake'}]:[]),
     {id:'closet-quiet',label:'静听四周',command:'listen'},
@@ -70,9 +88,17 @@ export function parseClosedCloset(s,text) {
     case 'look through door':case '透过门看':return action('through');
     case 'look around':case '环顾四周':return {type:'meta',cmd:'look'};
     case 'look up':case '抬头看':return action('up');
-    case 'look down':case '低头看':return action('down');
+    case 'look down':case '低头看':return {type:'simple',verb:'bedroom_observe',noun:'floor',observation:'inspect'};
     case 'look south':case '向南看':return action('south');
-    case 'look north':case '向北看':return action('north');
+    case 'look north':case '向北看':case 'look west':case '向西看':case 'look east':case '向东看':return action('elsewhere');
+    case 'look under door':case '看门缝':case '看门底':return action('under');
+    case 'look behind door':case '看门后':return action('through');
+    case 'examine ceiling':case 'look at ceiling':case '看天花板':return action('ceiling');
+    case 'examine darkness':case '观察黑暗':return action('darkness');
+    case 'examine wall':case 'examine walls':case '查看墙壁':return action('walls');
+    case 'look at south wall':case 'examine south wall':case '查看南墙':return action('southWall');
+    case 'put splinter in pocket':case '把木片放进口袋':return action('pocket');
+    case 'take splinter from pocket':case '从口袋取出木片':return action('unpack');
     default:return null;
   }
 }
@@ -84,14 +110,33 @@ const senseTexts={
   feel:"Fiddling with the closet door wouldn't do anything useful.\n\n在壁橱门上摸索也没什么用。",
   through:closedText,
   up:"You don't see anything unusual.\n\n你没看到什么异常。",
-  down:'You see nothing unusual on the floor.\n\n地板上没什么异样。',
+  under:"You don't see anything unusual under the closet door.\n\n壁橱门下的缝隙里没什么异样。",
+  ceiling:"You don't see anything unusual about the ceiling.\n\n天花板上没什么异样。",
+  darkness:'"Fool," sniggers a voice in your ear.\n\n“傻瓜。”一个声音在耳边窃笑。',
+  pocket:'The splinter is too big to fit in your pocket.\n\n木片太大了，塞不进口袋。',
+  unpack:"The splinter isn't in your pocket.\n\n木片不在口袋里。",
   south:'You see the closet door that way.\n\n你往那边看，能看到壁橱门。',
-  north:"You don't see anything unusual in that direction.\n\n那个方向没什么异样。",
+  elsewhere:"You don't see anything unusual in that direction.\n\n那个方向没什么异样。",
 };
+const holdingWood="You're already holding the splinter.\n\n木片已经在你手里了。";
 const senseEvents=Object.entries(senseTexts).map(([noun,reply])=>({
   id:'closet_sense_'+noun,match:{verb:['closet_sense'],noun:[noun]},
-  text:s=>(noun==='south'||noun==='north')&&!closetView(s).lit?dark:reply,
+  text(s){
+    if((noun==='south'||noun==='elsewhere')&&!closetView(s).lit)return dark;
+    if(noun==='unpack'&&s.carrying('splinter'))return holdingWood;
+    return reply;
+  },
 }));
+const wood=['splinter','木片','碎片'];
+const woodEvents=[
+  {id:'closet_examine_wood',match:{verb:['examine'],noun:wood},when:s=>illuminatesCloset(s,'splinter'),
+    text:'The splinter is about a foot long. Its edges flicker with the eerie phosphorescence of decay.\n\n木片约一英尺长，边缘闪烁着腐朽的诡异磷光。'},
+  {id:'closet_drop_wood',match:{verb:['drop'],noun:wood},when:s=>s.carrying('splinter'),
+    act:s=>s.drop('splinter'),text:'You drop the splinter.\n\n你放下了木片。'},
+  {id:'closet_holding_wood',match:{verb:['take'],noun:wood},when:s=>s.carrying('splinter'),text:holdingWood},
+  {id:'closet_take_wood',match:{verb:['take'],noun:wood},when:s=>s.inRoom('splinter')&&s.carryCount()<8,
+    act:s=>s.take('splinter'),text:'Taken.\n\n你拿起了木片。'},
+];
 
 // These refusals are parser/visibility responses in the original. A boundary
 // label or an unrecognized direction must never spend the player's escape turn.
@@ -111,9 +156,14 @@ export function closetFreeResponse(s,cmd) {
     if(cmd.dir!=='w' && cmd.dir!=='s') return "There's no exit that way.\n\n那边没有出口。";
   }
   if(s.room===closetId) {
+    if(!lit && cmd.verb==='bedroom_observe' && cmd.noun==='floor' && cmd.observation!=='touch')return dark;
+    if(!lit && cmd.verb==='take' && wood.includes(cmd.noun))return dark;
     if(cmd.verb==='closet_sense'){
       if(cmd.noun==='bird')return lit?"You can't hear any roadrunner here.\n\n这里听不到走鹃的动静。":dark;
-      if(!lit && ['up','down','through'].includes(cmd.noun))return dark;
+      if(!lit && ['up','under','through','ceiling','walls','southWall','darkness','pocket','unpack'].includes(cmd.noun))return dark;
+      if(cmd.noun==='walls')return "[You don't need to refer to the wall to complete this story.]\n\n[通关不需要指认这面墙。]";
+      if(cmd.noun==='southWall')return "You can't see any south wall here.\n\n这里看不到南墙。";
+      if(cmd.noun==='pocket'&&!s.carrying('splinter'))return "You're not holding a splinter.\n\n你手里没有木片。";
     }
     if(!lit && (cmd.cmd==='look'||cmd.verb==='examine'||cmd.verb==='read')) return dark;
     if(frontNouns.includes(cmd.noun)) return "You can't see any front door here.\n\n这里看不到前门。";
@@ -241,7 +291,7 @@ export function closetRooms(outer,inner) {
       onEnter(s,e){if(s.hasFlag(awake)&&!s.hasFlag(bitten)&&!s.hasFlag(shut)) warn(s,e,true);},
       onWait(s){if(s.hasFlag(shut) && !s.hasFlag(bitten)) s.turns+=3;},
       onTurn(s,e){if(s.room!==closetId) return;encounterTurn(s,e);},
-      events:[...doorEvents(closetId),...senseEvents],
+      events:[...doorEvents(closetId),...senseEvents,...woodEvents],
     },
   };
 }

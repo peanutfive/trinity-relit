@@ -49,7 +49,7 @@ import {reservoirBottomLit,tickBreath} from './ranch-story.js';
 import {departingRanchRoad} from './ranch-road-time.js';
 import {canRunRanchDirection, runningHeading, runningText} from './ranch-running.js';
 import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handleDesertWatch,interruptDesertRoad} from './desert-clock.js';
-import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation} from './ranch-bedroom-observation.js';
+import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation,floorDescription} from './ranch-bedroom-observation.js';
 import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
 import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
 import {beforeBathroomAction,noteBathroomAction} from './bathroom-objects.js';
@@ -544,6 +544,12 @@ class ExplorationEngine extends GameEngine {
   }
 
   _handleMetaCmd(command) {
+    if(command==='look' && this.state.room==='closet' && this.state.hasFlag('closet_door_closed')){
+      this.describeRoom();
+      const loose=floorDescription(this.state,false,true);
+      if(loose)this.print(loose);
+      return true;
+    }
     if(command==='wait' && waitJapanBird(this.state,this))return true;
     if(command==='wait' && (this.state.room===JAPAN_AIR || coconutView(this.state).milk || hiveOpeningView(this.state).beeVisible)){
       this.print('Time passes.\n\n时间流逝。');return true;
@@ -609,6 +615,7 @@ class ExplorationEngine extends GameEngine {
 
   async _handleParsed(command) {
     const floorBefore=beforeBathroomAction(this.state);
+    const inCloset=this.state.room==='closet'&&command.verb==='drop'?new Set(this.state.roomItems()):null;
     const key=openTurnFlag(this.state.room);
     const pending=key&&this.state.hasFlag(key);
     const sameTurn=pending&&command.cmd!=='wait';
@@ -617,6 +624,9 @@ class ExplorationEngine extends GameEngine {
     const handled=command.type==='direction'&&command.running
       ?await this._handleDirection(command.dir,true):await super._handleParsed(command);
     if(handled)noteBathroomAction(floorBefore,this.state,command);
+    if(handled&&inCloset){
+      for(const id of this.state.roomItems())if(!inCloset.has(id))this.state.setCnt('closet_drop_'+id,this.state.turns);
+    }
     if(pending&&!handled){
       if(sameTurn)this.state.turns++;
       this.state.setFlag(key);

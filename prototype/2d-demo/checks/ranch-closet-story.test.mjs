@@ -93,6 +93,45 @@ test('带光关门后能看清地板和南墙，听不到门外已经离开的�
     assert.match(await g.play(command),reply,command);assert.equal(s.turns-turn,cost,command);
   }
 });
+test('关门后从环顾找到门缝，木片落地后照明、列举顺序和拾取跨读档保留',async()=>{
+  const g=await start('front_deck'),s=g.engine.state;
+  s.take('splinter');s.take('ruby');
+  for(const c of ['open right door','nw','n','close closet door'])await g.play(c);
+  const follow=(input,id)=>closetChoices(s,input).find(c=>c.id===id).command;
+  const south=follow('look','closet-south');
+  assert.match(await g.play(south),/closet door that way/);
+  assert.match(await g.play(follow(south,'closet-under')),/under the closet door/);
+  assert.match(await g.play('look behind door'),/door is closed/);
+  assert.match(await g.play('examine ceiling'),/about the ceiling/);
+  assert.match(await g.play('put splinter in pocket'),/too big/);
+  assert.equal(s.carrying('splinter'),true);
+  assert.match(await g.play('drop splinter'),/You drop the splinter/);
+  const t=s.turns;
+  assert.match(await g.play('put splinter in pocket'),/not holding/);
+  assert.equal(s.turns,t);
+  assert.match(await g.play('look'),/There's a splinter \(providing light\) here/);
+  await g.play('drop ruby');
+  const r=await restore(g),saved=r.engine.state;
+  assert.equal(closetView(saved).lit,true);
+  for(const c of ['look down','search floor',follow('look','closet-floor')])
+    assert.match(await r.play(c),/a ruby and a splinter \(providing light\) on the floor/);
+  assert.match(await r.play(follow('examine floor','closet-wood')),/about a foot long/);
+  assert.match(await r.play('take splinter'),/Taken/);
+  assert.equal(saved.carrying('splinter'),true);
+  assert.match(await r.play('look down'),/a ruby on the floor/);
+  assert.match(await r.play('open door'),/lurks just outside/);
+  await r.play('close door');assert.equal(closetView(saved).lit,true);
+});
+test('无光时看门缝和地板不耗回合，触摸地板仍推进一次',async()=>{
+  const g=await start('se_room'),s=g.engine.state;
+  for(const c of ['n','n','close door'])await g.play(c);
+  const t=s.turns;
+  for(const c of ['look under door','look behind door','examine ceiling','examine floor','search floor','take splinter'])
+    assert.match(await g.play(c),/too dark/,c);
+  assert.equal(s.turns,t);
+  assert.match(await g.play('touch floor'),/Fiddling with the floor/);
+  assert.equal(s.turns,t+1);
+});
 test('木片或真正亮起的灯在手中或橱内能照明，关门可看，放到门外就会暗下去',async()=>{
   const g=await start('nw_room'),s=g.engine.state;
   s.take('splinter');await g.play('e');await g.play('n');await g.play('close closet door');

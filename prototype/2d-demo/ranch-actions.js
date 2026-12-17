@@ -118,6 +118,15 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   // The player can feel for the only door in the dark. Loose objects have
   // no visible target until light reaches the boards again.
   if(state.room==='closet' && !closetView(state).lit)return objects;
+  if(state.room==='closet' && !closetView(state).doorOpen){
+    // Keep the handle and the loose items ahead of the painted surfaces.
+    objects.push({id:'closet:lintel',kind:'ranch_view',label:'门板',baked:true,pointerOnly:true,
+      x:237,y:168,radius:18,pointerShape:{kind:'polygon',points:[[216,95],[262,95],[262,111],[216,111]],priority:5},
+      actions:[{label:'细看',command:'examine closet door'}]},
+    {id:'closet:floor',kind:'ranch_view',label:'地板',baked:true,
+      x:205,y:189,radius:13,pointerShape:{kind:'ellipse',x:205,y:189,rx:13,ry:7,priority:-1},
+      actions:[{label:'查看',command:'examine floor'}]});
+  }
   if(state.room==='assembly_room' && closetView(state).snake==='warning'){
     const [x,y]=layout.snakeAt;
     objects.push({id:'assembly_room:rattlesnake',kind:'ranch_snake',label:'响尾蛇',x,y,radius:16,

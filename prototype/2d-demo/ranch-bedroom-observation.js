@@ -17,6 +17,7 @@ const nouns={
 };
 const lookup=new Map(Object.entries(nouns).flatMap(([k,values])=>values.map(value=>[value,k])));
 const visible={
+  closet:new Set(['floor']),
   kitchen:new Set(['floor','windows']),
   hallway:new Set(['floor']),
   icehouse:new Set(['floor']),
@@ -49,6 +50,7 @@ const actions={
 
 export function parseRanchBedroomObservation(s,raw){
   if(!visible[s.room])return null;
+  if(s.room==='closet'&&!s.hasFlag('closet_door_closed'))return null;
   const t=raw.trim().toLowerCase();
   const threshold=parseThresholdView(s,t);
   if(threshold)return threshold;
@@ -87,12 +89,15 @@ export function freeRanchBedroomObservation(s,cmd){
   }
   return null;
 }
-export function floorDescription(s,ground){
+export function floorDescription(s,ground,here=false){
   const loose=bathroomFloor(s,s.roomItems().filter(id=>ITEMS[id]&&!ITEMS[id].fixed));
+  if(s.room==='closet')loose.sort((a,b)=>s.cnt('closet_drop_'+b)-s.cnt('closet_drop_'+a));
   const en=[],cn=[];
   for(const id of loose){
     const name=CUPBOARD_ITEM_NAMES[id]||ITEMS[id].aliases[0];
-    en.push((/^[aeiou]/i.test(name)?'an ':'a ')+name);cn.push(ITEMS[id].cn);
+    const glow=s.room==='closet'&&(id==='splinter'||id==='lantern'&&s.hasFlag('lantern_on'));
+    en.push((/^[aeiou]/i.test(name)?'an ':'a ')+name+(glow?' (providing light)':''));
+    cn.push(ITEMS[id].cn+(glow?'（发着光）':''));
   }
   if(roadrunnerView(s).visible){
     const birdFirst=s.room==='south_reservoir'||s.hasFlag('runner_followed_to_glasses');
@@ -101,9 +106,12 @@ export function floorDescription(s,ground){
     en.splice(at,0,'a roadrunner');cn.splice(at,0,'一只走鹃');
   }
   const surface=ground?'ground':'floor',place=ground?'地面':'地板';
+  if(here && !en.length)return null;
   if(!en.length)return bil('You see nothing unusual on the '+surface+'.',place+'上没有什么特别的。');
   const last=en.pop();
-  return bil('You see '+(en.length?en.join(', ')+' and ':'')+last+' on the '+surface+'.',place+'上有'+cn.join('、')+'。');
+  const list=(en.length?en.join(', ')+' and ':'')+last;
+  if(here)return bil((en.length?'You see ':"There's ")+list+' here.','这里有'+cn.join('、')+'。');
+  return bil('You see '+list+' on the '+surface+'.',place+'上有'+cn.join('、')+'。');
 }
 const windowReplies={
   inspect:bil('The windows are closed.','窗户关着。'),search:bil('The windows are closed.','窗户关着。'),

@@ -74,11 +74,21 @@ export function drawClosetLight(c,state,player,objects){
   const lantern=state.hasFlag?.('lantern_on') ?? state.flags?.includes?.('lantern_on');
   const near=id=>['closet','inventory'].includes(state.itemLoc?.[id]);
   const source=lantern&&near('lantern')?'lantern':'splinter';
-  const at=objects.find(object=>object.itemId===source) || player;
-  const glow=c.createRadialGradient(at.x,at.y-4,5,at.x,at.y-4,source==='lantern'?161:111);
+  const dropped=objects.find(object=>object.itemId===source);
+  const at=dropped || player;
+  const y=at.y-(dropped?4:17);
+  const glow=c.createRadialGradient(at.x,y,5,at.x,y,source==='lantern'?161:111);
   glow.addColorStop(0,source==='lantern'?'#e6b66639':'#dad68a2d');
   glow.addColorStop(.36,'#21191258');glow.addColorStop(1,'#0c0806e8');
   c.fillStyle=glow;c.fillRect(0,0,480,288);
+  if(source==='splinter'){
+    c.save();
+    c.globalCompositeOperation='screen';
+    const light=c.createRadialGradient(at.x,y,1,at.x,y,27);
+    light.addColorStop(0,'#c4eb9440');light.addColorStop(.4,'#a9d78523');light.addColorStop(1,'#8dc87000');
+    c.fillStyle=light;c.fillRect(at.x-27,y-27,54,54);
+    c.restore();
+  }
 }
 function ellipse(c,x,y,rx,ry,color) {
   c.strokeStyle=color;c.lineWidth=.6;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.stroke();
