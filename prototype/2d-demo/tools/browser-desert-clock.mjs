@@ -11,13 +11,15 @@ const source=process.env.PLAYED_ISLET || join(evidence,'t104-optics-bird/aligned
 const output=process.env.QA_OUTPUT || join(tmpdir(),'trinity-desert-clock');
 const url=process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
 const entryOnly=process.argv.includes('--entry-only');
+const towerVoices=process.argv.includes('--tower-voices');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  results.push({device,source,records});
+  const entry=towerVoices?join(evidence,'t116-dual-accepted',device+'-shack-entry.json'):source;
+  results.push({device,source:entry,records});
   const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});
   page.setDefaultTimeout(5000);
   page.on('pageerror',e=>errors.push(e.message));
@@ -142,6 +144,12 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(towerVoices){
+      const {playTowerVoices}=await import('./browser-tower-voices.mjs');
+      await playTowerVoices({page,touch,entry,load,checkpoint,file:name=>join(output,device+'-'+name+'.json'),watch,menu,clockShortcut,prop,
+        until,click,state,tick,shot,records});
+      return;
+    }
     const first=await enter();
     if(entryOnly){await checkpoint('shack-entry');return;}
     await runClock(first);

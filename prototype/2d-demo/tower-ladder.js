@@ -29,6 +29,7 @@ export function towerWaitMoves(s,start,moves){
   // The conversation and the departing motor each interrupt WAIT. Once
   // the motor has left, the patrol can arrive during that same command.
   const arrival=s.counters.desert_clock_arrival_turn;
+  if(s.room==='shack'&&Number.isSafeInteger(arrival))return start<arrival+6?1:4;
   if(!elevated(s)||!Number.isSafeInteger(arrival))return moves;
   return start<arrival+6?1:Math.max(1,4-s.cnt(key));
 }
@@ -55,6 +56,11 @@ export function startTowerClimb(s,e,dir,start){
     s.turns++;
   }else if(dir==='u'&&s.room===mid){
     e.print(bil('You tighten your grip on the ladder.','你握紧了梯子。'));
+  }else if(dir==='d'&&s.room===top&&!s.visited.has(mid)){
+    e.print(bil('You clutch the topmost rung of the ladder with sweating palms. Fighting back vertigo, you begin to feel your way downward. At last your foot touches a flat surface.',
+      '你用汗湿的手掌抓紧最上面一级，强忍着眩晕，一点点摸索着往下爬。脚下终于踩到了平地。'));
+  }else if(dir==='d'&&s.room===mid&&!s.visited.has(base)){
+    e.print(bil('You step back onto the ladder and inch yourself downward.','你重新踏上梯子，一寸寸往下挪。'));
   }
   return false;
 }

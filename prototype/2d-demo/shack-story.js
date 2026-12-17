@@ -3,6 +3,7 @@ import { ROOMS as DESERT } from '../js/data/desert.js';
 import { TOWER_WEST_ROOMS } from './tower-west-story.js';
 import {SOUTH_OF_TOWER,westFromCrater,hasLegacyCraterEast} from './south-tower-story.js';
 import {craterDesertEntrance} from './highway-desert-story.js';
+import {platformDescription} from './tower-watch.js';
 
 export function shackDoorOpen(state) {
   return !(state.hasFlag?.('shack_door_shut') ?? state.flags?.has?.('shack_door_shut') ?? state.flags?.includes?.('shack_door_shut'));
@@ -51,7 +52,7 @@ export const DESERT_ROOMS = {
   },
   tower_platform:{
     name:'Tower Platform',cn:'塔顶平台',
-    desc:()=>'This narrow platform opens east into a metal shack. A ladder is sticking up over the platform\'s edge.\n\n狭窄的平台向东通往一间金属棚屋。一架梯子从平台边缘探出头来。',
+    desc:platformDescription,
     exits:()=>({e:'shack',d:'tower_landing'}),events:[],
   },
   tower_landing:{

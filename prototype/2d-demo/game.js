@@ -50,6 +50,8 @@ import {cupboardChoices} from './ranch-cupboard.js';
 import {caseChoices} from './tower-case.js';
 import {ladderChoices,TOWER_ENDING} from './tower-ladder.js';
 import {landingPlate,headlightsPage,drawHeadlights} from './tower-lights-art.js';
+import {towerWatch,watchChoices} from './tower-watch.js';
+import {towerCue,drawTowerWatch} from './tower-watch-art.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import {basinChoices,porcelainDetail} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
@@ -249,6 +251,7 @@ let focusedItem = null;
 let basinDrain=null;
 let desertFlare=null;
 let headlights=null;
+let towerMoment=null;
 const sceneDetails=new Set(['cottage-wall-map','ranch-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate','outer door','front door','left door','snapshot']);
 let walkPath = [];
 let walkTarget = null;
@@ -405,6 +408,7 @@ function updateHud() {
   $('.game-shell').classList.toggle('is-title', !started);
   $('.game-shell').classList.toggle('is-paused', paused);
   $('#menu-bag').disabled = !started || busy;
+  $('#menu-look').disabled = !started || busy || !!pages.length || director.getState().busy || cryptInspection.open;
   $('#menu-help').disabled = !started || busy;
   $('#menu-map').disabled = !started || busy;
   const watchMenu=started && paused && hasLocalWatchControls(engine.state);
@@ -487,6 +491,10 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
+  let cue=towerCue(pages[pageIndex]);
+  if(!cue&&towerWatch(engine.state)?.beat===4&&pages.slice(pageIndex+1).some(p=>towerCue(p)==='beam'))cue='before';
+  if(!cue) towerMoment=null;
+  else if(towerMoment?.cue!==cue)towerMoment={cue,start:clock};
   if(!engine.state.hasFlag(TOWER_ENDING)||!headlightsPage(pages[pageIndex]))headlights=null;
   else if(!headlights){
     propImage(landingPlate);
@@ -521,7 +529,7 @@ function paintDialog() {
 
 function closeDialog() {
   $('.stage').classList.remove('watching-lemming','watching-companion');
-  focusedItem = null;basinDrain=null;desertFlare=null;headlights=null;
+  focusedItem = null;basinDrain=null;desertFlare=null;headlights=null;towerMoment=null;
   if(gripMoment?.kind==='hold')gripMoment=null;
   if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
   $('#dialogue').hidden = true;
@@ -804,7 +812,7 @@ async function command(input, actions = [], observedId = null) {
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,benchChoices,cupboardChoices,caseChoices,ladderChoices];
+      const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
@@ -1817,6 +1825,8 @@ function render() {
   if(renderRoom==='ice_cavern')drawIceStrike(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='barrow')drawBarrowLight(ctx,renderState,renderObjects,player);
   if(renderRoom==='closet')drawClosetLight(ctx,renderState,player,renderObjects);
+  if(renderRoom==='shack'||renderRoom==='tower_platform')
+    drawTowerWatch(ctx,renderState,towerMoment?.cue,towerMoment?clock-towerMoment.start:0,preferences.video.effects);
   const submergedStroke=renderRoom==='underwater'&&story.currentEvent==='ranch_swim';
   if(submergedStroke)director.draw(ctx,renderRoom,engine.state,clock);
   if(renderRoom==='underwater'){
@@ -2272,6 +2282,7 @@ for(const [id,input] of [['menu-time','time'],['menu-wait','wait']]){
 }
 $('#menu-map').onclick = () => {setPaused(false);stopMovement();sound.setPaused(true);chapterMap.open({state:engine.state,rooms:engine.rooms,scenes});};
 $('#menu-bag').onclick = () => { setPaused(false); inventory(); };
+$('#menu-look').onclick = () => { setPaused(false); describe(); };
 $('#menu-help').onclick = () => { setPaused(false); toggleQuest(); };
 $('#replay-umbrella').onclick = () => {setPaused(false);closeDialog();stopMovement();director.replayUmbrella(gameSnapshot());updateHud();render();};
 $('#reset-bindings').onclick = () => { preferences.bindings = { ...DEFAULT_BINDINGS }; captureBinding = null; storeSettings(); paintBindings(); $('#binding-message').textContent = '已恢复默认键位。'; };
@@ -2354,6 +2365,7 @@ window.render_game_to_text = () => JSON.stringify({
   desertClock:desertClockView(engine.state),desertFlare:desertFlare?.stage||0,
   desertFlareDrawn:desertFlare?.start!=null,
   towerHeadlightsDrawn:headlights?.start!=null,
+  towerWatch:towerWatch(engine.state)&&{...towerWatch(engine.state),departing:towerMoment?.cue==='jeep'},
   inventory: engine.state.inventoryList().map(item => item.id), heldItem, lastCommand, discovery:discovery.snapshot(), observed:[...observedObjects], navigation:{path:walkPath,target:walkTarget?.id??null,exit:walkExit,arrival:lastArrival}, score: engine.state.score, sundialSymbol:engine.state.sundialSymbol, flipped:engine.state.flipped,
   controls: { ...preferences.bindings, pause: 'Escape' },
   settings: { video: { ...preferences.video }, audio: sound.getState(), captureBinding },

@@ -50,6 +50,7 @@ import {departingRanchRoad} from './ranch-road-time.js';
 import {canRunRanchDirection, runningHeading, runningText} from './ranch-running.js';
 import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handleDesertWatch,interruptDesertRoad} from './desert-clock.js';
 import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,restoreTowerExposure,towerWaitMoves} from './tower-ladder.js';
+import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation,floorDescription} from './ranch-bedroom-observation.js';
 import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
 import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
@@ -106,7 +107,7 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
-    const fixture=parseTowerLadder(state,text)||parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
+    const fixture=parseTowerWatch(state,text)||parseTowerLadder(state,text)||parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
     if(fixture)return fixture;
     const heading = runningHeading(text);
     if (heading) {
@@ -302,6 +303,7 @@ class ExplorationEngine extends GameEngine {
 
   async _runCommandTurn(command) {
     if(!command)return false;
+    if(command.verb==='tower_missing'){this.print(command.reply);return true;}
     const state = this.state;
     const missingTool=freeWorkbench(state,command);
     if(command.verb==='cupboard_action'&&command.action==='missing'){
@@ -616,6 +618,10 @@ class ExplorationEngine extends GameEngine {
       if(waitingAtTrap)moves=Math.min(moves,trap.remaining+1);
       const duration=towerWaitMoves(this.state,this._shadowTurnStart,moves);
       this.state.turns+=desertWaitMoves(this.state,this._shadowTurnStart,duration)-1;
+      if(['shack','tower_platform','tower_landing'].includes(this.state.room)){
+        this.print('Time passes.\n\n时间流逝。');
+        return true;
+      }
       if(this.state.room==='closet' && this.state.hasFlag('closet_door_closed')){
         this.print('Time passes.\n\n时间流逝。');
         this.currentRoom().onWait(this.state,this);
@@ -742,6 +748,7 @@ class ExplorationEngine extends GameEngine {
     beginDesertClock(this.state,this._turnStartRoom);
     if(finishDesertClock(this.state,this,this._shadowTurnStart))return;
     if(finishTowerTurn(this.state,this,this._turnStartRoom,this._shadowTurnStart))return;
+    reportTowerWatch(this.state,this,this._shadowTurnStart);
     if (this.state.chapter==='wabe') initializeShadow(this.state);
     const islandWasOpen=this._birdDoorOpenAtStart || birdAtOpenDoor(this.state);
     const before=vertexShadowView(this.state), moves=Math.max(1,this.state.turns-this._shadowTurnStart);

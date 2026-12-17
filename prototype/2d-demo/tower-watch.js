@@ -1,0 +1,89 @@
+const inside='shack',outside='tower_platform';
+const bil=(en,cn)=>en+'\n\n'+cn;
+const heard=[
+  null,
+  [
+    bil("You hear the voice again, followed by a sharp clatter. There's definitely somebody outside.",
+      '又是那个声音，接着一阵清脆的撞击声。外面肯定有人。'),
+    bil("You hear the voice again, followed by a sharp clatter. There's definitely somebody down below.",
+      '又是那个声音，接着一阵清脆的撞击声。塔下肯定有人。')
+  ],
+  bil('Another voice joins the first. You strain to listen. "Towerside breaker closed. Check." "Pittsburg\'s on the line, Lieutenant." "Give him to me, Joe."',
+    '又有人开口了。你竖起耳朵听。\n“塔边的断路器已合闸。确认。”\n“中尉，匹兹堡来电话了。”\n“乔，给我接过来。”'),
+  [
+    bil('A gust of wind obscures the conversation outside for a few moments. You can pick out the words "focus," "groves" and "surveillance," but little else.',
+      '一阵风刮过，外面的谈话声断断续续。你只能听清“焦点”“格罗夫斯”和“监视”这几个词。'),
+    bil('A gust of wind obscures the conversation below for a few moments. You can pick out the words "focus," "groves" and "surveillance," but little else.',
+      '一阵风刮过，塔下的谈话声断断续续。你只能听清“焦点”“格罗夫斯”和“监视”这几个词。')
+  ],
+  [
+    bil('All at once the shack is filled with light! It seems to be coming from somewhere outside. "Lower!" shouts one of the voices. The light brightens to a hard, steady glare.',
+      '棚屋里突然亮如白昼！光像是从外面照进来的。\n“再低些！”有人喊道。光越来越亮，最后稳稳地照着，刺得人睁不开眼。'),
+    bil('All at once the platform is filled with light! It seems to be coming from a point on the southwest horizon. "Lower!" shouts one of the voices. The light brightens to a hard, steady glare.',
+      '平台上突然亮如白昼！光似乎来自西南方地平线上的一点。\n“再低些！”有人喊道。光越来越亮，最后稳稳地照着，刺得人睁不开眼。')
+  ],
+  bil('The wind rises again, drowning out the voices altogether.','风又大了起来，彻底盖过了说话声。'),
+  [
+    bil("You hear a motor revving to life below. One of the voices barks something; there's a squeal of rubber, and the motor fades into the distance. Then all is still.",
+      '塔下响起发动机的轰鸣。有人吼了一声，轮胎尖啸，马达声渐渐远去。四周又静了下来。'),
+    bil("You hear a motor revving to life below. One of the voices barks something; there's a squeal of rubber, and a jeep appears on the south road. You watch the headlights dwindle into the distance.",
+      '塔下响起发动机的轰鸣。有人吼了一声，轮胎尖啸，一辆吉普车驶上南边的公路。你望着车灯一点点消失在远方。')
+  ]
+];
+
+export function towerWatch(s){
+  if(s.room!==inside&&s.room!==outside)return null;
+  const origin=s.counters?.desert_clock_arrival_turn;
+  if(!Number.isSafeInteger(origin)||s.turns<origin)return null;
+  const beat=s.turns-origin;
+  return {beat,lit:beat>=4};
+}
+
+export function reportTowerWatch(s,e,start){
+  if(s.dead||s.turns<=start)return;
+  const moment=towerWatch(s);
+  if(!moment)return;
+  const lines=heard[moment.beat];
+  if(lines)e.print(Array.isArray(lines)?lines[s.room===inside?0:1]:lines);
+}
+
+export function platformDescription(s){
+  // On the fourth action the light comes on after the room description.
+  const lit=towerWatch(s)?.beat>4;
+  return bil("A metal rail is all that stands between you and a hundred-foot drop. Miles of barren desert lie below, gray and still in the gathering dawn. Black roads radiate outward like the hands of a great clock. This narrow platform opens east into a metal shack. "+
+    (lit?"A searchlight on the southwest horizon floods the platform in a raw white glare. ":"")+"A ladder is sticking up over the platform's edge.",
+    '一道金属栏杆外，就是一百英尺的落差。脚下数英里荒漠在晨曦中一片灰寂。黑色公路像一座巨钟的指针，向四面伸展。狭窄的平台向东通往一间金属棚屋。'+
+    (lit?'西南方地平线上的探照灯把平台照得一片惨白。':'')+'一架梯子从平台边缘探出头来。');
+}
+
+export function parseTowerWatch(s,input){
+  const moment=towerWatch(s);
+  if(!moment)return null;
+  const text=input.replace(/\bthe /g,'').replace(/^(?:look at|x) /,'examine ');
+  const reply=(en,cn,free=false)=>({type:'simple',verb:free?'tower_missing':'tower_view',reply:bil(en,cn)});
+  if(/^(?:listen(?: to voices?)?|听听四周|听人声|聆听)$/.test(text)){
+    if(moment.beat<6)return reply('You pause, listening intently.','你停下来，凝神细听。');
+    if(text.includes('voice')||text==='听人声')return reply("You can't hear that here.",'这里听不见人声。',true);
+    return reply("You don't hear anything unusual.",'你没听到什么异常的动静。');
+  }
+  if(['examine searchlight','查看探照灯'].includes(text)){
+    if(!moment.lit)return reply("You can't see any at the moment.",'你现在看不见。',true);
+    return s.room===inside?reply('The distant searchlight bathes the shack in a raw white glare.','远处的探照灯把棚屋照得一片惨白。')
+      :reply('The distant searchlight bathes the tower in a raw white glare.','远处的探照灯把高塔照得一片惨白。');
+  }
+  if(['look southwest','look sw','向西南看'].includes(text))
+    return s.room===inside?reply('You see the wall that way.','那边是一面墙。'):reply('You see the searchlight that way.','你看见那边有一盏探照灯。');
+  if(s.room===outside&&['examine rail','查看栏杆'].includes(text))
+    return reply("You don't see anything unusual about the rail.",'栏杆看上去没什么异样。');
+  return null;
+}
+
+export function watchChoices(s,input){
+  if(s.dead||input!=='look')return [];
+  const moment=towerWatch(s);
+  if(!moment)return [];
+  const choices=[];
+  if(moment.beat<6)choices.push({id:'tower-listen',label:'凝神听听',command:'listen'});
+  if(moment.lit)choices.push({id:'tower-light',label:'细看光源',command:'examine searchlight'});
+  return choices;
+}
