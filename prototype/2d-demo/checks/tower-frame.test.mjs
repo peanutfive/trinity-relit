@@ -12,6 +12,7 @@ import {towerFootSlope} from '../shack-route-layout.js';
 import {towerRoadChoices} from '../tower-roads.js';
 import {towerGroundView} from '../tower-frame-art.js';
 import {desertClockView,DESERT_ENDING} from '../desert-clock.js';
+import {birdWaitPose} from '../tower-bird-wait.js';
 
 test('西北和西侧回程沿路按 D 均可走回塔下，岔口中央不自动选路',()=>{
   const scene=SCENES.base_of_tower;
@@ -104,6 +105,53 @@ test('最后一分钟仰望、低头、倾听各一拍，读表免费，下一�
   await e.deserialize(last);
   assert.ok(!e.state.dead);assert.equal(desertClockView(e.state).seconds,19785);
   assert.equal(e.state.turns,before+3);
+});
+
+test('塔脚走鹃打断等候，已过一拍时读档只再等一拍，保留最后的观察机会',async()=>{
+  const {e,act}=await arrive();
+  const entry=e.serialize();
+  // Older saves have no record of a partial wait.
+  delete entry.state.counters.tower_bird_steps;
+  entry.state.turns=entry.state.counters.desert_clock_arrival_turn+121;
+  for(const prior of [null,'look down','examine roadrunner','listen']){
+    await e.deserialize(entry);
+    if(prior)await act(prior);
+    const start=e.state.turns;
+    await act('time');await e.deserialize(e.serialize());
+    assert.match(await act('wait'),/emits a brief squawk/);
+    assert.equal(e.state.turns-start,prior?1:2);
+    assert.equal(desertClockView(e.state).display,'5:29:30 am');
+    const checkpoint=e.serialize();
+    assert.match(await act('wait'),/watches every move.*tower disappears/s);
+    assert.ok(e.state.hasFlag(DESERT_ENDING));
+    await e.deserialize(checkpoint);
+    await act('look down');
+    assert.ok(!e.state.dead);
+    assert.equal(desertClockView(e.state).display,'5:29:45 am');
+  }
+});
+
+test('走鹃等候从回到塔脚开始算，奇数和偶数时刻抵达结果相同',async()=>{
+  const {e,act}=await arrive(),entry=e.serialize();
+  for(const delay of [0,1,2]){
+    await e.deserialize(entry);
+    await act('run w');
+    for(let i=0;i<delay;i++)await act('listen');
+    await act('run e');
+    const t=e.state.turns;
+    assert.equal(e.state.room,'base_of_tower');
+    await act('wait');assert.equal(e.state.turns,t+2);
+    await act('look down');await act('wait');assert.equal(e.state.turns,t+4);
+  }
+});
+
+test('短鸣只在对应的中英文页张喙，其他页面和结束后不保留姿势',()=>{
+  for(const text of ['走鹃短促地叫了一声。','The roadrunner emits a brief squawk.']){
+    const pose=birdWaitPose(text,.45);
+    assert.equal(pose.pose,'gesture');assert.ok(pose.gape>.95);
+    assert.ok(birdWaitPose(text,.75).gape<.01);assert.equal(birdWaitPose(text,2),null);
+  }
+  assert.equal(birdWaitPose('时间流逝。',.45),null);
 });
 
 test('矮杆线缆与悬绳分开，含糊的询问不计时，明确观察后过一拍',async()=>{

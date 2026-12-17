@@ -71,6 +71,7 @@ import {craterChoices,craterSlope,craterReturnMarker,rememberCraterSpade} from '
 import {drawShallowCrater,craterSearchPose} from './shallow-crater-art.js';
 import {drawLanding} from './tower-landing-art.js';
 import {drawFrame,towerGroundView} from './tower-frame-art.js';
+import {birdWaitPose} from './tower-bird-wait.js';
 import {drawTangle,ropeMotion} from './shack-rope-art.js';
 import {bulbMotion,bulbFrame,drawBulb} from './shack-bulb-art.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
@@ -211,7 +212,9 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
     const [x,y]=object.drawAt||[object.x,object.y];
     const pose=state.room===BLOCKHOUSE?perchedPose(preferences.video.effects?clock-dogHop:1,
       preferences.video.effects?clock-dogWake:dogWake===Infinity?-1:2):{x,y};
-    drawRoadrunner(ctx,{...pose,...object.visualOptions},time,!preferences.video.effects,propImage);return true;
+    const waiting=state.room==='base_of_tower'&&lastCommand==='wait'&&preferences.video.effects&&pages.length
+      ?birdWaitPose(pages[pageIndex],clock-towerWaitStart):null;
+    drawRoadrunner(ctx,{...pose,...object.visualOptions,...waiting},time,!preferences.video.effects,propImage);return true;
   }
   if(state.room===BLOCKHOUSE&&['ruby','bandage'].includes(object.itemId))
     return drawExchangeItem(ctx,{...object,width:object.itemId==='ruby'?3.4:5,groundY:object.y},propImage);
@@ -323,6 +326,7 @@ let castIntoPool=null;
 let pipeDrop=null;
 let craterSearchStart=-Infinity;
 let westLookStart=0;
+let towerWaitStart=0;
 let wipeStart=-Infinity;
 let yardLookStart=0;
 let jeepStart=-Infinity;
@@ -546,6 +550,7 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
+  if(engine.state.room==='base_of_tower'&&lastCommand==='wait')towerWaitStart=clock;
   if(engine.state.room==='west_of_tower'&&pageIndex===0)westLookStart=clock;
   const sweep=engine.state.room==='tower_desert_crossroads'&&crossingBeam(pages[pageIndex]);
   roadBeam=sweep?{start:clock,direction:sweep}:null;

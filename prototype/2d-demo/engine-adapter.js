@@ -17,6 +17,7 @@ import {parseBankObservation,freeBankObservation} from './reservoir-observation.
 import {parseLandingObservation,missingLandingView} from './windmill-landing-observation.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
 import {parseWestFrame} from './west-frame.js';
+import {trackTowerBird,birdWaitLimit,birdWaitReply} from './tower-bird-wait.js';
 import {recordCraterApproach,restoreCraterApproach} from './south-tower-story.js';
 import {parseParkedJeep,freeParkedJeep,handleParkedWallet} from './parked-jeep-story.js';
 import {advanceSkinkCapture,freeSkinkCapture,handleSkinkCapture,parseSkinkCapture,skinkCaptureView,skinkWaitMoves} from './skink-capture.js';
@@ -668,8 +669,10 @@ class ExplorationEngine extends GameEngine {
           moves=Math.min(moves,lamp);
       }
       if(waitingAtTrap)moves=Math.min(moves,trap.remaining+1);
-      const duration=towerWaitMoves(this.state,this._shadowTurnStart,moves);
+      const duration=towerWaitMoves(this.state,this._shadowTurnStart,birdWaitLimit(this.state,moves));
       this.state.turns+=desertWaitMoves(this.state,this._shadowTurnStart,duration)-1;
+      const birdReply=birdWaitReply(this.state,this.state.turns-this._shadowTurnStart);
+      if(birdReply){this.print(birdReply);return true;}
       if(['shack','tower_platform','tower_landing'].includes(this.state.room)){
         this.print('Time passes.\n\n时间流逝。');
         return true;
@@ -822,6 +825,7 @@ class ExplorationEngine extends GameEngine {
     advanceHiveBee(this.state,this);
     advanceFlytrap(this.state,this);
     advanceRoadrunner(this.state,this,islandWasOpen);
+    trackTowerBird(this.state,this._turnStartRoom,this._shadowTurnStart);
     if(finishBlockhouse(this.state,this,this._turnStartRoom,this._shadowTurnStart))return;
     burnLantern(this.state,this,Math.max(0,this.state.turns-this._shadowTurnStart));
     advanceBarrow(this.state,this,this._barrowWasDark);

@@ -51,13 +51,14 @@ const blockhouseGift=process.argv.includes('--blockhouse-gift');
 const blockhouseReturn=process.argv.includes('--blockhouse-return');
 const westDetail=process.argv.includes('--west-detail');
 const towerMinute=process.argv.includes('--tower-minute');
+const towerWait=process.argv.includes('--tower-wait');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=towerMinute?join(evidence,'t348-release',device+'-tower-after-frame.json')
+  const entry=towerMinute||towerWait?join(evidence,'t348-release',device+'-tower-after-frame.json')
     :westDetail?join(evidence,'t346-release',device+'-direct-at-west.json')
     :blockhouseReturn?join(evidence,'t342-release',device+'-northwest-after-voice.json')
     :blockhouseSouth||blockhouseDetail||blockhouseVoice||blockhouseGift?join(evidence,'t334-release',device+'-sleeping-dog.json')
@@ -216,6 +217,11 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(towerWait){
+      const {playTowerWait}=await import('./browser-tower-wait.mjs');
+      await playTowerWait({page,touch,entry,load,point,until,state,tick,shot,records,checkpoint,perform,watch,clockShortcut,finishEnding});
+      return;
+    }
     if(towerMinute){
       const {playTowerMinute}=await import('./browser-tower-minute.mjs');
       await playTowerMinute({page,touch,entry,load,point,until,state,tick,shot,records,checkpoint,perform,watch,menu,click,press,finishEnding});

@@ -865,8 +865,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T348 塔西钢架底部的探索与耗时。[双端实走](prototype/2d-demo/tools/browser-west-detail.mjs)
 - [x] T349 塔脚低头观察和地面物品。
 - [x] T350 黎明最后一分钟的时钟、终局与恢复。[双端实走](prototype/2d-demo/tools/browser-tower-minute.mjs)
-- [ ] T351 塔脚与走鹃一起等候。
-- [ ] T352 走鹃打断等候与最后的行动机会。
+- [x] T351 塔脚与走鹃一起等候。
+- [x] T352 走鹃打断等候与最后的行动机会。[双端实走](prototype/2d-demo/tools/browser-tower-wait.mjs)
+- [ ] T353 塔脚向走鹃递物。
+- [ ] T354 从喙中取回与开口索回。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)
