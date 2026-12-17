@@ -9,6 +9,7 @@ const trails = [
   ['base_of_tower','south_of_tower'], ['south_of_tower','tower_south_highway'],
   ['tower_south_highway','tower_far_south_highway'], ['tower_far_south_highway','tower_crossroads_highway'],
   ['tower_far_south_highway','southern_dirt_road'],
+  ['tower_far_south_highway','tower_roadside_shed'], ['tower_roadside_shed','southern_dirt_road'],
   ['tower_crossroads_highway','tower_desert_crossroads'],
   ['base_of_tower','shallow_crater'], ['shallow_crater','nw_ranch'],
   ['nw_ranch','ne_ranch'], ['nw_ranch','sw_ranch'], ['sw_ranch','se_ranch'],

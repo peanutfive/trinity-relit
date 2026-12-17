@@ -5,7 +5,7 @@ import {SOUTHERN_DIRT_ROAD} from './southern-dirt-road-story.js';
 import {SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY} from './south-tower-story.js';
 import {EASTERN_HIGHWAY_DESERT} from './highway-desert-story.js';
 import {WESTERN_HIGHWAY_DESERT,westernHighwayDesertEntrance} from './western-highway-desert-story.js';
-import {ROADSIDE_SHED,parseShedSound} from './roadside-shed-story.js';
+import {ROADSIDE_SHED,parseShedSound,freeShedObservation} from './roadside-shed-story.js';
 
 export const SOUTHERN_DESERT='tower_southern_desert';
 export const CROSSROADS_SOUTHERN_DESERT='crossroads_southern_desert';
@@ -134,6 +134,7 @@ const whichRoad=bil('Which road do you mean, the southeast road, the southwest r
 const whichPaved=bil('Which paved road do you mean, the southeast road or the southwest road?','你指的是弯向东南的公路，还是贯穿西南的公路？');
 const notHere=(noun,cn)=>bil("You can't see any "+noun+' here.','这里看不到'+cn+'。');
 export function freeSouthDesertObservation(s,cmd){
+  if(s.room===ROADSIDE_SHED&&cmd?.verb==='shed_missing')return freeShedObservation(cmd);
   if(cmd?.verb==='mountain_focus')return missingMountainOptics(s,cmd);
   if(s.room===ROADSIDE_SHED&&cmd?.verb==='roadside_listen'&&cmd.noun==='voices'){
     return "You can't hear that here.\n\n你在这里听不清那声音。";

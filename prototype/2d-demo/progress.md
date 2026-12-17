@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T325、T326。原机对照 t325-preflight、t269-reclimb/shed-corner-326、shed-chronology-325。t326-release、t325t326-audit-final 两轮各端 65 条，实走 170 塔脚起跑、230 岔口步行及跑步、276 和 280 时限，三帧检查车行，检查近景、听声和来路位置。公共路标避让走鹃。二维 1272 项和文字版 95 项通过，149 景、372 热点、587 个出口通过，章节规范通过，原版出口 42 个既有偏差日志与基线相同。下一批从 behind-shed 和 jeep-departed 实走，原机先看 t269-reclimb/shed-sand-327 与 sand-seeds-327。
+
 2026-12-18，T323、T324。原机 t269-reclimb/fork-early-323、fork-retreat-323、fork-optics-324。t324-locked 与独立 t323t324-audit-final 桌面 38 条、模拟触屏 37 条，各 14 次存读。跑到土路 10 拍，回公路一拍；土路跨房仍保焦。实测修复 [390,153] 点山脉站位会走东北撞时限，现 [372,162]。二维 1268 项、仓库 95 项、章节和 149 场景 370 热点 586 出口通过，出口旧偏差 42 项不变。下一批 t325-preflight 已用 t168-junction-west-recheck/{device}-south-junction-after-three-roads 第 230 回合双端实档做命令复现：向南步行至储物棚 250，跑南和跑北尚未接通；请另测晚档 t322-release/direct-at-fork。原机 t269-reclimb/shed-trip-325、walk-junction-325、shed-chronology-325、shed-corner-326、thin-man-326。东绕只一拍，东南方向勿未经落点比对直接复用东绕。
 
 2026-12-18，T321、T322。t269-reclimb/ridge-exits-321、dirt-walk-321、dirt-lens-322。修复土路点击走位点误观察、第二次沿路走省略步行、远镜只见模糊塔影的问题。t322-release、t321t322-audit-bend 每端 38 条、13 次存读。人物从土路沿西北弯道走到岔口，第 276 回合到达。镜头土路、塔、山、土路 61→18→10→61，重看和近地不丢焦。二维 1263 项、仓库 95 项、章节和 149 场景 369 热点 586 出口通过，出口旧偏差 42 项不变。下批 t322-release/direct-at-fork 与 packed-at-fork，t269-reclimb/fork-323、fork-early-323、fork-retreat-323。原机较早档验证岔口至土路向东和东南快跑 10 回合，西和西北返回均只需一拍。

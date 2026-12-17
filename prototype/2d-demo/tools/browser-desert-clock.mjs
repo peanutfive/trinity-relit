@@ -38,13 +38,15 @@ const rimCargo=process.argv.includes('--rim-cargo');
 const slopePack=process.argv.includes('--slope-pack');
 const dirtLens=process.argv.includes('--dirt-lens');
 const forkLens=process.argv.includes('--fork-lens');
+const shedCorner=process.argv.includes('--shed-corner');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=forkLens?join(evidence,'t322-release',device+'-direct-at-fork.json')
+  const entry=shedCorner?join(evidence,'t168-junction-west-recheck',device+'-south-junction-after-three-roads.json')
+    :forkLens?join(evidence,'t322-release',device+'-direct-at-fork.json')
     :dirtLens?join(evidence,'t320-release',device+'-slope-entry.json')
     :rimCargo||slopePack?join(evidence,'t316-release',device+'-six-on-shore.json')
     :siltRecovery?join(evidence,'t314-release',device+'-optics-fall.json')
@@ -193,6 +195,15 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(shedCorner){
+      const {playShedCorner}=await import('./browser-shed-corner.mjs');
+      await playShedCorner({page,touch,entry,load,checkpoint,perform,point,until,state,tick,shot,records,finishEnding,click,
+        tower:join(evidence,'t117-source','tower-box-ruby-collected.json'),
+        file:name=>join(output,device+'-'+name+'.json'),
+        late:join(evidence,'t322-release',device+'-direct-at-fork.json'),
+        last:join(evidence,'t322-release',device+'-packed-at-fork.json')});
+      return;
+    }
     if(forkLens){
       const {playForkLens}=await import('./browser-fork-lens.mjs');
       await playForkLens({page,touch,entry,load,checkpoint,perform,point,until,click,menu,state,tick,shot,records});

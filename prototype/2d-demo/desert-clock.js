@@ -1,4 +1,5 @@
 import {inaccessibleWatch,watchAtTime,freeWatchAction,handleWatchAction} from './local-watch.js';
+import {shedBeats,shedWait} from './shed-clock.js';
 
 // The desert wristwatch resets on the original crossing from the island.
 // A previous save that begins in the ranch has no reliable local clock origin.
@@ -57,7 +58,7 @@ export function desertWaitMoves(state,startTurn,requestedMoves){
   if(!anchored(state) || skyHidden.has(state.room))return requestedMoves;
   const elapsed=startTurn-initialTurn(state);
   const next=warnings.find(([turn])=>turn>elapsed);
-  return next?Math.min(requestedMoves,next[0]-elapsed):requestedMoves;
+  return shedWait(state,startTurn,next?Math.min(requestedMoves,next[0]-elapsed):requestedMoves);
 }
 
 export function desertFlareStage(s){return s.counters?.[lastFlare]||0;}
@@ -110,21 +111,36 @@ function endAtDeadline(s,e){
   e.print(desertEndingIntro(s));
 }
 
+function roadsideEvents(s,e,start,end){
+  // A long journey can pass several broadcasts. Interleave the sky with the
+  // foreground at each warning instead of replaying all the flares last.
+  let cursor=start;
+  for(const [elapsed] of warnings){
+    const at=initialTurn(s)+elapsed;
+    if(at<=cursor||at>end)continue;
+    shedBeats(s,e,cursor,at);
+    showFlares(s,e,cursor,at);
+    cursor=at;
+  }
+  shedBeats(s,e,cursor,end);
+}
+
 export function interruptDesertRoad(s,e,totalMoves,startTurn){
   if(!anchored(s)||s.dead||totalMoves<=1)return false;
   const deadline=initialTurn(s)+lastMove+1;
   const end=startTurn+totalMoves;
   // The final step occurs in the destination if the road ends at the deadline.
-  showFlares(s,e,startTurn,Math.min(end-1,deadline-1));
+  roadsideEvents(s,e,startTurn,Math.min(end-1,deadline-1));
   if(end<=deadline)return false;
   endAtDeadline(s,e);
   return true;
 }
 
-export function finishDesertClock(s,e,startTurn){
+export function finishDesertClock(s,e,startTurn,from=s.room){
   if(!anchored(s))return false;
   if(s.dead)return s.hasFlag(DESERT_ENDING);
-  showFlares(s,e,startTurn,s.turns);
+  if(from!==s.room)showFlares(s,e,startTurn,s.turns-1);
+  roadsideEvents(s,e,from===s.room?startTurn:s.turns-1,s.turns);
   if(s.turns<=initialTurn(s)+lastMove)return false;
   endAtDeadline(s,e);
   return true;

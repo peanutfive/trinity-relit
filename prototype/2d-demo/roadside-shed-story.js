@@ -1,4 +1,5 @@
 import {enterSouthernDirtRoad} from './southern-dirt-road-story.js';
+import {shelterDescription,enterShed,shedView} from './shed-clock.js';
 export const ROADSIDE_SHED='tower_roadside_shed';
 
 const listenTargets=new Map([
@@ -7,17 +8,76 @@ const listenTargets=new Map([
   ['listen to road','road'],['listen to the road','road'],['听公路','road'],
   ['listen to voices','voices'],['listen to the voices','voices'],['听人声','voices'],
 ]);
+const views=new Map(),missing=new Map();
+function view(id,inputs,en,cn){
+  for(const input of inputs)views.set(input,id);
+  return {id:'roadside_'+id,match:{verb:['shed_view'],noun:[id]},text:typeof en==='function'?en:en+'\n\n'+cn};
+}
+const entrance='Bright light spills across the desert from the open south entrance.';
+const light='明亮的灯光从南边敞开的入口洒向沙漠。';
+const soldiers=s=>shedView(s,s.turns-1).drivers?
+  'The GIs in the jeeps are obviously under a lot of strain. Their fingers drum impatiently on their steering wheels, and their eyes dart back and forth between the shelter and the horizon. One of them is training a pair of binoculars on the road leading south.\n\n吉普车上的士兵显然都绷紧了神经。他们焦躁地用手指敲着方向盘，目光在掩体和地平线之间来回扫动。有个人正举着望远镜，注视着通往南方的公路。':
+  'The GIs in the trenches are obviously under a lot of strain. Their eyes dart back and forth between the shelter and the horizon. One of them is training a pair of binoculars on the road leading south.\n\n壕沟里的士兵显然都绷紧了神经。他们的目光在掩体和地平线之间来回扫动。有个人正举着望远镜，注视着通往南方的公路。';
+const details=[
+  view('shelter',['examine shelter','look behind shed','看棚后','看储物棚后面','查看掩体','查看覆土掩体'],
+    'The square shelter is built of heavy timber, covered with a thick layer of earth on the north side. '+entrance,
+    '方形掩体由粗重的木料搭成，北面覆着厚厚一层土。'+light),
+  view('inside',['look inside shelter','look in shelter','往掩体里看'],
+    "The shelter appears to be crowded with men and equipment. But you can't see much detail from where you're standing.",
+    '掩体里似乎挤满了人和设备。从你站的地方看不清细节。'),
+  view('entrance',['examine entrance','查看入口'],entrance,light),
+  view('murmur',['listen to shelter','听掩体'],'Muted voices and crackling radios can be heard inside the shelter.',
+    '掩体里隐约传来低低的人声和无线电的噼啪声。'),
+  view('jeeps',['examine jeep','examine jeeps','查看吉普车'],"The jeeps are near the shelter's entrance.",'吉普车停在掩体入口附近。'),
+  view('soldiers',['examine men','examine soldiers','查看士兵'],soldiers),
+  view('hidden',['hide behind shed','躲到棚后'],"You're already behind the shed.",'你已经在棚后了。'),
+  view('under',['look under shed','看储物棚下面'],"You don't see anything unusual under the shed.",'棚子底下没什么异样。'),
+  view('closed',['search shed','look through shed','enter shed','搜查储物棚','进入储物棚'],"You can't see any opening here.",'你没看到可以进去的地方。'),
+  view('climb',['climb shed','爬上储物棚'],'The shed is too high.','棚子太高了。'),
+  view('touch',['touch shed','摸储物棚'],"Fiddling with the shed wouldn't do anything useful.",'摆弄棚子也没什么用。'),
+];
+for(const [term,cn] of [['guards','警卫'],['wall','墙'],['door','门']]){
+  const msg="You can't see any "+term+" here.\n\n这里看不到"+cn+'。';
+  missing.set(term==='door'?'open door':'examine '+term,msg);
+  missing.set(term==='door'?'开门':'查看'+cn,msg);
+}
+for(const [term,cn] of [['radios','无线电'],['engines','引擎']]){
+  const msg='[The word "'+term+'" isn\'t in the vocabulary that you can use.]\n\n[这里不能使用“'+cn+'”这个词。]';
+  missing.set('listen to '+term,msg);missing.set('听'+cn,msg);
+}
 export function parseShedSound(s,text){
-  if(s.room!==ROADSIDE_SHED||!listenTargets.has(text))return null;
-  return {type:'simple',verb:'roadside_listen',noun:listenTargets.get(text)};
+  if(s.room!==ROADSIDE_SHED)return null;
+  const key=text.replace(/\bthe /g,'').replace(/^(?:x|look at) /,'examine ')
+    .replace(/storage shed$/,'shed').replace(/bunker$/,'shelter');
+  if(missing.has(key))return {type:'simple',verb:'shed_missing',noun:key};
+  if(views.has(key))return {type:'simple',verb:'shed_view',noun:views.get(key)};
+  const noun=['listen to jeeps','listen to jeep','听吉普车'].includes(key)?'outside':listenTargets.get(key);
+  return noun?{type:'simple',verb:'roadside_listen',noun}:null;
+}
+export const freeShedObservation=cmd=>cmd?.verb==='shed_missing'?missing.get(cmd.noun):null;
+
+export function shedChoices(s,input){
+  if(s.dead||s.room!==ROADSIDE_SHED)return [];
+  const choices={
+    'examine shed':[['探头张望','look behind shed'],['俯身查看','look under shed'],['贴近听','listen to shed']],
+    'examine shelter':[['往里看','look inside shelter'],['细看入口','examine entrance'],['倾听','listen to shelter']],
+    'examine jeeps':[['细看士兵','examine soldiers'],['倾听','listen to jeeps']],
+  };
+  const key=input==='look behind shed'?'examine shelter':input;
+  return (choices[key]??[]).map(([label,command])=>({id:'shed-'+command.replaceAll(' ','-'),label,command}));
 }
 
 export function roadsideShedRoom(northExit,roadEvents){
   return {
     name:'Behind the Shed',cn:'储物棚后方',
-    desc:()=>"You're hiding behind a small storage shed. Peeking around the corner, you see a large earth-covered shelter immediately to the northeast. Muted voices and crackling radios can be heard inside the shelter.\n\n你藏身在一间小储物棚后。从棚角望出去，东北方近处有一座覆着泥土的大掩体。里面隐约传来低低的人声和无线电的噼啪声。",
-    exits:()=>({n:northExit,se:enterSouthernDirtRoad(ROADSIDE_SHED)}),
-    events:[...roadEvents,
+    desc:shelterDescription,onEnter:enterShed,
+    exits:()=>({
+      n:northExit,
+      e:{...enterSouthernDirtRoad(ROADSIDE_SHED),walkTurns:1,
+        text:'You slip quietly around the back of the shed.\n\n你悄悄绕过了储物棚。'},
+      se:enterSouthernDirtRoad(ROADSIDE_SHED),
+    }),
+    events:[...details,...roadEvents,
       {id:'roadside_shed_structure',match:{verb:['examine'],noun:['shed','storage shed','棚屋','储物棚','铁皮棚']},
         text:"It's a nondescript metal structure, just large enough to hide behind.\n\n这是一间不起眼的金属棚屋，大小刚好能挡住一个人。"},
       {id:'roadside_shed_sounds',match:{verb:['roadside_listen'],noun:['outside']},

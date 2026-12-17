@@ -15,7 +15,7 @@ export const SOUTHERN_DIRT_ROAD_LAYOUT={
     exitLabels:{sw:'西南 · 旷野',s:'南 · 旷野',se:'东南 · 旷野'},
     sourceArrivals:{
       tower_far_south_highway:{x:56,y:166,face:'right',entrance:'w',byDirection:{se:northwest}},
-      tower_roadside_shed:northwest,
+      tower_roadside_shed:{...northwest,byDirection:{e:{x:56,y:166,face:'right',entrance:'w'}}},
       highway_eastern_desert:{x:234,y:154,face:'down',entrance:'n'},
       southern_foothills:{x:359,y:147,face:'down',entrance:'ne',byDirection:{
         w:{x:421,y:171,face:'left',entrance:'e'},

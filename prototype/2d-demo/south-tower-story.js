@@ -10,7 +10,7 @@ export const FAR_SOUTH_HIGHWAY='tower_far_south_highway';
 export const CROSSROADS_HIGHWAY='tower_crossroads_highway';
 const crater='shallow_crater',routeCounter='crater_west_route';
 const enterEastFlat={...easternHighwayDesertEntrance,canRun:true};
-const walk=to=>({to,walkTurns:20,text:'You walk for several minutes.\n\n你走了几分钟。'});
+const walk=to=>({to,walkTurns:20,text:to===ROADSIDE_SHED?'You amble for several minutes.\n\n你缓步走了几分钟。':'You walk for several minutes.\n\n你走了几分钟。'});
 
 export function recordCraterApproach(s,destination){
   if(s.room===destination)return;

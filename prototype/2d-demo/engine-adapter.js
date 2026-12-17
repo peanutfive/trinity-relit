@@ -10,6 +10,7 @@ import {parseWaterCargo,handleWaterCargo} from './reservoir-cargo.js';
 import {parseSlopePack,handleSlopePack} from './slope-pack.js';
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
+import {ROADSIDE_SHED} from './roadside-shed-story.js';
 import {parseBankObservation,freeBankObservation} from './reservoir-observation.js';
 import {parseLandingObservation,missingLandingView} from './windmill-landing-observation.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
@@ -764,6 +765,9 @@ class ExplorationEngine extends GameEngine {
       if(road.chapter&&!(await this.activateChapter(road.chapter)))return false;
       if(road.act)await road.act(this.state,this,road.to);
       this.state.turns+=travelTurns-1;
+      if(road.to===ROADSIDE_SHED)this.print(running?
+        'You dodge into hiding at the sound of a nearby voice.\n\n近处传来人声，你闪身躲了起来。':
+        'You run for cover at the sight of people nearby.\n\n看见附近有人，你赶紧找地方藏身。');
       if(road.chapter){
         this.state.chapter=road.chapter;
         this.state.setFlag('chapter_'+road.chapter+'_entered');
@@ -780,7 +784,7 @@ class ExplorationEngine extends GameEngine {
 
   _postTurn() {
     beginDesertClock(this.state,this._turnStartRoom);
-    if(finishDesertClock(this.state,this,this._shadowTurnStart))return;
+    if(finishDesertClock(this.state,this,this._shadowTurnStart,this._turnStartRoom))return;
     if(finishTowerTurn(this.state,this,this._turnStartRoom,this._shadowTurnStart))return;
     reportTowerWatch(this.state,this,this._shadowTurnStart);
     if (this.state.chapter==='wabe') initializeShadow(this.state);

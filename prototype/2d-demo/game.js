@@ -164,7 +164,8 @@ import { canRunRanchDirection, runningHeading } from './ranch-running.js';
 import { heldRouteGesture } from './ranch-run-controls.js';
 import { DEFAULT_BINDINGS, loadPreferences, savePreferences, keyLabel } from './settings.js';
 import { createAudio } from './audio.js';
-import {ROADSIDE_SHED,parseShedSound} from './roadside-shed-story.js';
+import {ROADSIDE_SHED,parseShedSound,shedChoices} from './roadside-shed-story.js';
+import {drawShedEntrance,drawPassingJeep,drawShedDetail,jeepPassingPage} from './shed-art.js';
 import { drawScene, drawActor, drawOcclusion, artStatus, ensureSceneArt, requestedSceneArt, currentPlate, propImage } from './art.js';
 import { ITEMS } from './exploration-items.js';
 
@@ -315,6 +316,7 @@ let pipeDrop=null;
 let craterSearchStart=-Infinity;
 let wipeStart=-Infinity;
 let yardLookStart=0;
+let jeepStart=-Infinity;
 let eastGateSwing = null;
 let coconutBreak=null;
 let coconutTossTime=-Infinity;
@@ -533,6 +535,7 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
+  if(jeepStart===null&&jeepPassingPage(pages[pageIndex]))jeepStart=clock;
   let cue=towerCue(pages[pageIndex]);
   if(!cue&&towerWatch(engine.state)?.beat===4&&pages.slice(pageIndex+1).some(p=>towerCue(p)==='beam'))cue='before';
   if(!cue) towerMoment=null;
@@ -694,6 +697,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     else await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    if(moved)jeepStart=destination.room===ROADSIDE_SHED&&preferences.video.effects&&
+      !before.flags.includes('shed_jeep_departed')&&destination.hasFlag('shed_jeep_departed')?null:-Infinity;
     if(input==='take ruby'&&before.room==='base_of_tower'&&roadrunnerView(destination).rubyOnBox)
       animateAction('inspect');
     if(moved){cabinSelection=null;sound.stopAmbienceCue();}
@@ -900,7 +905,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
       const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices];
+        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
@@ -1069,6 +1074,7 @@ async function restoreProgress(input) {
   try {
     const restored = await saveStore.restore(engine, input);
     if (!restored.ok) throw restored.error;
+    jeepStart=-Infinity;
     if(desertClockView(engine.state))propImage(desertSkyPlate);
     coconutBreak=null;
     hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;
@@ -1671,10 +1677,14 @@ function visibleRouteMarker() {
   const obstacles = [{ left: player.x - halfWidth, right: player.x + halfWidth,
     top: player.y - (floating ? 54 : Math.max(40,36*scale+4)), bottom: player.y + (floating ? 20 : 7) }];
   if(engine.state.room==='base_of_tower')obstacles.push({left:36,right:159,top:0,bottom:144});
+  if(engine.state.chapter==='desert'||engine.state.chapter==='ranch'){
+    const bird=objects().find(o=>o.kind==='companion_bird');
+    if(bird)obstacles.push({left:bird.x-15,right:bird.x+15,top:bird.y-20,bottom:bird.y+4});
+  }
   // Tapping a route label commits a trip. Keep the skyline available for
   // inspection even when the player is standing at a neighbouring exit.
   const views=scenes[engine.state.room].lookouts;
-  for(const view of [views?.mountains,views?.foothills,views?.tower]){
+  for(const view of [views?.mountains,views?.foothills,views?.tower,views?.shelter,views?.jeeps,views?.ambient]){
     if(!view?.points?.length)continue;
     const xs=view.points.map(p=>p[0]),ys=view.points.map(p=>p[1]);
     obstacles.push({left:Math.min(...xs)-4,right:Math.max(...xs)+4,
@@ -1734,6 +1744,10 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom===ROADSIDE_SHED){
+    drawShedEntrance(ctx,renderState,preferences.video.effects?clock:0);
+    if(jeepStart!==null&&preferences.video.effects)drawPassingJeep(ctx,clock-jeepStart);
+  }
   if(renderRoom==='southern_dirt_road'||renderRoom==='tower_far_south_highway')drawDistantSearchlight(ctx,renderRoom);
   if(renderRoom==='tower_landing')drawLanding(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='base_of_tower')drawFrame(ctx,preferences.video.effects?clock:0);
@@ -2041,6 +2055,8 @@ function render() {
     drawShoreDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,wallMapPortrait.matches,renderObjects,player);
   if(renderRoom==='under_windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
     drawMillFoot(ctx,propImage(currentPlate(scenes[renderRoom].background,renderState).image),lastCommand,renderObjects,player,$('.stage').classList.contains('watching-companion'));
+  if(renderRoom===ROADSIDE_SHED&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
+    drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,$('.stage').classList.contains('watching-companion'));
   if(renderRoom==='windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
     drawLandingDetail(ctx,lastCommand,player,propImage(scenes.windmill.background.image),propImage('./assets/ranch-binoculars-v1.png'));
   if(['screen door','iron gate','outer door','front door','left door','right door'].includes(focusedItem) && pages.length && !crossing)

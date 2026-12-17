@@ -20,14 +20,14 @@ function checkArrival(from,direction,to,reverse,exits){
 }
 
 test('从四个入口抵达南部土路后，可沿来路回到对应的公路、棚边或荒地',()=>{
-  for(const [from,dir,reverse] of [[fork,'e','w'],[fork,'se','nw'],[shed,'se','nw'],[flat,'s','n']]){
+  for(const [from,dir,reverse] of [[fork,'e','w'],[fork,'se','nw'],[shed,'e','w'],[shed,'se','nw'],[flat,'s','n']]){
     const state=new GameState();state.chapter='desert';state.room=from;
     DESERT_ROOMS[from].exits(state)[dir].act(state);state.room=dirt;
     const exits=sceneExits(dirt,state);
     checkArrival(from,dir,dirt,reverse,exits);
     const westDestination=from===shed?shed:fork;
     for(const [back,to,entrance] of [['n',flat,'s'],['nw',westDestination,'se'],
-      ['w',westDestination,from===shed?'se':'e']]){
+      ['w',westDestination,'e']]){
       assert.equal(exits.find(e=>e.dir===back)?.target,to);
       checkArrival(dirt,back,to,entrance,SCENES[to].exits);
     }
