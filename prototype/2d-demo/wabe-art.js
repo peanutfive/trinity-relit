@@ -45,7 +45,7 @@ function ringAngle(symbol,time) {
   return angle;
 }
 export function renderWabeSprite(ctx,object,state,time) {
-  if(state.chapter!=='wabe' && !(state.chapter==='ranch' && object.kind==='splinter'))return false;
+  if(state.chapter!=='wabe' && !(['ranch','desert'].includes(state.chapter) && object.kind==='splinter'))return false;
   const {kind,x,y}=object;
   if(kind==='sundial_lever')return true;
   // These immovable features are part of the painted background.

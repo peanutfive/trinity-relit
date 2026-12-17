@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T319、T320。t319-reference 复现山麓没有挂带操作、放下后物品越放越远和旧档被走鹃遮挡。t269-reclimb/slope-319、slope-pack-320 和 book-320 核实原机。实走另发现木片在沙漠章没有图像，已复用随身木片图并增加实际触点像素对照。t320-release 和独立 t319t320-audit-locked 各端 57 条、九次存读。第 254 回合入南麓，逐件取回后西北返南岸 285，整批拾起后北返 279。二维 1261 项、仓库 95 项、章节和 149 场景 367 热点 586 出口通过，出口旧偏差 42 项未变。下批 t320-release/slope-entry，原机 t269-reclimb/ridge-exits-321、dirt-walk-321。南行 20 回合，沿土路向西北一拍到公路，当前沿路和举镜指令尚未接入。
+
 2026-12-18，T317、T318。原机 t269-reclimb/rim-317、rim-floor-317、water-time-317 和 silt-throws-317，t317-compare 84 项对照首句、计时、物位通过。t318-release 和独立 t317t318-audit-cast 两端各 45 条、8 次存读。脚边放下与向水面投入已分开，朝向和水花已目检。244 从南岸出发，经木片留岸黑暗往返后 260 返回，另一条木片投水 253 返回，273 携螺丝刀自组装室出发，投水再潜取回后 284 返回。二维 1257 项、仓库 95 项、章节和 149 场景 364 热点 586 出口通过，出口旧偏差 42 项不变。下批复用 t316-release/six-on-shore 与 t269-reclimb/slope-319，山麓连放三件仅隔 9 像素，走鹃位于正中。
 
 2026-12-18，T315、T316。原机 t269-reclimb/recovery-315、mixed-cargo-316、limit-316、tools-316、dive-dark-316。旧路线纸鸟的批量用词分别核过圆池塘取回后与去日本之前的纸片，未假设乘鸟后仍会带回。按原机 T187 负重档补齐夹具所穿裹尸布，保留六十四种组合和三项超重断言。t316-release、t315t316-audit-paper 每端 25 条，第 244 回合回南岸；t315t316-audit-legacy 每端 14 条；t316-compare/tool 自携工具的双端实档走明暗两线。对白遮脚与沉底位置过暗已复验。二维 1254 项、仓库 95 项、章节和 149 场景 364 热点 586 出口通过，出口旧偏差 42 项不变。下批从 t316-release/six-on-shore 及 t260-final/screwdriver-in-hand 接续，原机 t269-reclimb/rim-317、silt-throws-317、water-time-317。

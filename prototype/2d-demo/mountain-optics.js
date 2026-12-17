@@ -1,8 +1,11 @@
+import {opticActions} from './binocular-strap.js';
+
 // The reservoir and ranch yard use values 1–9. A change of room does not
 // change the optical focus, so keep using the existing saved counter.
 export const MOUNTAIN_FOCUS=Object.freeze({mountains:10,foothills:11});
 const labels={mountains:'远山',foothills:'山麓'};
 const ridges=new Set(['southern_foothills','ranch_foothills','tower_eastern_foothills']);
+export const isRidge=room=>ridges.has(room);
 const flats=new Set(['highway_eastern_desert','southern_dirt_road']);
 function targets(room){
   return ridges.has(room)?['mountains','foothills']:flats.has(room)?['mountains']:[];
@@ -34,7 +37,7 @@ export function missingMountainOptics(s,cmd){
 }
 
 export function mountainOpticsEvents(room){
-  return targets(room).map(target=>({
+  const views=targets(room).map(target=>({
     id:room+'_optics_'+target,match:{verb:['mountain_focus'],noun:[target]},
     when:s=>s.has('binoculars')||s.inRoom('binoculars'),
     act(s,eng){
@@ -51,4 +54,5 @@ export function mountainOpticsEvents(room){
       eng.print(en+'Peering closely, you can see that the '+target+' are barren and featureless.\n\n'+cn+'仔细望去，'+name+'一片荒芜，看不出有什么特别之处。');
     },text:'',
   }));
+  return views.length?[...opticActions,...views]:views;
 }

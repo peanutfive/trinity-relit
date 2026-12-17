@@ -1,5 +1,6 @@
 import { ITEMS } from './exploration-items.js';
 import { LOGICAL_SIZE, isSegmentWalkable } from './world.js';
+import {isRidge} from './mountain-optics.js';
 
 const interiors = new Set(['kitchen', 'se_room', 'nw_room', 'spare_room', 'bedroom', 'bathroom', 'hallway', 'icehouse','assembly_room','closet','edge_reservoir']);
 const possessions = new Set(['inventory', 'pocket', 'worn']);
@@ -10,6 +11,13 @@ const direction = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] };
 // per item in the original display area of each room.
 function legacyFloorPoint(id, [baseX, baseY], room) {
   const index = catalogue.indexOf(id);
+  // Old foothill saves have no coordinates. Spread the contents of a
+  // typical landing pack around the bird's former resting spot.
+  if(isRidge(room)){
+    const point={binoculars:[180,195],splinter:[192,245],paper_bird:[252,245],
+      spade:[119,209],ruby:[285,228],bandage:[132,245],screwdriver:[166,252]}[id];
+    if(point)return {x:point[0],y:point[1]};
+  }
   // A full-size room's fallback grid would put restored items beyond the
   // walls of the closet. Keep each slot on the boards, clear of the sill.
   if(room==='closet')return {x:201+(index%10)*8,y:170+Math.floor(index/10)*7};
@@ -17,7 +25,7 @@ function legacyFloorPoint(id, [baseX, baseY], room) {
 }
 
 export function indoorFloorPoint(state, id, anchor) {
-  if (!interiors.has(state.room)) return null;
+  if (!interiors.has(state.room)&&!isRidge(state.room)) return null;
   const key = `ranch_floor_${state.room}_${id}`;
   const x = state.cnt(key + '_x'), y = state.cnt(key + '_y');
   if (x > 0 && x < LOGICAL_SIZE.width && y > 0 && y < LOGICAL_SIZE.height) return { x, y };
@@ -51,13 +59,14 @@ export function nearbyDrop(player, scene, occupied,keepVisible=false) {
 }
 
 export function rememberIndoorDrops(before, state, scene) {
-  if (state.chapter !== 'ranch' || !interiors.has(state.room) || before.room !== state.room) return;
+  const slope=isRidge(state.room);
+  if ((!slope&&!interiors.has(state.room)) || before.room !== state.room) return;
   const revealed=state.room==='assembly_room'&&state.hasFlag('assembly_paper_lifted')&&!before.flags?.includes('assembly_paper_lifted');
   const dropped = state.roomItems().filter(id => Object.hasOwn(ITEMS, id) &&
     (possessions.has(before.itemLoc[id]) || revealed&&id==='screwdriver'));
   if (!dropped.length) return;
   const occupied = before.visual.hotspots.filter(object =>
-    object.kind==='companion_bird'||(before.itemLoc[object.itemId] === state.room && state.inRoom(object.itemId)));
+    object.kind==='companion_bird'||(slope&&!object.itemId)||(before.itemLoc[object.itemId] === state.room && state.inRoom(object.itemId)));
   for (const id of dropped) {
     const key = `ranch_floor_${state.room}_${id}`;
     let point = nearbyDrop(before.visual.player, scene, occupied,true);

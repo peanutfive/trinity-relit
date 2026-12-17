@@ -37,15 +37,15 @@ export function recoverBinoculars(s){
   }
 }
 
-function retrieve(s,id,batch){
+function retrieve(s,id,batch,names=salvageNames){
   const sheet=id==='paper_bird'&&s.hasFlag('bird_unfolded');
-  const noun=sheet?'piece of paper':salvageNames[id],label=sheet?'纸片':ITEMS[id]?.cn??'溺死的旅鼠';
+  const noun=sheet?'piece of paper':names[id],label=sheet?'纸片':ITEMS[id]?.cn??'溺死的旅鼠';
   if(s.carrying(id)){
     return ["You're already holding the "+noun+'.','你已经拿着'+label+'了。'];
   }
   const heavy=cargoTooHeavy(s,id);
   if(!heavy){
-    if(id==='binoculars')recoverBinoculars(s);
+    if(id==='binoculars'&&s.room==='underwater')recoverBinoculars(s);
     else s.take(id);
   }
   const brief=batch||sheet||s.room==='edge_reservoir'||['watch','credit_card','shroud','screwdriver'].includes(id);
@@ -54,8 +54,8 @@ function retrieve(s,id,batch){
   return batch?['The '+noun+': '+en,label+' · '+cn]:[en,cn];
 }
 
-export function collectCargo(s,eng,targets,batch){
-  const lines=targets.map(id=>retrieve(s,id,batch));
+export function collectCargo(s,eng,targets,batch,names){
+  const lines=targets.map(id=>retrieve(s,id,batch,names));
   eng.print(lines.map(([en])=>en).join(' ')+'\n\n'+lines.map(([,cn])=>cn).join(' '));
 }
 

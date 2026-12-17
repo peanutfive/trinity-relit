@@ -7,6 +7,7 @@ import {parseKitchenPipes,handleKitchenPipes} from './kitchen-pipes.js';
 import {noteSoutheastCrossing,southeastPassage} from './southeast-gate.js';
 import {handleSalvage} from './reservoir-salvage.js';
 import {parseWaterCargo,handleWaterCargo} from './reservoir-cargo.js';
+import {parseSlopePack,handleSlopePack} from './slope-pack.js';
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
 import {parseBankObservation,freeBankObservation} from './reservoir-observation.js';
@@ -121,6 +122,8 @@ class ExplorationParser extends Parser {
     const state=this.currentState();
     const waterCargo=parseWaterCargo(state,text);
     if(waterCargo)return waterCargo;
+    const pack=parseSlopePack(state,text);
+    if(pack)return pack;
     const millView=parseMillFoot(state,text);
     if(millView)return millView;
     const fixture=parseKitchenPipes(state,text)||parseCrater(state,text)||parseTowerView(state,text)||parseBulb(state,text)||parseShackRope(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
@@ -520,6 +523,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleSlopePack(this.state,this,command))return true;
     if(handleWaterCargo(this.state,this,command)){
       if(this.state.room==='underwater'&&!reservoirBottomLit(this.state))tickBreath(this.state,this);
       return true;

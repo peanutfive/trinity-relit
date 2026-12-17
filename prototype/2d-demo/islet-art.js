@@ -78,6 +78,17 @@ function passengersInBoat(ctx,layout) {
 }
 
 export function renderIsletSprite(ctx, object, state, time = 0) {
+  if(object.kind==='ridge_ground'){
+    // Scattered chips of shale mark the patch of ground the player can inspect.
+    ctx.save();ctx.translate(object.x,object.y);
+    for(const [x,y,r] of [[-12,1,1.5],[-6,-3,2.2],[-3,1,3.5],[3,2,1.4],[7,-2,2.7],[11,1,1.1]]){
+      ctx.fillStyle='#492d3380';ctx.beginPath();ctx.ellipse(x+1,y+.4,r*1.4,r*.38,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#735456';ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x-r*.3,y-r*.84);
+      ctx.lineTo(x+r*.65,y-r*.5);ctx.lineTo(x+r,y);ctx.closePath();ctx.fill();
+      ctx.fillStyle='#dcaa84';ctx.fillRect(x-r*.36,y-r*.8,r*.8,.55);
+    }
+    ctx.restore();return true;
+  }
   if(object.kind==='ladder_traveller'){
     const visual=object.visualOptions;
     paintCharacter(ctx,object.x,object.y,'#bca071',visual.facing,visual.phase,false,

@@ -759,7 +759,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       stopMovement();
     }
     castIntoPool=!moved&&preferences.video.effects?waterCast(before,destination,clock):null;
-    if(!moved && destination.chapter==='ranch')rememberIndoorDrops(before,destination,navigationScene());
+    if(!moved && ['ranch','desert'].includes(destination.chapter))rememberIndoorDrops(before,destination,navigationScene());
     if(!moved && destination.room==='shallow_crater')rememberCraterSpade(before,destination,navigationScene());
     if(!moved && before.itemLoc.coconut!==destination.itemAt('coconut')
       && destination.inRoom('coconut') && destination.hasFlag('pacific_coconut_retrieved')){

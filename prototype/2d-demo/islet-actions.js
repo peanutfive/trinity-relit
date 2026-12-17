@@ -1,5 +1,5 @@
 import { isletDoorView } from './islet-shadow.js';
-import {mountainOpticsCommand} from './mountain-optics.js';
+import {mountainOpticsCommand,isRidge} from './mountain-optics.js';
 import { groundItems, carriedItemActions } from './loose-items.js';
 import { ferryView } from './ferry-state.js';
 import { ferryShoreGeometry, FERRY_ABOARD_POINTS } from './ferry-visual-layout.js';
@@ -58,6 +58,14 @@ export function getIsletHotspots(state,options={}) {
   if (!layout) return [];
   if(layout.cabin)return [...cabinHotspots(state,layout),...groundItems(state,layout.looseAnchor,['wallet'])];
   const objects = [];
+  if(isRidge(room)){
+    const id=room+':gravel';
+    const gather=options.observed?.has(id)&&state.roomItems().length>0;
+    const label=gather?'拾起散物':'低头看';
+    objects.push({id,kind:'ridge_ground',x:153,y:223,radius:16,label:'砂砾地',
+      pointerShape:{kind:'ellipse',x:153,y:223,rx:15,ry:9,priority:-1},
+      physicalHint:label,actions:[action(label,gather?'take all':'look down')]});
+  }
   if (chapter === 'desert' && layout.lookouts) {
     const labels = {tower:'远塔', mountains:'山脊', foothills:'山麓', trail:'土路', road:'铺面公路', framework:'钢架',
       'dirt road':'土路','south road':'南北公路','southeast road':'东南公路','southwest road':'西南公路',
