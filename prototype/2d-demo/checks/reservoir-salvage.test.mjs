@@ -4,11 +4,14 @@ import {atTower,restore} from './desert-road-fixture.mjs';
 import {desertClockView} from '../desert-clock.js';
 import {getHotspots} from '../interaction-catalog.js';
 import {cargoTooHeavy} from '../reservoir-salvage.js';
+import {pointerTarget} from '../interaction-targets.js';
 
 const pool='reservoir',bottom='underwater';
 const items=['cage','binoculars','spade','splinter','ruby','bandage'];
 async function dive({lit=true}={}){
   const g=await atTower();
+  // The recorded 64 pickup permutations start with both garments worn.
+  g.state.wear('shroud');
   for(const id of ['cage','ruby','bandage'])g.state.take(id);
   if(lit)g.state.take('splinter');
   g.state.moveItem('lemming','cage');g.state.setFlag('cage_has_lemming');
@@ -99,4 +102,64 @@ test('有光时水底看到的绷带和上岸后交给走鹃的是同一条灰�
   const g=await dive();
   assert.match(await act(g,'examine bandage'),/broad strip of gray cloth.*宽宽的灰布/s);
   assert.ok(g.state.inRoom('bandage'));
+});
+
+test('从木台落下的纸只有一份，整批打捞保留折叠状态，乘鸟后不再凭空出现',async()=>{
+  for(const form of ['paper bird','piece of paper','destroyed']){
+    const g=await atTower(),s=g.state;
+    if(form!=='destroyed')s.take('paper_bird');else s.destroy('paper_bird');
+    if(form==='piece of paper')s.setFlag('bird_unfolded');
+    s.wear('shroud');s.toPocket('credit_card');
+    for(const id of ['bandage','splinter','ruby'])s.take(id);
+    for(const cmd of ['run se','run se','run e','run e','run se','u','take binoculars','d'])await g.processInput(cmd);
+    const objects=getHotspots(s).filter(o=>o.itemId),light=objects.find(o=>o.itemId==='splinter');
+    for(const o of objects){
+      assert.equal(pointerTarget(objects,o.pointerShape),o);
+      assert.ok(Math.hypot(o.x-light.x,o.y-light.y)<70,o.itemId);
+    }
+    const bird=objects.find(o=>o.itemId==='paper_bird');
+    assert.equal(bird?.label,form==='destroyed'?undefined:form==='paper bird'?'纸鸟':'纸片');
+    await act(g,'examine bottom');
+    const lines=await act(g,'打捞散物');
+    if(bird)assert.ok(lines.includes('The '+form+': Taken.'));
+    else assert.doesNotMatch(lines,/paper/);
+    assert.equal(s.itemAt('paper_bird'),bird?'inventory':'destroyed');
+    assert.equal(s.hasFlag('bird_unfolded'),form==='piece of paper');
+    assert.ok(s.wearing('watch')&&s.wearing('shroud')&&s.inPocket('credit_card'));
+    assert.deepEqual(s.roomItems(),[]);
+    const copy=await restore(g.serialize());
+    await act(copy,'u',pool);
+    assert.equal(copy.state.itemAt('paper_bird'),s.itemAt('paper_bird'));
+  }
+});
+
+test('从装配室带来的工具与笼子同受重量限制，挂镜再潜可取，黑暗中不能凭名字找回',async()=>{
+  const g=await atTower(),s=g.state;
+  s.wear('shroud');
+  for(const id of ['cage','splinter','bandage','ruby','screwdriver'])s.take(id);
+  for(const cmd of ['run se','run se','run e','run e','run se','u','take binoculars','d'])await g.processInput(cmd);
+  assert.match(await act(g,'take all'),/screwdriver: Your load is too heavy/);
+  assert.deepEqual(s.roomItems(),['screwdriver']);
+  assert.match(await act(g,'take screwdriver'),/too heavy/);
+  await act(g,'wear binoculars',pool);
+  await act(g,'d');
+  const saved=await restore(g.serialize());
+  assert.match(await act(g,'take screwdriver'),/Taken/);
+  assert.match(await act(saved,'take all'),/The screwdriver: Taken/);
+  assert.ok(g.state.carrying('screwdriver')&&saved.state.carrying('screwdriver'));
+  const dark=await dive({lit:false});
+  dark.state.placeItem('screwdriver',bottom);
+  for(const cmd of ['examine screwdriver','take screwdriver','拿起螺丝刀','take all']){
+    assert.match(await act(dark,cmd,bottom,0),/too dark/);
+    assert.ok(dark.state.inRoom('screwdriver'));
+  }
+});
+
+test('手里的腕表、裹尸布和信用卡能随同落水，但捞起时不会自行穿戴或装入口袋',async()=>{
+  const g=await atTower(),s=g.state;
+  for(const id of ['watch','shroud','credit_card','bandage','splinter'])s.take(id);
+  for(const cmd of ['run se','run se','run e','run e','run se','u','take binoculars','d'])await g.processInput(cmd);
+  const lines=await act(g,'take all');
+  assert.match(lines,/wristwatch: Taken.*burial shroud: Taken.*credit card: Taken/s);
+  for(const id of ['watch','shroud','credit_card'])assert.ok(s.carrying(id));
 });

@@ -1,13 +1,15 @@
 import {ITEMS} from '../js/data/items.js';
+import {pickupTooHeavy} from './item-mass.js';
 
 // The order matters when a later object would put the swimmer over the limit.
-// Only these loose objects and the accessible contents of the cage have been
-// verified together. Other items keep their own individual interactions.
+// Worn items and pocket contents never enter the list. Some older routes
+// still carry the paper from the park. Never create it after the flight.
 const names={cage:'birdcage',dead_lemming:'dead lemming',binoculars:'pair of binoculars',
-  spade:'spade',splinter:'splinter',bandage:'bandage',ruby:'ruby'};
+  watch:'wristwatch',spade:'spade',splinter:'splinter',shroud:'burial shroud',
+  bandage:'bandage',ruby:'ruby',screwdriver:'screwdriver',credit_card:'credit card',paper_bird:'paper bird'};
 export const bandageDescription="It's a broad strip of gray cloth.\n\n这是一条宽宽的灰布。";
 const order=Object.keys(names);
-const aliases=new Map();
+const aliases=new Map([['piece of paper','paper_bird'],['纸片','paper_bird']]);
 for(const id of order){
   if(id==='dead_lemming')continue; // Opening the cage / reaching in has its own rules.
   for(const word of [...ITEMS[id].aliases,names[id]])aliases.set(word,id);
@@ -21,14 +23,10 @@ function available(s,id){
 
 export const hasSubmergedCargo=s=>order.some(id=>available(s,id));
 
-// Tested with every subset of the six recoverable objects, including the
-// last item changing order. Worn binoculars and an empty cage free capacity.
+// A closed cage still carries its contents. Wearing the glasses, leaving
+// a tool behind or changing the shroud can change the last successful pickup.
 export function cargoTooHeavy(s,id){
-  const held=key=>id===key||s.carrying(key);
-  return s.carryCount()>=8||(
-    held('cage')&&(s.itemAt('dead_lemming')==='cage'||held('dead_lemming'))&&
-    held('binoculars')&&held('spade')&&held('splinter')&&(held('bandage')||held('ruby'))
-  );
+  return s.carryCount()>=8||pickupTooHeavy(s,id);
 }
 
 export function recoverBinoculars(s){
@@ -40,7 +38,8 @@ export function recoverBinoculars(s){
 }
 
 function retrieve(s,id,batch){
-  const noun=names[id],label=ITEMS[id]?.cn??'溺死的旅鼠';
+  const sheet=id==='paper_bird'&&s.hasFlag('bird_unfolded');
+  const noun=sheet?'piece of paper':names[id],label=sheet?'纸片':ITEMS[id]?.cn??'溺死的旅鼠';
   if(s.carrying(id)){
     return ["You're already holding the "+noun+'.','你已经拿着'+label+'了。'];
   }
@@ -49,7 +48,8 @@ function retrieve(s,id,batch){
     if(id==='binoculars')recoverBinoculars(s);
     else s.take(id);
   }
-  const en=heavy?'Your load is too heavy.':batch?'Taken.':'You pick up the '+noun+'.';
+  const brief=batch||sheet||['watch','credit_card','shroud','screwdriver'].includes(id);
+  const en=heavy?'Your load is too heavy.':brief?'Taken.':'You pick up the '+noun+'.';
   const cn=heavy?'负重太大，拿不动了。':batch?'已拿起。':'你拾起了'+(id==='binoculars'?'那副':'')+label+'。';
   return batch?['The '+noun+': '+en,label+' · '+cn]:[en,cn];
 }

@@ -27,7 +27,13 @@ const layouts = {...RANCH_PERIMETER_LAYOUT,...RANCH_RESERVOIR_LAYOUT,
   ...RANCH_WINDMILL_LANDING_LAYOUT,...RANCH_WATER_LAYOUT,...RANCH_DECK_LAYOUT,...RANCH_EAST_YARDS_LAYOUT,
   ...RANCH_HOUSE_ACCESS_LAYOUT,...RANCH_KITCHEN_LAYOUT,...RANCH_CLOSET_LAYOUT};
 
-const ROOM_ITEM_SLOTS={splinter:[293,154],paper_bird:[276,182],umbrella:[247,133],bag:[333,190],ball:[348,145]};
+// Keep the fall's scattered cargo inside the pool of light. Stable positions
+// leave the painted bottom and both swimming approaches free after a pickup.
+const ROOM_ITEM_SLOTS={
+  splinter:[293,154],paper_bird:[276,182],umbrella:[247,133],bag:[333,190],ball:[348,145],
+  bandage:[302,196],spade:[252,158],ruby:[266,128],screwdriver:[290,121],
+  cage:[220,145],dead_lemming:[215,195],watch:[318,114],shroud:[235,104],credit_card:[247,191]
+};
 function reserveSiltSlot(id){
   // All item IDs have a stable index in the chapter's inventory catalogue.
   const index=Object.keys(ITEMS).indexOf(id);
@@ -319,6 +325,10 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
       const slot=ROOM_ITEM_SLOTS[object.itemId] ?? reserveSiltSlot(object.itemId);
       object.x=slot[0];object.y=slot[1];
       object.pointerShape={...object.pointerShape,x:object.x,y:object.y-3};
+      if(object.itemId==='paper_bird'&&state.hasFlag('bird_unfolded')){
+        object.label='纸片';
+        object.actions=[{label:'查看',command:'examine paper'},{label:'拿取',command:'take paper'}];
+      }
     }
   }
   return [...objects,...loose];

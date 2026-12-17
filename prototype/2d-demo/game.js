@@ -575,12 +575,13 @@ function paintDialog() {
   // Measure the actual panel: on portrait screens it usually clears the scene.
   const checkCrater=engine.state.room==='shallow_crater'&&['look down','take spade','drop spade'].includes(lastCommand);
   const checkMill=engine.state.room==='under_windmill'&&player.y>135&&/^(?:look |examine |touch |listen |push |pull )/.test(lastCommand);
-  if((checkCrater||checkMill)&&!flareStage&&!ending.pending){
+  const checkSwimmer=engine.state.room==='underwater'&&player.y>160;
+  if((checkCrater||checkMill||checkSwimmer)&&!flareStage&&!ending.pending){
     const stage=$('.stage');
     stage.classList.remove('watching-companion');
     const rect=canvas.getBoundingClientRect(),panel=$('#dialogue').getBoundingClientRect();
     const feet=[player.y,...objects().filter(o=>o.kind==='companion_bird'||o.itemId).map(o=>o.y)];
-    if(rect.top+(Math.max(...feet)+4)*rect.height/288>panel.top)
+    if(rect.top+(Math.max(...feet)+(checkSwimmer?15:4))*rect.height/288>panel.top)
       stage.classList.add('watching-companion');
   }
 }

@@ -1,6 +1,6 @@
 import {benchCommand,onPaper,paperChoices,paperListing,scoreScrewdriver,tableAction,tableInput,tableRefusal} from './ranch-paper-items.js';
 import {pickupTooHeavy} from './item-mass.js';
-import {nextEmptySearch} from './ranch-story.js';
+import {nextEmptySearch,reservoirBottomLit} from './ranch-story.js';
 
 const room='assembly_room',tool='screwdriver';
 const found='assembly_paper_lifted',scored='assembly_screwdriver_scored';
@@ -51,7 +51,8 @@ export function parseWorkbench(s,raw){
   if(!action)return null;
   const isTool=['take','drop','inspect','pocket','unpack'].includes(action);
   if(!here&&!isTool)return null;
-  if(s.room==='kitchen'&&s.inRoom(tool)&&action==='take')return {type:'simple',verb:'take',noun:tool};
+  if(['kitchen','underwater'].includes(s.room)&&s.inRoom(tool)&&action==='take')return {type:'simple',verb:'take',noun:tool};
+  if(s.room==='underwater'&&s.inRoom(tool)&&action==='inspect'&&!reservoirBottomLit(s))return {type:'simple',verb:'examine',noun:tool};
   return {type:'simple',verb:'bench_action',noun:isTool?tool:'workbench',action};
 }
 export function freeWorkbench(s,cmd){

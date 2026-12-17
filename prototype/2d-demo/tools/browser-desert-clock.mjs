@@ -33,13 +33,15 @@ const yardEdge=process.argv.includes('--yard-edge');
 const bothBanks=process.argv.includes('--both-banks');
 const millFoot=process.argv.includes('--mill-foot');
 const landingGlass=process.argv.includes('--landing-glass');
+const siltRecovery=process.argv.includes('--silt-recovery');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=landingGlass?join(evidence,'t312-release',device+'-early-intact-landing.json')
+  const entry=siltRecovery?join(evidence,'t314-release',device+'-optics-fall.json')
+    :landingGlass?join(evidence,'t312-release',device+'-early-intact-landing.json')
     :millFoot?join(evidence,'t311-mill-early',device+'-mill-from-north.json')
     :bothBanks?join(evidence,'t308-check',device+'-early-yard.json')
     :yardEdge?join(evidence,'t306-final',device+'-yard-from-deck.json')
@@ -184,6 +186,12 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(siltRecovery){
+      const {playSiltRecovery}=await import('./browser-silt-recovery.mjs');
+      await playSiltRecovery({page,touch,entry,load,checkpoint,perform,point,until,click,menu,state,tick,shot,records,
+        direct:join(evidence,'t314-release',device+'-direct-fall.json')});
+      return;
+    }
     if(landingGlass){
       const {playLandingGlass}=await import('./browser-landing-glass.mjs');
       await playLandingGlass({page,touch,entry,load,checkpoint,perform,point,until,click,state,tick,shot,records,
