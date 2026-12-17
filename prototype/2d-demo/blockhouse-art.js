@@ -21,9 +21,9 @@ export function drawCrossingBeam(c,direction,age){
   c.fillStyle=haze;c.beginPath();c.moveTo(-420,-129);c.lineTo(11,-34);c.lineTo(8,32);c.lineTo(-420,-106);c.fill();
   c.restore();
 }
-export function drawBlockhouse(c,resolve,wake,t){
+export function drawBlockhouse(c,resolve,wake,t,yawn=null){
   const up=wake>=.21;
-  const dog=resolve(up?'./assets/shepherd-alert-v1.png':'./assets/shepherd-lying-v1.png');
+  const dog=yawn||resolve(up?'./assets/shepherd-alert-v1.png':'./assets/shepherd-lying-v1.png');
   c.save();c.translate(162,75);
   const turn=clamp((wake-.32)/1.52);
   c.rotate(-.208+.71*turn*turn*(3-2*turn));
@@ -85,27 +85,38 @@ export function perchedPose(elapsed,age){
 
 const inspections=new Map([
   ['examine dog',[139,151.5,6.5]],['touch dog',[147,151.5,6.5]],
+  ['talk to dog',[149,151.5,6.5]],
   ['listen to dog',[142,151.5,6.5]],['examine roadrunner',[151,149.5,7.3]],
   ['examine blockhouse',[121,120,1.92]],['examine searchlight',[174,77,4.4]],
   ['examine road',[303,167,1.85]],
 ]);
 const smooth=u=>clamp(u)**2*(3-2*clamp(u));
 // Draw a single first-person view from the same world anchors as the wide shot.
-export function drawBlockhouseInspection(c,resolve,plate,command,bird,drawBird,elapsed,topPanel){
+export function drawBlockhouseInspection(c,resolve,plate,command,bird,drawBird,elapsed,topPanel,disturbed=false){
   const focus=inspections.get(command);
   if(!focus||!plate?.naturalWidth||!resolve('./assets/shepherd-lying-v1.png')?.naturalWidth)return false;
-  const [x,y,z]=focus,cy=topPanel?190:111,t=elapsed??0;
+  const [x,y,z]=disturbed?[146,150,6.15]:focus,cy=topPanel?190:111,t=elapsed??0;
+  const contact=command==='touch dog';
+  // Allow the hand to draw back before the muzzle rises. With motion
+  // disabled the whole beat is represented by the raised head.
+  const age=t-(contact?.94:.27);
+  const raised=disturbed&&(elapsed===null||(age>=0&&age<1.15));
+  const yawn=raised&&resolve('./assets/shepherd-yawn-v1.png');
   const left=Math.max(480-480*z,Math.min(0,240-x*z));
   const top=Math.max(288-288*z,Math.min(0,cy-y*z));
   c.save();c.imageSmoothingEnabled=true;
   c.translate(left,top);c.scale(z,z);
   c.drawImage(plate,0,0,480,288);
-  drawBlockhouse(c,resolve,-1,t);
-  if(bird)drawBird(c,{...perchedPose(elapsed===null?Infinity:.62+t,-1),...bird.visualOptions},t,elapsed===null,resolve);
-  if(command==='touch dog'){
+  drawBlockhouse(c,resolve,-1,t,yawn);
+  if(bird){
+    const pose=perchedPose(elapsed===null?Infinity:.62+t,-1);
+    if(yawn){pose.x=152.7;pose.y=152.1;pose.bend=0;}
+    drawBird(c,{...pose,...bird.visualOptions},t,elapsed===null,resolve);
+  }
+  if(contact&&!(disturbed&&elapsed===null)){
     const hand=resolve('./assets/shepherd-hand-v1.png');
     if(hand?.naturalWidth){
-      const gap=elapsed===null?0:20*(1-smooth(t/.42))+6*smooth((t-.68)/.23);
+      const gap=elapsed===null?0:20*(1-smooth(t/.42))+(disturbed?29:6)*smooth((t-.68)/.23);
       const k=26/512;
       c.drawImage(hand,159.4+gap-11*k,160.25+gap*.42-44*k,512*k,288*k);
     }

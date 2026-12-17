@@ -13,13 +13,41 @@ const narration=bil('The roadrunner notices the German shepherd and perches on i
 const revisit=bil("The roadrunner remembers an especially tasty sand flea, returns to the dog's head and continues pecking where it left off.",
   '走鹃惦记着一只格外美味的沙蚤，跳回狗头上，继续在上次停下的地方啄起来。');
 
+const alarmEn='"Nice puppy," you mumble. The 110-pound "puppy" strains against its chain, opens its toothy maw and starts a commotion worthy of an American Kennel Club convention. You stumble backwards to hide as the searchlight sweeps across the road. '+haltEn+
+    ' The figure near the blockhouse studies you in the searchlight\'s glare. "You... you some kinda spy or somethin\'?"'+detentionEn;
+const alarmCn='“乖狗狗。”你嘟囔着。这条一百一十磅的“狗狗”把链子绷得笔直，露出满口尖牙，闹出的动静足够开一场美国养犬俱乐部大会。探照灯扫过公路，你踉跄着后退，想躲起来。'+haltCn+
+    '碉堡旁的人影借着刺眼的灯光打量你。“你……你是间谍还是什么人？”'+detentionCn;
+const heard='shepherd_heard_voice',voice='shepherd_woke_to_voice',touch='shepherd_woke_to_touch';
+const growl=bil("The German shepherd curls its lip and rumbles at the sound of your voice. But you didn't wake it up... this time.",
+  '德国牧羊犬听见你的声音，龇了龇牙，喉咙里发出低鸣。不过这一次……你没把它弄醒。');
+
 export function dogEndingIntro(s){
-  const again=s.hasFlag?.(back)??s.flags?.includes?.(back);
+  const flag=id=>s.hasFlag?.(id)??s.flags?.includes?.(id);
+  if(flag(voice)||flag(touch)){
+    const tapped=flag(touch);
+    return bil('The German shepherd lifts a heavy eyelid '+(tapped?'at your touch.':'at the sound of your voice.')+
+      ' It peers at you for a moment, yawns and drifts back to sleep. You wipe the sweat from your brow.\n'+
+      'CLICK. A set of long, white fangs snaps together, an inch shy of your left leg. Looks as if sleepytime is over. '+alarmEn,
+      (tapped?'你刚碰到它，':'听到你的声音，')+'德国牧羊犬抬起沉重的眼皮。它盯着你看了一会儿，打了个哈欠，又睡着了。你抹去额头的汗。\n'+
+      '咔嚓！两排雪白的长獠牙猛地合拢，离你的左腿只差一英寸。看来它睡够了。\n'+alarmCn);
+  }
+  const again=flag(back);
   return bil('The shepherd lifts an eyelid and peeks up at the bird'+(again?'':' perched on its head')+
-    '. Its expression hardens from sleepy distraction to annoyance... and then to outrage! In a single motion, the monster bounds to its feet and snaps at the roadrunner. The bird digs deep and holds on for dear life as the dog whirls in a frenzied circle, trying to throw off the squalling pest. Then the dog sees you. "Nice puppy," you mumble. The 110-pound "puppy" strains against its chain, opens its toothy maw and starts a commotion worthy of an American Kennel Club convention. You stumble backwards to hide as the searchlight sweeps across the road. '+haltEn+
-    ' The figure near the blockhouse studies you in the searchlight\'s glare. "You... you some kinda spy or somethin\'?"'+detentionEn,
-    '牧羊犬掀起一只眼皮，向上瞄了瞄'+(again?'那只鸟':'栖在头顶的鸟')+'。睡眼惺忪的神情渐渐变成了恼怒……继而勃然大怒！它猛地蹿起来，张嘴就咬。走鹃死死扣住爪子，狗发疯似的原地打转，想把这只尖叫的捣蛋鬼甩下来。接着，狗看见了你。\n“乖狗狗。”你嘟囔着。这条一百一十磅的“狗狗”把链子绷得笔直，露出满口尖牙，闹出的动静足够开一场美国养犬俱乐部大会。探照灯扫过公路，你踉跄着后退，想躲起来。'+haltCn+
-    '碉堡旁的人影借着刺眼的灯光打量你。“你……你是间谍还是什么人？”'+detentionCn);
+    '. Its expression hardens from sleepy distraction to annoyance... and then to outrage! In a single motion, the monster bounds to its feet and snaps at the roadrunner. The bird digs deep and holds on for dear life as the dog whirls in a frenzied circle, trying to throw off the squalling pest. Then the dog sees you. '+alarmEn,
+    '牧羊犬掀起一只眼皮，向上瞄了瞄'+(again?'那只鸟':'栖在头顶的鸟')+'。睡眼惺忪的神情渐渐变成了恼怒……继而勃然大怒！它猛地蹿起来，张嘴就咬。走鹃死死扣住爪子，狗发疯似的原地打转，想把这只尖叫的捣蛋鬼甩下来。接着，狗看见了你。\n'+alarmCn);
+}
+
+// Addressing the sleeper once is free. A second disturbance interrupts
+// immediately, before the ordinary turn in which the bird annoys the dog.
+export function handleDogVoice(s,e,command){
+  if(s.room!==BLOCKHOUSE)return false;
+  const tapped=command.verb==='blockhouse_detail'&&command.noun==='pet';
+  if(command.verb!=='shepherd_voice'&&!(tapped&&s.hasFlag(heard)))return false;
+  if(command.noun==='soft'&&!s.hasFlag(heard)){
+    s.setFlag(heard);e.print(growl);return true;
+  }
+  s.setFlag(tapped?touch:voice);s.setFlag(DOG_ENDING);s.dead=true;
+  e.print(dogEndingIntro(s));return true;
 }
 
 export function blockhouseRoom(road,horizonEvents,north,crossroads,south){

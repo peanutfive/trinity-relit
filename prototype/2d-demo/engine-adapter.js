@@ -12,7 +12,7 @@ import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottag
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
 import {ROADSIDE_SHED} from './roadside-shed-story.js';
 import {shedQuestion,answerShed,interruptShedObservation} from './shed-choice.js';
-import {BLOCKHOUSE,parseBlockhouse,blockhouseRefusal,departingDog,finishBlockhouse} from './blockhouse-story.js';
+import {BLOCKHOUSE,parseBlockhouse,blockhouseRefusal,handleDogVoice,departingDog,finishBlockhouse} from './blockhouse-story.js';
 import {parseBankObservation,freeBankObservation} from './reservoir-observation.js';
 import {parseLandingObservation,missingLandingView} from './windmill-landing-observation.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
@@ -340,6 +340,7 @@ class ExplorationEngine extends GameEngine {
     const state = this.state;
     const dogWarning=blockhouseRefusal(state,command);
     if(dogWarning){this.print(dogWarning);return true;}
+    if(handleDogVoice(state,this,command))return true;
     const missingTool=freeWorkbench(state,command);
     if(command.verb==='cupboard_action'&&command.action==='missing'){
       this.print("You're not holding a screwdriver.\n\n你手里没有螺丝刀。");return true;

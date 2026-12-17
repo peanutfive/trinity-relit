@@ -548,7 +548,7 @@ function paintDialog() {
     const line=pages[pageIndex];
     if(pageIndex===0)blockhouseLook=clock;
     if(dogHop===Infinity&&/走鹃发现了德国牧羊犬|走鹃惦记着|roadrunner (notices|remembers)/.test(line))dogHop=clock;
-    if(dogWake===Infinity&&/牧羊犬掀起|shepherd lifts an eyelid/.test(line))dogWake=clock;
+    if(dogWake===Infinity&&/牧羊犬掀起|shepherd lifts an eyelid|咔嚓！两排|CLICK\. A set/.test(line))dogWake=clock;
   }
   if(jeepStart===null&&jeepPassingPage(pages[pageIndex]))jeepStart=clock;
   let cue=towerCue(pages[pageIndex]);
@@ -1772,10 +1772,11 @@ function render() {
     return;
   }
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
-  if(renderRoom===BLOCKHOUSE&&!crossing&&ending.pending&&dogWake===Infinity&&pages.length&&!inventoryOpen&&!desertFlare&&
+  if(renderRoom===BLOCKHOUSE&&!crossing&&(ending.pending||lastCommand==='talk to dog')&&dogWake===Infinity&&pages.length&&!inventoryOpen&&!desertFlare&&
     drawBlockhouseInspection(ctx,propImage,propImage(scenes[renderRoom].background.image),lastCommand,
       renderObjects.find(o=>o.kind==='companion_bird'),drawRoadrunner,
-      preferences.video.effects?clock-blockhouseLook:null,$('.stage').classList.contains('watching-companion')))return;
+      preferences.video.effects?clock-blockhouseLook:null,$('.stage').classList.contains('watching-companion'),
+      renderState.hasFlag('shepherd_woke_to_voice')||renderState.hasFlag('shepherd_woke_to_touch')))return;
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
   if(renderRoom==='tower_desert_crossroads'&&roadBeam)

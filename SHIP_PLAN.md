@@ -855,8 +855,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T338 十字路口南部荒地的北、东北和东三处返程及恢复。
 - [x] T339 碉堡与探照灯下的观察。
 - [x] T340 牧羊犬与走鹃的近处动作和近景。[双端实走](prototype/2d-demo/tools/browser-blockhouse-detail.mjs)
-- [ ] T341 轻声招呼后的在场、存读与离开。
-- [ ] T342 再次惊扰牧羊犬的不同反应及恢复。
+- [x] T341 轻声招呼后的在场、存读与离开。
+- [x] T342 再次惊扰牧羊犬的不同反应及恢复。[双端实走](prototype/2d-demo/tools/browser-blockhouse-voice.mjs)
+- [ ] T343 让犬鼻前放下的物品与原版反馈一致。
+- [ ] T344 把同一物品交给走鹃的不同反馈与恢复。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

@@ -134,6 +134,61 @@ test('碉堡七个近景的触点和脚下 F 对应一致，近景中只有一�
   }
   assert.equal(drawBlockhouseInspection(null,resolve,plate,'look'),false);
 });
+test('轻唤、听声与触碰互不抢占，第一次轻唤后可原地存读并绕行',async()=>{
+  const g=await atFlat();await go(g,'run nw',house,20);
+  const before=g.serialize(),objects=getHotspots(g.state);
+  const spot=pointerTarget(objects,{x:163,y:155},{padding:6});
+  assert.equal(spot.actions[0].command,'talk to dog');
+  assert.equal(nearbyTarget(objects,{x:191,y:184,face:'left'}),spot);
+  assert.ok(findPath(SCENES[house],{x:363,y:235},spot).length);
+  for(const call of ['talk to dog','轻唤牧羊犬','hello dog','speak to the German shepherd']){
+    const r=await restore(before);
+    assert.match(await act(r,call),/rumbles at the sound of your voice/);
+    const saved=r.serialize();
+    assert.deepEqual(saved.state,{...before.state,flags:[...before.state.flags,'shepherd_heard_voice']});
+    const next=await restore(saved);
+    await act(next,'time');await act(next,'sw');
+    assert.deepEqual(next.serialize().state,saved.state);
+    await act(next,'nw');
+    assert.equal(next.state.room,'tower_southern_desert');
+    assert.equal(next.state.turns,before.state.turns+1);assert.ok(!next.state.dead);
+  }
+});
+test('再次打扰先打哈欠再惊醒，观察仍由鸟惊醒，结局只输出一次',async()=>{
+  const g=await atFlat();await go(g,'run nw',house,20);
+  const quiet=g.serialize();await act(g,'talk to dog');
+  const heard=g.serialize();
+  for(const [save,cmd,trigger] of [[quiet,'wake dog','voice'],[quiet,'大喊','voice'],
+    [heard,'talk to dog','voice'],[heard,'摸牧羊犬','touch'],[heard,'pet dog','touch'],
+    [heard,'look','bird'],[heard,'examine dog','bird'],[heard,'listen to dog','bird']]){
+    const r=await restore(save),line=await act(r,cmd),s=r.state;
+    assert.equal(s.turns,save.state.turns);assert.equal(s.score,save.state.score);
+    assert.deepEqual(s.itemLoc,save.state.itemLoc);
+    assert.ok(s.hasFlag(DOG_ENDING)&&s.dead,cmd);
+    const result=riverEndingResult(save.state,s.serialize()),pages=riverEndingLead([line],result).join(' ');
+    assert.equal(result.cause,'shepherd');assert.equal(pages.match(/Nice puppy/g).length,1);
+    if(trigger==='bird'){
+      assert.match(pages,/peeks up at the bird/);assert.doesNotMatch(pages,/CLICK/);
+    }else{
+      assert.match(pages,trigger==='touch'?/heavy eyelid at your touch/:/heavy eyelid at the sound of your voice/);
+      assert.match(pages,/yawns.*CLICK.*Lieutenant/s);
+      assert.doesNotMatch(pages,/peeks up at the bird/);
+    }
+  }
+});
+test('打哈欠时走鹃随头部抬起，触碰时先收手，弱动效保持静帧',()=>{
+  const resolve=src=>({src,naturalWidth:384}),gradient={addColorStop(){}};
+  for(const [command,t,raised] of [['talk to dog',.1,false],['talk to dog',.45,true],['talk to dog',2,false],
+    ['touch dog',.5,false],['touch dog',1.2,true],['touch dog',2.5,false],['touch dog',null,true]]){
+    const images=[],feet=[];
+    const c=new Proxy({drawImage:image=>images.push(image.src),createLinearGradient:()=>gradient,
+      createRadialGradient:()=>gradient},{get:(o,k)=>o[k]??(()=>{})});
+    assert.ok(drawBlockhouseInspection(c,resolve,resolve('plate'),command,{},(_,p)=>feet.push(p.y),t,false,true));
+    assert.deepEqual(feet,[raised?152.1:154]);
+    assert.equal(images.some(src=>src.includes('yawn')),raised);
+    if(t===null)assert.ok(!images.some(src=>src.includes('hand')));
+  }
+});
 test('东、东南直接离开时鸟留下，跨档等三拍重聚，第二次抵达提早结算',async()=>{
   const g=await atFlat();await go(g,'run nw',house,20);
   for(const cmd of ['e','se','run e','run se']){
