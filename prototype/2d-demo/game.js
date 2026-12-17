@@ -85,7 +85,7 @@ import {riverEndingResult,riverEndingLead} from './river-ending-story.js';
 import {createRiverEndingView} from './river-ending-view.js';
 import {drawRiverEnding,warmRiverEndingArt} from './river-ending-art.js';
 import {rememberDesertBookDrop,rememberBookmarkDrop} from './shack-route-actions.js';
-import {shackRouteCharacterScale} from './shack-route-layout.js';
+import {shackRouteCharacterScale,platformSlope} from './shack-route-layout.js';
 import {renderTundraSprite,tundraArtStatus,cliffHerdPoses,drawCliffHerdMember} from './tundra-art.js';
 import {renderArborOrbitSprite,renderOrbitPlayer,renderTravelFilm,arborOrbitArtStatus} from './arbor-orbit-art.js';
 import {giantFilmView} from './promontory-film.js';
@@ -1476,6 +1476,7 @@ function update(dt) {
   // A movement input wins over a previously queued click, even on the frame
   // when the old object has just entered reach.
   if(dx||dy){walkPath=[];walkTarget=null;walkExit=null;runToExit=false;}
+  if(dx&&!dy&&engine.state.room==='tower_platform')dy=platformSlope(player.x,dx);
   if(canWalk&&walkTarget){
     const target=pendingObject();
     if(target&&withinReach(player,target,1)){walkPath=[];walkTarget=null;interactWith(target);return;}
@@ -1501,7 +1502,7 @@ function update(dt) {
     const step = stride / Math.hypot(dx, dy);
     const nx = reachCorner ? walkPath[0][0] : player.x + dx * step;
     const ny = reachCorner ? walkPath[0][1] : player.y + dy * step;
-    if(walkPath.length&&!solid(nx,ny)){player.x=nx;player.y=ny;}
+    if((walkPath.length||engine.state.room==='tower_platform')&&!solid(nx,ny)){player.x=nx;player.y=ny;}
     else {
       if (!solid(nx, player.y)) player.x = nx;
       if (!solid(player.x, ny)) player.y = ny;
@@ -1649,6 +1650,10 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  // The beam travels from the horizon onto the deck, behind the traveller.
+  // Keep the face readable when looking across it from the railing.
+  if(renderRoom==='tower_platform')
+    drawTowerWatch(ctx,renderState,towerMoment?.cue,towerMoment?clock-towerMoment.start:0,preferences.video.effects);
   if(renderRoom==='shack'){
     drawTangle(ctx,preferences.video.effects?tangleMotion:null,clock);
     drawBulb(ctx,currentBulb(renderState),propImage(scenes.shack.background.image));
@@ -1863,7 +1868,7 @@ function render() {
   if(renderRoom==='ice_cavern')drawIceStrike(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='barrow')drawBarrowLight(ctx,renderState,renderObjects,player);
   if(renderRoom==='closet')drawClosetLight(ctx,renderState,player,renderObjects);
-  if(renderRoom==='shack'||renderRoom==='tower_platform')
+  if(renderRoom==='shack')
     drawTowerWatch(ctx,renderState,towerMoment?.cue,towerMoment?clock-towerMoment.start:0,preferences.video.effects);
   const submergedStroke=renderRoom==='underwater'&&story.currentEvent==='ranch_swim';
   if(submergedStroke)director.draw(ctx,renderRoom,engine.state,clock);

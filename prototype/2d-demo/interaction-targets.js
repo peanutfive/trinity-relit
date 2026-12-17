@@ -34,7 +34,7 @@ export function nearbyTarget(objects, player) {
     const alignment=length>.001?(dx*fx+dy*fy)/length:1;
     return { object, distance, alignment, score: distance + (1 - alignment) * 12 };
   });
-  const forward=candidates.filter(hit => hit.distance <= 8 || hit.alignment >= .1)
+  const forward=candidates.filter(hit => hit.distance <= (hit.object.closeReach??8) || hit.alignment >= .1)
     .sort((a, b) => a.score - b.score || a.object.id.localeCompare(b.object.id))[0]?.object;
   // On a diagonal path a follower can stand at the traveller's elbow.
   // Never take priority over a facing target or reach behind the player.

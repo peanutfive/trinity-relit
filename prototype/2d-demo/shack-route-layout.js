@@ -4,12 +4,25 @@ function passage(label, points) {
   return { label, navigationHint:label, radius:19, pointerShape:{kind:'polygon',priority:3,points} };
 }
 
+// The painted rungs are wider than a single footstep. Keep F active
+// between the posts even if the last step faces along the deck.
+function ladder(label,points){
+  return {...passage(label,points),closeReach:13};
+}
+
 // These close views use the door jamb and ladder rungs as scale references.
 // Anchor scaling at the boots to keep touch targets on the same floor.
 export function shackRouteCharacterScale(room,y) {
   if (!Object.hasOwn(SHACK_ROUTE_LAYOUT,room)) return 1;
   const depth=Math.max(0,Math.min(1,(y-125)/145));
   return 1.72+depth*.42;
+}
+
+// A horizontal key follows the slope of the deck. Explicit diagonals and
+// pointer paths retain their own direction. The jamb and ladder end are flat.
+export function platformSlope(x,dx){
+  if((dx<0&&x>170&&x<=350)||(dx>0&&x>=170&&x<350))return -.17*dx;
+  return 0;
 }
 
 export const SHACK_ROUTE_LAYOUT = {
@@ -43,7 +56,7 @@ export const SHACK_ROUTE_LAYOUT = {
     interactionExitDirs:['e','d'],propOnlyExitDirs:['e','d'],
     passageVisuals:{
       e:passage('走进棚屋',[[375,36],[415,41],[415,133],[375,123]]),
-      d:passage('下梯',[[151,157],[182,160],[178,287],[150,287]]),
+      d:ladder('下梯',[[151,157],[182,160],[178,287],[150,287]]),
     },
   },
   tower_landing: {
@@ -59,8 +72,8 @@ export const SHACK_ROUTE_LAYOUT = {
     lowerRung:[150,261],
     interactionExitDirs:['u','d'],propOnlyExitDirs:['u','d'],
     passageVisuals:{
-      u:passage('上梯',[[423,0],[451,0],[412,176],[379,170]]),
-      d:passage('下梯',[[135,184],[176,193],[171,287],[130,287]]),
+      u:ladder('上梯',[[423,0],[451,0],[412,176],[379,170]]),
+      d:ladder('下梯',[[135,184],[176,193],[171,287],[130,287]]),
     },
   },
   base_of_tower: {
@@ -101,6 +114,6 @@ export const SHACK_ROUTE_LAYOUT = {
     exitSpans:{e:[[451,188],[464,184]]},
     exitApproaches:{sw:[-.8,1],se:[1,.6],w:[-1,.27],nw:[-1,-.45],n:[0,-1],ne:[1,-.46],e:[1,-.25]},
     interactionExitDirs:['u'],propOnlyExitDirs:['u'],
-    passageVisuals:{u:passage('上梯',[[104,0],[133,0],[134,162],[104,166]])},
+    passageVisuals:{u:ladder('上梯',[[104,0],[133,0],[134,162],[104,166]])},
   },
 };

@@ -73,15 +73,55 @@ export function parseTowerWatch(s,input){
   }
   if(['look southwest','look sw','向西南看'].includes(text))
     return s.room===inside?reply('You see the wall that way.','那边是一面墙。'):reply('You see the searchlight that way.','你看见那边有一盏探照灯。');
-  if(s.room===outside&&['examine rail','查看栏杆'].includes(text))
+  if(s.room!==outside)return null;
+  if(['examine rail','look over rail','查看栏杆','查看护栏'].includes(text))
     return reply("You don't see anything unusual about the rail.",'栏杆看上去没什么异样。');
+  if(['touch rail','摸栏杆'].includes(text))return reply("Fiddling with the rail wouldn't do anything useful.",'摆弄栏杆也没什么用。');
+  if(/^(?:look (?:north|south|west|n|s|w)|向[北南西]看)$/.test(text))
+    return reply('You see the desert that way.','朝那边望去，只有一片沙漠。');
+  if(['look east','look e','向东看'].includes(text))return reply('You see the opening that way.','你看见那边有个开口。');
+  if(['examine horizon','眺望地平线'].includes(text))
+    return reply("Little can be seen from where you're standing.",'从你站的地方看不清远处。');
+  if(['examine shack','查看棚屋'].includes(text))
+    return reply('An opening in the shack leads inside.','棚屋有个通往里面的开口。');
+  if(/^(?:examine (?:desert|roads|tower)|查看(?:沙漠|公路|高塔))$/.test(text))
+    return {type:'meta',cmd:'look'};
+  if(['examine sky','examine clouds','查看天空','查看云层'].includes(text))
+    return reply("You can't see that here.",'在这儿看不见。',true);
   return null;
 }
 
+export function railHotspots(s){
+  const moment=towerWatch(s);
+  if(!moment||s.room!==outside)return [];
+  // Follow the handrail, leaving the gaps between the bars free for
+  // walking. Never cover the rungs, door jamb or dropped book.
+  const rail={id:'tower:rail',kind:'tower_view',label:'栏杆',inspectionHint:'看栏杆',baked:true,
+    x:219,y:155,radius:12,faceAt:[204,97],
+    pointerShape:{kind:'polygons',priority:1,touchPadding:5,polygons:[
+      [[138,101],[343,70],[343,80],[138,112]],
+      [[139,130],[344,96],[344,104],[139,139]],
+      [[137,104],[151,103],[151,149],[137,152]],
+      [[254,85],[267,84],[267,126],[254,130]],
+    ]},
+    actions:[{label:'看栏杆',command:'examine rail'}]};
+  const light={id:'tower:searchlight',kind:'tower_view',label:'探照灯',inspectionHint:'看光源',baked:true,
+    x:290,y:142,radius:11,faceAt:[68,79],
+    pointerShape:{kind:'ellipse',x:68,y:79,rx:16,ry:12,priority:1},
+    actions:[{label:'看光源',command:'examine searchlight'}]};
+  return moment.lit?[rail,light]:[rail];
+}
+
 export function watchChoices(s,input){
-  if(s.dead||input!=='look')return [];
+  if(s.dead)return [];
   const moment=towerWatch(s);
   if(!moment)return [];
+  if(input==='examine rail'&&s.room===outside)return [
+    {id:'rail-down',label:'往下看',command:'look down'},
+    {id:'rail-south',label:'望向南边',command:'look south'},
+    {id:'rail-horizon',label:'眺望地平线',command:'examine horizon'}
+  ];
+  if(input!=='look')return [];
   const choices=[];
   if(moment.beat<6)choices.push({id:'tower-listen',label:'凝神听听',command:'listen'});
   if(moment.lit)choices.push({id:'tower-light',label:'细看光源',command:'examine searchlight'});

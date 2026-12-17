@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T279、T280。t269-reclimb/rail-view.json 对照塔顶两个时段。修复按 A 卡在 x240、站到梯口却因朝向失去 F 和探照灯遮脸。t280-final 与 t279t280-audit-verified 各桌面 36 条、触屏 26 条。t280-reclimb 各 32 条、t280-guard 各 28 条，t280-book 平装书跨屋回归通过。二维 1198 项、仓库 95 项、章节和 149 场景 355 默认热点 586 出口通过，真值仍有旧 42 项差异。下一批从 t274-bird/tower-landing-played.json 初次到梯台（第 219 回合，暴露两次）和 t270-accepted/early-landing 回程（第 320 回合，暴露三次）继续。t281-landing/compare.mjs 已复现看不到缆绳、听声未计时和确认平台多扣一拍。
+
 2026-12-18，T277、T278。原版 t269-reclimb/rope-floor.json。绳团和五金件彼此牵连，试着取走后都留在原处。初版衣角会碰到绳尾，挪开了两侧落脚点。t278-recheck、t277t278-audit-final 桌面与触屏各 27 条；t278-guard 各 28 条，t278-crossing 从真实渡口重新走至浅坑。二维 1195 项、仓库 95 项、章节及 149 场景 355 热点 586 出口通过，真值仍有旧 42 项差异。平台两时段对照已记在 t269-reclimb/rail-view.json。
 
 2026-12-18，T275、T276。复核 t269-reclimb/lamp-switch.json 和 shack-details.json。灯泡和灯链各有接近点，拉动时主角让开灯链，摸灯后摆动再静止。第四拍由西门照入强光，下一拍的房间描述也随之变化。t276-final 和 t275t276-audit-verified 双端各 20 条。二维 1193 项、仓库 95 项、章节与 149 场景 353 热点 586 出口通过，真值仍有 42 项旧偏差。接续档 bulb-returned 173 回合亮灯、bulb-still-dark 171 回合熄灯。地板和盘绳原版对照见 rope-floor.json。
