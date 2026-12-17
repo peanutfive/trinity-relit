@@ -8,6 +8,8 @@ const unseen="There's no exit that way.\n\n那边没有出口。";
 const askIn='[Which way do you want to go in?]\n\n[你想从哪边进去？]';
 const askOut='[Which way do you want to go out?]\n\n[你想从哪边出去？]';
 const missing={
+  cellar:"You can't see any cellar here.\n\n这里看不到地窖。",
+  house:'Which house do you mean, the ranch house or the icehouse?\n\n你指的是牧场房屋，还是冰库？',
   ice:"You can't see that here.\n\n这里看不到冰。",
   steps:"You can't see any steps here.\n\n这里看不到台阶。",
   yard:'[The word "yard" isn\'t in the vocabulary that you can use.]\n\n[这里不能使用“yard”这个词。]',
@@ -16,6 +18,13 @@ const missing={
   up:"[There aren't any verbs in that sentence.]\n\n[这句话里没有动词。]",
 };
 const details={
+  doorBottom:"You don't see anything unusual under the outer door.\n\n外门底下看不出什么异样。",
+  push:"Pushing around the outer door wouldn't do anything useful.\n\n推这扇外门也没什么用。",
+  pull:"Pulling on the outer door wouldn't do anything useful.\n\n拉这扇外门也没什么用。",
+  touch:"Fiddling with the outer door wouldn't do anything useful.\n\n摆弄外门也没什么用。",
+  below:limited,
+  behind:"There's nothing behind the stairway.\n\n楼梯后面什么也没有。",
+  inside:"You can't look inside a stairway.\n\n你没法往楼梯里面看。",
   darkness:'"Fool," sniggers a voice in your ear.\n\n“傻瓜。”一个声音在你耳边窃笑。',
   kitchen:limited,hallway:limited,
   stair:'You see the stairway that way.\n\n往那边看，能看见楼梯。',
@@ -36,13 +45,56 @@ const splinter=s=>s.has('splinter')||s.inRoom('splinter');
 const directions={hallway:{w:'stair',e:'door',n:'corridor',s:'corridor'},icehouse:{e:'stair',w:'west'},
   kitchen:{w:'door'},back_yard:{s:'corridor'}};
 
+// Examining the threshold is separate from operating it. Both sides
+// read the same door flag; a glance must never dispatch a travel verb.
+function outerDoorView(text){
+  if(/^(?:查看|俯看|看)(?:外门底下|外门下方|门底)$/.test(text))return view('doorBottom');
+  if(/^(?:查看|探看|看)外门后(?:面)?$/.test(text))return view('through');
+  const match=/^(look (?:under|behind|over|through|in|inside)|push|pull|touch) (?:the )?(?:outer )?door(?:way)?$/.exec(text)
+    ||/^(俯看|查看门底|看门后|探看门后|越过门看|透过|往里看|推|拉|触摸)外?门$/.exec(text);
+  if(!match)return null;
+  switch(match[1]){
+    case 'look under':case '俯看':case '查看门底':return view('doorBottom');
+    case 'look over':case '越过门看':return view('overDoor');
+    case 'push':case '推':return view('push');
+    case 'pull':case '拉':return view('pull');
+    case 'touch':case '触摸':return view('touch');
+    default:return view('through');
+  }
+}
+
+function hallDetails(text){
+  if(/^(?:向|往)楼梯下(?:方)?看$/.test(text))return view('below');
+  if(/^(?:look (?:northeast|northwest|southeast|southwest|ne|nw|se|sw)|向(?:东北|西北|东南|西南)看)$/.test(text))return view('west');
+  if(/^(?:examine house|查看房屋)$/.test(text))return refusal('house');
+  if(/^(?:(?:search|look through) (?:the )?hallway|examine (?:the )?ranch house|搜寻走廊)$/.test(text))return view('room');
+  const subject=/^(examine|x|search|look (?:at|down|under|up|behind|in|into|inside|through)) (?:the )?(stairs|stairway|steps|icehouse|kitchen|darkness|cellar)$/.exec(text)
+    ||/^(查看|搜寻|往下看|探看|看向|凝视)(楼梯下方|楼梯后面|楼梯|冰库|地窖|厨房|暗处)$/.exec(text);
+  if(!subject)return null;
+  const [,verb,object]=subject;
+  if(object==='steps')return refusal('steps');
+  if(object==='cellar'||object==='地窖')return refusal('cellar');
+  if(['kitchen','icehouse','厨房','冰库','楼梯下方'].includes(object))return view('below');
+  if(object==='darkness'||object==='暗处')return view('darkness');
+  if(object==='楼梯后面'||verb==='look behind')return view('behind');
+  if(verb==='look down'||verb==='look under'||verb==='往下看')return view('below');
+  if(verb==='look up')return view('top');
+  if(['look in','look into','look inside','look through'].includes(verb))return view('inside');
+  return stair;
+}
+
 export function parseHallwayView(s,text){
   const room=s.room;
   if(!Object.hasOwn(directions,room))return null;
   const heading=/^look (n|e|s|w|north|east|south|west)$/.exec(text)?.[1]?.[0];
   if(heading&&directions[room][heading])return view(directions[room][heading]);
   if(room===kitchen||room===hall){
-    if(/^(?:look (?:through|in|inside) (?:the )?(?:outer )?door|(?:透过|往里看)外?门)$/.test(text))return view('through');
+    const door=outerDoorView(text);
+    if(door)return door;
+    if(room===hall){
+      const detail=hallDetails(text);
+      if(detail)return detail;
+    }
     if(/^(?:listen to (?:the )?(?:outer )?door|(?:贴近听|听|倾听)外?门)$/.test(text))return view('listen');
     if(room===hall&&text==='enter kitchen')return view('clarify');
   }
@@ -95,6 +147,7 @@ export function freeHallwayView(s,cmd){
 export function handleHallwayView(s,e,cmd){
   if(cmd.verb!=='hall_view')return false;
   if(cmd.noun==='room')e.describeRoom();
+  else if(cmd.noun==='overDoor')e.print(doorOpen(s)?'It looks as if the outer door is open.\n\n外门开着。':'It looks as if the outer door is closed.\n\n外门关着。');
   else if(cmd.noun==='through')e.print(doorOpen(s)?limited:closed);
   else e.print(details[cmd.noun]);
   return true;
@@ -112,3 +165,13 @@ const views={
   icehouse:[detailSpot('icehouse:daylight','望向楼梯口',307,130,'look up',[[433,39],[452,71],[448,88],[433,84]])],
 };
 export const hallwayViews=room=>views[room]||[];
+
+export function hallwayChoices(s,input){
+  if(s.room!==hall||s.dead)return [];
+  if(input==='examine stairs')return [
+    {id:'hall-below',label:'往下看',command:'look down stairs'},
+    {id:'hall-behind',label:'看看楼梯后面',command:'look behind stairway'}
+  ];
+  if(input==='look down stairs')return [{id:'hall-icehouse',label:'细看冰库',command:'examine icehouse'}];
+  return [];
+}

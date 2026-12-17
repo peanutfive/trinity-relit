@@ -17,6 +17,28 @@ function dust(c,x,y,width,height,t,count,colour){
   }
 }
 
+// Follow the painted steps into shadow. Use only the stairwell on this
+// side of the threshold; the icehouse is still hidden from the landing.
+const stairCrops=new Map([
+  ['examine stairs',[64,83,101,129]],
+  ['look down stairs',[75,122,72,88]],
+  ['look behind stairway',[78,100,66,79]],
+  ['examine icehouse',[81,113,58,72]]
+]);
+export function drawStairDetail(c,plate,input,portrait,time){
+  const crop=stairCrops.get(input);
+  if(!crop||!plate?.naturalWidth)return;
+  const [sx,sy,sw,sh]=crop,h=portrait?157:128,w=sw*h/sh,x=455-w,y=portrait?15:11;
+  c.save();
+  c.fillStyle='#251c18';c.fillRect(x-2,y-2,w+4,h+4);
+  c.strokeStyle='#b79b71';c.lineWidth=.75;c.strokeRect(x-1,y-1,w+2,h+2);
+  c.beginPath();c.rect(x,y,w,h);c.clip();
+  c.translate(x,y);c.scale(w/sw,h/sh);c.translate(-sx,-sy);
+  c.drawImage(plate,0,0,480,288);
+  dust(c,88,120,46,64,time,14,'#d5ba97');
+  c.restore();
+}
+
 export function drawHallwayAir(c,room,clock,effects){
   if(room!=='hallway'&&room!=='icehouse')return;
   const t=effects?clock:0;

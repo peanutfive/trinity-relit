@@ -45,6 +45,7 @@ function doorForInput(state, input) {
 }
 
 export function ranchDoorDetailNoun(state, input) {
+  if(input==='look under outer door'&&['kitchen','hallway'].includes(state.room))return 'outer door';
   if(input==='look under screen door'&&state.room==='back_yard')return 'screen door';
   if(input==='look under gate'&&['back_yard','nw_ranch'].includes(state.room))return 'iron gate';
   const door = doorForInput(state, input);
@@ -92,8 +93,10 @@ export function ranchDoorObservationChoices(state, input) {
   }
   if(state.room==='se_room'&&door.noun==='front door')
     actions.push({id:'room-front-knock',label:'敲门',command:'knock on front door'});
-  if(['kitchen','hallway'].includes(state.room)&&door.noun==='outer door')
+  if(['kitchen','hallway'].includes(state.room)&&door.noun==='outer door'){
     actions.push({id:'room-outer-knock',label:'敲门',command:'knock on outer door'});
+    if(door.verb==='look through')actions.push({id:'outer-under',label:'俯看门底',command:'look under outer door'});
+  }
   return actions.filter(action => action.command !== input);
 }
 
@@ -122,6 +125,8 @@ export function drawRanchDoorDetail(ctx, loadImage, state, noun, portrait = fals
   if (!plate?.naturalWidth || (open && !leaf?.naturalWidth)) return false;
   let crop=views[door.id].crop;
   if(under){
+    if(door.id==='hallway:outer-door')crop=open?[294,145,45,52]:[300,147,40,52];
+    if(door.id==='kitchen:outer-door')crop=open?[24,161,39,49]:[21,163,42,50];
     if(door.id==='nw_ranch:iron-gate')crop=open?[230,127,40,31]:[209,119,44,36];
     if(door.id==='back_yard:screen-door')crop=open?[380,136,41,38]:[390,143,37,42];
     if(door.id==='back_yard:iron-gate')crop=open?[102,48,42,41]:[63,38,54,41];

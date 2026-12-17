@@ -23,13 +23,15 @@ const shallowCrater=process.argv.includes('--shallow-crater');
 const craterSpade=process.argv.includes('--crater-spade');
 const ranchCorner=process.argv.includes('--ranch-corner');
 const backyardViews=process.argv.includes('--backyard-views');
+const hallwayReturn=process.argv.includes('--hallway-return');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=backyardViews?join(evidence,'t292-accepted',device+'-yard-from-corner.json')
+  const entry=hallwayReturn?join(evidence,'t294-final',device+'-hallway-from-yard.json')
+    :backyardViews?join(evidence,'t292-accepted',device+'-yard-from-corner.json')
     :ranchCorner?join(evidence,'t290-accepted',device+'-ranch-without-spade.json')
     :craterSpade?join(evidence,'t288-accepted',device+'-after-search.json')
     :shallowCrater?join(evidence,'t286-roads',device+'-from-tower.json')
@@ -164,6 +166,11 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(hallwayReturn){
+      const {playHallwayReturn}=await import('./browser-hallway-return.mjs');
+      await playHallwayReturn({page,touch,entry,load,checkpoint,perform,point,until,click,state,tick,shot,records,finishEnding});
+      return;
+    }
     if(backyardViews){
       const {playBackyardViews}=await import('./browser-backyard-views.mjs');
       await playBackyardViews({page,touch,entry,load,checkpoint,perform,point,until,click,state,tick,shot,records,menu,

@@ -2,11 +2,12 @@ import {birdChoices,gestureChoices} from './ranch-bird-offer.js';
 import {standoffMotion} from './roadrunner-standoff.js';
 import {drawRanchWindow} from './ranch-window-art.js';
 import {stairChoices} from './reservoir-stairs.js';
+import {hallwayChoices} from './hallway-observation.js';
 import {canLowerGlasses} from './ranch-carry-story.js';
 import {skinkCaptureView} from './skink-capture.js';
 import {drawNorthBankWindmill} from './north-bank-art.js';
 import {drawSoutheastScrub} from './southeast-ranch-art.js';
-import {drawHallwayAir} from './hallway-art.js';
+import {drawHallwayAir,drawStairDetail} from './hallway-art.js';
 import {drawSoutheastGate,southeastGateFraction,southeastGateSwing} from './southeast-gate-art.js';
 import {skinkGripCut,drawSkinkGrip,SKINK_POCKET_SECONDS,captureBeat,captureCue,capturePose,circlePose,drawFissureLight,heldSkinkPose,paintCaptureSkink,skinkBodyTarget} from './skink-capture-art.js';
 import {skinkView,darkTunnel} from './underground-skink.js';
@@ -874,7 +875,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
+      const contextChoices=[bankChoices,stairChoices,hallwayChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
         benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
@@ -1976,9 +1977,11 @@ function render() {
     drawBedroomMarkDetail(ctx,propImage,wallMapPortrait.matches);
   if(focusedItem==='ranch-wall-map' && renderRoom==='spare_room' && pages.length)
     drawRanchMapDetail(ctx,propImage,wallMapPortrait.matches);
+  if(renderRoom==='hallway'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open)
+    drawStairDetail(ctx,propImage(scenes.hallway.background.image),lastCommand,wallMapPortrait.matches,preferences.video.effects?clock:0);
   if(['screen door','iron gate','outer door','front door','left door'].includes(focusedItem) && pages.length && !crossing)
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches,
-      lastCommand==='look under gate'||lastCommand==='look under screen door',player.x);
+      lastCommand==='look under gate'||lastCommand==='look under screen door'||lastCommand==='look under outer door',player.x);
   if((renderRoom==='nw_ranch'||renderRoom==='back_yard')&&pages.length&&!inventoryOpen&&!crossing&&lastCommand==='examine tower'&&!desertFlare){
     const sand=propImage(scenes.shallow_crater.background.image);
     if(sand?.naturalWidth){

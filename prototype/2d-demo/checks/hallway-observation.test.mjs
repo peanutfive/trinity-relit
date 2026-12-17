@@ -5,6 +5,8 @@ import {go,retrieveGlasses,restore} from './desert-road-fixture.mjs';
 import {getHotspots} from '../interaction-catalog.js';
 import {nearbyTarget,pointerTarget} from '../interaction-targets.js';
 import {keyboardInteraction} from '../interaction-context.js';
+import {hallwayChoices} from '../hallway-observation.js';
+import {ranchDoorObservationChoices,ranchDoorDetailNoun} from '../ranch-door-inspection.js';
 
 async function toHall(){
   const g=await retrieveGlasses();
@@ -28,6 +30,43 @@ function point(g,x,y){
   assert.equal(nearbyTarget(objects,{x:target.x,y:target.y,face:'up'}).id,target.id);
   return keyboardInteraction(g.state,target).command;
 }
+
+test('外门两侧看门底、门后与越过门看都不打开门，真走到关门口不扣时间',async()=>{
+  const g=await toHall();
+  await act(g,'n','hallway');
+  for(const room of ['hallway','kitchen']){
+    if(room==='kitchen'){
+      await act(g,'open door');await act(g,'e',room);await act(g,'close door');
+    }
+    const choice=ranchDoorObservationChoices(g.state,'look through outer door').find(a=>a.id==='outer-under');
+    assert.equal(ranchDoorDetailNoun(g.state,choice.command),'outer door');
+    for(const open of [false,true]){
+      if(open)await act(g,'open outer door');
+      assert.match(await act(g,choice.command),/under the outer door/);
+      assert.match(await act(g,'look behind door'),open?/Little can be seen/:/door is closed/);
+      assert.match(await act(g,'look over outer door'),open?/door is open/:/door is closed/);
+      assert.equal(g.state.hasFlag('hallway_outer_door_open'),open);
+      if(!open)await act(g,room==='hallway'?'e':'w',room,0);
+    }
+    await act(g,'close outer door');
+  }
+});
+
+test('踏步的观察分支不下楼，地窖与台阶缺失不扣时间，冰库进出仍各一拍',async()=>{
+  const g=await toHall();
+  await act(g,'n','hallway');
+  const [down,behind]=hallwayChoices(g.state,point(g,138,143));
+  const [ice]=hallwayChoices(g.state,down.command);
+  for(const cmd of [down.command,ice.command,'look under stairs','向楼梯下方看','查看冰库'])
+    assert.match(await act(g,cmd),/Little can be seen/);
+  assert.match(await act(g,behind.command),/nothing behind/);
+  assert.match(await act(g,'look in stairs'),/inside a stairway/);
+  for(const cmd of ['look in cellar','examine cellar','look under steps','查看地窖'])
+    assert.match(await act(g,cmd,'hallway',0),/can't see/);
+  assert.match(await act(g,'examine house','hallway',0),/Which house/);
+  await act(g,'d','icehouse');assert.deepEqual(hallwayChoices(g.state,'examine stairs'),[]);
+  await act(g,'u','hallway');await act(g,'n','back_yard');
+});
 
 test('走廊门两侧的门楣、开关、穿门、听声、澄清方向和旧档共用实际门态',async()=>{
   let g=await toHall();
