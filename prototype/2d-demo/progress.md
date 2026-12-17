@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T297、T298。原版 t269-reclimb/ice-view-297.json、ice-light-297.json、ice-pickup-298.json。t297-compare 共 288 条，耗时一致，六条房间描述因标题和换行分开呈现需分段比对。t298-final 与 t297t298-audit-bird 桌面及触屏模拟各 37 条，重复进入后走鹃不再被放下的木片遮住。二维 1224 项，仓库 95 项，章节及 149 场景 362 热点 586 出口通过，真值仍有旧 42 项偏差。接续 t298-final/wood-recovered 第 307 回合或 t296-first/kitchen-from-hall 第 327 回合；原版 t269-reclimb/kitchen-pipe-299.json、kitchen-perimeter-300.json、pipes-items-300.json。
+
 2026-12-18，T295、T296。原版 t269-reclimb/t295-both-sides.json，t295-hallway-probe 从正常进度检查 148 条观察，回复和耗时均匹配。厨房、冰库两条连续对照路线分别第 329、328 回合回院。t296-first 和 t295t296-audit-integrated 桌面与触屏模拟各 50 条，含第 336 回合恢复。二维 1220 项，仓库 95 项，章节及 149 场景 362 热点 586 出口通过，出口真值仍有旧 42 项差异。下一批用 t296-first/icehouse-from-hall 第 325 回合与 late-icehouse 第 335 回合，带木片路线见 t295-reference/check.mjs。原版 ice-view-297.json、ice-light-297.json 在 t269-reclimb。
 
 2026-12-18，T293、T294。t269-reclimb/backyard-views.json、backyard-screen-open-shut.json 核对原版。t294-final 和 t293t294-audit-integrated 桌面和触屏模拟各 37 条，实走后院、备用房、走廊。修复纱门特写遮住西北角的走鹃。第 336 回合查看门底后触发时限，恢复到 05:29:45、31 分。二维 1218 项、仓库 95 项、章节和 149 场景 362 热点 586 出口通过，真值仍有旧 42 项偏差。下一批由 t294-final/hallway-from-yard 第 319 回合接续。已用原版 t269-reclimb/yard-hallway-views.json 和 hallway-door-stairway.json 对照双端存档。t295-hallway-probe/check.mjs 可复现门后、楼梯下方等未匹配，查看不存在的地窖多走一拍。

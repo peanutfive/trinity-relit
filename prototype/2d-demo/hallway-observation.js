@@ -35,7 +35,6 @@ const details={
   quiet:"You don't hear anything unusual.\n\n你没听见什么异样。",
   west:"You don't see anything unusual in that direction.\n\n往那边看，没什么异样。",
   listen:'At the moment, the outer door is silent.\n\n此刻，外门那边没有动静。',
-  light:'The splinter is about a foot long. Its edges flicker with the eerie phosphorescence of decay.\n\n木片约一英尺长，边缘闪烁着腐朽的诡异磷光。',
   clarify:'[Which way do you want to go?]\n\n[你想往哪个方向走？]',
 };
 const view=noun=>({type:'simple',verb:'hall_view',noun});
@@ -124,7 +123,8 @@ export function parseHallwayView(s,text){
     if(text==='up stairs')return refusal('up');
     if(['look up','抬头看','向上看'].includes(text))return stair;
     if(['walls','wall','墙','墙壁'].includes(detail))return refusal('walls');
-    if(['light','光源'].includes(detail))return splinter(s)?view('light'):refusal('light');
+    if(/^look (?:n|s|ne|nw|se|sw|north|south|northeast|northwest|southeast|southwest)$/.test(text))return view('west');
+    if(text==='look in ice')return refusal('ice');
     if(['listen','听听'].includes(text))return view('quiet');
   }
   return null;
@@ -140,7 +140,7 @@ export function freeHallwayView(s,cmd){
   if(s.room===hall&&dir==='u')return unseen;
   if(s.room===ice){
     if(dir==='in')return "You're already inside.\n\n你已经在里面了。";
-    if(dir==='d'||dir==='w')return unseen;
+    if(['d','w','n','s','ne','nw','se','sw'].includes(dir))return unseen;
   }
   return null;
 }

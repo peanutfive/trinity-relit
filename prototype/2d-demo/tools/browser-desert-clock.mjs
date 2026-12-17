@@ -24,13 +24,15 @@ const craterSpade=process.argv.includes('--crater-spade');
 const ranchCorner=process.argv.includes('--ranch-corner');
 const backyardViews=process.argv.includes('--backyard-views');
 const hallwayReturn=process.argv.includes('--hallway-return');
+const icehouseLight=process.argv.includes('--icehouse-light');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=hallwayReturn?join(evidence,'t294-final',device+'-hallway-from-yard.json')
+  const entry=icehouseLight?join(evidence,'t296-first',device+'-icehouse-from-hall.json')
+    :hallwayReturn?join(evidence,'t294-final',device+'-hallway-from-yard.json')
     :backyardViews?join(evidence,'t292-accepted',device+'-yard-from-corner.json')
     :ranchCorner?join(evidence,'t290-accepted',device+'-ranch-without-spade.json')
     :craterSpade?join(evidence,'t288-accepted',device+'-after-search.json')
@@ -166,6 +168,14 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(icehouseLight){
+      const {playIcehouseLight}=await import('./browser-icehouse-light.mjs');
+      await playIcehouseLight({page,touch,entry,load,checkpoint,perform,point,until,click,press,state,tick,shot,records,menu,finishEnding,
+        late:join(evidence,'t296-first',device+'-late-icehouse.json'),
+        kitchen:join(evidence,'t264-final',device+'-untouched-knife-and-driver.json'),
+        returned:join(output,device+'-return-to-wood.json')});
+      return;
+    }
     if(hallwayReturn){
       const {playHallwayReturn}=await import('./browser-hallway-return.mjs');
       await playHallwayReturn({page,touch,entry,load,checkpoint,perform,point,until,click,state,tick,shot,records,finishEnding});

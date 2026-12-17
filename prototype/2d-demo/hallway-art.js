@@ -39,7 +39,7 @@ export function drawStairDetail(c,plate,input,portrait,time){
   c.restore();
 }
 
-export function drawHallwayAir(c,room,clock,effects){
+export function drawHallwayAir(c,room,clock,effects,objects=[]){
   if(room!=='hallway'&&room!=='icehouse')return;
   const t=effects?clock:0;
   c.save();
@@ -55,6 +55,16 @@ export function drawHallwayAir(c,room,clock,effects){
     c.lineTo(326,128);c.lineTo(340,174);c.lineTo(448,177);
     c.lineTo(451,245);c.lineTo(29,245);c.closePath();c.clip();
     softLight(c,315,166,86,22,-.42,'rgba(192,205,204,.12)');
+    // A dropped splinter casts a small green reflection distinct from the
+    // persistent grey light at the stairs. Follow the saved floor position.
+    const wood=objects.find(o=>o.itemId==='splinter');
+    if(wood){
+      const pulse=effects?Math.sin(3*t)*.035+Math.cos(5*t)*.016:0;
+      c.globalCompositeOperation='screen';
+      softLight(c,wood.x,wood.y-3,34,12,-.08,'rgba(158,193,98,'+(.42+pulse)+')');
+      softLight(c,wood.x,wood.y-6,17,8,.45,'rgba(201,218,136,.46)');
+      c.globalCompositeOperation='source-over';
+    }
     dust(c,285,149,63,35,t,8,'#c4ccca');c.restore();
     // A few pinpoints cling to the damp mortar. They slide less than a
     // brick course and disappear before restarting, even at high refresh.

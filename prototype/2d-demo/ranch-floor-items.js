@@ -24,6 +24,13 @@ export function indoorFloorPoint(state, id, anchor) {
   return legacyFloorPoint(id, anchor,state.room);
 }
 
+// Floor sprites are anchored by their feet. A roadrunner's head is above
+// and to the side of that point, so a circular floor radius misses it.
+function overlapsFloorItem(x,y,other,gap=17){
+  if(other.kind==='companion_bird')return Math.abs(x-other.x)<25&&Math.abs(y-other.y)<19;
+  return Math.hypot(x-other.x,y-other.y)<gap;
+}
+
 export function nearbyDrop(player, scene, occupied,keepVisible=false) {
   const [dx, dy] = direction[player.face] || direction.down;
   const exits = Object.values(scene.exitAnchors || {});
@@ -35,7 +42,7 @@ export function nearbyDrop(player, scene, occupied,keepVisible=false) {
       const y = Math.round(player.y + radius * (dx * Math.sin(angle) + dy * Math.cos(angle)));
       // A valid floor point can still be hidden by the traveller's coat.
       if(keepVisible&&y<=player.y+2&&y>=player.y-60&&Math.abs(x-player.x)<18)continue;
-      if (occupied.some(other => Math.hypot(x - other.x, y - other.y) < 17)) continue;
+      if (occupied.some(other=>overlapsFloorItem(x,y,other)))continue;
       if (exits.some(([ex, ey]) => Math.hypot(x - ex, y - ey) < 21)) continue;
       if (isSegmentWalkable(scene, player, { x, y })) return { x, y };
     }
@@ -50,13 +57,13 @@ export function rememberIndoorDrops(before, state, scene) {
     (possessions.has(before.itemLoc[id]) || revealed&&id==='screwdriver'));
   if (!dropped.length) return;
   const occupied = before.visual.hotspots.filter(object =>
-    before.itemLoc[object.itemId] === state.room && state.inRoom(object.itemId));
+    object.kind==='companion_bird'||(before.itemLoc[object.itemId] === state.room && state.inRoom(object.itemId)));
   for (const id of dropped) {
     const key = `ranch_floor_${state.room}_${id}`;
     let point = nearbyDrop(before.visual.player, scene, occupied,true);
     if (!point) {
       const oldSpots = catalogue.map(candidate => legacyFloorPoint(candidate, scene.looseAnchor,state.room));
-      point = oldSpots.find(p => occupied.every(other => Math.hypot(p.x - other.x, p.y - other.y) >= 15))
+      point = oldSpots.find(p => occupied.every(other=>!overlapsFloorItem(p.x,p.y,other,15)))
         || legacyFloorPoint(id, scene.looseAnchor,state.room);
     }
     state.setCnt(key + '_x', point.x);

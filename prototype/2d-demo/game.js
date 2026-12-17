@@ -3,6 +3,7 @@ import {standoffMotion} from './roadrunner-standoff.js';
 import {drawRanchWindow} from './ranch-window-art.js';
 import {stairChoices} from './reservoir-stairs.js';
 import {hallwayChoices} from './hallway-observation.js';
+import {icehouseChoices} from './icehouse-observation.js';
 import {canLowerGlasses} from './ranch-carry-story.js';
 import {skinkCaptureView} from './skink-capture.js';
 import {drawNorthBankWindmill} from './north-bank-art.js';
@@ -875,7 +876,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      const contextChoices=[bankChoices,stairChoices,hallwayChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
+      const contextChoices=[bankChoices,stairChoices,hallwayChoices,icehouseChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
         benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
@@ -1716,7 +1717,7 @@ function render() {
   }
   drawRanchWindow(ctx,renderRoom);
   if(renderRoom==='assembly_room')paintTable(ctx,engine.state,drawStoryProp,story.currentEvent==='ranch_paper_roll'?story.elapsed:null);
-  drawHallwayAir(ctx,renderRoom,clock,preferences.video.effects);
+  drawHallwayAir(ctx,renderRoom,clock,preferences.video.effects,renderObjects);
   if(renderRoom==='se_ranch')drawSoutheastScrub(ctx,propImage);
   const gateView=renderRoom==='se_ranch'||renderRoom==='se_yard';
   const gateFraction=gateView?southeastGateFraction(renderState,renderRoom,preferences.video.effects?eastGateSwing:null,clock):0;

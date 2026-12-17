@@ -283,6 +283,10 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
       object.x=point.x;
       object.y=point.y;
       object.pointerShape={...object.pointerShape,x:point.x,y:point.y-3};
+      if(state.room==='icehouse'&&object.itemId==='splinter'){
+        object.radius=17;
+        object.pointerShape={kind:'ellipse',x:point.x,y:point.y-7,rx:11,ry:8,priority:4};
+      }
     }
     if(object.itemId==='knife'){
       object.kind='ranch_tableware';

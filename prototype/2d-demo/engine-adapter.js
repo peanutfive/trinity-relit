@@ -1,6 +1,7 @@
 import {openTurnFlag,leavesTurnOpen} from './ranch-open-turn.js';
 import {parseBankContact,freeBankContact,handleBankContact} from './reservoir-entry.js';
 import {parseHallwayView,freeHallwayView,handleHallwayView} from './hallway-observation.js';
+import {parseIcehouse} from './icehouse-observation.js';
 import {noteSoutheastCrossing,southeastPassage} from './southeast-gate.js';
 import {handleSalvage} from './reservoir-salvage.js';
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
@@ -126,7 +127,7 @@ class ExplorationParser extends Parser {
     }
     const contact=parseBankContact(state,text);
     if(contact)return contact;
-    const interior=parseHallwayView(state,text)||parseBankObservation(state,text)||parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
+    const interior=parseIcehouse(state,text)||parseHallwayView(state,text)||parseBankObservation(state,text)||parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
     if(interior)return interior;
     const closet=parseClosetLemming(state,text)||parseClosedCloset(state,text)||parseAssemblyView(state,text);
     if(closet)return closet;
@@ -309,7 +310,7 @@ class ExplorationEngine extends GameEngine {
 
   async _runCommandTurn(command) {
     if(!command)return false;
-    if(command.verb==='tower_missing'||command.verb==='crater_missing'){this.print(command.reply);return true;}
+    if(['tower_missing','crater_missing','ice_missing'].includes(command.verb)){this.print(command.reply);return true;}
     const state = this.state;
     const missingTool=freeWorkbench(state,command);
     if(command.verb==='cupboard_action'&&command.action==='missing'){
@@ -511,7 +512,7 @@ class ExplorationEngine extends GameEngine {
   async _handleAction(command) {
     if(command.verb==='crater_ground'){this.print(floorDescription(this.state,true));return true;}
     if(handleBulb(this.state,this,command))return true;
-    if(command.verb==='tower_view'||command.verb==='crater_view'){this.print(command.reply);return true;}
+    if(['tower_view','crater_view','ice_view'].includes(command.verb)){this.print(command.reply);return true;}
     if(command.verb==='case_view'){this.print(caseDescription(this.state,command.action));return true;}
     if(handleCupboard(this.state,this,command))return true;
     if(handleWorkbench(this.state,this,command))return true;

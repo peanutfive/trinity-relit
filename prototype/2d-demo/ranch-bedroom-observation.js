@@ -98,7 +98,7 @@ export function floorDescription(s,ground,here=false){
   const en=[],cn=[];
   for(const id of loose){
     const name=CUPBOARD_ITEM_NAMES[id]||ITEMS[id].aliases[0];
-    const glow=['closet','assembly_room'].includes(s.room)&&(id==='splinter'||id==='lantern'&&s.hasFlag('lantern_on'));
+    const glow=['closet','assembly_room','icehouse'].includes(s.room)&&(id==='splinter'||id==='lantern'&&s.hasFlag('lantern_on'));
     en.push((/^[aeiou]/i.test(name)?'an ':'a ')+name+(glow?' (providing light)':''));
     cn.push(ITEMS[id].cn+(glow?'（发着光）':''));
   }
