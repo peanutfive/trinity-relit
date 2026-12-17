@@ -3,7 +3,7 @@ import {junctionDesertEntrance} from './junction-western-desert-story.js';
 import {shelterDescription,enterShed,shedView} from './shed-clock.js';
 import {shelterLensEvent,throughShelterLens} from './shed-optics.js';
 import {opticActions} from './binocular-strap.js';
-import {keyChoices,parseShedKey} from './shed-key.js';
+import {keyChoices} from './shed-key.js';
 export const ROADSIDE_SHED='tower_roadside_shed';
 
 const listenTargets=new Map([
@@ -60,8 +60,6 @@ for(const [term,cn] of [['radios','无线电'],['engines','引擎']]){
 export function parseShedAction(s,text){
   if(s.room!==ROADSIDE_SHED)return null;
   if(throughShelterLens(text))return {type:'simple',verb:'shed_lens',noun:'shelter'};
-  const keyAction=parseShedKey(s,text);
-  if(keyAction)return keyAction;
   let key=text.replace(/\bthe /g,'').replace(/^(?:x|look at) /,'examine ')
     .replace(/storage shed$/,'shed').replace(/bunker$/,'shelter');
   // A bare "man" refers to the men by the jeeps while the doorway is empty.

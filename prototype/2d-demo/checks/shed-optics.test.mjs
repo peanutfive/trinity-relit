@@ -143,3 +143,33 @@ test('棚前远近两种站位都只有一把钥匙，从喙尖落地后可按 F
     assert.deepEqual(getHotspots(back.state).find(o=>o.itemId===steelKey).drawAt,goal.drawAt);
   }
 });
+
+test('带着钢钥匙北返，岔口存入口袋，南部公路取出，读档不改变时间和得分',async()=>{
+  let e=await arrive();
+  const score=e.state.score;
+  await act(e,shelterView);
+  await e.processInput('ask roadrunner for key');
+  await act(e,'take steel key');
+  const start=desertClockView(e.state).seconds;
+  await e.processInput('run n');
+  assert.equal(e.state.room,'tower_far_south_highway');
+  assert.match((await act(e,'put steel key in pocket')).join(' '),/steel key in your pocket/);
+  e=await restore(e.serialize());assert.ok(e.state.inPocket(steelKey));
+  assert.match((await act(e,'examine steel key')).join(' '),/out of your pocket first/);
+  await e.processInput('run n');
+  assert.equal(e.state.room,'tower_south_highway');
+  e=await restore(e.serialize());assert.ok(e.state.inPocket(steelKey));
+  assert.equal(desertClockView(e.state).seconds,start+22*15);
+  assert.match((await act(e,'take steel key from pocket')).join(' '),/out of your pocket/);
+  assert.ok(e.state.carrying(steelKey));
+  const checkpoint=e.serialize();
+  assert.match((await act(e,'drop steel key')).join(' '),/Dropped/);
+  assert.equal(getHotspots(e.state).filter(o=>o.itemId===steelKey).length,1);
+  assert.match((await act(e,'take steel key')).join(' '),/Taken/);
+  assert.equal(e.state.score,score+7);
+  await e.processInput('run n');
+  assert.ok(e.state.dead);
+  e=await restore(checkpoint);
+  assert.ok(!e.state.dead&&e.state.carrying(steelKey));
+  assert.equal(e.state.score,score+7);
+});

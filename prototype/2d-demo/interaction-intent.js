@@ -14,7 +14,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
     if(object.kind==='companion_bird')return 'give '+heldItem+' to roadrunner';
   }
   if(state.room==='shallow_crater'&&object.itemId==='spade')return find('take ');
-  if(state.room==='tower_roadside_shed'&&object.itemId==='key_padlock')return find('take ');
+  if(object.itemId==='key_padlock')return find('take ');
   if(['shack_bulb','shack_chain','shack_tangle','tower_view'].includes(object.kind))return actions[0]?.command;
   if(object.id==='ranch:item:screwdriver')return find('take ');
   if(object.kind==='tower_case')return 'examine box';

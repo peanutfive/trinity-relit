@@ -171,6 +171,7 @@ import {drawShedEntrance,drawPassingJeep,drawShedDetail,jeepPassingPage} from '.
 import {shedDisplayTurn} from './shed-clock.js';
 import {shelterView} from './shed-optics.js';
 import {placeShedKey} from './shed-key-motion.js';
+import {steelKey,onKeyRoute} from './shed-key.js';
 import {drawShelterGlass,drawKeyContact,lensPage,shelterBirdPose,shelterPlate} from './shed-optics-art.js';
 import {drawBlockhouse,drawBlockhouseInspection,perchedPose,crossingBeam,drawCrossingBeam} from './blockhouse-art.js';
 import {BLOCKHOUSE} from './blockhouse-story.js';
@@ -622,13 +623,19 @@ function paintDialog() {
     director.getState().groundActors?.find(o=>o.id==='companion:arrival');
   const checkSand=arrivingBird||(['junction_western_desert','tower_desert_crossroads','tower_southern_desert',ROADSIDE_SHED,BLOCKHOUSE].includes(engine.state.room)&&player.y>175);
   if(!flareStage&&(checkSand||(!ending.pending&&(checkCrater||checkMill||checkSwimmer)))){
-    const stage=$('.stage');
-    stage.classList.remove('watching-companion');
-    const rect=canvas.getBoundingClientRect(),panel=$('#dialogue').getBoundingClientRect();
-    const feet=[player.y,arrivingBird?.y??0,...objects().filter(o=>o.kind==='companion_bird'||o.itemId).map(o=>o.y)];
-    if(rect.top+(Math.max(...feet)+(checkSwimmer?15:4))*rect.height/288>panel.top)
-      stage.classList.add('watching-companion');
+    clearTravelPanel(arrivingBird,checkSwimmer?15:4);
+  }else if(!flareStage&&!ending.pending&&onKeyRoute(engine.state)&&player.y>175&&engine.state.room!=='base_of_tower'){
+    clearTravelPanel();
   }
+}
+
+function clearTravelPanel(arrival=null,padding=4){
+  const stage=$('.stage');
+  stage.classList.remove('watching-companion');
+  const rect=canvas.getBoundingClientRect(),panel=$('#dialogue').getBoundingClientRect();
+  const feet=[player.y,arrival?.y??0,...objects().filter(o=>o.kind==='companion_bird'||o.itemId).map(o=>o.y)];
+  if(rect.top+(Math.max(...feet)+padding)*rect.height/288>panel.top)
+    stage.classList.add('watching-companion');
 }
 
 function closeDialog() {
@@ -833,6 +840,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       !(destination.room===BLOCKHOUSE&&/^give (ruby|bandage) to dog$/.test(input)))
       rememberCompanionDrops(before,destination,navigationScene());
     if(!moved&&destination.room===ROADSIDE_SHED)placeShedKey(before,destination,navigationScene());
+    else if(!moved&&destination.inRoom(steelKey))rememberPossessionDrop(before,destination,navigationScene(),steelKey,'steel_key');
     pipeDrop=pipeFall(before,destination,input,clock);
     if(!moved && before.itemLoc.slip!==destination.itemAt('slip') && destination.inRoom('slip'))
       rememberBookmarkDrop(before,destination,navigationScene());
@@ -1392,12 +1400,14 @@ function inventory() {
   }
   const pocketCloth=heldItem==='bandage'&&engine.state.chapter==='ranch'&&
     (engine.state.inPocket(heldItem)||engine.state.room==='bathroom'&&engine.state.carrying(heldItem));
-  const pocketTool=heldItem==='screwdriver'&&['ranch','desert'].includes(engine.state.chapter);
+  const pocketTool=heldItem==='screwdriver'&&['ranch','desert'].includes(engine.state.chapter)
+    ||heldItem===steelKey&&onKeyRoute(engine.state);
   if((['wallet','snapshot'].includes(heldItem)||pocketCloth||pocketTool) && engine.state.has(heldItem)){
     const pocket=engine.state.inPocket(heldItem),item=heldItem;
     const button=document.createElement('button');
     button.id='inventory-'+item+'-pocket';button.textContent=pocket?'从口袋取出':'收进口袋';
-    button.onclick=()=>{closeDialog();command(pocket?'take '+item+' from pocket':'put '+item+' in pocket');};
+    const noun=item===steelKey?'steel key':item;
+    button.onclick=()=>{closeDialog();command(pocket?'take '+noun+' from pocket':'put '+noun+' in pocket');};
     $('#choices').append(button);
   }
   if(heldItem==='wallet' && engine.state.carrying('wallet')){
@@ -1490,6 +1500,7 @@ function inventory() {
   }
   $('#next').textContent = `收起 ${keyLabel(preferences.bindings.interact)}`;
   updateHud();
+  if(onKeyRoute(engine.state)&&player.y>175)clearTravelPanel();
   canvas.focus({ preventScroll: true });
 }
 

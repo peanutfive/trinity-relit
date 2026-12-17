@@ -3,6 +3,8 @@ import {sawCase,shelterView} from './shed-optics.js';
 
 export const steelKey='key_padlock';
 const shed='tower_roadside_shed',delivered='shelter_key_delivered',collected='shelter_key_collected';
+const roads=[shed,'tower_far_south_highway','tower_south_highway','south_of_tower','base_of_tower'];
+export const onKeyRoute=s=>roads.includes(s.room);
 const bil=(en,cn)=>en+'\n\n'+cn;
 export const steelDescription=bil("You don't see anything unusual about the steel key.",'这把钢钥匙看起来没什么特别的。');
 const close=bil("You couldn't do that from where you're standing.",'你离得太远，没法这么做。');
@@ -22,16 +24,20 @@ export function keyChoices(s,input){
   return choices;
 }
 export function parseShedKey(s,text){
-  if(s.room!==shed)return null;
-  const key=text.replace(/\bthe /g,'').replace(/steel key$/,'key').replace(/钢钥匙$/,'钥匙');
+  if(!onKeyRoute(s))return null;
+  if(s.room!==shed&&!s.has(steelKey)&&!s.inRoom(steelKey))return null;
+  const key=text.replace(/\b(?:the|your) /g,'').replace(/\bsteel key\b/,'key').replace('钢钥匙','钥匙');
   const actions={
     'ask roadrunner for key':'ask','roadrunner, take key':'ask','向走鹃要钥匙':'ask',
     'point at key':'point','指向钥匙':'point',
     'examine key':'inspect','look at key':'inspect','查看钥匙':'inspect',
     'take key':'take','get key':'take','拿起钥匙':'take',
     'drop key':'drop','放下钥匙':'drop',
+    'put key in pocket':'pocket','把钥匙放进口袋':'pocket',
+    'take key from pocket':'take','从口袋取出钥匙':'take',
   };
   if(!Object.hasOwn(actions,key))return null;
+  if(s.room!==shed&&['ask','point'].includes(actions[key]))return null;
   return {type:'simple',verb:'shed_key',action:actions[key],noun:steelKey};
 }
 function award(s,e,n){
@@ -57,11 +63,23 @@ export function freeShedKey(s,e,cmd){
   if(!s.hasFlag(sawCase)&&!s.has(steelKey)&&!s.inRoom(steelKey)){
     e.print(missing);return true;
   }
+  if(cmd.action==='pocket'&&!s.has(steelKey)){
+    e.print(bil("You're not holding a steel key.",'你手里没有钢钥匙。'));return true;
+  }
   return false;
 }
 export function handleShedKey(s,e,cmd){
   if(cmd.verb!=='shed_key')return false;
-  if(cmd.action==='point'&&canFetch(s)){
+  if(cmd.action==='pocket'){
+    if(s.inPocket(steelKey))e.print(bil('The steel key is already in your pocket.','钢钥匙已经在你口袋里了。'));
+    else{s.toPocket(steelKey);e.print(bil('You put the steel key in your pocket.','你把钢钥匙放进口袋。'));}
+  }else if(s.inPocket(steelKey)){
+    if(cmd.action==='take'){
+      s.take(steelKey);e.print(bil('You take the steel key out of your pocket.','你从口袋里取出了钢钥匙。'));
+    }else e.print(bil("You'll have to take it out of your pocket first.",'得先把它从口袋里拿出来。'));
+  }else if(cmd.action==='take'&&s.carrying(steelKey)){
+    e.print(bil("You're already holding the steel key.",'你已经拿着钢钥匙了。'));
+  }else if(cmd.action==='point'&&canFetch(s)){
     e.print(lens);deliver(s,e);
   }else if(cmd.action==='inspect'&&canFetch(s)){
     e.print(lens);
@@ -69,11 +87,13 @@ export function handleShedKey(s,e,cmd){
   }else if(cmd.action==='take'&&s.inRoom(steelKey)){
     if(s.carryCount()>=8)e.print(bil("You're holding too much already.",'你手里已经拿了太多东西。'));
     else{
-      s.take(steelKey);e.print(bil('You pick up the steel key.','你拾起了钢钥匙。'));
+      s.take(steelKey);e.print(bil(s.room===shed?'You pick up the steel key.':'Taken.','你拾起了钢钥匙。'));
       if(!s.hasFlag(collected)){s.setFlag(collected);award(s,e,1);}
     }
   }else if(cmd.action==='drop'&&s.carrying(steelKey)){
-    s.drop(steelKey);e.print(bil('You put down the steel key.','你放下了钢钥匙。'));
+    s.drop(steelKey);
+    const line=s.room===shed?'You put down the steel key.':s.room==='tower_far_south_highway'?'You drop the steel key.':'Dropped.';
+    e.print(bil(line,'你放下了钢钥匙。'));
   }else if(cmd.action==='inspect'&&(s.has(steelKey)||s.inRoom(steelKey)))e.print(steelDescription);
   else e.print(close);
   return true;

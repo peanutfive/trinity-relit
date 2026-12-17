@@ -11,7 +11,7 @@ import {parseSlopePack,handleSlopePack} from './slope-pack.js';
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
 import {ROADSIDE_SHED} from './roadside-shed-story.js';
-import {freeShedKey,handleShedKey} from './shed-key.js';
+import {freeShedKey,handleShedKey,parseShedKey} from './shed-key.js';
 import {shedQuestion,answerShed,interruptShedObservation} from './shed-choice.js';
 import {BLOCKHOUSE,parseBlockhouse,blockhouseRefusal,handleDogVoice,departingDog,finishBlockhouse} from './blockhouse-story.js';
 import {parseBankObservation,freeBankObservation} from './reservoir-observation.js';
@@ -126,6 +126,8 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
+    const keyAction=parseShedKey(state,text);
+    if(keyAction)return keyAction;
     const waterCargo=parseWaterCargo(state,text);
     if(waterCargo)return waterCargo;
     const pack=parseSlopePack(state,text);
