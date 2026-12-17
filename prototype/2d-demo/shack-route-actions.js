@@ -4,6 +4,7 @@ import { DESERT_ROOMS, shackDoorOpen } from './shack-story.js';
 import { nearbyDrop } from './ranch-floor-items.js';
 import { isBlocked } from './world.js';
 import {bulbHotspots} from './shack-bulb.js';
+import {ropeHotspots} from './shack-rope.js';
 
 export function shackRouteHotspots(state) {
   const layout=SHACK_ROUTE_LAYOUT[state.room];
@@ -15,7 +16,7 @@ export function shackRouteHotspots(state) {
     actions:[{label:'查看',command:'examine box'}],
   });
   if (state.room!=='shack') return objects;
-  objects.push(...bulbHotspots());
+  objects.push(...bulbHotspots(),...ropeHotspots());
   const door=layout.eastDoor;
   objects.push({
     id:'shack:white-door',kind:'shack_door',label:'白门',x:door.at[0],y:door.at[1],

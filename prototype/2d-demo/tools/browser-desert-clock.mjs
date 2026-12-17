@@ -14,13 +14,15 @@ const entryOnly=process.argv.includes('--entry-only');
 const towerVoices=process.argv.includes('--tower-voices');
 const towerGuard=process.argv.includes('--tower-guard');
 const shackBulb=process.argv.includes('--shack-bulb');
+const shackRope=process.argv.includes('--shack-rope');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=towerVoices||towerGuard||shackBulb?join(evidence,'t116-dual-accepted',device+'-shack-entry.json'):source;
+  const entry=shackRope?join(evidence,'t276-final',device+'-bulb-returned.json')
+    :towerVoices||towerGuard||shackBulb?join(evidence,'t116-dual-accepted',device+'-shack-entry.json'):source;
   results.push({device,source:entry,records});
   const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});
   page.setDefaultTimeout(5000);
@@ -146,6 +148,13 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(shackRope){
+      const {playShackRope}=await import('./browser-shack-rope.mjs');
+      await playShackRope({page,touch,entry,load,checkpoint,perform,prop,point,until,click,state,tick,shot,records,
+        dark:join(evidence,'t276-final',device+'-bulb-still-dark.json'),
+        arrival:join(evidence,'t116-dual-accepted',device+'-shack-entry.json')});
+      return;
+    }
     if(shackBulb){
       const {playShackBulb}=await import('./browser-shack-bulb.mjs');
       await playShackBulb({page,touch,entry,load,checkpoint,menu,prop,point,until,click,state,tick,shot,records});

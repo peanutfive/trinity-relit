@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T277、T278。原版 t269-reclimb/rope-floor.json。绳团和五金件彼此牵连，试着取走后都留在原处。初版衣角会碰到绳尾，挪开了两侧落脚点。t278-recheck、t277t278-audit-final 桌面与触屏各 27 条；t278-guard 各 28 条，t278-crossing 从真实渡口重新走至浅坑。二维 1195 项、仓库 95 项、章节及 149 场景 355 热点 586 出口通过，真值仍有旧 42 项差异。平台两时段对照已记在 t269-reclimb/rail-view.json。
+
 2026-12-18，T275、T276。复核 t269-reclimb/lamp-switch.json 和 shack-details.json。灯泡和灯链各有接近点，拉动时主角让开灯链，摸灯后摆动再静止。第四拍由西门照入强光，下一拍的房间描述也随之变化。t276-final 和 t275t276-audit-verified 双端各 20 条。二维 1193 项、仓库 95 项、章节与 149 场景 353 热点 586 出口通过，真值仍有 42 项旧偏差。接续档 bulb-returned 173 回合亮灯、bulb-still-dark 171 回合熄灯。地板和盘绳原版对照见 rope-floor.json。
 
 2026-12-18，T273、T274。物理梯子的下梯确认由二维交互层处理，直接调用底层方向指令不会弹窗。车离开前拒绝免费，确认进入梯台宪兵结局。t274-guard 和 t273t274-audit-verified 双端各 28 条，t274-clock 各 50 条，t274-islet 48 条。t274-crossing 以 t255-crossing 实际渡口档重走到浅坑，新增五拍，t274-closet 双端各 36 条，组装室第二次出壁橱时 05:14:00。t274-bird 走鹃入口、t274-bookmark 书签与两段楼梯、t274-book-pass 同册书跨屋拾回均通过。二维 1190 项、仓库 95 项、章节及 149 场景 351 热点 586 出口通过，真值仍有 42 项旧偏差。原版棚屋灯泡开关已在 t269-reclimb/shack-details.json 和 lamp-switch.json 核实。

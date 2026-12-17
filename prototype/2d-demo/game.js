@@ -53,6 +53,8 @@ import {landingPlate,headlightsPage,drawHeadlights} from './tower-lights-art.js'
 import {towerWatch,watchChoices} from './tower-watch.js';
 import {towerCue,drawTowerWatch} from './tower-watch-art.js';
 import {bulbChoices} from './shack-bulb.js';
+import {ropeChoices} from './shack-rope.js';
+import {drawTangle,ropeMotion} from './shack-rope-art.js';
 import {bulbMotion,bulbFrame,drawBulb} from './shack-bulb-art.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import {basinChoices,porcelainDetail} from './ranch-basin.js';
@@ -255,6 +257,7 @@ let desertFlare=null;
 let headlights=null;
 let towerMoment=null;
 let lampMotion=null;
+let tangleMotion=null;
 function currentBulb(s){
   return bulbFrame(s,preferences.video.effects?lampMotion:null,clock);
 }
@@ -350,7 +353,7 @@ function reset() {
   director = createNarrativeDirector();
   resetWabeArt();
   resetBookmarkMotion();
-  lampMotion=null;
+  lampMotion=null;tangleMotion=null;
   eastGateSwing=null;
   gardenFlight=null;
   resetCageFlight();
@@ -807,6 +810,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     }
     const after = gameSnapshot();
     lampMotion=preferences.video.effects?bulbMotion(before,after,input,clock):null;
+    tangleMotion=preferences.video.effects?ropeMotion(after,input,clock):null;
     eastGateSwing=preferences.video.effects?southeastGateSwing(before,after,clock):null;
     if(preferences.video.effects)animateBookmark(before,after,clock);
     if(preferences.video.effects) animateVertexMount(before,after,clock);
@@ -840,7 +844,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
       const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices];
+        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
@@ -1026,7 +1030,7 @@ async function restoreProgress(input) {
     started = true; director = createNarrativeDirector(); portrait = null; resetWabeArt();
     japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
     resetBookmarkMotion();
-    lampMotion=null;
+    lampMotion=null;tangleMotion=null;
     eastGateSwing=null;
     gardenFlight=null;
     resetCageFlight();
@@ -1645,7 +1649,10 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
-  if(renderRoom==='shack')drawBulb(ctx,currentBulb(renderState),propImage(scenes.shack.background.image));
+  if(renderRoom==='shack'){
+    drawTangle(ctx,preferences.video.effects?tangleMotion:null,clock);
+    drawBulb(ctx,currentBulb(renderState),propImage(scenes.shack.background.image));
+  }
   if(renderRoom==='shallow_crater')drawCraterDawn(ctx,renderState);
   drawRanchWindow(ctx,renderRoom);
   if(renderRoom==='assembly_room')paintTable(ctx,engine.state,drawStoryProp,story.currentEvent==='ranch_paper_roll'?story.elapsed:null);
