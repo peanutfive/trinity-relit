@@ -167,7 +167,7 @@ import { createAudio } from './audio.js';
 import {ROADSIDE_SHED,parseShedAction,shedChoices} from './roadside-shed-story.js';
 import {drawShedEntrance,drawPassingJeep,drawShedDetail,jeepPassingPage} from './shed-art.js';
 import {shedDisplayTurn} from './shed-clock.js';
-import {drawBlockhouse,perchedPose} from './blockhouse-art.js';
+import {drawBlockhouse,perchedPose,crossingBeam,drawCrossingBeam} from './blockhouse-art.js';
 import {BLOCKHOUSE} from './blockhouse-story.js';
 import { drawScene, drawActor, drawOcclusion, artStatus, ensureSceneArt, requestedSceneArt, currentPlate, propImage } from './art.js';
 import { ITEMS } from './exploration-items.js';
@@ -323,6 +323,7 @@ let wipeStart=-Infinity;
 let yardLookStart=0;
 let jeepStart=-Infinity;
 let dogHop=-Infinity,dogWake=Infinity;
+let roadBeam=null;
 let eastGateSwing = null;
 let coconutBreak=null;
 let coconutTossTime=-Infinity;
@@ -541,6 +542,8 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
+  const sweep=engine.state.room==='tower_desert_crossroads'&&crossingBeam(pages[pageIndex]);
+  roadBeam=sweep?{start:clock,direction:sweep}:null;
   if(engine.state.room===BLOCKHOUSE){
     const line=pages[pageIndex];
     if(dogHop===Infinity&&/走鹃发现了德国牧羊犬|走鹃惦记着|roadrunner (notices|remembers)/.test(line))dogHop=clock;
@@ -595,7 +598,7 @@ function paintDialog() {
   const checkMill=engine.state.room==='under_windmill'&&player.y>135&&/^(?:look |examine |touch |listen |push |pull )/.test(lastCommand);
   const checkSwimmer=engine.state.room==='underwater'&&player.y>160;
   // At the southern edge a refused crossing leaves the player at the marker.
-  const checkSand=['junction_western_desert',ROADSIDE_SHED,BLOCKHOUSE].includes(engine.state.room)&&player.y>175;
+  const checkSand=['junction_western_desert','tower_desert_crossroads','tower_southern_desert',ROADSIDE_SHED,BLOCKHOUSE].includes(engine.state.room)&&player.y>175;
   if(!flareStage&&(checkSand||(!ending.pending&&(checkCrater||checkMill||checkSwimmer)))){
     const stage=$('.stage');
     stage.classList.remove('watching-companion');
@@ -607,6 +610,7 @@ function paintDialog() {
 }
 
 function closeDialog() {
+  roadBeam=null;
   if(dogHop===Infinity)dogHop=-Infinity;
   $('.stage').classList.remove('watching-lemming','watching-companion');
   focusedItem = null;basinDrain=null;desertFlare=null;headlights=null;towerMoment=null;
@@ -1769,6 +1773,8 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='tower_desert_crossroads'&&roadBeam)
+    drawCrossingBeam(ctx,roadBeam.direction,preferences.video.effects?clock-roadBeam.start:1.3);
   if(renderRoom===BLOCKHOUSE){
     const age=preferences.video.effects?clock-dogWake:dogWake===Infinity?-1:2;
     drawBlockhouse(ctx,propImage,age,preferences.video.effects?clock:0);

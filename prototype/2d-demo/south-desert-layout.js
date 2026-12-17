@@ -18,6 +18,9 @@ export const SOUTH_DESERT_LAYOUT={
     exitApproaches:{n:[0,-1],ne:[1,-.65],e:[1,0],se:[1,.75],s:[0,1],sw:[-.7,1],w:[-1,0],nw:[-.8,-1]},
     exitLabels:{sw:'西南 · 远沙',w:'西 · 旷野',nw:'西北 · 荒地'},unfinishedDirections:['e','s'],
     sourceArrivals:{
+      desert_blockhouse:{x:261,y:235,face:'up',entrance:'s',byDirection:{
+        nw:{x:399,y:240,face:'left',entrance:'se'},
+      }},
       crossroads_southern_desert:{x:261,y:235,face:'up',entrance:'s'},
       sw_of_tower:{x:416,y:173,face:'left',entrance:'e'},
       west_of_tower:{x:352,y:133,face:'left',entrance:'ne'},
@@ -48,8 +51,8 @@ export const SOUTH_DESERT_LAYOUT={
     exitAnchors:{nw:[60,103],n:[220,104],w:[16,154],ne:[427,95],e:[461,159],
       se:[439,268],s:[245,275],sw:[18,234]},
     exitApproaches:{nw:[-1,-.35],n:[0,-1],w:[-1,0],ne:[1,-.35],sw:[-1,.45],se:[.6,1]},
-    unfinishedDirections:['sw'],
     sourceArrivals:{
+      desert_blockhouse:{x:60,y:215,face:'right',entrance:'sw'},
       junction_western_desert:{x:245,y:237,face:'up',entrance:'s'},
       highway_western_desert:{x:422,y:159,face:'left',entrance:'e'},
       [highway]:{x:382,y:111,face:'left',entrance:'ne'},

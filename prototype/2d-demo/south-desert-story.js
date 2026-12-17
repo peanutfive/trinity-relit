@@ -6,6 +6,7 @@ import {SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY} from './south-tower-
 import {EASTERN_HIGHWAY_DESERT} from './highway-desert-story.js';
 import {WESTERN_HIGHWAY_DESERT,westernHighwayDesertEntrance} from './western-highway-desert-story.js';
 import {ROADSIDE_SHED,parseShedAction,freeShedObservation} from './roadside-shed-story.js';
+import {BLOCKHOUSE} from './blockhouse-story.js';
 
 export const SOUTHERN_DESERT='tower_southern_desert';
 export const CROSSROADS_SOUTHERN_DESERT='crossroads_southern_desert';
@@ -15,7 +16,7 @@ export const SOUTHWEST_ROAD='tower_southwest_road';
 export const EASTERN_DESERT='tower_eastern_desert';
 const northwestSand='tower_southwest_desert',west='west_of_tower',flank='sw_of_tower';
 // These indices are stored in existing saves. Append new approaches at the end.
-const approaches=[null,flank,DESERT_CROSSROADS,west,SOUTHWEST_ROAD];
+const approaches=[null,flank,DESERT_CROSSROADS,west,SOUTHWEST_ROAD,BLOCKHOUSE];
 const originCounter='southern_desert_origin';
 const leaveRoadText='You amble for several minutes.\n\n你缓步走了几分钟。';
 const desertAmble='You amble along for several minutes.\n\n你缓步走了几分钟。';
@@ -53,12 +54,12 @@ function southernExits(s){
     ne:{...longRoad,to:west},
     // The short trail takes a single turn even while running. From the
     // southwest road, the same heading retraces a much longer walk.
-    se:origin===SOUTHWEST_ROAD ? {...longRoad,to:origin}
+    se:origin===SOUTHWEST_ROAD||origin===BLOCKHOUSE ? {...longRoad,to:origin}
       : {to:DESERT_CROSSROADS,walkTurns:1,canRun:known},
     e:returnToRoad||origin===flank ? {...longRoad,to:origin}
       : {...longRoad,to:SOUTHWEST_ROAD,possibleTargets:[SOUTHWEST_ROAD,flank]},
   };
-  if(returnToRoad)exits.s={...longRoad,to:origin};
+  if(returnToRoad||origin===BLOCKHOUSE)exits.s={...longRoad,to:origin};
   else if(known)exits.s={...longRoad,to:CROSSROADS_SOUTHERN_DESERT,
     possibleTargets:[CROSSROADS_SOUTHERN_DESERT,DESERT_CROSSROADS]};
   for(const dir of ['sw','w','nw'])exits[dir]={to:SOUTHERN_DESERT,when:()=>false,fail:tracklessDesertRefusal};
@@ -216,7 +217,8 @@ export const SOUTH_DESERT_ROOMS={
     name:'Crossroads',cn:'十字路口',desc:()=>crossingView,
     exits(){
       const leaveRoad=enterSouthernDesert(DESERT_CROSSROADS);
-      return {n:leaveRoad,ne:{to:SOUTHWEST_ROAD,walkTurns:20},e:westernHighwayDesertEntrance,se:{to:CROSSROADS_HIGHWAY,walkTurns:20},s:junctionDesertEntrance,w:leaveRoad,nw:leaveRoad};
+      return {n:leaveRoad,ne:{to:SOUTHWEST_ROAD,walkTurns:20},e:westernHighwayDesertEntrance,se:{to:CROSSROADS_HIGHWAY,walkTurns:20},s:junctionDesertEntrance,
+        sw:{to:BLOCKHOUSE,walkTurns:20,canRun:true,text:leaveRoadText},w:leaveRoad,nw:leaveRoad};
     },
     events:[...landscape(DESERT_CROSSROADS,crossingView,{se:seeSoutheast,ne:seeSouthwest,sw:seeSouthwest}),
       observation('crossroads_dirt_road',roadNames.dirt,dirtNorthwest),

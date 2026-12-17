@@ -10,10 +10,15 @@ export const BLOCKHOUSE_LAYOUT={
     birdPerch:{stand:[169,183],feet:[153,154]},
     exitAnchors:{n:[260,123],ne:[399,123],e:[460,194],se:[395,264],
       s:[240,268],sw:[29,263],w:[18,192],nw:[18,127]},
-    exitApproaches:{ne:[1,-.46],e:[1,0],se:[.9,1],sw:[-1,.4]},
-    exitLabels:{sw:'西南 · 公路'},
-    unfinishedDirections:['n','ne','s','w','nw'],
+    exitApproaches:{n:[0,-1],ne:[1,-.46],e:[1,0],se:[.9,1],sw:[-1,.4],nw:[-.36,-1]},
+    exitLabelAnchors:{n:[260,76],ne:[403,82],nw:[74,69]},
+    exitLabels:{sw:'西南 · 公路',nw:'西北 · 绕过碉堡'},
+    unfinishedDirections:['s','w'],
     sourceArrivals:{
+      tower_desert_crossroads:{x:364,y:137,face:'left',entrance:'ne'},
+      tower_southern_desert:{x:260,y:158,face:'down',entrance:'n',byDirection:{
+        se:{x:19,y:158,face:'down',entrance:'nw'},
+      }},
       junction_western_desert:{x:414,y:194,face:'left',entrance:'e',byDirection:{
         nw:{x:363,y:235,face:'up',entrance:'se'},
       }},

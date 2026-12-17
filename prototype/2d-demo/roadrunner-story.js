@@ -116,10 +116,15 @@ export function advanceRoadrunner(s,e,openOnIsland) {
   const previous=grounds[s.cnt(location)];
   if(previous==='desert_blockhouse'&&s.room!==previous){
     const key='runner_leaves_dog';
-    if(!s.cnt(key))s.setCnt(key,s.turns+3);
+    if(!s.cnt(key)){
+      const crossing=s.room==='tower_desert_crossroads';
+      s.setCnt(key,s.turns+(crossing?2:3));
+      if(crossing)e.print('A searchlight beam sweeps southwest across the desert.\n\n一道探照灯光向西南扫过荒漠。');
+    }
     if(s.turns<s.cnt(key))return;
     s.setCnt(key,0);
     e.print('The roadrunner reappears.\n\n走鹃又出现了。');
+    if(s.room==='tower_desert_crossroads')e.print('A searchlight beam sweeps northeast across the desert.\n\n一道探照灯光向东北扫过荒漠。');
   }
   if(followsHere(s,previous)){
     // The most recent arrival is listed first. A bird following the player

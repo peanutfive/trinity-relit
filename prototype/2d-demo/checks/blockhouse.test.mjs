@@ -10,7 +10,7 @@ import {desertClockView,DESERT_ENDING} from '../desert-clock.js';
 import {riverEndingResult,riverEndingLead} from '../river-ending-story.js';
 import {roadrunnerView} from '../roadrunner-story.js';
 import {BLOCKHOUSE as house,DOG_ENDING} from '../blockhouse-story.js';
-import {perchedPose} from '../blockhouse-art.js';
+import {perchedPose,crossingBeam} from '../blockhouse-art.js';
 import {buildChapterMap} from '../chapter-map.js';
 
 const flat='junction_western_desert',sand='crossroads_southern_desert';
@@ -111,4 +111,56 @@ test('条件预置无同行走鹃时不虚构事件，正常随行的截止当�
   await go(g,'run nw',house,20);
   await act(g,'se');assert.ok(g.state.dead);assert.ok(g.state.hasFlag(DESERT_ENDING));
   assert.equal(g.state.room,flat);assert.ok(!g.state.hasFlag(DOG_ENDING));
+});
+
+test('十字路口西南连接碉堡，东北回到原路后两拍光束转向，走鹃追上',async()=>{
+  const crossing='tower_desert_crossroads',g=await atTower();
+  for(const dir of ['run s','run s','run s','run nw','run nw'])await g.processInput(dir);
+  assert.equal(g.state.room,crossing);
+  const source=g.serialize();
+  for(const prefix of ['','run ']){
+    const r=await restore(source);
+    const cost=prefix?10:20;
+    await go(r,prefix+'sw',house,cost);
+    const passage=await act(r,prefix+'ne');
+    assert.equal(crossingBeam(passage),-1);
+    assert.equal(r.state.room,crossing);
+    assert.equal(r.state.turns,source.state.turns+2*cost);
+    assert.equal(roadrunnerView(r.state).visible,false);
+    const save=await restore(r.serialize());
+    const t=save.state.turns;
+    assert.equal(crossingBeam(await act(save,'time')),0);
+    assert.equal(save.state.turns,t);
+    assert.equal(crossingBeam(await act(save,'look')),0);
+    assert.equal(roadrunnerView(save.state).visible,false);
+    const reply=await act(save,'look');
+    assert.match(reply,/reappears/);assert.equal(crossingBeam(reply),1);
+    assert.equal(roadrunnerView(save.state).visible,true);
+    assert.equal(crossingBeam(await act(save,'look')),0);
+    assert.deepEqual(save.state.itemLoc,source.state.itemLoc);
+  }
+});
+
+test('北行二十拍或西北贴墙一拍到同一条土路，东南不再误入十字路口',async()=>{
+  const path='tower_southern_desert',g=await atFlat();
+  await go(g,'run nw',house,20);
+  for(const [cmd,cost,edge] of [['n',20,'s'],['run n',10,'s'],['nw',1,'se'],['run nw',1,'se']]){
+    const r=await restore(g.serialize()),line=await act(r,cmd);
+    assert.equal(r.state.room,path);
+    assert.equal(r.state.turns,g.state.turns+cost);
+    assert.equal(r.state.counters.southern_desert_origin,5);
+    if(cost===1){assert.match(line,/skirt around/);assert.doesNotMatch(line,/twitches/);}
+    const exits=sceneExits(path,r.state);
+    const entry=roomArrival(SCENES[path],{fromRoom:house,direction:cmd.split(' ').at(-1),exits});
+    assert.equal(entry.entrance,edge);
+    assert.ok(exits.every(e=>exitDistance(e,entry)>e.radius+7));
+    for(const back of ['s','se']){
+      const next=await restore(r.serialize());
+      assert.equal(next.currentRoom().exits(next.state)[back].to,house);
+      await act(next,'run '+back);
+      assert.equal(next.state.room,house);
+      assert.ok(next.state.hasFlag(DOG_ENDING));
+      assert.equal(next.state.turns,r.state.turns+19);
+    }
+  }
 });

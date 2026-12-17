@@ -1,6 +1,26 @@
 // Both poses share the collar, the anchor in the concrete, and the floor
 // contact. The light tilts around the axis of the painted roof lamp.
 const clamp=x=>Math.max(0,Math.min(1,x));
+export function crossingBeam(text){
+  if(/beam sweeps southwest|探照灯光向西南/.test(text))return -1;
+  if(/beam sweeps northeast|探照灯光向东北/.test(text))return 1;
+  return 0;
+}
+// At the far end of the road, the pool of light narrows into the distance.
+export function drawCrossingBeam(c,direction,age){
+  if(!direction||age<0||age>2.6)return;
+  const p=age/2.6,u=direction===1?p:1-p;
+  c.save();c.globalCompositeOperation='screen';
+  c.globalAlpha=.82*Math.min(1,p*6,(1-p)*6);
+  c.translate(12+411*u,235-137*u);c.rotate(-.32);c.scale(1.2-u*.69,.41-u*.23);
+  const g=c.createRadialGradient(0,0,0,0,0,72);
+  g.addColorStop(0,'#fff9df9e');g.addColorStop(.55,'#ffe5bb55');g.addColorStop(1,'#ffddae00');
+  c.fillStyle=g;c.fillRect(-72,-72,144,144);
+  const haze=c.createLinearGradient(-420,0,0,0);
+  haze.addColorStop(0,'#fff4d000');haze.addColorStop(.88,'#feeab430');haze.addColorStop(1,'#fff8cd00');
+  c.fillStyle=haze;c.beginPath();c.moveTo(-420,-129);c.lineTo(11,-34);c.lineTo(8,32);c.lineTo(-420,-106);c.fill();
+  c.restore();
+}
 export function drawBlockhouse(c,resolve,wake,t){
   const up=wake>=.21;
   const dog=resolve(up?'./assets/shepherd-alert-v1.png':'./assets/shepherd-lying-v1.png');

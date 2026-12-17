@@ -178,7 +178,7 @@ function landscapeEvents(room,trail){
 }
 
 export const TOWER_WEST_ROOMS={
-  [BLOCKHOUSE]:blockhouseRoom(junctionDesertEntrance,horizonEvents),
+  [BLOCKHOUSE]:blockhouseRoom(junctionDesertEntrance,horizonEvents,enterSouthernDesert(BLOCKHOUSE),DESERT_CROSSROADS),
   [CROSSROADS_SOUTHERN_DESERT]:{
     name:'Desert',cn:'十字路口南部荒地',
     desc:()=>'The desert is still and expectant in the gray light of dawn.\n\n灰蒙蒙的晨光里，荒漠一片寂静，仿佛在等待着什么。',
