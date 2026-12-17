@@ -315,7 +315,7 @@ export function createNarrativeDirector() {
     const tundra=room.startsWith('tundra_')||['under_platform','platform','cliff_edge'].includes(room);
     if(!room.startsWith('orbit_')&&!tundra&&!['islet','desert','ranch'].includes(state.chapter))drawLeaves(c,clock,leafOffset,latest?windChanged:has(state,'wind_changed'),active?.type==='wind_reversal'?active.elapsed/active.duration:null);
     if(active?.type.startsWith('ranch_')){
-      drawRanchMotion(c,active.motion,active.elapsed/active.duration);return;
+      drawRanchMotion(c,active.motion,active.elapsed/active.duration,state,drawStoryProp);return;
     }
     if(!active||active.room!==room)return;
     c.save();renderEvent(c,active,state,clock);c.restore();

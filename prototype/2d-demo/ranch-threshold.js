@@ -41,6 +41,36 @@ const unavailable={
 const answer=(text,free=false)=>({type:'simple',verb:'threshold_view',text,free});
 const inspect=noun=>({type:'simple',verb:'bedroom_observe',noun,observation:'inspect'});
 const unknown=word=>answer(bil('[The word "'+word+'" isn\'t in the vocabulary that you can use.]','[这里不能使用“'+word+'”这个词。]'),true);
+const futile=bil("There's no point in doing that.",'这样做没什么用。');
+const impossible=bil("That's impossible.",'这办不到。');
+
+// "Area" refers to the entire room. The lighter patch on the boards is the corner.
+function bedroomDetail(s,t){
+  if(/^(?:look (?:behind|under|through) (?:the )?corner|查看角落后面|查看印迹下方)$/.test(t))return inspect('corner');
+  if(/^(?:(?:enter|sit in) (?:the )?corner|靠近角落|走进角落)$/.test(t))
+    return answer(bil("You're already close enough to the corner.",'你已经离角落够近了。'));
+  if(/^(?:listen to (?:the )?corner|倾听角落|倾听印迹)$/.test(t))
+    return answer(bil('At the moment, the corner is silent.','这会儿，角落里没有动静。'));
+  if(t==='take corner')return answer(impossible);
+  if(t==='sit on floor'||t==='knock on corner')return answer(futile);
+  if(t==='lie down in corner')return answer(bil('This is no time for resting.','现在可没时间休息。'));
+  if(t==='sit in area')return answer(bil('[Which way do you want to go?]','[你想往哪边走？]'),true);
+  if(t==='look under area')return answer(bil("You don't see anything unusual under the room.",'房间下面没有什么异样。'));
+  if(t==='look behind area')return answer(bil("There's nothing behind the room.",'房间后面什么也没有。'));
+  if(t==='listen to area')return answer(bil('At the moment, the room is silent.','此刻，房内一片寂静。'));
+  if(t==='look at bed through binoculars'||t==='look in bed')return answer(bil("You can't see any bed here.",'这里看不到床。'),true);
+  if(t==='look under mattress'||t==='sit on mattress')return unknown('mattress');
+  const word=/^look at (rectangle|mark) through binoculars$/.exec(t);
+  if(word)return unknown(word[1]);
+  if(t==='examine rectangular area')return unknown('rectangular');
+  const put=/^put (?:the )?(ruby|binoculars) (?:in|on) (?:the )?(?:corner|area)$/.exec(t)
+    ||/^(?:把)?(红宝石|望远镜)放(?:进|在|入)角落$/.exec(t);
+  if(put){
+    const id=['红宝石','ruby'].includes(put[1])?'ruby':'binoculars';
+    if(s.carrying(id))return answer(impossible);
+    if(s.inRoom(id)&&id==='ruby')return answer(bil("You're not holding a ruby.",'你手里没有红宝石。'),true);
+  }
+}
 
 // A glance through a doorway must not invoke the corresponding exit.
 export function parseThresholdView(s,t){
@@ -61,9 +91,12 @@ export function parseThresholdView(s,t){
   if(/^(?:examine|enter) spare room$/.test(t))return unknown('spare');
   if(t==='examine threshold'||t==='查看门槛')return answer(unavailable.threshold,true);
   if(room==='bedroom'){
+    const detail=bedroomDetail(s,t);
+    if(detail)return detail;
     const unrecognized=/^examine (mark|rectangle|doorframe)$/.exec(t);
     if(unrecognized)return unknown(unrecognized[1]);
-    if(['examine bedroom','examine area','look in area','查看卧室','查看浅色区域'].includes(t))return inspect('corner');
+    if(['examine bedroom','examine area','look in area','查看卧室'].includes(t))return answer(null);
+    if(t==='查看浅色区域')return inspect('corner');
     if(t==='search area')return answer(plain);
     if(t==='touch area')return answer(bil("Fiddling with the room wouldn't do anything useful.",'在房间里摸索也没什么用。'));
   }
@@ -116,6 +149,7 @@ export function parseThresholdView(s,t){
     if(t==='examine dining room')return unknown('dining');
   }
   if(room==='bathroom'){
+    if(/^(?:knock on (?:the )?glass|敲(?:敲)?玻璃)$/.test(t))return answer(futile);
     if(t==='look out')return answer(smallRoomViews['look outside']);
     if(['examine bathroom','查看浴室'].includes(t))return answer(null);
     const absent=/^(?:examine|look through) (?:the )?(doorway|door|wall)$/.exec(t);

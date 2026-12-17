@@ -62,3 +62,46 @@ test('地板搜索只列眼前的散物与走鹃，笼内旅鼠、手中望远�
   const empty=await visit({bird:false});await empty.act('open door');await empty.act('w');
   assert.match(await empty.act('examine ground'),/nothing unusual on the floor/);
 });
+
+test('角落、房间和木地板各自保焦，走近与倾听不移动，失败放置不改变物位',async()=>{
+  const {e,act}=await visit();await act('open door');await act('w');
+  e.state.take('ruby');
+  assert.match(await act('look at corner through binoculars'),/focus the binoculars on the corner/);
+  await e.deserialize(e.serialize());
+  assert.doesNotMatch(await act('用望远镜看印迹'),/focus the binoculars/);
+  assert.match(await act('look at area through binoculars'),/focus the binoculars on the room/);
+  assert.match(await act('用望远镜看地板'),/focus the binoculars on the floor/);
+  assert.match(await act('倾听角落'),/corner is silent/);
+  assert.match(await act('enter corner'),/already close/);
+  assert.match(await act('put ruby in corner'),/impossible/);
+  assert.match(await act('把望远镜放在角落'),/impossible/);
+  assert.ok(e.state.carrying('binoculars')&&e.state.carrying('ruby'));
+  await act('drop ruby');assert.match(await act('put ruby in corner',0),/not holding/);
+  assert.equal(e.state.itemAt('ruby'),'bedroom');await act('take ruby');
+  await act('drop binoculars');
+  assert.match(await act('look behind corner'),/pair of binoculars here/);
+  await act('take binoculars');
+  assert.ok(e.state.carrying('binoculars')&&e.state.carrying('ruby'));
+  assert.match(await act('look at bed through binoculars',0),/see any bed/);
+  assert.match(await act('look under mattress',0),/vocabulary/);
+  assert.equal(e.state.room,'bedroom');
+});
+
+test('卧室、备用房、浴室共用窗焦点，转看洗手池才换焦，敲玻璃不打开窗',async()=>{
+  const {e,act}=await visit();await act('open door');await act('w');
+  const lens='look at window through binoculars';
+  assert.match(await act(lens),/focus the binoculars/);
+  await act('w');assert.doesNotMatch(await act(lens),/focus the binoculars/);
+  await act('n');assert.equal(e.state.room,'bathroom');
+  assert.doesNotMatch(await act('用望远镜看玻璃'),/focus the binoculars/);
+  assert.match(await act('look at sink through binoculars'),/focus the binoculars on the sink/);
+  assert.equal(e.state.cnt('binoculars_shore_target'),42);
+  assert.match(await act('敲敲玻璃'),/no point/);
+  assert.match(await act('pull window'),/stubborn/);
+  assert.match(await act('examine glass'),/windows are closed/);
+  assert.match(await act(lens),/focus the binoculars/);
+  assert.equal(e.state.cnt('binoculars_shore_target'),41);
+  await act('put binoculars in sink');
+  assert.equal(e.state.itemAt('binoculars'),'ranch_basin');
+  await act('take binoculars from sink');assert.ok(e.state.carrying('binoculars'));
+});

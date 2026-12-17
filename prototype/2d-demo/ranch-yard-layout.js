@@ -205,6 +205,8 @@ const shutGateViews={
   se_yard:{center:[366,191],regions:[[[347,178],[386,177],[386,204],[347,205]]]},
 };
 const interiorSubjects={
+  bathroom:{sink:{center:[199,78],zoom:5.5}},
+  bedroom:{corner:{center:[121,85],zoom:2.05},floor:{center:[104,255],zoom:3.8},room:{center:[229,146],zoom:1.5}},
   kitchen:{'stove pipes':{center:[111,58],zoom:3.1}},
   hallway:{stairway:{center:[121,154],zoom:3.1}},
   icehouse:{stairway:{center:[390,128],zoom:2.9},wall:{center:[233,51],zoom:3.1}},
@@ -218,6 +220,7 @@ const viewsByRoom={front_yard:yardViews,front_deck:deckViews,nw_ranch:cornerView
     window:roomWindows.se_room,
   },
   bedroom:{window:roomWindows.bedroom},
+  bathroom:{window:roomWindows.bathroom},
   spare_room:{window:roomWindows.spare_room},
 
   nw_room:{window:roomWindows.nw_room,...floorView('木地板',[309,219],[309,237],[[288,234],[330,233],[333,240],[286,242]])},
@@ -229,6 +232,7 @@ const plates={
   front_yard:'./assets/ranch-perimeter-front_yard-v1.png',
   front_deck:'./assets/ranch-front-deck-v1.png',
   spare_room:'./assets/ranch-spare_room-v1.png',
+  bathroom:RANCH_KITCHEN_LAYOUT.bathroom.image,
   se_room:RANCH_KITCHEN_LAYOUT.se_room.image,bedroom:'./assets/ranch-bedroom-v1.png',
   nw_room:RANCH_KITCHEN_LAYOUT.nw_room.image,kitchen:RANCH_KITCHEN_LAYOUT.kitchen.image,
   hallway:RANCH_HOUSE_ACCESS_LAYOUT.hallway.image,icehouse:RANCH_KITCHEN_LAYOUT.icehouse.image,
@@ -282,7 +286,7 @@ export function yardLensMotion(before,after,command){
   if(!views || after.room!==before.room || (after.turns<=before.turns&&!completedPendingView) ||
     !['inventory','worn'].includes(after.itemLoc?.binoculars))return null;
   const opticalCommand=before.room==='back_yard'?command.replace(/^look at (?:the )?(?:screen|door) through /,'look at screen door through '):command;
-  const target=/^look at (house|wall|reservoir|water|road|gate|path|ramp|deck|floor|outside door|hallway|screen door|left door|front door|outer door|stove pipes|stairway|window) through binoculars$/.exec(opticalCommand)?.[1];
+  const target=/^look at (house|wall|reservoir|water|road|gate|path|ramp|deck|floor|outside door|hallway|screen door|left door|front door|outer door|stove pipes|stairway|window|sink|corner|room) through binoculars$/.exec(opticalCommand)?.[1];
   if(!target)return null;
   const northwestGateView=after.room==='nw_ranch'&&target==='gate';
   const frontDoor=frontDoors[after.room];

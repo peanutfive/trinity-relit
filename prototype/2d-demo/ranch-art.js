@@ -1,6 +1,7 @@
 import {roomWindows} from './ranch-windows.js';
 import { paintCharacter } from './character.js';
 import {drawRanchWindow} from './ranch-window-art.js';
+import {drawBasinContents} from './ranch-basin-art.js';
 import { cemeteryShroudAtlas } from './cemetery-art.js';
 import { propImage } from './art.js';
 import { closetView } from './ranch-closet-story.js';
@@ -306,7 +307,7 @@ function drawLemmingJump(c,m,time){
   c.drawImage(image,sx,sy,sw,sh,-w/2,-h-Math.max(0,stride)*.7,w,h);c.restore();
 }
 
-export function drawRanchMotion(c,m,t) {
+export function drawRanchMotion(c,m,t,state,paint) {
   if(m.ascent)return drawRanchMotion(c,...returnClimbFrame(m,t));
   const {start,end}=m;
   const costumeAtlas=m.shrouded?cemeteryShroudAtlas():null;
@@ -337,6 +338,7 @@ export function drawRanchMotion(c,m,t) {
       if(roomWindows[m.from]){
         c.save();c.translate(-cx,-cy);
         drawRanchWindow(c,m.from);
+        if(m.from==='bathroom'&&state&&paint)drawBasinContents(c,state,paint);
         c.restore();
       }
       for(const url of m.overlays??[]){

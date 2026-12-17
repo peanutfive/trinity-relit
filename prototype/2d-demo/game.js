@@ -387,7 +387,7 @@ function updateHud() {
   if (applyingCommand) return;
   const reading = pages.length > 0;
   const lensOpen=['ranch_focus','bird_optics'].includes(director.getState().currentEvent);
-  $('.location').hidden = lensOpen || (reading && Boolean(desertFlare));
+  $('.location').hidden = lensOpen || (reading && (Boolean(desertFlare)||focusedItem==='bedroom-mark'));
   const hintOpen = !$('#quest').hidden;
   $('.game-shell').classList.toggle('is-reading', reading);
   $('.game-shell').classList.toggle('is-title', !started);
@@ -799,6 +799,8 @@ async function command(input, actions = [], observedId = null) {
       }
       if(destination.room==='bathroom' && (input==='examine sink'||input==='look in sink')){
         focusedItem='ranch-basin';
+        if(destination.carrying('binoculars')||destination.wearing('binoculars'))
+          actions.push({id:'basin-focus',label:'举镜细看',run:()=>{closeDialog();command('look at sink through binoculars');}});
         const contents=basinContents(destination);
         for(const id of contents)
           actions.push({id:'basin-take-'+id,label:'取回'+ITEMS[id].cn,run:()=>command('take '+ITEMS[id].aliases[0]+' from sink')});
@@ -816,6 +818,10 @@ async function command(input, actions = [], observedId = null) {
       if(destination.room==='bedroom' && (input==='examine corner'||input==='search corner')){
         focusedItem='bedroom-mark';
         actions.push({id:'bedroom-floor',label:'查看周围地板',run:()=>command('examine floor')});
+        actions.push({id:'bedroom-listen',label:'静听角落',run:()=>command('listen to corner')});
+        actions.push({id:'bedroom-approach',label:'再走近些',run:()=>command('enter corner')});
+        if(heldItem==='ruby'&&destination.carrying('ruby'))
+          actions.push({id:'bedroom-place',label:'把红宝石放进角落',run:()=>command('put ruby in corner')});
       }
       if(destination.room==='front_deck'){
         const door=/^(read|examine|open|close) (right|left) door$/.exec(input);

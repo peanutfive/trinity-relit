@@ -40,12 +40,14 @@ const views = {
   ],
 };
 
-export function bedroomViewHotspots(state) {
+export function bedroomViewHotspots(state,heldItem) {
+  const focus=state.room==='bedroom'&&heldItem==='binoculars'&&state.has('binoculars');
+  const label=focus?'举镜观察':'观察';
   return (views[state.room] || []).map(view => ({
     id: state.room + ':' + view.id, kind: 'ranch_yard_view', label: view.label,
     baked: true, x: view.feet[0], y: view.feet[1], radius: 17,
-    physicalHint: '观察', pointerShape: {kind: 'polygons', polygons: view.polygons, priority: 0},
-    actions: [{label: '观察', command: view.command}],
+    physicalHint: label, pointerShape: {kind: 'polygons', polygons: view.polygons, priority: 0},
+    actions: [{label, command: focus?'look at floor through binoculars':view.command}],
   }));
 }
 

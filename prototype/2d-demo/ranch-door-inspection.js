@@ -68,6 +68,7 @@ export function ranchDoorObservationChoices(state, input) {
     {id:'room-window-through',label:'透过玻璃看',command:'look through window'},
     {id:'room-window-push',label:'推一推',command:'push window'},
     {id:'room-window-listen',label:'贴近听听',command:'listen to window'},
+    ...(state.room==='bathroom'?[{id:'room-window-knock',label:'敲敲玻璃',command:'knock on glass'}]:[]),
   ];
   const door = doorForInput(state,input);
   if (!door) return [];

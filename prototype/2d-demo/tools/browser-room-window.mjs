@@ -8,6 +8,7 @@ const windows={
   se_room:glass,bedroom:{stand:[104,71],point:[104,30],approach:[85,135]},
   kitchen:{stand:[168,98],point:[168,40]},nw_room:{stand:[325,79],point:[325,31]},
   spare_room:{stand:[168,79],point:[168,31]},
+  bathroom:{stand:[280,108],point:[280,56]},
 };
 const door={stand:[404,158],open:[435,154],closed:[442,140]};
 const towardBedroom=[
@@ -65,7 +66,8 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
       assert.ok(await page.locator(next).isVisible(),next);
       if(photo){
         const canvas=await page.locator('canvas').boundingBox(),panel=await page.locator('#dialogue').boundingBox();
-        const x=canvas.x+glass.point[0]*canvas.width/480,y=canvas.y+glass.point[1]*canvas.height/288;
+        const pane=windows[before.room]??glass;
+        const x=canvas.x+pane.point[0]*canvas.width/480,y=canvas.y+pane.point[1]*canvas.height/288;
         assert.ok(x<panel.x||x>panel.x+panel.width||y<panel.y||y>panel.y+panel.height,'观察窗户时仍看得见玻璃');
         await shot(photo);
       }
@@ -140,6 +142,11 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     const {playScreenHall}=await import('./browser-screen-hall.mjs');
     return playScreenHall({towardBedroom,start,save,load,state,action,inspect,windowLens,equip,clear,
       click,shot,point,crossRooms});
+  }
+  if(process.argv.includes('--interior-detail')){
+    const {playInteriorDetail}=await import('./browser-interior-detail.mjs');
+    return playInteriorDetail({start,save,load,state,action,inspect,equip,clear,click,shot,point,page,device,
+      crossRooms,towardBedroom,windowChoice,windowLens,walkWithKeys});
   }
   if(process.argv.includes('--basin-fetch')){
     const {playBasinFetch}=await import('./browser-basin-fetch.mjs');

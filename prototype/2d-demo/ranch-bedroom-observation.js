@@ -22,7 +22,7 @@ const visible={
   se_room:new Set(['floor','windows']),
   nw_room:new Set(['floor','windows']),
   spare_room:new Set(['floor','windows']),
-  bathroom:new Set(['floor']),
+  bathroom:new Set(['floor','windows']),
   [yard]:new Set(['door','wall','deck','ground']),
   [bedroom]:new Set(['door','corner','floor','windows'])
 };
@@ -52,7 +52,7 @@ export function parseRanchBedroomObservation(s,raw){
   const threshold=parseThresholdView(s,t);
   if(threshold)return threshold;
   if(t==='examine outside door'&&s.room===yard)return null;
-  if(visible[s.room].has('windows')&&/^(?:push (?:the )?(?:window|windows|glass)|推(?:一推)?(?:窗|窗户|玻璃))$/.test(t))
+  if(visible[s.room].has('windows')&&/^(?:(?:push|pull) (?:the )?(?:window|windows|glass)|(?:推|推一推|拉|拉一拉)(?:窗|窗户|玻璃))$/.test(t))
     return {type:'simple',verb:'bedroom_observe',noun:'windows',observation:'open'};
   const match=t.match(/^(examine|x|look at|search|look in|look inside|look through|look out|listen to|touch|feel|open|close) (?:the )?(.+)$/)
     ||t.match(/^(观察|查看|搜寻|搜索|搜查|透过|往外看|倾听|贴近听|触摸|摸|轻推|打开|关上|关闭)(.+)$/);

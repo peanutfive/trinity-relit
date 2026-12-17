@@ -11,4 +11,5 @@ export const roomWindows={
   nw_room:pane(325,31,.70,79,4.2),
   spare_room:pane(168,31,.70,79,4.2),
   bedroom:pane(104,30,.68,71,4.3),
+  bathroom:pane(280,56,.76,108,3.9),
 };

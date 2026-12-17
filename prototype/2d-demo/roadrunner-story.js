@@ -192,7 +192,7 @@ export function performRoadrunnerAction(s,e,action,cmd) {
       e.print('You take the ruby off the box.\n\n你从箱盖上拿起了红宝石。');
       if(!s.hasFlag(scoreFlag)) {s.setFlag(scoreFlag);s.addScore(1);}
     } else if(source==='pocket') e.print('You take the ruby out of your pocket.\n\n你从口袋里取出红宝石。');
-    else if(s.chapter==='ranch')e.print('You pick up the ruby.\n\n你拾起了红宝石。');
+    else if(s.chapter==='ranch'&&s.room!=='bedroom')e.print('You pick up the ruby.\n\n你拾起了红宝石。');
     else e.print('Taken.\n\n你拿起了红宝石。');
     return;
   }
@@ -207,5 +207,5 @@ export function performRoadrunnerAction(s,e,action,cmd) {
     return e.print('You put the ruby in your pocket.\n\n你把红宝石放进口袋。');
   }
   s.drop('ruby');
-  e.print('Dropped.\n\n你放下了红宝石。');
+  e.print(s.room==='bedroom'?'You drop the ruby.\n\n你放下了红宝石。':'Dropped.\n\n你放下了红宝石。');
 }

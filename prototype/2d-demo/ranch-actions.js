@@ -107,7 +107,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   const objects = passageHotspots(state,layout,ROOMS[state.room]);
   const handle=southeastHandle(state);
   if(handle)objects.push(handle);
-  objects.push(...hallwayViews(state.room),...yardViewHotspots(state,heldItem),...bedroomViewHotspots(state));
+  objects.push(...hallwayViews(state.room),...yardViewHotspots(state,heldItem),...bedroomViewHotspots(state,heldItem));
   for(const wall of layout.stoneWallPlacements || []) {
     objects.push({id:state.room+':'+wall.id,kind:'ranch_yard_view',label:'石围墙',baked:true,
       x:wall.approach[0],y:wall.approach[1],radius:17,pointerShape:{kind:'polygon',points:wall.outline,priority:1},
@@ -155,8 +155,9 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   applyBackyardOptics(state,heldItem,objects);
   if(layout.floorMarkPlacement){
     const {id,approach,pointerShape}=layout.floorMarkPlacement;
+    const focus=heldItem==='binoculars'&&state.has('binoculars');
     objects.push({id,kind:'ranch_floor_mark',label:'地板痕迹',baked:true,x:approach[0],y:approach[1],radius:25,
-      pointerShape,actions:[{label:'查看',command:'examine corner'}]});
+      pointerShape,actions:[focus?{label:'举镜观察',command:'look at corner through binoculars'}:{label:'查看',command:'examine corner'}]});
   }
   if(layout.wallMapPlacement){
     const {id,approach,pointerShape}=layout.wallMapPlacement;
