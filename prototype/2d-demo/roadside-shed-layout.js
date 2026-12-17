@@ -14,11 +14,11 @@ export const ROADSIDE_SHED_LAYOUT={
       [[21,226],[23,218],[38,215],[54,219],[62,225],[56,231],[33,232]],
       [[414,240],[418,232],[436,229],[448,234],[448,241],[437,247],[417,246]],
     ],
-    exitAnchors:{n:[213,120],e:[458,183],se:[367,264],sw:[111,268],w:[15,242],nw:[15,148]},
-    exitApproaches:{n:[1,-.47],e:[1,0],se:[.85,1],sw:[-.85,1],w:[-1,0],nw:[-.32,-1]},
+    exitAnchors:{n:[213,120],ne:[431,151],e:[458,183],se:[367,264],s:[245,267],sw:[111,268],w:[15,242],nw:[15,148]},
+    exitApproaches:{n:[1,-.47],ne:[.8,-1],e:[1,0],se:[.85,1],s:[0,1],sw:[-.85,1],w:[-1,0],nw:[-.32,-1]},
     exitSpans:{n:[[211,121],[216,121]]},
-    exitLabelAnchors:{n:[213,76],e:[410,226],nw:[80,72],w:[78,218],sw:[138,268]},
-    exitLabels:{e:'向东绕过棚屋',se:'东南 · 南部土路'},
+    exitLabelAnchors:{n:[213,76],ne:[411,66],e:[410,226],nw:[80,72],w:[78,218],sw:[138,268]},
+    exitLabels:{ne:'东北 · 掩体入口',e:'向东绕过棚屋',se:'东南 · 南部土路',s:'南 · 走出棚后'},
     sourceArrivals:{
       tower_far_south_highway:{x:178,y:135,face:'down',entrance:'n'},
       junction_western_desert:{x:60,y:247,face:'right',entrance:'w',byDirection:{

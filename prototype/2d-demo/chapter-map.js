@@ -131,6 +131,7 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
       if ((id==='north_arbor'||id==='south_arbor') && (direction==='in'||direction==='out')) continue;
       if(view.hasFlag('mesa_scaffold_crossed') && scenes[id]?.mesaArrival?.hiddenExitDirs?.includes(direction))continue;
       const exit=exits?.[direction],closed=typeof exit?.rememberedTo==='string';
+      if(exit?.confirmation)continue;
       const target=closed?exit.rememberedTo:typeof exit==='string'?exit:exit?.to;
       const candidates=exit?.possibleTargets || [target];
       const visible=candidates.filter(to=>!craterSlopeAlias(id,to,direction) && (known.has(to) ||

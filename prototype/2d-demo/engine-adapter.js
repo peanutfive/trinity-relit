@@ -11,6 +11,7 @@ import {parseSlopePack,handleSlopePack} from './slope-pack.js';
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
 import {ROADSIDE_SHED} from './roadside-shed-story.js';
+import {shedQuestion,answerShed} from './shed-choice.js';
 import {parseBankObservation,freeBankObservation} from './reservoir-observation.js';
 import {parseLandingObservation,missingLandingView} from './windmill-landing-observation.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
@@ -55,7 +56,7 @@ import {reservoirBottomLit,tickBreath} from './ranch-story.js';
 import {departingRanchRoad} from './ranch-road-time.js';
 import {canRunRanchDirection, runningHeading, runningText} from './ranch-running.js';
 import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handleDesertWatch,interruptDesertRoad} from './desert-clock.js';
-import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,restoreTowerExposure,towerWaitMoves} from './tower-ladder.js';
+import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,restoreTowerExposure,towerWaitMoves,descentDeclined} from './tower-ladder.js';
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
 import {parseShackRope} from './shack-rope.js';
@@ -245,6 +246,7 @@ class ExplorationEngine extends GameEngine {
 
   async processInput(raw) {
     this.recordTomeInput(raw);
+    if(!this._inputBusy&&this.shedQuestion&&raw.trim()&&await answerShed(this,raw.trim().toLowerCase()))return;
     return super.processInput(raw);
   }
 
@@ -290,6 +292,7 @@ class ExplorationEngine extends GameEngine {
 
   async deserialize(save, {observed = []} = {}) {
     await super.deserialize(save);
+    this.shedQuestion=null;
     restoreCraterApproach(this.state);
     restoreCottageMap(this.state,observed);
     this.tomeInputs=tomeInputs(save.tomeInputs);
@@ -324,6 +327,8 @@ class ExplorationEngine extends GameEngine {
 
   async _runCommandTurn(command) {
     if(!command)return false;
+    this.shedQuestion=shedQuestion(this.state,command);
+    if(this.shedQuestion){this.print(this.shedQuestion.text);return true;}
     if(['tower_missing','crater_missing','ice_missing','pipe_missing'].includes(command.verb)){this.print(command.reply);return true;}
     const state = this.state;
     const missingTool=freeWorkbench(state,command);
@@ -524,6 +529,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(command.verb==='shed_decline'){this.print(descentDeclined);return true;}
     if(handleSlopePack(this.state,this,command))return true;
     if(handleWaterCargo(this.state,this,command)){
       if(this.state.room==='underwater'&&!reservoirBottomLit(this.state))tickBreath(this.state,this);

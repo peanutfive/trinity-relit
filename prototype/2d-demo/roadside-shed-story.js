@@ -33,7 +33,11 @@ const details=[
   view('soldiers',['examine men','examine soldiers','查看士兵'],soldiers),
   view('hidden',['hide behind shed','躲到棚后'],"You're already behind the shed.",'你已经在棚后了。'),
   view('under',['look under shed','看储物棚下面'],"You don't see anything unusual under the shed.",'棚子底下没什么异样。'),
-  view('closed',['search shed','look through shed','enter shed','搜查储物棚','进入储物棚'],"You can't see any opening here.",'你没看到可以进去的地方。'),
+  view('closed',['search shed','look through shed','enter shed','go to shed','搜查储物棚','进入储物棚'],"You can't see any opening here.",'你没看到可以进去的地方。'),
+  view('distant',['enter jeep','enter jeeps','take jeep','get in jeep','climb into jeep','上吉普车'],"You couldn't do that from where you're standing.",'你离得太远，没法这么做。'),
+  view('inside_jeep',['look inside jeep','look in jeep','look inside jeeps','看车里'],"Little can be seen from where you're standing.",'从你站的地方望去，看不清多少东西。'),
+  view('trenches',['examine trenches','查看壕沟'],"The trenches are near the shelter's entrance.",'壕沟就在掩体入口附近。'),
+  view('gis',['listen to soldiers','听士兵'],'At the moment, the GIs are silent.','此刻，士兵们都没出声。'),
   view('climb',['climb shed','爬上储物棚'],'The shed is too high.','棚子太高了。'),
   view('touch',['touch shed','摸储物棚'],"Fiddling with the shed wouldn't do anything useful.",'摆弄棚子也没什么用。'),
 ];
@@ -50,6 +54,9 @@ export function parseShedSound(s,text){
   if(s.room!==ROADSIDE_SHED)return null;
   const key=text.replace(/\bthe /g,'').replace(/^(?:x|look at) /,'examine ')
     .replace(/storage shed$/,'shed').replace(/bunker$/,'shelter');
+  if(/^(?:(?:enter|go in) (?:shelter|entrance)|(?:go to|walk to|run to|approach) (?:shelter|entrance|jeeps?|soldiers))$/.test(key)
+    || /^(?:走向|靠近|跑向)(?:掩体|吉普车|士兵|入口)$/.test(key)||key==='进入掩体')
+    return {type:'simple',verb:'approach_shelter',noun:'shelter',running:/^(?:run |跑向)/.test(key)};
   if(missing.has(key))return {type:'simple',verb:'shed_missing',noun:key};
   if(views.has(key))return {type:'simple',verb:'shed_view',noun:views.get(key)};
   const noun=['listen to jeeps','listen to jeep','听吉普车'].includes(key)?'outside':listenTargets.get(key);
@@ -61,8 +68,10 @@ export function shedChoices(s,input){
   if(s.dead||s.room!==ROADSIDE_SHED)return [];
   const choices={
     'examine shed':[['探头张望','look behind shed'],['俯身查看','look under shed'],['贴近听','listen to shed']],
-    'examine shelter':[['往里看','look inside shelter'],['细看入口','examine entrance'],['倾听','listen to shelter']],
+    'examine shelter':[['往里看','look inside shelter'],['细看入口','examine entrance'],['倾听','listen to shelter'],['靠近掩体','enter shelter']],
+    'examine entrance':[['靠近掩体','enter shelter']],
     'examine jeeps':[['细看士兵','examine soldiers'],['倾听','listen to jeeps']],
+    'examine soldiers':[['走近些','go to soldiers'],['倾听','listen to soldiers']],
   };
   const key=input==='look behind shed'?'examine shelter':input;
   return (choices[key]??[]).map(([label,command])=>({id:'shed-'+command.replaceAll(' ','-'),label,command}));
@@ -74,9 +83,11 @@ export function roadsideShedRoom(northExit,roadEvents){
     desc:shelterDescription,onEnter:enterShed,
     exits:()=>({
       n:northExit,
+      ne:{to:ROADSIDE_SHED,canRun:true,confirmation:true},
       e:{...enterSouthernDirtRoad(ROADSIDE_SHED),walkTurns:1,
         text:'You slip quietly around the back of the shed.\n\n你悄悄绕过了储物棚。'},
       se:enterSouthernDirtRoad(ROADSIDE_SHED),
+      s:{to:ROADSIDE_SHED,canRun:true,confirmation:true},
       sw:junctionDesertEntrance,w:junctionDesertEntrance,nw:junctionDesertEntrance,
     }),
     events:[...details,...roadEvents,

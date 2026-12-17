@@ -557,6 +557,7 @@ function paintDialog() {
   $('#text').textContent = pages[pageIndex];
   $('#choices').replaceChildren();
   const last = pageIndex === pages.length - 1;
+  const stayLabel=engine.shedQuestion?'留在棚后':'先不下去';
   if(tunnelMoment && tunnelMoment.time===null && (tunnelMoment.capture?captureCue:flightPage)(tunnelMoment.kind,pages[pageIndex],last))
     tunnelMoment.time=clock;
   // A sky event can interrupt an inspection on its last page. The object
@@ -565,16 +566,16 @@ function paintDialog() {
     const button = document.createElement('button');
     if(action.id)button.id=action.id;
     button.textContent = action.label;
-    if(action.id==='tower-descend-now'){
+    if(action.id==='tower-descend-now'||action.id==='shed-continue'){
       const key=keyLabel(preferences.bindings.interact);
-      button.onfocus=()=>{button.textContent=action.label+' '+key;$('#next').textContent='先不下去';};
-      button.onblur=()=>{button.textContent=action.label;$('#next').textContent='先不下去 '+key;};
+      button.onfocus=()=>{button.textContent=action.label+' '+key;$('#next').textContent=stayLabel;};
+      button.onblur=()=>{button.textContent=action.label;$('#next').textContent=stayLabel+' '+key;};
     }
     button.onclick = action.run;
     $('#choices').append(button);
   }
-  const stay=last&&dialogSource===descentQuestion;
-  const label=stay?'先不下去':ending.pending&&language==='en'?'→':last&&!ending.pending?'收起':'继续';
+  const stay=last&&(dialogSource===descentQuestion||engine.shedQuestion);
+  const label=stay?stayLabel:ending.pending&&language==='en'?'→':last&&!ending.pending?'收起':'继续';
   $('#next').textContent = label+' '+keyLabel(preferences.bindings.interact);
   updateHud();
   // The bird can stay by the entrance when the player returns for a tool.
@@ -584,7 +585,7 @@ function paintDialog() {
   const checkSwimmer=engine.state.room==='underwater'&&player.y>160;
   // At the southern edge a refused crossing leaves the player at the marker.
   const checkSand=['junction_western_desert',ROADSIDE_SHED].includes(engine.state.room)&&player.y>175;
-  if((checkCrater||checkMill||checkSwimmer||checkSand)&&!flareStage&&!ending.pending){
+  if(!flareStage&&(checkSand||(!ending.pending&&(checkCrater||checkMill||checkSwimmer)))){
     const stage=$('.stage');
     stage.classList.remove('watching-companion');
     const rect=canvas.getBoundingClientRect(),panel=$('#dialogue').getBoundingClientRect();
@@ -634,6 +635,7 @@ function next() {
   if (!pages.length) return;
   if (inventoryOpen) { closeDialog(); return; }
   if (pageIndex < pages.length - 1) { pageIndex++; paintDialog(); }
+  else if(engine.shedQuestion){closeDialog();command('no');}
   else if(dialogSource===descentQuestion){show(descentDeclined);}
   else {
     closeDialog();
@@ -893,6 +895,13 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       output=riverEndingLead(output,conclusion);
     }
     if (output.length) {
+      if(engine.shedQuestion){
+        const pending=engine.shedQuestion;
+        actions.push({id:'shed-continue',label:'继续前进',run:()=>{
+          if(busy||pending!==engine.shedQuestion)return;
+          closeDialog();command('yes');
+        }});
+      }
       const walletHere=destination.carrying('wallet') || destination.inRoom('wallet');
       const photoInside=walletHere && parkedWalletOpen(destination) && destination.itemAt('snapshot')==='wallet';
       if((input==='examine wallet' && walletHere) || (input==='open wallet' && destination.inRoom('wallet'))){
@@ -2389,9 +2398,10 @@ window.addEventListener('keydown', event => {
     }
     return;
   }
-  if(pages.length&&dialogSource===descentQuestion&&pageIndex===pages.length-1&&arrowKeys.includes(key)){
+  if(pages.length&&(dialogSource===descentQuestion||engine.shedQuestion)&&pageIndex===pages.length-1&&arrowKeys.includes(key)){
     event.preventDefault();
-    if(!event.repeat)$(key==='ArrowLeft'||key==='ArrowUp'?'#tower-descend-now':'#next').focus();
+    const accept=engine.shedQuestion?'#shed-continue':'#tower-descend-now';
+    if(!event.repeat)$(key==='ArrowLeft'||key==='ArrowUp'?accept:'#next').focus();
     return;
   }
   if(pages.length && key===preferences.bindings.interact && event.target.matches('#choices button')){

@@ -6,6 +6,7 @@ import {HIVE_ENDING,hiveEndingIntro} from './hive-opening.js';
 import {AIR_ENDING,JAPAN_AIR,airEndingIntro} from './japan-air-story.js';
 import {BIRD_ENDING,birdEndingText} from './japan-bird-return.js';
 import {DESERT_ENDING,desertEndingIntro} from './desert-clock.js';
+import {SHED_ENDING,shedEndingIntro} from './shed-choice.js';
 import {TOWER_ENDING,towerEndingIntro,GUARD_ENDING,guardIntro} from './tower-ladder.js';
 import {OUTER_ROAD_ENDING,outerRoadEndingIntro} from './tower-west-story.js';
 
@@ -65,6 +66,7 @@ export function riverEndingResult(before, after) {
   if(before.room===JAPAN_AIR && hasFlag(after,AIR_ENDING))transition={cause:'fall',intro:airEndingIntro};
   if(hasFlag(after,BIRD_ENDING))transition={cause:'japan_bird',intro:birdEndingText(after)};
   if(hasFlag(after,DESERT_ENDING))transition={cause:'desert_time',intro:desertEndingIntro(after)};
+  if(hasFlag(after,SHED_ENDING))transition={cause:'shed',intro:shedEndingIntro(after)};
   if(hasFlag(after,TOWER_ENDING))transition={cause:'tower_lights',intro:towerEndingIntro};
   if(hasFlag(after,GUARD_ENDING))transition={cause:'tower_guard',intro:guardIntro};
   if(before.room==='tower_outer_road' && hasFlag(after,OUTER_ROAD_ENDING))
