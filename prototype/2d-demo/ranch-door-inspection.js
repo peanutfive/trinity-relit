@@ -8,6 +8,7 @@ import {RANCH_DECK_LAYOUT} from './ranch-deck-layout.js';
 // The close-ups use the same painted room and moving panel as the main view.
 const views = {
   'front_deck:left-door': {feet:[106,192], crop:[49,153,57,84]},
+  'front_deck:right-door': {crop:[82,34,43,75]},
   'se_room:front-door': {feet:[404,158], crop:[410,111,56,89]},
   'hallway:outer-door': {feet:[275,137], crop:[292,99,60,108]},
   'kitchen:outer-door': {feet:[90,155], crop:[16,119,57,99]},
@@ -27,7 +28,8 @@ function inspectionDoor(room, noun) {
 
 export function ranchDoorInspectionSpot(door, open) {
   const view = views[door.id];
-  if (!view) return null;
+  // On the right door, the writing itself is the inspection target.
+  if (!view?.feet) return null;
   const [a,b,c,d] = (open ? door.openLeafShape : door.pointerShape).points;
   const upperThird = (p, q) => p.map((value, i) => value + (q[i] - value) * .30);
   return {
@@ -45,6 +47,10 @@ function doorForInput(state, input) {
 }
 
 export function ranchDoorDetailNoun(state, input) {
+  if(state.room==='front_deck'){
+    const side=/^look (?:through|under|behind) (left|right) door$/.exec(input)?.[1];
+    if(side)return side+' door';
+  }
   if(state.room==='se_room'&&['look under front door','look behind front door'].includes(input))return 'front door';
   if(input==='look under outer door'&&['kitchen','hallway'].includes(state.room))return 'outer door';
   if(input==='look under screen door'&&state.room==='back_yard')return 'screen door';
@@ -76,6 +82,7 @@ export function ranchDoorObservationChoices(state, input) {
   ];
   const door = doorForInput(state,input);
   if (!door) return [];
+  if(state.room==='front_deck'&&door.verb==='look through')return [];
   const prefix = door.noun==='iron gate'?'gate':door.noun.split(' ')[0];
   const actions = [
     {id:prefix + '-peek', label:'透过门看', command:'look through ' + door.noun},
@@ -130,8 +137,12 @@ export function drawRanchDoorDetail(ctx, loadImage, state, noun, portrait = fals
   const leaf = open ? loadImage('./assets/' + door.openOverlay + '-v1.png') : null;
   if (!plate?.naturalWidth || (open && !leaf?.naturalWidth)) return false;
   let crop=views[door.id].crop;
+  if(behind&&door.id==='front_deck:left-door')crop=open?[57,155,37,57]:[57,153,38,62];
+  if(behind&&door.id==='front_deck:right-door')crop=open?[86,37,32,48]:[87,39,32,53];
   if(behind&&door.id==='se_room:front-door')crop=open?[419,116,39,53]:[423,116,35,62];
   if(under){
+    if(door.id==='front_deck:left-door')crop=[51,187,48,48];
+    if(door.id==='front_deck:right-door')crop=[82,65,41,44];
     if(door.id==='se_room:front-door')crop=open?[411,158,47,39]:[419,149,42,48];
     if(door.id==='hallway:outer-door')crop=open?[294,145,45,52]:[300,147,40,52];
     if(door.id==='kitchen:outer-door')crop=open?[24,161,39,49]:[21,163,42,50];

@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T305、T306。t269-reclimb/front-doors-305.json、front-writing-305.json、deck-and-ramp-305.json。t306-final、t305t306-audit-face 各端 55 条。修复从坡底回到字迹前的目标冲突，按门板实际位置计算面向。平台俯察和缓坡特写、擦鞋与终局恢复已复测。二维 1238 项、仓库 95 项、章节及 149 场景 362 热点 586 出口通过，真值仍为旧 42 项。下批由 t306-final/yard-from-deck 第 322 回合或 t304-final/deck-from-southeast 第 318 回合继续，原版 t269-reclimb/yard-rim-307.json、yard-slope-307.json。
+
 2026-12-18，T303、T304。原版 t269-reclimb/nw-time-303.json、nw-gift-303.json、se-door-304.json。t304-final、t303t304-audit-clear 各端 42 条。西北房走鹃在视线重叠时侧移，检查叼起、跑回、落地和读档；东南房门后、门底四种近景及前廊折返。二维 1234 项、仓库 95 项、章节与 149 场景 362 热点 586 出口通过，真值仍为旧 42 项。下批接 t304-final/deck-from-southeast 第 318 回合，原版 t269-reclimb/deck-and-ramp-305.json、front-doors-305.json、front-writing-305.json。
 
 2026-12-18，T301、T302。t269-reclimb/worn-pipes-301.json。t302-world、t301t302-audit-visible 桌面和触屏各 37 条。首轮目检发现手表有触点却未绘制，补充地面表带、反光和落地、读档、跨房三次像素差检查。二维 1230 项、仓库 95 项、章节及 149 场景 362 热点 586 出口通过，真值旧 42 项未变。下批从 t302-world/watch-back-on 第 314 回合和 t300-final/kitchen-before-pipes 第 309 回合继续。原版 t269-reclimb/kitchen-neighbors-303.json、nw-time-303.json、nw-gift-303.json、se-door-304.json，接续入口 t303-reference。

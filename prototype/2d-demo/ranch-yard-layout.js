@@ -280,7 +280,7 @@ export function yardViewHotspots(s,heldItem){
     const open=s.hasFlag('front_deck_right_door_open');
     const points=open?[[107,50],[111,47],[111,55],[107,59]]:[[95,58],[109,47],[109,56],[95,67]];
     objects.push({id:'front_deck:writing',kind:'ranch_door_writing',label:'门上的字迹',baked:true,
-      x:133,y:78,radius:16,pointerShape:{kind:'polygon',points,priority:6},
+      x:133,y:78,radius:16,faceAt:open?[109,53]:[102,57],pointerShape:{kind:'polygon',points,priority:6},
       actions:[{label:'辨认字迹',command:'read right door'}]});
   }
   return objects;

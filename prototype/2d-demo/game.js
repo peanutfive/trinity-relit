@@ -10,6 +10,7 @@ import {drawNorthBankWindmill} from './north-bank-art.js';
 import {drawSoutheastScrub} from './southeast-ranch-art.js';
 import {drawHallwayAir,drawStairDetail} from './hallway-art.js';
 import {pipeChoices,pipeFall,slidePose,drawPipeDetail,drawSlidingItem} from './kitchen-pipes.js';
+import {deckChoices,drawRampDetail,wipePose} from './deck-steps.js';
 import {drawSoutheastGate,southeastGateFraction,southeastGateSwing} from './southeast-gate-art.js';
 import {skinkGripCut,drawSkinkGrip,SKINK_POCKET_SECONDS,captureBeat,captureCue,capturePose,circlePose,drawFissureLight,heldSkinkPose,paintCaptureSkink,skinkBodyTarget} from './skink-capture-art.js';
 import {skinkView,darkTunnel} from './underground-skink.js';
@@ -278,7 +279,7 @@ let tangleMotion=null;
 function currentBulb(s){
   return bulbFrame(s,preferences.video.effects?lampMotion:null,clock);
 }
-const sceneDetails=new Set(['cottage-wall-map','ranch-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate','outer door','front door','left door','snapshot']);
+const sceneDetails=new Set(['cottage-wall-map','ranch-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate','outer door','front door','left door','right door','snapshot']);
 let walkPath = [];
 let walkTarget = null;
 let walkExit = null;
@@ -305,6 +306,7 @@ let inventoryOpen = false;
 let clock = 0;
 let pipeDrop=null;
 let craterSearchStart=-Infinity;
+let wipeStart=-Infinity;
 let eastGateSwing = null;
 let coconutBreak=null;
 let coconutTossTime=-Infinity;
@@ -656,6 +658,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   }
   const travelDirection = runningHeading(input) ? engine.parser.parse(input)?.dir : input;
   lastCommand=input;
+  if(engine.state.room==='front_deck'&&input==='wipe feet')wipeStart=clock;
   if(engine.state.room==='shallow_crater'&&input==='search crater'){
     craterSearchStart=clock;
     animateAction('inspect');
@@ -883,7 +886,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      const contextChoices=[bankChoices,stairChoices,hallwayChoices,icehouseChoices,pipeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
+      const contextChoices=[bankChoices,stairChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
         benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
@@ -1880,9 +1883,12 @@ function render() {
           ctx.restore();
         }else{
           const exchange=searchPose??story.actorVisuals?.exchangeHero;
+          const wipe=renderRoom==='front_deck'&&pages.length&&preferences.video.effects&&lastCommand==='wipe feet'&&!crossing
+            ?wipePose(clock-wipeStart):null;
+          if(wipe)Object.assign(animation,wipe);
           if(exchange)Object.assign(animation,exchange);
           drawActor(ctx,player.x+(exchange?.offsetX??0),player.y+(exchange?.offsetY??0),
-            '#bca071',exchange?.face??player.face,story.currentEvent==='ranch_closet_escape'?story.elapsed*20:(searchPose?.walk??player.walk),false,animation);
+            '#bca071',exchange?.face??player.face,story.currentEvent==='ranch_closet_escape'?story.elapsed*20:(wipe?.walk??searchPose?.walk??player.walk),false,animation);
           if(film.wrapped)renderTravelFilm(ctx,player,film.age);
         }
       }
@@ -1992,10 +1998,11 @@ function render() {
     drawStairDetail(ctx,propImage(scenes.hallway.background.image),lastCommand,wallMapPortrait.matches,preferences.video.effects?clock:0);
   if(renderRoom==='kitchen'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open)
     drawPipeDetail(ctx,propImage(scenes.kitchen.background.image),lastCommand,wallMapPortrait.matches);
-  if(['screen door','iron gate','outer door','front door','left door'].includes(focusedItem) && pages.length && !crossing)
+  if(renderRoom==='front_deck'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open)
+    drawRampDetail(ctx,propImage(scenes.front_deck.background.image),lastCommand,player.x,wallMapPortrait.matches);
+  if(['screen door','iron gate','outer door','front door','left door','right door'].includes(focusedItem) && pages.length && !crossing)
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches,
-      ['look under gate','look under screen door','look under outer door','look under front door'].includes(lastCommand),player.x,
-      lastCommand==='look behind front door');
+      lastCommand?.startsWith('look under '),player.x,lastCommand?.startsWith('look behind '));
   if((renderRoom==='nw_ranch'||renderRoom==='back_yard')&&pages.length&&!inventoryOpen&&!crossing&&lastCommand==='examine tower'&&!desertFlare){
     const sand=propImage(scenes.shallow_crater.background.image);
     if(sand?.naturalWidth){

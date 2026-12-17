@@ -15,7 +15,7 @@ export function drawDoorMarks(c,open){
 
 export function drawDoorWritingDetail(c,image){
   if(!image)return;
-  const x=121,y=42,w=238,h=99;
+  const x=214,y=13,w=238,h=99;
   c.save();
   c.fillStyle='rgba(17,20,17,.38)';c.fillRect(0,0,480,288);
   c.shadowColor='#161611';c.shadowBlur=7;c.fillStyle='#4c3927';c.fillRect(x-2,y-2,w+4,h+4);
@@ -24,7 +24,7 @@ export function drawDoorWritingDetail(c,image){
   // Rectify the obliquely painted upper panel into a face-on close view.
   c.save();c.translate(x,y);c.scale(w/18,h/14);c.transform(1,.7,0,1,0,0);
   c.drawImage(image,-93,-56,480,288);c.restore();
-  c.translate(240,96);c.rotate(-.025);
+  c.translate(x+w/2,y+54);c.rotate(-.025);
   c.font='italic bold 18px Georgia, serif';c.textAlign='left';
   const inscription='PLEASE WIPE FEET';
   let pen=-c.measureText(inscription).width/2;
