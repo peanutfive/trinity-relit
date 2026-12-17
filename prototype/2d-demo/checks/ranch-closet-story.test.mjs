@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {createPrologueSession} from '../engine-adapter.js';
-import {closetView,closetFreeResponse} from '../ranch-closet-story.js';
+import {closetView,closetFreeResponse,closetChoices,parseClosedCloset} from '../ranch-closet-story.js';
 
 function game(){
   const lines=[];
@@ -56,6 +56,42 @@ test('门内关门可避蛇，隔门看蛇、摸黑和撞上关闭的门均不�
   assert.match(open,/lurks just outside/);assert.equal(closetView(r.engine.state).lit,true);
   assert.equal(closetView(r.engine.state).snake,'atDoor');
   await r.play('close door');assert.equal(r.engine.state.dead,false);
+});
+test('摸黑读档后可从环顾四周重新倾听，隔门辨蛇不耗回合，开门后旧动作失效',async()=>{
+  const first=await start('nw_room');
+  for(const input of ['e','n','close closet door'])await first.play(input);
+  const g=await restore(first),s=g.engine.state;
+  const choices=closetChoices(s,'look');
+  assert.deepEqual(choices.map(c=>c.command),['listen to door','touch door','knock on door']);
+  assert.deepEqual(closetChoices(s,'listen to door').map(c=>c.command),['listen to snake','listen']);
+  for(const [command,reply,cost] of [
+    ['look around',/too dark/,0],['look down',/too dark/,0],['look through door',/too dark/,0],
+    ['look south',/too dark/,1],['listen to roadrunner',/too dark/,0],
+    ['listen to door',/door is silent/,1],['听蛇',/other side/,0],['listen',/anything unusual/,1],
+    ['摸门',/Fiddling/,1],['knock on the closet door',/no answer/,1],['wait',/Time passes/,4],
+    ['open door',/lurks just outside/,1],
+  ]){
+    const turn=s.turns;
+    assert.match(await g.play(command),reply,command);
+    assert.equal(s.turns-turn,cost,command);assert.equal(s.dead,false);
+  }
+  assert.deepEqual(closetChoices(s,'look'),[]);
+  assert.equal(parseClosedCloset(s,'listen to door'),null);
+  await g.play('close door');assert.equal(closetView(s).snake,'absent');
+});
+test('带光关门后能看清地板和南墙，听不到门外已经离开的走鹃',async()=>{
+  const g=await start('se_room'),s=g.engine.state;
+  s.take('splinter');
+  for(const input of ['n','n','close door'])await g.play(input);
+  for(const [command,reply,cost] of [
+    ['look through door',/door is closed/,1],['look around',/single closed door/,1],
+    ['look north',/in that direction/,1],['look south',/closet door that way/,1],
+    ['look up',/anything unusual/,1],['look down',/on the floor/,1],
+    ['listen to roadrunner',/can't hear any roadrunner/,0],['listen to snake',/other side/,0],
+  ]){
+    const turn=s.turns;
+    assert.match(await g.play(command),reply,command);assert.equal(s.turns-turn,cost,command);
+  }
 });
 test('木片或真正亮起的灯在手中或橱内能照明，关门可看，放到门外就会暗下去',async()=>{
   const g=await start('nw_room'),s=g.engine.state;

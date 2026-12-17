@@ -38,6 +38,61 @@ export function closetView(s) {
   return {doorOpen,frontOpen,lit,snake};
 }
 
+// Listening at the closed door is distinct from looking at it. In darkness
+// the player can still touch it, and the snake remains on the far side.
+const doorSenses=[
+  {id:'closet-listen',label:'贴门听',command:'listen to door'},
+  {id:'closet-touch',label:'摸索门板',command:'touch door'},
+  {id:'closet-knock',label:'敲敲门',command:'knock on door'},
+];
+export function closetChoices(s,input) {
+  if(s.room!==closetId || !flag(s,shut) || s.dead || flag(s,bitten))return [];
+  if(input==='listen to door')return [
+    ...(flag(s,awake)?[{id:'closet-snake',label:'听蛇的动静',command:'listen to snake'}]:[]),
+    {id:'closet-quiet',label:'静听四周',command:'listen'},
+  ];
+  if(!['close closet door','close door','examine closet door','examine door','look','s','out','listen',
+    'listen to snake','knock on door','touch door'].includes(input))return [];
+  return doorSenses.filter(choice=>choice.command!==input);
+}
+export function parseClosedCloset(s,text) {
+  if(s.room!==closetId || !flag(s,shut) || flag(s,bitten))return null;
+  const action=(noun)=>({type:'simple',verb:'closet_sense',noun});
+  const key=text.replace(/\bthe /g,'').replace(/\bcloset door$/,'door');
+  switch(key) {
+    case 'listen':case '听':case '静听':return action('quiet');
+    case 'listen to door':case '听门':case '贴门听':return action('listen');
+    case 'knock on door':case '敲门':return action('knock');
+    case 'touch door':case 'feel door':case '摸门':return action('feel');
+    case 'listen to snake':case 'listen to rattlesnake':case '听蛇':case '听响尾蛇':
+      return flag(s,awake)?action('snake'):null;
+    case 'listen to roadrunner':case '听走鹃':return action('bird');
+    case 'look through door':case '透过门看':return action('through');
+    case 'look around':case '环顾四周':return {type:'meta',cmd:'look'};
+    case 'look up':case '抬头看':return action('up');
+    case 'look down':case '低头看':return action('down');
+    case 'look south':case '向南看':return action('south');
+    case 'look north':case '向北看':return action('north');
+    default:return null;
+  }
+}
+
+const senseTexts={
+  quiet:"You don't hear anything unusual.\n\n你没听见什么异响。",
+  listen:'At the moment, the closet door is silent.\n\n此刻，壁橱门那边一片寂静。',
+  knock:"There's no answer.\n\n没有回应。",
+  feel:"Fiddling with the closet door wouldn't do anything useful.\n\n在壁橱门上摸索也没什么用。",
+  through:closedText,
+  up:"You don't see anything unusual.\n\n你没看到什么异常。",
+  down:'You see nothing unusual on the floor.\n\n地板上没什么异样。',
+  south:'You see the closet door that way.\n\n你往那边看，能看到壁橱门。',
+  north:"You don't see anything unusual in that direction.\n\n那个方向没什么异样。",
+};
+const senseEvents=Object.entries(senseTexts).map(([noun,reply])=>({
+  id:'closet_sense_'+noun,match:{verb:['closet_sense'],noun:[noun]},
+  text:s=>(noun==='south'||noun==='north')&&!closetView(s).lit?dark:reply,
+}));
+
 // These refusals are parser/visibility responses in the original. A boundary
 // label or an unrecognized direction must never spend the player's escape turn.
 export function closetFreeResponse(s,cmd) {
@@ -56,6 +111,10 @@ export function closetFreeResponse(s,cmd) {
     if(cmd.dir!=='w' && cmd.dir!=='s') return "There's no exit that way.\n\n那边没有出口。";
   }
   if(s.room===closetId) {
+    if(cmd.verb==='closet_sense'){
+      if(cmd.noun==='bird')return lit?"You can't hear any roadrunner here.\n\n这里听不到走鹃的动静。":dark;
+      if(!lit && ['up','down','through'].includes(cmd.noun))return dark;
+    }
     if(!lit && (cmd.cmd==='look'||cmd.verb==='examine'||cmd.verb==='read')) return dark;
     if(frontNouns.includes(cmd.noun)) return "You can't see any front door here.\n\n这里看不到前门。";
     if(!doorOpen && animal.includes(cmd.noun)) return snakeBehind;
@@ -182,7 +241,7 @@ export function closetRooms(outer,inner) {
       onEnter(s,e){if(s.hasFlag(awake)&&!s.hasFlag(bitten)&&!s.hasFlag(shut)) warn(s,e,true);},
       onWait(s){if(s.hasFlag(shut) && !s.hasFlag(bitten)) s.turns+=3;},
       onTurn(s,e){if(s.room!==closetId) return;encounterTurn(s,e);},
-      events:doorEvents(closetId),
+      events:[...doorEvents(closetId),...senseEvents],
     },
   };
 }

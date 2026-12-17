@@ -1,5 +1,6 @@
 import {resolveInteraction} from './interaction-intent.js';
 import {lemmingCageControl} from './cottage-cage-layout.js';
+import {closetView} from './ranch-closet-story.js';
 const navigation=/^(?:n|ne|e|se|s|sw|w|nw|u|d|in|out|enter (?:white |front |back )?door|enter water|enter dory|exit dory)$/;
 function physicalHint(command,target){
   if(target.kind==='jeep_door' && command==='open door')return '打开车门';
@@ -40,6 +41,10 @@ function physicalHint(command,target){
 // The nearby prompt and the F handler consume this same read-only decision.
 // A selected prop must never relabel a passage as a puzzle-item combination.
 export function keyboardInteraction(state,target,{heldItem=null,observed=new Set()}={}){
+  // The door is the only tactile landmark in this tiny, pitch-black room.
+  // Closing the swung leaf changes the handle position and can leave it behind the player.
+  if(state.room==='closet' && !closetView(state).lit)
+    return {type:'self',command:'open closet door',hint:'推开门'};
   if(['jeep_cabin_part','jeep_floor_wallet','jeep_boarding'].includes(target?.kind)){
     const command=resolveInteraction(state,target,{heldItem,observed});
     return {type:'target',target,command,hint:target.actions.find(action=>action.command===command).label};

@@ -4,6 +4,7 @@ import { GameState } from '../../js/engine.js';
 import { getRanchHotspots } from '../ranch-actions.js';
 import { approachingExit } from '../world.js';
 import { pointerTarget } from '../interaction-targets.js';
+import { keyboardInteraction } from '../interaction-context.js';
 import { SCENES, sceneExits } from '../scene-manifest.js';
 
 test('向右前方摸壁橱门叶一路可走，向前跨过画中敞口才会出去',()=>{
@@ -26,4 +27,7 @@ test('向右前方摸壁橱门叶一路可走，向前跨过画中敞口才会�
   state.setFlag('closet_door_closed');
   assert.deepEqual(sceneExits(state.room,state),[]);
   assert.equal(pointerTarget(getRanchHotspots(state),{x:238,y:136})?.id,'closet:door');
+  assert.equal(keyboardInteraction(state,null).command,'open closet door');
+  state.take('splinter');
+  assert.equal(keyboardInteraction(state,null),null);
 });

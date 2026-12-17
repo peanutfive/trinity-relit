@@ -23,12 +23,12 @@ const towardFrontDoor=[
 export async function playRoomWindow({device,evidence,load,saveReload,state,page,point,until,shot,menu,click,drain,records,walkWithKeys,walk,approaches}){
   const touch=device==='touch';
   let baseline;
-  async function start(folder,name,room=deck,glasses='inventory'){
+  async function start(folder,name,room=deck,glasses='inventory',options={}){
     const file=join(evidence,folder,device+'-'+name+'.json');
     baseline=JSON.parse(await readFile(file)).engine.state;
     assert.equal(baseline.room,room);
     assert.equal(baseline.itemLoc.binoculars,glasses);
-    await load(file);
+    await load(file,options);
     return baseline;
   }
   const save=(name,firstVisitItems={})=>saveReload(name,undefined,firstVisitItems,baseline);
@@ -48,7 +48,10 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     assert.equal(after.desertClock.seconds,before.desertClock.seconds+15*cost);
     assert.equal(after.score,before.score);
     assert.deepEqual([...after.inventory].sort(),[...before.inventory.filter(id=>!lost.includes(id)),...gained].sort());
-    assert.equal(after.roadrunner.birdRoom,after.room);
+    if(after.room==='closet'){
+      assert.equal(after.roadrunner.visible,false);
+      assert.equal(after.roadrunner.birdRoom,before.roadrunner.birdRoom);
+    }else assert.equal(after.roadrunner.birdRoom,after.room);
     if(animation)await animation();
     if(focus!==undefined){
       await until(s=>s.narrative.currentEvent==='ranch_focus'&&s.narrative.elapsed>=1.10,'看见镜中实景');
@@ -142,6 +145,10 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     const {playScreenHall}=await import('./browser-screen-hall.mjs');
     return playScreenHall({towardBedroom,start,save,load,state,action,inspect,windowLens,equip,clear,
       click,shot,point,crossRooms});
+  }
+  if(process.argv.includes('--closet-listen')){
+    const {playClosetListen}=await import('./browser-closet-listen.mjs');
+    return playClosetListen({start,save,load,state,action,shot,page,click,device,point,until,walkWithKeys});
   }
   if(process.argv.includes('--bird-encounter')){
     const {playBirdEncounter}=await import('./browser-bird-encounter.mjs');

@@ -55,6 +55,7 @@ import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
 import {beforeBathroomAction,noteBathroomAction} from './bathroom-objects.js';
 import {parseRanchYardObservation,freeRanchYardObservation,handleRanchYardObservation} from './ranch-yard-observation.js';
 import {requestFromBird,parseRanchBirdOffer,freeRanchBirdOffer,handleRanchBirdOffer} from './ranch-bird-offer.js';
+import {parseClosedCloset,closetFreeResponse} from './ranch-closet-story.js';
 import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
 import {JAPAN_AIR,AIR_ENDING,advanceJapanAir,freeJapanAirAction,handleJapanAirAction,parseJapanAir} from './japan-air-story.js';
 import {JAPAN_BIRD_AIR,BIRD_ENDING,advanceJapanBird,freeJapanBird,parseJapanBird,waitJapanBird} from './japan-bird-return.js';
@@ -111,6 +112,8 @@ class ExplorationParser extends Parser {
     if(contact)return contact;
     const interior=parseHallwayView(state,text)||parseBankObservation(state,text)||parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
     if(interior)return interior;
+    const closet=parseClosedCloset(state,text);
+    if(closet)return closet;
     const offer=parseRanchBirdOffer(state,text);
     if(offer)return offer;
     const yard=parseRanchYardObservation(state,text);
@@ -409,7 +412,6 @@ class ExplorationEngine extends GameEngine {
     const lampRefusal=freeLanternAction(state,lanternAction(state,command));
     if(lampRefusal){this.print(lampRefusal);return true;}
     if (state.room==='assembly_room' || state.room==='closet') {
-      const {closetFreeResponse}=await import('./ranch-closet-story.js');
       const notice=closetFreeResponse(state,command);
       if(notice){this.print(notice);return true;}
     }
@@ -574,6 +576,11 @@ class ExplorationEngine extends GameEngine {
       }
       if(waitingAtTrap)moves=Math.min(moves,trap.remaining+1);
       this.state.turns+=desertWaitMoves(this.state,this._shadowTurnStart,moves)-1;
+      if(this.state.room==='closet' && this.state.hasFlag('closet_door_closed')){
+        this.print('Time passes.\n\n时间流逝。');
+        this.currentRoom().onWait(this.state,this);
+        return true;
+      }
     }
     return super._handleMetaCmd(command);
   }

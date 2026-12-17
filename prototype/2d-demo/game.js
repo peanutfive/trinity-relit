@@ -40,7 +40,7 @@ import {ARBOR_POINTS} from './arbor-points.js';
 import { createCryptInspection, tombArtView } from './cemetery-inspection.js';
 import { drawCemeteryTomb, renderCemeteryItem, cemeteryShroudAtlas } from './cemetery-art.js';
 import { drawSwimmer, drawBottomVisibility, drawRanchProp, warmWindmillArt, drawClosetThreshold, drawClosetLight } from './ranch-art.js';
-import { closetView } from './ranch-closet-story.js';
+import { closetView,closetChoices } from './ranch-closet-story.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import {basinChoices,porcelainDetail} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
@@ -414,6 +414,8 @@ function updateHud() {
   updateDarkRoutes();
   const control=near?.actorRelative && matchMedia('(pointer: coarse)').matches ? '轻触人物' : keyLabel(preferences.bindings.interact);
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
+  if(decision?.command==='open closet door' && unlitCloset())
+    $('#hint').textContent=navigator.maxTouchPoints>0?'':`${control} · 推开门　${keyLabel(preferences.bindings.look)} · 摸索四周`;
   if(engine.state.room===JEEP_CABIN && decision)
     $('#hint').textContent=matchMedia('(pointer: coarse)').matches?'':`← → 环顾 · ${control} ${decision.hint}`;
   $('#hand-kit').hidden = !heldItem || !started || paused || reading || cryptInspection.open || lensOpen;
@@ -782,7 +784,7 @@ async function command(input, actions = [], observedId = null) {
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      for(const choice of [...bankChoices(destination,input),...stairChoices(destination,input),...birdChoices(destination,input),...gestureChoices(destination,input)]){
+      for(const choice of [...bankChoices(destination,input),...stairChoices(destination,input),...birdChoices(destination,input),...gestureChoices(destination,input),...closetChoices(destination,input)]){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
       if(wallChoice(destination,input))
@@ -1348,7 +1350,11 @@ function darkArbor() {
   return engine.state.room === 'top_of_arbor' && !arborLight(engine.state);
 }
 
+function unlitCloset(){
+  return engine.state.room==='closet' && !closetView(engine.state).lit;
+}
 function darkDirections(){
+  if(unlitCloset() && navigator.maxTouchPoints>0)return ['look','open closet door'];
   if(darkArbor())return ['n','s'];
   if(!darkTunnel(engine.state))return [];
   return engine.state.room==='underground_2'?['w','e']:['e'];
@@ -1358,8 +1364,8 @@ function updateDarkRoutes(){
   group.hidden=!dirs.length || !canMovePlayer();
   if(!dirs.length || group.dataset.routes===dirs.join(''))return;
   group.dataset.routes=dirs.join('');
-  group.setAttribute('aria-label',darkArbor()?'摸索下坡的方向':'沿隧道摸索');
-  const labels={n:'向北摸索',s:'向南摸索',w:'向西摸索',e:'向东摸索'};
+  group.setAttribute('aria-label',unlitCloset()?'在壁橱里摸索':darkArbor()?'摸索下坡的方向':'沿隧道摸索');
+  const labels={n:'向北摸索',s:'向南摸索',w:'向西摸索',e:'向东摸索',look:'摸索四周','open closet door':'推开门'};
   [...group.querySelectorAll('button')].forEach((button,i)=>{
     const dir=dirs[i];
     button.hidden=!dir;
