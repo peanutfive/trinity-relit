@@ -391,9 +391,9 @@ function inspectCupboard(s,inside,search=false) {
 }
 
 // Empty searches on the brown paper and in the cupboard share the same cycle.
-export function nextEmptySearch(s){
+export function nextEmptySearch(s,first=0){
   const words=['interesting','extraordinary','special','unusual'];
-  const i=s.cnt('assembly_paper_search')%words.length;
+  const i=(s.counters.assembly_paper_search??first)%words.length;
   s.setCnt('assembly_paper_search',(i+1)%words.length);
   return words[i];
 }
@@ -403,8 +403,10 @@ function receiveKitchenItem(s,e,id,batch){
   if(s.carryCount()>=8)return say("You're holding too much already.",'你拿不下更多东西了。');
   if(pickupTooHeavy(s,id))return say('Your load is too heavy.','负重太大，拿不动了。');
   const first=id==='knife'&&inCupboard(s,id)&&!s.hasFlag(knifeScore);
+  const floor=s.inRoom(id);
   s.take(id);
   if(batch)say('Taken.','已拿起。');
+  else if(floor)say('You pick up the '+en+'.','你拾起了'+cn+'。');
   else say('You take the '+en+' out of the cupboard.','你从橱柜里取出了'+cn+'。');
   if(first){
     s.setFlag(knifeScore);s.addScore(1);
@@ -452,6 +454,10 @@ function cupboardItemEvents(id) {
       when:s => s.inRoom(id),
       text:s => 'The '+itemName(s,id)+" isn't on the cupboard.\n\n"+cnItem(id)+'不在橱柜上。',
     },
+    ...(['knife','bandage','screwdriver'].includes(id)?[{
+      id:'kitchen_floor_'+id,match:{verb:['take'],noun},
+      when:s=>s.inRoom(id),act:(s,eng)=>receiveKitchenItem(s,eng,id,false),text:'',
+    }]:[]),
     {
       id:'cupboard_inspect_'+id,match:{verb:['examine'],noun},when:s => inCupboard(s,id),
       text:s => id==='knife' ? 'The blade is still reasonably sharp.\n\n刀刃还算锋利。'
@@ -465,8 +471,6 @@ const kitchenEvents = [
   {id:'cupboard_search',match:{verb:['search'],noun:cupboardNouns},text:s=>inspectCupboard(s,true,true)},
   {id:'cupboard_open_shelf',match:{verb:['open','close'],noun:cupboardNouns},text:"It's an open cupboard, with no doors.\n\n这是个敞开的橱柜，没有柜门。"},
   {id:'cupboard_fixed',match:{verb:['take'],noun:cupboardNouns},text:'The cupboard is firmly attached to the wall.\n\n橱柜牢牢固定在墙上。'},
-  {id:'kitchen_inspect_pipes',match:{verb:['examine'],noun:['pipes','stove pipes','炉管']},text:'You see nothing unusual in the stove pipes.\n\n炉管里没有什么特别的东西。'},
-  {id:'kitchen_fixed_pipes',match:{verb:['take'],noun:['pipes','stove pipes','炉管']},text:'The stove pipes are firmly attached to the wall.\n\n炉管牢牢固定在墙上。'},
   {id:'kitchen_knife_held',match:{verb:['take'],noun:utensilNouns},when:s=>s.carrying('knife'),
     text:"You're already holding the steak knife.\n\n你已经拿着那把牛排刀了。"},
   ...cupboardIds.flatMap(cupboardItemEvents),

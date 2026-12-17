@@ -191,6 +191,7 @@ export function parseRanchBirdOffer(s,raw){
     ||t.match(/^(?:从走鹃(?:喙中|嘴里))?(?:拿回|取回|拿起|拿)(溺死的旅鼠|死旅鼠|旅鼠|红宝石|信用卡|绷带|布条)$/);
   if(take&&s.chapter==='ranch'&&follower(s)&&!t.includes(' from ')&&!t.startsWith('从走鹃')){
     const id=itemNames[take[1]];
+    if(s.room==='kitchen'&&id==='bandage'&&s.inRoom(id))return {type:'simple',verb:'take',noun:id};
     if(['bandage','credit_card'].includes(id)&&s.inRoom(id))
       return {type:'simple',verb:'ranch_pickup_gift',noun:id};
   }

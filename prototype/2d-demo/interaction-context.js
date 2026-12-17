@@ -3,6 +3,8 @@ import {lemmingCageControl} from './cottage-cage-layout.js';
 import {closetView} from './ranch-closet-story.js';
 const navigation=/^(?:n|ne|e|se|s|sw|w|nw|u|d|in|out|enter (?:white |front |back )?door|enter water|enter dory|exit dory)$/;
 function physicalHint(command,target){
+  if(command?.endsWith(' in stove pipes'))return '试着放入';
+  if(command==='take bandage'&&target.id==='ranch:item:bandage')return '拾起绷带';
   if(target.kind==='jeep_door' && command==='open door')return '打开车门';
   if(target.kind==='jeep_door' && command==='close door')return '关上车门';
   if(/^give (dead lemming|ruby|bandage|credit card) to (roadrunner|rattlesnake)$/.test(command))return '递出手中物';

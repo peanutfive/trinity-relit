@@ -130,11 +130,6 @@ export function parseThresholdView(s,t){
     if(t==='enter kitchen')return answer(bil("You're already in the kitchen.",'你已经在厨房里了。'));
     if(t==='examine doorway')return {type:'simple',verb:'examine',noun:'outer door'};
     if(t==='look in floor'||t==='往里看地板')return answer(bil("You can't look inside a floor.",'你没法往地板里面看。'));
-    if(/^(?:listen to (?:the )?(?:stove )?pipes?|倾听炉管)$/.test(t))
-      return answer(bil('At the moment, the stove pipes are silent.','此刻，炉管里没有动静。'));
-    if(/^(?:examine|look at|x) (?:the )?(?:pipe|pipes|stove pipes)$/.test(t)||['查看炉管','观察炉管'].includes(t))
-      return {type:'simple',verb:'examine',noun:'stove pipes'};
-    if(t==='examine stove')return answer(bil('[the stove pipes] You see nothing unusual in the stove pipes.','[炉管] 炉管里没有什么异样。'));
   }
   if(room==='se_room'){
     if(['examine house','examine room','查看房屋','查看房间'].includes(t))return answer(null);

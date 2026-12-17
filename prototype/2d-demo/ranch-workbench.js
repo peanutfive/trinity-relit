@@ -51,6 +51,7 @@ export function parseWorkbench(s,raw){
   if(!action)return null;
   const isTool=['take','drop','inspect','pocket','unpack'].includes(action);
   if(!here&&!isTool)return null;
+  if(s.room==='kitchen'&&s.inRoom(tool)&&action==='take')return {type:'simple',verb:'take',noun:tool};
   return {type:'simple',verb:'bench_action',noun:isTool?tool:'workbench',action};
 }
 export function freeWorkbench(s,cmd){

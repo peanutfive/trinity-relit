@@ -2,6 +2,7 @@ import {openTurnFlag,leavesTurnOpen} from './ranch-open-turn.js';
 import {parseBankContact,freeBankContact,handleBankContact} from './reservoir-entry.js';
 import {parseHallwayView,freeHallwayView,handleHallwayView} from './hallway-observation.js';
 import {parseIcehouse} from './icehouse-observation.js';
+import {parseKitchenPipes,handleKitchenPipes} from './kitchen-pipes.js';
 import {noteSoutheastCrossing,southeastPassage} from './southeast-gate.js';
 import {handleSalvage} from './reservoir-salvage.js';
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
@@ -113,7 +114,7 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
-    const fixture=parseCrater(state,text)||parseTowerView(state,text)||parseBulb(state,text)||parseShackRope(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
+    const fixture=parseKitchenPipes(state,text)||parseCrater(state,text)||parseTowerView(state,text)||parseBulb(state,text)||parseShackRope(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
       ||parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
     if(fixture)return fixture;
     const heading = runningHeading(text);
@@ -310,7 +311,7 @@ class ExplorationEngine extends GameEngine {
 
   async _runCommandTurn(command) {
     if(!command)return false;
-    if(['tower_missing','crater_missing','ice_missing'].includes(command.verb)){this.print(command.reply);return true;}
+    if(['tower_missing','crater_missing','ice_missing','pipe_missing'].includes(command.verb)){this.print(command.reply);return true;}
     const state = this.state;
     const missingTool=freeWorkbench(state,command);
     if(command.verb==='cupboard_action'&&command.action==='missing'){
@@ -539,6 +540,7 @@ class ExplorationEngine extends GameEngine {
     if(handleChasmAction(this.state,this,command))return true;
     if(await handleOrbitReturn(this.state,this,command))return true;
     if(handleCraterMetal(this.state,this,command))return true;
+    if(handleKitchenPipes(this.state,this,command))return true;
     if(handleDishAction(this.state,this,command))return true;
     if(this.state.room==='cottage' && command.verb==='cottage_tome')return handleTome(this,command.noun);
     const garlic=garlicAction(this.state,command);

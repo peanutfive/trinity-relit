@@ -9,6 +9,7 @@ import {skinkCaptureView} from './skink-capture.js';
 import {drawNorthBankWindmill} from './north-bank-art.js';
 import {drawSoutheastScrub} from './southeast-ranch-art.js';
 import {drawHallwayAir,drawStairDetail} from './hallway-art.js';
+import {pipeChoices,pipeFall,slidePose,drawPipeDetail,drawSlidingItem} from './kitchen-pipes.js';
 import {drawSoutheastGate,southeastGateFraction,southeastGateSwing} from './southeast-gate-art.js';
 import {skinkGripCut,drawSkinkGrip,SKINK_POCKET_SECONDS,captureBeat,captureCue,capturePose,circlePose,drawFissureLight,heldSkinkPose,paintCaptureSkink,skinkBodyTarget} from './skink-capture-art.js';
 import {skinkView,darkTunnel} from './underground-skink.js';
@@ -302,6 +303,7 @@ let dialogSource = '';
 let dialogActions = [];
 let inventoryOpen = false;
 let clock = 0;
+let pipeDrop=null;
 let craterSearchStart=-Infinity;
 let eastGateSwing = null;
 let coconutBreak=null;
@@ -384,6 +386,7 @@ function reset() {
   orbitContactTime = -Infinity;
   cryptInspection.hide();
   discovery = createDiscovery(); observedObjects = new Set(); heldItem = null;
+  pipeDrop=null;
   previousScene = null;
   ferryDeparture = null;
   climbArrivalText = null;
@@ -763,6 +766,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(!moved && destination.chapter==='desert')rememberDesertBookDrop(before,destination,navigationScene());
     if(!moved && ['ranch','desert','islet'].includes(destination.chapter))
       rememberCompanionDrops(before,destination,navigationScene());
+    pipeDrop=pipeFall(before,destination,input,clock);
     if(!moved && before.itemLoc.slip!==destination.itemAt('slip') && destination.inRoom('slip'))
       rememberBookmarkDrop(before,destination,navigationScene());
     const viaRim=before.room==='south_reservoir'&&destination.room==='reservoir'&&input==='jump in water';
@@ -876,7 +880,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      const contextChoices=[bankChoices,stairChoices,hallwayChoices,icehouseChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
+      const contextChoices=[bankChoices,stairChoices,hallwayChoices,icehouseChoices,pipeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
         benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
@@ -892,8 +896,6 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         const noun=ITEMS[heldItem].aliases[0];
         actions.push({id:'basin-unpocket',label:'从口袋取出',run:()=>command('take '+noun+' from pocket')});
       }
-      if(destination.room==='kitchen' && input==='examine stove pipes')
-        actions.push({id:'pipes-listen',label:'贴近听听',run:()=>command('listen to stove pipes')});
       if(destination.room==='icehouse'&&input==='touch wall'){
         actions.push({id:'room-check-ice',label:'找找冰',run:()=>{closeDialog();command('examine ice');}},
           {id:'room-listen-ceiling',label:'听听头顶',run:()=>{closeDialog();command('listen to ceiling');}});
@@ -1078,6 +1080,7 @@ async function restoreProgress(input) {
     lastArrival=null;
     cryptInspection.hide();
     discovery=createDiscovery(restored.visual.knowledge.paper);observedObjects=new Set(restored.visual.knowledge.observed);heldItem=null;
+    pipeDrop=null;
     if(observedObjects.has('shack:paperback'))observedObjects.add('desert:item:paperback');
     player = {x:restored.visual.x,y:restored.visual.y,face:restored.visual.face,walk:0};
     motion = {moving:false,blend:0,action:'idle',elapsed:0,duration:0};
@@ -1794,7 +1797,11 @@ function render() {
   if(renderRoom==='closet')drawClosetThreshold(ctx,renderState,scenes[renderRoom],player);
   drawUndergroundAtmosphere(ctx,renderRoom,renderState,player,preferences.video.effects?clock:0,renderObjects);
   const inPram=engine.state.hasFlag('in_pram');
-  const actors = renderObjects.filter(object => object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
+  const falling=pipeDrop&&renderRoom==='kitchen'&&!crossing&&pages.length&&preferences.video.effects&&
+    renderObjects.find(o=>o.itemId===pipeDrop.id&&!o.visualOptions?.onShelf);
+  const pose=falling&&slidePose(pipeDrop,falling,clock);
+  const actors = renderObjects.filter(object => (!pose||object!==falling) && object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
+  if(pose)actors.push({y:Math.max(player.y,falling.y)+1,draw:()=>drawSlidingItem(ctx,falling,pose,drawStoryProp,renderState,clock)});
   if(fleeing)actors.push({y:fleeing.depthY,draw:()=>drawGardenLemming(ctx,fleeing)});
   if(renderRoom==='cliff_edge'){
     for(const pose of cliffHerdPoses(preferences.video.effects?clock:0))
@@ -1980,6 +1987,8 @@ function render() {
     drawRanchMapDetail(ctx,propImage,wallMapPortrait.matches);
   if(renderRoom==='hallway'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open)
     drawStairDetail(ctx,propImage(scenes.hallway.background.image),lastCommand,wallMapPortrait.matches,preferences.video.effects?clock:0);
+  if(renderRoom==='kitchen'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open)
+    drawPipeDetail(ctx,propImage(scenes.kitchen.background.image),lastCommand,wallMapPortrait.matches);
   if(['screen door','iron gate','outer door','front door','left door'].includes(focusedItem) && pages.length && !crossing)
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches,
       lastCommand==='look under gate'||lastCommand==='look under screen door'||lastCommand==='look under outer door',player.x);

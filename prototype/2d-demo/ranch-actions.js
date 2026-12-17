@@ -161,6 +161,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   ]){
     if(!spot)continue;
     objects.push({id:state.room+':'+kind,kind,label,baked:true,x:spot.approach[0],y:spot.approach[1],radius:21,
+      ...(kind==='ranch_pipes'?{faceAt:[112,59],closeReach:11}:{}),
       pointerShape:spot.pointerShape,actions:[{label:'查看',command:'examine '+noun},{label:'试着取下',command:'take '+noun}],
       ...(kind==='ranch_sink' && canPlaceInBasin(heldItem) && state.has(heldItem)&&!state.inPocket(heldItem)?{deposit:'put '+ITEMS[heldItem].aliases[0]+' in sink'}:{})});
   }
@@ -287,6 +288,10 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
         object.radius=17;
         object.pointerShape={kind:'ellipse',x:point.x,y:point.y-7,rx:11,ry:8,priority:4};
       }
+    }
+    if(state.room==='kitchen'&&object.itemId==='bandage'){
+      object.width=17;
+      object.pointerShape={...object.pointerShape,rx:9,ry:7};
     }
     if(object.itemId==='knife'){
       object.kind='ranch_tableware';

@@ -34,7 +34,7 @@ export const RANCH_KITCHEN_LAYOUT = {
       shelf:[296,356,52,74],itemApproachY:118,
     },
     pipesPlacement:{
-      approach:[117,97],pointerShape:{kind:'polygons',polygons:[[[75,29],[99,29],[113,41],[119,60],[109,64],[99,50],[75,46]],
+      approach:[117,105],pointerShape:{kind:'polygons',polygons:[[[75,29],[99,29],[113,41],[119,60],[109,64],[99,50],[75,46]],
         [[104,60],[147,69],[145,82],[101,77]]],priority:2},
     },
   },

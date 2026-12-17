@@ -1,4 +1,5 @@
 import {birdGifts} from './roadrunner-story.js';
+import {pipeCommand} from './kitchen-pipes.js';
 import {coconutToolCommand} from './coconut-controls.js';
 import {lanternSwitchCommand} from './lantern-story.js';
 import { ITEMS } from './exploration-items.js';
@@ -85,7 +86,8 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.visualOptions?.onShelf)return find('take ');
   if(object.kind==='ranch_tableware')return find('take ');
   if(object.kind==='ranch_sink')return object.deposit || find('examine ');
-  if(object.kind==='ranch_pipes')return seen?find('take ')||find('examine '):find('examine ');
+  if(object.kind==='ranch_pipes')return pipeCommand(state,heldItem)||(seen&&find('take '))||find('examine ');
+  if(state.room==='kitchen'&&object.itemId==='bandage')return find('take ');
   if(object.kind==='ranch_water_view')return actions[0]?.command;
   if(object.kind==='ranch_yard_view' || object.kind==='ranch_door_writing')return actions[0]?.command;
   if(object.kind==='ranch_view')return actions[0]?.command;
