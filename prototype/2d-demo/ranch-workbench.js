@@ -36,7 +36,7 @@ export function parseWorkbench(s,raw){
     const table=tableInput(s,raw);
     if(table)return table;
   }
-  if(!here && !(s.chapter==='ranch'&&(s.has(tool)||s.inRoom(tool))))return null;
+  if(!here && !(['ranch','desert'].includes(s.chapter)&&(s.has(tool)||s.inRoom(tool))))return null;
   const input=raw.replace(/\bthe /g,'').replace(/^(?:look at|x) /,'examine ').replace(/^get /,'take ');
   let action=Object.hasOwn(commands,input)?commands[input]:null;
   if(input==='take screwdriver from pocket')action='unpack';

@@ -159,8 +159,56 @@ function shadow(ctx,x,y,rx,ry,alpha) {
 export function drawTowerBox(ctx,resolve=imageFor) {
   const image=resolve(box);
   if (!image) return false;
+  ctx.save();ctx.fillStyle='#29170e70';ctx.beginPath();ctx.moveTo(168,169);
+  ctx.lineTo(197,170);ctx.lineTo(202,166);ctx.lineTo(205,167);
+  ctx.lineTo(198,171.7);ctx.lineTo(168,170.2);ctx.closePath();ctx.fill();ctx.restore();
   ctx.drawImage(image,168,157,34,14);
+  drawCaseLock(ctx);
   return true;
+}
+
+function drawCaseLock(c){
+  c.save();c.translate(182.7,162.3);
+  const steel=c.createLinearGradient(-2,0,2,.4);
+  for(const [x,color] of [[0,'#272323'],[.14,'#777879'],[.32,'#ded1b0'],[.52,'#938d7d'],[.8,'#686767'],[1,'#383335']])
+    steel.addColorStop(x,color);
+  c.fillStyle='#361e1466';c.beginPath();c.roundRect(-1.78,2.7,4.6,3.5,.5);c.fill();
+  c.fillStyle='#43372d';c.fillRect(-.83,-1.7,1.66,3.2);
+  c.fillStyle=steel;c.fillRect(-.71,-1.6,1.42,2.9);
+  c.fillStyle='#3a3028';c.fillRect(-.25,-1.22,.48,.38);
+  c.lineCap='round';
+  c.beginPath();c.moveTo(-1.32,3);c.lineTo(-1.32,1.6);
+  c.bezierCurveTo(-1.32,-.1,1.32,-.1,1.32,1.6);c.lineTo(1.32,3);
+  c.strokeStyle='#2b2322';c.lineWidth=1.03;c.stroke();
+  c.strokeStyle=steel;c.lineWidth=.68;c.stroke();
+  c.beginPath();c.roundRect(-2.12,2.25,4.24,3.45,.48);
+  c.fillStyle=steel;c.fill();c.lineWidth=.23;c.strokeStyle='#332927';c.stroke();
+  c.fillStyle='#fbe1b9ad';c.fillRect(-1.82,2.43,3.55,.2);
+  c.fillStyle='#322925aa';c.fillRect(-1.8,5.14,3.6,.29);
+  for(let i=0;i<58;i++){
+    c.fillStyle=i%3?'#3523194a':'#ffe3ad61';
+    c.fillRect(-1.92+(i*29%67)*.055,2.68+(i*43%59)*.046,.08+(i%4)*.04,.06);
+  }
+  for(const x of [-1.6,1.6])for(const y of [2.97,4.94]){
+    c.fillStyle='#443933';c.beginPath();c.arc(x,y,.16,0,Math.PI*2);c.fill();
+    c.fillStyle='#d2b693';c.fillRect(x-.09,y-.12,.12,.08);
+  }
+  c.fillStyle='#292423';c.beginPath();c.arc(0,3.56,.43,0,Math.PI*2);c.fill();
+  c.fillRect(-.21,3.65,.42,.91);c.restore();
+}
+
+export function drawCaseDetail(c,resolve,showGem,focus){
+  const sand=resolve('./assets/desert-ladder-foot-v6.webp');
+  if(!sand?.naturalWidth||!resolve(box)?.naturalWidth)return;
+  const [cx,cy,zoom]=focus==='lock'?[182.7,165.6,14.8]:focus==='ruby'?[190,159.7,11]:[185,164,6];
+  c.save();c.fillStyle='rgba(21,15,14,.58)';c.fillRect(0,0,480,288);
+  c.fillStyle='#b89965';c.fillRect(109,15,262,132);
+  c.beginPath();c.rect(110,16,260,130);c.clip();
+  c.translate(240,81);c.scale(zoom,zoom);c.translate(-cx,-cy);
+  c.drawImage(sand,0,0,480,288);
+  drawTowerBox(c,resolve);
+  if(showGem&&focus!=='lock')drawRoadrunnerRuby(c,{x:190,y:161,groundY:161},resolve);
+  c.restore();
 }
 export function drawRoadrunnerRuby(ctx,ruby,resolve=imageFor) {
   if (!ruby) return false;

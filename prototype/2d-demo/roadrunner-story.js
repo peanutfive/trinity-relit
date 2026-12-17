@@ -1,4 +1,5 @@
 import {isletDoorView} from './islet-shadow.js';
+import {pickupTooHeavy} from './item-mass.js';
 
 export const TOWER_RUBY_BOX = 'tower_ruby_box';
 const beak = 'roadrunner_beak';
@@ -159,6 +160,7 @@ export function missingRoadrunnerTarget(s,action,cmd) {
     return "You can't see any box here.\n\n这里看不到箱子。";
   const canSee=s.has('ruby') || s.inRoom('ruby') || (s.room==='base_of_tower' && v.rubyOnBox)
     || (v.visible && v.rubyInBeak) || (s.room==='kitchen' && loc==='cupboard');
+  if(action==='replace'&&!s.has('ruby'))return canSee?notHeld:"You're not holding that.\n\n你手里没有那样东西。";
   if(action==='drop' && !s.has('ruby')) return canSee ? notHeld : "You're not holding that.\n\n你手里没有那样东西。";
   return canSee ? null : missingRuby;
 }
@@ -188,10 +190,14 @@ export function performRoadrunnerAction(s,e,action,cmd) {
     if(source===beak) return e.print("You can't reach the ruby. The toadstool is too high.\n\n毒菌太高了，你够不着那颗红宝石。");
     if(s.carrying('ruby')) return e.print("You're already holding the ruby.\n\n你手里已经拿着红宝石了。");
     if(s.carryCount()>=8) return e.print("You're holding too much already.\n\n你拿不下更多东西了。");
+    if(source===TOWER_RUBY_BOX&&pickupTooHeavy(s,'ruby'))return e.print('Your load is too heavy.\n\n负重太大，拿不动了。');
     s.take('ruby');
     if(source===TOWER_RUBY_BOX) {
       e.print('You take the ruby off the box.\n\n你从箱盖上拿起了红宝石。');
-      if(!s.hasFlag(scoreFlag)) {s.setFlag(scoreFlag);s.addScore(1);}
+      if(!s.hasFlag(scoreFlag)){
+        s.setFlag(scoreFlag);s.addScore(1);
+        e.print('[Your score just went up by 1 point. The total is now '+s.score+' out of 100.]\n\n[你得了1分，现在共'+s.score+'分，满分100分。]');
+      }
     } else if(source==='pocket') e.print('You take the ruby out of your pocket.\n\n你从口袋里取出红宝石。');
     else if(s.chapter==='ranch'&&s.room!=='bedroom')e.print('You pick up the ruby.\n\n你拾起了红宝石。');
     else e.print('Taken.\n\n你拿起了红宝石。');

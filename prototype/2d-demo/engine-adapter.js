@@ -60,6 +60,7 @@ import {parseAssemblyView,freeAssemblyView} from './ranch-sealed-window.js';
 import {parseWorkbench,freeWorkbench,handleWorkbench} from './ranch-workbench.js';
 import {paperListing} from './ranch-paper-items.js';
 import {parseCupboard,handleCupboard} from './ranch-cupboard.js';
+import {parseTowerCase,caseDescription} from './tower-case.js';
 import {parseClosetLemming,handleClosetLemming} from './closet-lemming.js';
 import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
 import {JAPAN_AIR,AIR_ENDING,advanceJapanAir,freeJapanAirAction,handleJapanAirAction,parseJapanAir} from './japan-air-story.js';
@@ -104,8 +105,8 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
-    const bench=parseCupboard(state,text)||parseWorkbench(state,text);
-    if(bench)return bench;
+    const fixture=parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
+    if(fixture)return fixture;
     const heading = runningHeading(text);
     if (heading) {
       const command = super.parse(heading);
@@ -498,6 +499,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(command.verb==='case_view'){this.print(caseDescription(this.state,command.action));return true;}
     if(handleCupboard(this.state,this,command))return true;
     if(handleWorkbench(this.state,this,command))return true;
     if(handleClosetLemming(this.state,this,command))return true;

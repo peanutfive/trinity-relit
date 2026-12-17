@@ -166,3 +166,34 @@ test('观鸟分别检查鸟与望远镜：脚边有镜但未拿要花一拍，�
   await g.input('d');const both=await g.input(cmd);
   assert.match(both,/much closer/);assert.doesNotMatch(both,/focus the binoculars/);
 });
+
+test('塔脚箱子、箱盖、挂锁独立观察，不改红宝石位置，离开后不再隔空看到',async()=>{
+  const g=await tower(),s=g.s(),score=s.score;
+  for(const [action,reply] of [['查看箱盖',/steel padlock.*ruby/],['examine lock',/hardened steel/],
+    ['pull padlock',/firmly locked/],['look in box',/closed/],['look behind box',/nothing behind/],
+    ['look under lid',/too big/],['open box',/take off the padlock/],['listen to box',/silent/]]){
+    const t=s.turns;
+    assert.match(await g.input(action),reply);
+    assert.equal(s.turns,t+1);assert.equal(s.score,score);assert.equal(s.itemAt('ruby'),TOWER_RUBY_BOX);
+  }
+  const free=s.turns;assert.match(await g.input('put ruby on box'),/not holding/);assert.equal(s.turns,free);
+  await g.input('take ruby');assert.doesNotMatch(await g.input('examine box'),/On it you see a ruby/);
+  await g.input('put ruby on box');assert.match(await g.input('look on box'),/On it you see a ruby/);
+  await g.input('se');assert.equal(s.room,'shallow_crater');
+  assert.doesNotMatch(await g.input('examine box'),/several feet/);
+});
+
+test('带牧场六件物品回来时宝石超重，收好螺丝刀后才可拾取，存读与放回不重复加分',async()=>{
+  const g=await tower(),s=g.s(),score=s.score;
+  for(const id of s.inventoryList().map(o=>o.id))s.drop(id);
+  for(const id of ['splinter','bandage','spade','cage','knife','screwdriver'])s.take(id);
+  s.wear('watch');s.wear('shroud');
+  assert.match(await g.input('take ruby from box'),/load is too heavy/);
+  assert.equal(s.score,score);assert.equal(s.itemAt('ruby'),TOWER_RUBY_BOX);
+  await g.input('put screwdriver in pocket');assert.ok(s.inPocket('screwdriver'));
+  assert.match(await g.input('take ruby'),/went up by 1/);assert.equal(s.score,score+1);
+  const r=await restore(g);
+  assert.ok(r.s().carrying('ruby')&&r.s().inPocket('screwdriver'));
+  await r.input('put ruby on box');assert.doesNotMatch(await r.input('take ruby'),/went up/);
+  assert.equal(r.s().score,score+1);assert.ok(r.s().carrying('ruby'));
+});

@@ -57,3 +57,24 @@ test('吐石阶段始终只出现一颗红宝石，跳过或减弱动画仍落�
   assert.deepEqual(skipped,sampleRoadrunnerBeat('drop',0,{...options,reducedMotion:true}));
   assert.deepEqual([skipped.bird.x,skipped.bird.y],options.path.at(-1));
 });
+
+test('宝石、木箱和空盖有独立命中，站在交互范围最近处也不遮住宝石',async()=>{
+  const {getHotspots}=await import('../interaction-catalog.js');
+  const {nearbyTarget}=await import('../interaction-targets.js');
+  const s=towerState();s.placeItem('ruby',TOWER_RUBY_BOX);
+  const objects=getHotspots(s);
+  for(const padding of [0,10]){
+    const gem=pointerTarget(objects,{x:190,y:159},{padding}),box=pointerTarget(objects,{x:175,y:168},{padding});
+    assert.equal(resolveInteraction(s,gem),'examine ruby');
+    assert.equal(resolveInteraction(s,box),'examine box');
+    assert.ok(gem.x-gem.radius-1-TOWER_BOX.gem[0]>=10);
+    assert.equal(nearbyTarget(objects,{x:205,y:182,face:'left'}).id,gem.id);
+    assert.notEqual(nearbyTarget(objects,{x:205,y:182,face:'right'})?.id,gem.id);
+    for(const o of [gem,box])assert.equal(nearbyTarget(objects,{x:o.x,y:o.y,face:'up'}).id,o.id);
+  }
+  s.take('ruby');const selected=getHotspots(s,{heldItem:'ruby'});
+  const lid=pointerTarget(selected,{x:185,y:161},{padding:10});
+  assert.equal(resolveInteraction(s,lid,{heldItem:'ruby'}),'put ruby on box');
+  assert.ok(lid.x-lid.radius-1-TOWER_BOX.gem[0]>=10);
+  assert.equal(resolveInteraction(s,pointerTarget(getHotspots(s),{x:190,y:159})),'examine box');
+});

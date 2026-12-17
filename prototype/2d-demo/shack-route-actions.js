@@ -8,6 +8,11 @@ export function shackRouteHotspots(state) {
   const layout=SHACK_ROUTE_LAYOUT[state.room];
   if (!layout) return [];
   const objects=passageHotspots(state,layout,DESERT_ROOMS[state.room]);
+  if(state.room==='base_of_tower')objects.push({
+    id:'tower:case',kind:'tower_case',label:'木箱',baked:true,x:173,y:183,faceAt:[183,171],radius:14,
+    pointerShape:{kind:'polygon',points:[[168,162],[174,157],[202,157],[202,167],[197,171],[168,171]],priority:1,touchPadding:4},
+    actions:[{label:'查看',command:'examine box'}],
+  });
   if (state.room!=='shack') return objects;
   const door=layout.eastDoor;
   objects.push({

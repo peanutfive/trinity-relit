@@ -3,7 +3,8 @@ import {nearbyDrop} from './ranch-floor-items.js';
 import { rememberPossessionDrop,positionPossessionDrop } from './loose-items.js';
 import {exitDistance as distanceToExit,findPath,isSegmentWalkable} from './world.js';
 
-export const TOWER_BOX={x:185,y:171,width:34,height:14,perch:[178,161],gem:[190,161],stand:[193,179],sand:[164,179]};
+// Keep even the near edge of the touch approach clear of the gem.
+export const TOWER_BOX={x:185,y:171,width:34,height:14,perch:[178,161],gem:[190,161],stand:[214,180],sand:[164,179]};
 const islandPerch=[374,52];
 const birdId='companion:roadrunner';
 const beakItems=[...birdGifts,'dead_lemming'];
@@ -41,10 +42,10 @@ export function companionHotspots(state,layout,{heldItem=null}={}){
   if(state.room==='base_of_tower' && bird.rubyOnBox){
     const [x,y]=TOWER_BOX.stand,[gx,gy]=TOWER_BOX.gem;
     objects.push({id:'base_of_tower:box-ruby',kind:'tower_ruby',itemId:'ruby',label:'红宝石',
-      x,y,drawAt:[gx,gy],depthY:TOWER_BOX.y+1,radius:14,pointerShape:ellipse(gx,gy-2,5,4),actions:gemActions});
+      x,y,faceAt:[gx,TOWER_BOX.y],drawAt:[gx,gy],depthY:TOWER_BOX.y+1,radius:12,pointerShape:ellipse(gx,gy-2,5,4),actions:gemActions});
   }else if(state.room==='base_of_tower' && heldItem==='ruby' && state.carrying('ruby')){
     const [x,y]=TOWER_BOX.stand;
-    objects.push({id:'base_of_tower:box-lid',kind:'ruby_box_lid',label:'箱盖',x,y,radius:14,baked:true,
+    objects.push({id:'base_of_tower:box-lid',kind:'ruby_box_lid',label:'箱盖',x,y,faceAt:[TOWER_BOX.x,TOWER_BOX.y],radius:12,baked:true,
       pointerShape:ellipse(TOWER_BOX.x,161,17,5),actions:[{label:'放在箱盖上',command:'put ruby on box'}]});
   }
   return objects;

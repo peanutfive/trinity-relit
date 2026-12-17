@@ -47,6 +47,7 @@ import {benchChoices} from './ranch-workbench.js';
 import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
 import {paperItems} from './ranch-paper-items.js';
 import {cupboardChoices} from './ranch-cupboard.js';
+import {caseChoices} from './tower-case.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import {basinChoices,porcelainDetail} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
@@ -71,7 +72,7 @@ import {isletDoorView,vertexShadowView} from './islet-shadow.js';
 import {shackDoorOpen} from './shack-story.js';
 import { roadrunnerView } from './roadrunner-story.js';
 import { recordCompanionArrival, rememberCompanionDrops, settleAfterExchange, TOWER_BOX } from './roadrunner-layout.js';
-import { drawExchangeItem, drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox } from './roadrunner-art.js';
+import { drawExchangeItem, drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox, drawCaseDetail } from './roadrunner-art.js';
 import {riverEndingResult,riverEndingLead} from './river-ending-story.js';
 import {createRiverEndingView} from './river-ending-view.js';
 import {drawRiverEnding,warmRiverEndingArt} from './river-ending-art.js';
@@ -497,7 +498,9 @@ function paintDialog() {
   const last = pageIndex === pages.length - 1;
   if(tunnelMoment && tunnelMoment.time===null && (tunnelMoment.capture?captureCue:flightPage)(tunnelMoment.kind,pages[pageIndex],last))
     tunnelMoment.time=clock;
-  if (last) for (const action of dialogActions) {
+  // A sky event can interrupt an inspection on its last page. The object
+  // choices no longer refer to anything visible in that cutaway.
+  if (last&&!flareStage) for (const action of dialogActions) {
     const button = document.createElement('button');
     if(action.id)button.id=action.id;
     button.textContent = action.label;
@@ -562,7 +565,7 @@ function animateAction(action) {
 }
 
 function faceObject(object) {
-  const [x,y]=object.sideApproaches ? object.drawAt : [object.x,object.y];
+  const [x,y]=object.faceAt??(object.sideApproaches ? object.drawAt : [object.x,object.y]);
   const dx = x - player.x;
   const dy = y - player.y;
   if (Math.hypot(dx, dy) > 1) player.face = Math.abs(dx) > Math.abs(dy)
@@ -598,6 +601,8 @@ async function command(input, actions = [], observedId = null) {
     await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    if(input==='take ruby'&&before.room==='base_of_tower'&&roadrunnerView(destination).rubyOnBox)
+      animateAction('inspect');
     if(moved){cabinSelection=null;sound.stopAmbienceCue();}
     gardenFlight=null;
     if(preferences.video.effects && !moved && ['herb_garden','cottage'].includes(destination.room)
@@ -791,7 +796,7 @@ async function command(input, actions = [], observedId = null) {
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,benchChoices,cupboardChoices];
+      const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,benchChoices,cupboardChoices,caseChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
@@ -1209,7 +1214,7 @@ function inventory() {
   }
   const pocketCloth=heldItem==='bandage'&&engine.state.chapter==='ranch'&&
     (engine.state.inPocket(heldItem)||engine.state.room==='bathroom'&&engine.state.carrying(heldItem));
-  const pocketTool=heldItem==='screwdriver'&&engine.state.chapter==='ranch';
+  const pocketTool=heldItem==='screwdriver'&&['ranch','desert'].includes(engine.state.chapter);
   if((['wallet','snapshot'].includes(heldItem)||pocketCloth||pocketTool) && engine.state.has(heldItem)){
     const pocket=engine.state.inPocket(heldItem),item=heldItem;
     const button=document.createElement('button');
@@ -1858,6 +1863,12 @@ function render() {
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches);
   if(renderRoom==='assembly_room'&&pages.length&&!inventoryOpen&&['examine paper','examine workbench'].includes(lastCommand)&&paperItems(engine.state).length)
     drawPaperDetail(ctx,engine.state,drawStoryProp);
+  if(renderRoom==='base_of_tower'&&pages.length&&!inventoryOpen){
+    const gem=roadrunnerView(engine.state).rubyOnBox;
+    if(lastCommand==='examine box')drawCaseDetail(ctx,propImage,gem,'box');
+    if(lastCommand==='examine padlock')drawCaseDetail(ctx,propImage,gem,'lock');
+    if(lastCommand==='examine ruby'&&gem)drawCaseDetail(ctx,propImage,true,'ruby');
+  }
   if(renderRoom==='kitchen'&&pages.length&&!inventoryOpen&&
       (['examine cupboard','look in cupboard'].includes(lastCommand)||lastCommand==='examine knife'&&engine.state.itemAt('knife')==='cupboard'))
     drawCupboardDetail(ctx,engine.state,renderObjects,drawStoryProp,lastCommand==='examine knife');
@@ -2331,7 +2342,7 @@ window.render_game_to_text = () => JSON.stringify({
   controls: { ...preferences.bindings, pause: 'Escape' },
   settings: { video: { ...preferences.video }, audio: sound.getState(), captureBinding },
   hint: !$('#quest').hidden ? $('#objective').textContent : null,
-  dialogue: pages.length ? { text: $('#text').textContent, page: pageIndex + 1, total: pages.length, actions: dialogActions.map(action => action.label) } : null,
+  dialogue: pages.length ? { text: $('#text').textContent, page: pageIndex + 1, total: pages.length, actions: desertFlare?[]:dialogActions.map(action => action.label) } : null,
 });
 window.advanceTime = ms => {
   const count = Math.max(1, Math.ceil(ms / (1000 / 60)));

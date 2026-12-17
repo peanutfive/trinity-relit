@@ -26,8 +26,12 @@ export function withinReach(player, object, inset = 0) {
 export function nearbyTarget(objects, player) {
   const [fx, fy] = directions[player.face] || directions.down;
   const candidates=objects.filter(object => !object.pointerOnly && withinReach(player, object)).map(object => {
-    const dx = object.x - player.x, dy = object.y - player.y, distance = Math.hypot(dx, dy);
-    const alignment = distance > .001 ? (dx * fx + dy * fy) / distance : 1;
+    // Distance measures the walkable approach. A raised object can sit
+    // beside that point, so check facing against its visible side.
+    const distance=Math.hypot(object.x-player.x,object.y-player.y);
+    const [x,y]=object.faceAt??[object.x,object.y];
+    const dx=x-player.x,dy=y-player.y,length=object.faceAt?Math.hypot(dx,dy):distance;
+    const alignment=length>.001?(dx*fx+dy*fy)/length:1;
     return { object, distance, alignment, score: distance + (1 - alignment) * 12 };
   });
   const forward=candidates.filter(hit => hit.distance <= 8 || hit.alignment >= .1)
