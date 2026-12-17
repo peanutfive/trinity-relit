@@ -164,3 +164,32 @@ test('北行二十拍或西北贴墙一拍到同一条土路，东南不再误�
     }
   }
 });
+
+test('从碉堡南下或西行才会记住碉堡，南部荒地三个返程方向跨存档一致',async()=>{
+  const g=await atFlat();
+  await go(g,'run nw',house,20);
+  for(const cmd of ['s','w','run s','run w']){
+    const r=await restore(g.serialize());
+    const turn=r.state.turns;
+    await act(r,cmd);
+    assert.equal(r.state.room,sand);
+    assert.equal(r.state.turns-turn,cmd.includes('run')?10:20);
+    const saved=r.serialize();
+    assert.equal(saved.state.counters.southern_flat_from_blockhouse,1);
+    const chart=buildChapterMap({state:r.state,rooms:r.rooms,scenes:SCENES});
+    assert.deepEqual(chart.edges.filter(e=>e.from===sand).map(e=>e.direction).sort(),['e','n','ne']);
+    for(const back of ['n','ne','e']){
+      const a=await restore(saved);
+      assert.equal(a.currentRoom().exits(a.state)[back].to,house);
+      await act(a,'run '+back);
+      assert.ok(a.state.hasFlag(DOG_ENDING));
+      assert.equal(a.state.room,house);
+      assert.equal(a.state.turns,saved.state.turns+19);
+    }
+    delete saved.state.counters.southern_flat_from_blockhouse;
+    const legacy=await restore(saved);
+    const routes=legacy.currentRoom().exits(legacy.state);
+    assert.equal(routes.n.to,'tower_southern_desert');
+    assert.equal(routes.ne.to,flat);assert.equal(routes.e.to,flat);
+  }
+});

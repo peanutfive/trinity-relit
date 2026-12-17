@@ -12,7 +12,7 @@ import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottag
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
 import {ROADSIDE_SHED} from './roadside-shed-story.js';
 import {shedQuestion,answerShed,interruptShedObservation} from './shed-choice.js';
-import {parseBlockhouse,blockhouseRefusal,departingDog,finishBlockhouse} from './blockhouse-story.js';
+import {BLOCKHOUSE,parseBlockhouse,blockhouseRefusal,departingDog,finishBlockhouse} from './blockhouse-story.js';
 import {parseBankObservation,freeBankObservation} from './reservoir-observation.js';
 import {parseLandingObservation,missingLandingView} from './windmill-landing-observation.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
@@ -258,6 +258,11 @@ class ExplorationEngine extends GameEngine {
   }
 
   moveTo(roomId,silent,passage) {
+    if(roomId==='crossroads_southern_desert'&&this.state.room!==roomId){
+      // Remember the actual arrival, never the last map preview or a road
+      // interrupted by the clock. Legacy saves retain the ordinary exits.
+      this.state.setCnt('southern_flat_from_blockhouse',this.state.room===BLOCKHOUSE?1:0);
+    }
     if(this.rooms[roomId])recordCraterApproach(this.state,roomId);
     const backFromOrbit=this._inputBusy && roomId==='waterfall' && this.rooms[roomId]
       && (this.state.room==='orbit_satellite' || orbitReturnView(this.state).spentFilm);

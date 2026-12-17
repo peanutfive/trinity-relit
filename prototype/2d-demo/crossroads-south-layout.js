@@ -18,6 +18,9 @@ export const CROSSROADS_SOUTH_LAYOUT={
       w:'西 · 荒漠',nw:'西北 · 荒漠'},
     exitLabelAnchors:{nw:[172,89]},
     sourceArrivals:{
+      desert_blockhouse:{x:231,y:155,face:'down',entrance:'n',byDirection:{
+        w:{x:423,y:173,face:'left',entrance:'e'},
+      }},
       junction_western_desert:{x:423,y:173,face:'left',entrance:'e'},
       tower_southern_desert:{x:231,y:155,face:'down',entrance:'n'},
     },

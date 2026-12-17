@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T337、T338。原机 t269-reclimb/southern-forks-337 对照 4 个来路与 12 个种子。t338-release、t337t338-audit-first 每端各 13 条，南、西两路到十字路口南部荒地，北、东北和东三路返回与终局恢复实走。二维 1289 项、文字版 95 项、章节规范、150 景 604 出口通过，原版比对日志仍与 42 项旧差异基线一致。后续从 t334-release 的 sleeping-dog 实走，原机首轮对照 t269-reclimb/blockhouse-details-339。
+
 2026-12-18，T335、T336。原机 t269-reclimb/crossing-sw-335、crossing-both-335、house-branches-335、cross-beam-336。十字路口和碉堡的公路实走、沿北面与西北绕行见 t336-release、t335t336-audit-beam。二维 1288 项、文字版 95 项、章节检查、150 景 602 出口通过，真值日志与基线相同。下一批原机对照 t269-reclimb/southern-forks-337，南部荒地从碉堡到达和从其他方向到达要分别验收。
 
 2026-12-18，T333、T334。新增场景 174，原机 t269-reclimb/blockhouse-333、dog-return-334、dog-random-334。美术 t333-art，实走 t334-release、t333t334-audit-final。第 230 回合荒地出发，第 250 到达，260 回荒地，263 重聚，重访在 282 结算；另从 270 回程测试截止。二维 1286 项、文字版 95 项、章节规范、150 景 598 出口通过，原版比对同基线。下一批已有 crossing-sw-335、crossing-both-335、house-branches-335 供复核。

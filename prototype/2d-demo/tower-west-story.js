@@ -178,14 +178,16 @@ function landscapeEvents(room,trail){
 }
 
 export const TOWER_WEST_ROOMS={
-  [BLOCKHOUSE]:blockhouseRoom(junctionDesertEntrance,horizonEvents,enterSouthernDesert(BLOCKHOUSE),DESERT_CROSSROADS),
+  [BLOCKHOUSE]:blockhouseRoom(junctionDesertEntrance,horizonEvents,enterSouthernDesert(BLOCKHOUSE),DESERT_CROSSROADS,CROSSROADS_SOUTHERN_DESERT),
   [CROSSROADS_SOUTHERN_DESERT]:{
     name:'Desert',cn:'十字路口南部荒地',
     desc:()=>'The desert is still and expectant in the gray light of dawn.\n\n灰蒙蒙的晨光里，荒漠一片寂静，仿佛在等待着什么。',
-    exits(){
+    exits(s){
       const blocked={to:CROSSROADS_SOUTHERN_DESERT,when:()=>false,canRun:true,fail:tracklessDesertRefusal};
-      return {n:enterSouthernDesert(CROSSROADS_SOUTHERN_DESERT),ne:junctionDesertFromSouthernFlat,e:junctionDesertFromSouthernFlat,
-        ...Object.fromEntries(southernFlatBlocked.map(dir=>[dir,blocked]))};
+      const back={to:BLOCKHOUSE,walkTurns:30,canRun:true,text:sandWalk};
+      const routes=s?.counters?.southern_flat_from_blockhouse===1?{n:back,ne:back,e:back}:
+        {n:enterSouthernDesert(CROSSROADS_SOUTHERN_DESERT),ne:junctionDesertFromSouthernFlat,e:junctionDesertFromSouthernFlat};
+      return {...routes,...Object.fromEntries(southernFlatBlocked.map(dir=>[dir,blocked]))};
     },
     events:highwayDesertEvents(CROSSROADS_SOUTHERN_DESERT,null,horizonEvents),
   },
