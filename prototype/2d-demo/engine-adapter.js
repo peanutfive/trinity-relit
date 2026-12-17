@@ -11,7 +11,7 @@ import {parseSlopePack,handleSlopePack} from './slope-pack.js';
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
 import {ROADSIDE_SHED} from './roadside-shed-story.js';
-import {shedQuestion,answerShed} from './shed-choice.js';
+import {shedQuestion,answerShed,interruptShedObservation} from './shed-choice.js';
 import {parseBankObservation,freeBankObservation} from './reservoir-observation.js';
 import {parseLandingObservation,missingLandingView} from './windmill-landing-observation.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
@@ -329,6 +329,7 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     this.shedQuestion=shedQuestion(this.state,command);
     if(this.shedQuestion){this.print(this.shedQuestion.text);return true;}
+    if(interruptShedObservation(this.state,this,command))return true;
     if(['tower_missing','crater_missing','ice_missing','pipe_missing'].includes(command.verb)){this.print(command.reply);return true;}
     const state = this.state;
     const missingTool=freeWorkbench(state,command);

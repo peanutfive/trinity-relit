@@ -164,8 +164,9 @@ import { canRunRanchDirection, runningHeading } from './ranch-running.js';
 import { heldRouteGesture } from './ranch-run-controls.js';
 import { DEFAULT_BINDINGS, loadPreferences, savePreferences, keyLabel } from './settings.js';
 import { createAudio } from './audio.js';
-import {ROADSIDE_SHED,parseShedSound,shedChoices} from './roadside-shed-story.js';
+import {ROADSIDE_SHED,parseShedAction,shedChoices} from './roadside-shed-story.js';
 import {drawShedEntrance,drawPassingJeep,drawShedDetail,jeepPassingPage} from './shed-art.js';
+import {shedDisplayTurn} from './shed-clock.js';
 import { drawScene, drawActor, drawOcclusion, artStatus, ensureSceneArt, requestedSceneArt, currentPlate, propImage } from './art.js';
 import { ITEMS } from './exploration-items.js';
 
@@ -727,7 +728,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(before.room==='under_cliff' && destination.turns>before.turns
       && ['listen','listen to hive','listen to bees'].includes(input))sound.playHiveBuzz();
     if(before.room===ROADSIDE_SHED && !moved && !destination.dead && destination.turns>before.turns
-      && parseShedSound(before,input.trim().toLowerCase())?.noun==='outside')sound.playIdlingEngines();
+      && parseShedAction(before,input.trim().toLowerCase())?.noun==='outside')sound.playIdlingEngines();
     if(!moved && ['bottom_scaffold','south_beach'].includes(destination.room)
       && pacificCoastView(before).doorsOpen!==pacificCoastView(destination).doorsOpen)coastPressTime=clock;
     const shell=coconutView(before);
@@ -1755,8 +1756,9 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  const shedTurn=renderRoom===ROADSIDE_SHED?shedDisplayTurn(renderState,pages,pageIndex):null;
   if(renderRoom===ROADSIDE_SHED){
-    drawShedEntrance(ctx,renderState,preferences.video.effects?clock:0);
+    drawShedEntrance(ctx,renderState,preferences.video.effects?clock:0,shedTurn);
     if(jeepStart!==null&&preferences.video.effects)drawPassingJeep(ctx,clock-jeepStart);
   }
   if(renderRoom==='southern_dirt_road'||renderRoom==='tower_far_south_highway')drawDistantSearchlight(ctx,renderRoom);
@@ -2067,7 +2069,7 @@ function render() {
   if(renderRoom==='under_windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
     drawMillFoot(ctx,propImage(currentPlate(scenes[renderRoom].background,renderState).image),lastCommand,renderObjects,player,$('.stage').classList.contains('watching-companion'));
   if(renderRoom===ROADSIDE_SHED&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
-    drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,$('.stage').classList.contains('watching-companion'));
+    drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,$('.stage').classList.contains('watching-companion'),shedTurn);
   if(renderRoom==='windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
     drawLandingDetail(ctx,lastCommand,player,propImage(scenes.windmill.background.image),propImage('./assets/ranch-binoculars-v1.png'));
   if(['screen door','iron gate','outer door','front door','left door','right door'].includes(focusedItem) && pages.length && !crossing)

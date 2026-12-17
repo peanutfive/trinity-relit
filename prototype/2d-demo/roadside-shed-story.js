@@ -16,10 +16,14 @@ function view(id,inputs,en,cn){
 }
 const entrance='Bright light spills across the desert from the open south entrance.';
 const light='明亮的灯光从南边敞开的入口洒向沙漠。';
+export const thinManDescription="The thin man near the shelter is drawn and haggard; it looks as if he hasn't slept in days.\n\n掩体旁的瘦男人面容憔悴，像是好几天都没合过眼了。";
 const soldiers=s=>shedView(s,s.turns-1).drivers?
   'The GIs in the jeeps are obviously under a lot of strain. Their fingers drum impatiently on their steering wheels, and their eyes dart back and forth between the shelter and the horizon. One of them is training a pair of binoculars on the road leading south.\n\n吉普车上的士兵显然都绷紧了神经。他们焦躁地用手指敲着方向盘，目光在掩体和地平线之间来回扫动。有个人正举着望远镜，注视着通往南方的公路。':
   'The GIs in the trenches are obviously under a lot of strain. Their eyes dart back and forth between the shelter and the horizon. One of them is training a pair of binoculars on the road leading south.\n\n壕沟里的士兵显然都绷紧了神经。他们的目光在掩体和地平线之间来回扫动。有个人正举着望远镜，注视着通往南方的公路。';
 const details=[
+  view('man',['examine thin man','查看瘦男人','查看人影'],()=>thinManDescription),
+  view('hear_man',['listen to thin man','听瘦男人'],'At the moment, the thin man is silent.','此刻，瘦男人没有出声。'),
+  view('attire',['examine pipe','examine hat','查看烟斗','查看帽子'],"You don't see anything unusual about that.",'你没看出什么异样。'),
   view('shelter',['examine shelter','look behind shed','看棚后','看储物棚后面','查看掩体','查看覆土掩体'],
     'The square shelter is built of heavy timber, covered with a thick layer of earth on the north side. '+entrance,
     '方形掩体由粗重的木料搭成，北面覆着厚厚一层土。'+light),
@@ -50,10 +54,16 @@ for(const [term,cn] of [['radios','无线电'],['engines','引擎']]){
   const msg='[The word "'+term+'" isn\'t in the vocabulary that you can use.]\n\n[这里不能使用“'+cn+'”这个词。]';
   missing.set('listen to '+term,msg);missing.set('听'+cn,msg);
 }
-export function parseShedSound(s,text){
+export function parseShedAction(s,text){
   if(s.room!==ROADSIDE_SHED)return null;
-  const key=text.replace(/\bthe /g,'').replace(/^(?:x|look at) /,'examine ')
+  let key=text.replace(/\bthe /g,'').replace(/^(?:x|look at) /,'examine ')
     .replace(/storage shed$/,'shed').replace(/bunker$/,'shelter');
+  // A bare "man" refers to the men by the jeeps while the doorway is empty.
+  if(/^(?:examine|listen to|talk to) man$/.test(key))
+    key=key.replace(/man$/,shedView(s).man?'thin man':'soldiers');
+  const speaker=['talk to thin man','招呼瘦男人'].includes(key)?'man':
+    ['talk to soldiers','招呼士兵'].includes(key)?'soldiers':null;
+  if(speaker)return {type:'simple',verb:'shed_call',noun:speaker};
   if(/^(?:(?:enter|go in) (?:shelter|entrance)|(?:go to|walk to|run to|approach) (?:shelter|entrance|jeeps?|soldiers))$/.test(key)
     || /^(?:走向|靠近|跑向)(?:掩体|吉普车|士兵|入口)$/.test(key)||key==='进入掩体')
     return {type:'simple',verb:'approach_shelter',noun:'shelter',running:/^(?:run |跑向)/.test(key)};
@@ -71,8 +81,15 @@ export function shedChoices(s,input){
     'examine shelter':[['往里看','look inside shelter'],['细看入口','examine entrance'],['倾听','listen to shelter'],['靠近掩体','enter shelter']],
     'examine entrance':[['靠近掩体','enter shelter']],
     'examine jeeps':[['细看士兵','examine soldiers'],['倾听','listen to jeeps']],
-    'examine soldiers':[['走近些','go to soldiers'],['倾听','listen to soldiers']],
+    'examine soldiers':[['走近些','go to soldiers'],['倾听','listen to soldiers'],['打招呼','talk to soldiers']],
+    'talk to soldiers':[['再喊一声','talk to soldiers']],
   };
+  if(shedView(s).man){
+    choices['examine thin man']=[['再看一眼','examine thin man'],['倾听','listen to thin man'],['打招呼','talk to thin man']];
+    choices['listen to thin man']=[['打招呼','talk to thin man']];
+    choices['talk to thin man']=[['再喊一声','talk to thin man']];
+    choices['examine entrance'].unshift(['细看人影','examine thin man']);
+  }
   const key=input==='look behind shed'?'examine shelter':input;
   return (choices[key]??[]).map(([label,command])=>({id:'shed-'+command.replaceAll(' ','-'),label,command}));
 }

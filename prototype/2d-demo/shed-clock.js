@@ -30,6 +30,14 @@ export function shedView(s,turn=s.turns){
   const n=elapsed(s,turn),pose=phase(n);
   return {man:pose>=0&&pose<4,pose,drivers:n===null||n<117,departed:!!flag(s,departed)};
 }
+
+export function shedDisplayTurn(s,pages,index){
+  // An inspection can be followed by a separate page on which someone
+  // leaves. Keep the subject in view until that page is actually read.
+  if(s.counters?.[changed]===s.turns&&pages.slice(index+1).some(page=>
+    /disappears into the shelter|消失在掩体里|hurry out of their jeeps|匆忙跳下吉普车/.test(page)))return s.turns-1;
+  return s.turns;
+}
 export function shelterDescription(s){
   // Arrival text precedes incidental actions. A restored game has already
   // reported this turn's entrances and departures, so show the result.

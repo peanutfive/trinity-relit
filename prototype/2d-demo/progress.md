@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T331、T332。原机 t269-reclimb/shed-stages-331、shed-voice-332、shed-alert-332。临时入口人影与掩体共用入口，首次引用、再看和倾听的耗时已分开；入口人物离去和壕沟近景按对话页切换。两轮实走见 t332-release 与 t331t332-audit-poses。二维 1282 项、文字版 95 项、章节规范和 149 景 593 条出口通过，真值日志同原有 42 项。下一批沿 t328-clear 的荒地存档前进，原机 t269-reclimb/blockhouse-333 已核实首批去向与停留区别。
+
 2026-12-18，T329、T330。原机 t269-reclimb/shed-confirm-329、shed-entries-329、shed-accept-330。t330-final 与 t329t330-audit-final 每端 12 分支与 6 次终局恢复，另核对 t329t330-audit-spacing 南面对白位置与跳过按钮。二维 1279 项、文字版 95 项、章节规范和 149 景 593 条出口通过，出口比对仍是 42 项基线差异。下一批从 t326-release 的 walked-to-shed 和 behind-shed 进入，原机对照见 t269-reclimb/thin-observation-331、shed-voice-332、shed-alert-332。
 
 2026-12-18，T327、T328。原机 t269-reclimb/shed-sand-327、sand-seeds-327、sand-southern-327 比较五种来路。t328-clear、t327t328-audit-clear 各从 t326-release 第 210 和 240 回合存档双端走完 12 次过场，旧来路自然取到两种东南结果。几何测试发现棚左侧步道到不了，已按足部宽度修正。全图到达测试同步在换区前写入真实来路。二维 1276 项、文字版 95 项、149 景 591 条出口和章节检查通过，出口真值日志无新增差异。下一批 t269-reclimb/shed-confirm-329、shed-entries-329、shed-accept-330 已核对询问和时间。

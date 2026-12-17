@@ -8,6 +8,7 @@ import { DESERT_ARRIVAL_LAYOUT } from './desert-arrival-layout.js';
 import { companionHotspots } from './roadrunner-layout.js';
 import { outerJeepDoorOpen } from './parked-jeep-story.js';
 import {cabinHotspots} from './jeep-interior-view.js';
+import {shedView} from './shed-clock.js';
 
 const action = (label, command) => ({ label, command });
 const examineBoat = action('观察渡船', 'examine dory');
@@ -68,6 +69,12 @@ export function getIsletHotspots(state,options={}) {
       physicalHint:label,actions:[action(label,close?'look at ground through binoculars':gather?'take all':'look down')]});
   }
   if (chapter === 'desert' && layout.lookouts) {
+    if(room==='tower_roadside_shed'&&shedView(state).man){
+      objects.push({id:room+':thin-man',kind:'desert_landmark',label:'入口人影',baked:true,
+        x:395,y:154,radius:13,faceAt:[405,122],physicalHint:'观察',
+        pointerShape:{kind:'ellipse',x:405,y:123,rx:6,ry:7,priority:3,touchPadding:4},
+        actions:[action('观察','examine thin man')]});
+    }
     const labels = {tower:'远塔', mountains:'山脊', foothills:'山麓', trail:'土路', road:'铺面公路', framework:'钢架',
       'dirt road':'土路','south road':'南北公路','southeast road':'东南公路','southwest road':'西南公路',
       barrel:'悬筒', lines:'线缆', shelters:'远处的房舍', jeep:'吉普车'};

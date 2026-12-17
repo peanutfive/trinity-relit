@@ -41,13 +41,15 @@ const forkLens=process.argv.includes('--fork-lens');
 const shedCorner=process.argv.includes('--shed-corner');
 const shedWest=process.argv.includes('--shed-west');
 const shedChoice=process.argv.includes('--shed-choice');
+const shedVoice=process.argv.includes('--shed-voice');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=shedChoice?join(evidence,'t326-release',device+'-behind-shed.json')
+  const entry=shedVoice?join(evidence,'t326-release',device+'-walked-to-shed.json')
+    :shedChoice?join(evidence,'t326-release',device+'-behind-shed.json')
     :shedWest?join(evidence,'t326-release',device+'-jeep-departed.json')
     :shedCorner?join(evidence,'t168-junction-west-recheck',device+'-south-junction-after-three-roads.json')
     :forkLens?join(evidence,'t322-release',device+'-direct-at-fork.json')
@@ -199,6 +201,13 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(shedVoice){
+      const {playShedVoice}=await import('./browser-shed-voice.mjs');
+      await playShedVoice({page,touch,entry,load,checkpoint,point,until,state,tick,shot,records,click,finishEnding,
+        clockShortcut,perform,road,early:join(evidence,'t326-release',device+'-behind-shed.json'),
+        late:join(evidence,'t326-release',device+'-late-arrival.json')});
+      return;
+    }
     if(shedChoice){
       const {playShedChoice}=await import('./browser-shed-choice.mjs');
       await playShedChoice({page,touch,entry,load,checkpoint,point,until,state,tick,shot,records,click,drain,finishEnding,

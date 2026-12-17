@@ -5,7 +5,7 @@ import {SOUTHERN_DIRT_ROAD} from './southern-dirt-road-story.js';
 import {SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY} from './south-tower-story.js';
 import {EASTERN_HIGHWAY_DESERT} from './highway-desert-story.js';
 import {WESTERN_HIGHWAY_DESERT,westernHighwayDesertEntrance} from './western-highway-desert-story.js';
-import {ROADSIDE_SHED,parseShedSound,freeShedObservation} from './roadside-shed-story.js';
+import {ROADSIDE_SHED,parseShedAction,freeShedObservation} from './roadside-shed-story.js';
 
 export const SOUTHERN_DESERT='tower_southern_desert';
 export const CROSSROADS_SOUTHERN_DESERT='crossroads_southern_desert';
@@ -122,8 +122,8 @@ export function parseSouthDesert(s,raw){
   if(quietGround.includes(s.room)&&['listen','听听','倾听','听听四周'].includes(text)){
     return {type:'simple',verb:'highway_desert_listen',noun:'surroundings'};
   }
-  const sound=parseShedSound(s,text);
-  if(sound)return sound;
+  const shedAction=parseShedAction(s,text);
+  if(shedAction)return shedAction;
   const look=/^look(?: towards| to the)? (.+)$/.exec(text)||/^(?:向|往|朝)(.+?)看$/.exec(text);
   if(look&&Object.hasOwn(directions,look[1]))return {type:'simple',verb:'southern_look_direction',noun:directions[look[1]]};
   // Allow the player to name one of the roads in the crossroads clarification.
