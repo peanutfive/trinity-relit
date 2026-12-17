@@ -4,7 +4,7 @@ import {surfaceOrder} from './bathroom-objects.js';
 import {withSoutheastGate} from './southeast-gate.js';
 import {recoverBinoculars} from './reservoir-salvage.js';
 import {ranchFoothillEntrance,southernFoothillEntrance} from './southern-foothills-story.js';
-import {bankObservations,bankFocus,ladderView,stairView,skyView} from './reservoir-observation.js';
+import {bankObservations,shoreObservations,bankFocus,ladderView,stairView,skyView} from './reservoir-observation.js';
 import {landingObservationEvents} from './windmill-landing-observation.js';
 import {easternHighwayDesertEntrance} from './highway-desert-story.js';
 import { ROOMS as RANCH } from '../js/data/ranch.js';
@@ -549,8 +549,7 @@ export const RANCH_STORY_ROOMS = {
     },
     events: [
       ...bankLenses,stairLens,ladderLens,stairView,...stairDetails,ladderView,
-      {id:'distant_mill',match:{verb:['bank_distant'],noun:['windmill']},
-        text:"You couldn't do that from where you're standing.\n\n你站的地方离风车太远，爬不到那儿。"},
+      ...shoreObservations,
       {id:'south_ground',match:{verb:['bank_ground'],noun:['roadrunner']},
         text:'You see a roadrunner on the ground.\n\n你看见一只走鹃站在地上。'},
       ...bankObservations,...opticActions,
@@ -569,7 +568,7 @@ export const RANCH_STORY_ROOMS = {
       return {...RANCH.north_reservoir.exits(s), n:ranchFoothillEntrance,
         ne:ranchFoothillEntrance, e:ranchFoothillEntrance, nw:ranchFoothillEntrance};
     },
-    events:[...bankLenses,
+    events:[...bankLenses,ladderView,...shoreObservations,
       ...bankObservations,...opticActions],
   },
   under_windmill: {

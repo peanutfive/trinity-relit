@@ -7,6 +7,8 @@ import {northRanchScrub} from './ranch-foothills-layout.js';
 export const RANCH_RESERVOIR_LAYOUT = {
   north_reservoir: {
     objectId:292, spawn:[211,102], looseAnchor:[214,98],
+    // The companion can continue above the dialogue along the southwest bend.
+    companionApproach:{entrance:'sw',offsets:[[23,-45],[29,-54]]},
     walkablePolygons: [
       across([[0,78,99],[43,82,102],[80,83,103],[121,86,110],[150,88,114],
         [183,91,113],[213,92,116],[252,94,115],[292,94,116],[325,94,118],

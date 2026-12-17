@@ -46,6 +46,36 @@ const bankSites={
   south_reservoir:{x:409,y:123,scale:.34},
 };
 
+// Keep the tower at its true projected position, including the damaged
+// platform. The two waterlines run on opposite sides of the traveller.
+export function drawShoreDetail(c,state,plate,input,portrait,objects=[],player=null){
+  const site=bankSites[state.room];
+  if(!site||!plate?.naturalWidth)return;
+  const north=state.room==='north_reservoir';
+  let crop;
+  if(input==='examine water'||input==='listen to water')crop=north?[162,117,116,80]:[133,23,107,73];
+  if(input==='examine windmill'||input==='listen to windmill')crop=[site.x-27,site.y-72,54,82];
+  if(input==='look behind windmill')crop=[site.x-26,site.y-66,53,62];
+  if(input==='look under windmill')crop=[site.x-24,site.y-30,48,40];
+  if(input==='examine ladder'||input==='climb ladder')crop=[site.x-17,site.y-43,34,48];
+  if(!crop)return;
+  const [sx,sy,sw,sh]=crop,scale=Math.min(139/sw,(portrait?136:116)/sh);
+  const w=sw*scale,h=sh*scale,y=portrait?39:47;
+  const keepClear=objects.filter(o=>o.kind==='companion_bird'||o.itemId);
+  if(player)keepClear.push(player);
+  const x=[25,224,480-w-23].find(left=>keepClear.every(o=>
+    o.x<left-20||o.x>left+w+20||o.y<y-5||o.y>y+h+(o===player?42:21)));
+  if(x===undefined)return;
+  c.save();
+  c.fillStyle='#251c18';c.fillRect(x-2,y-2,w+4,h+4);
+  c.strokeStyle='#b79b71';c.lineWidth=.75;c.strokeRect(x-1,y-1,w+2,h+2);
+  c.beginPath();c.rect(x,y,w,h);c.clip();
+  c.translate(x,y);c.scale(scale,scale);c.translate(-sx,-sy);
+  c.drawImage(plate,0,0,480,288);
+  if(sx>300)drawNorthBankWindmill(c,state);
+  c.restore();
+}
+
 export function drawNorthBankWindmill(c,state,room=state.room){
   const site=bankSites[room];
   if(!site)return;

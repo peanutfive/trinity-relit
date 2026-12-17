@@ -58,11 +58,12 @@ function distanceToPassage(scene){
 }
 // Choose the bird's feet once on arrival. Ordinary pixel movement and reloads
 // keep them fixed. Leave both the traveller and the neighbouring passage clear.
-function settleNear(scene,player,hotspots){
+function settleNear(scene,player,hotspots,entrance=null){
   const busy=hotspots.filter(o=>o.id!==birdId && Number.isFinite(o.x));
   const gifts=busy.some(o=>beakItems.includes(o.itemId));
   const exitDistance=distanceToPassage(scene);
   const offsets=[[25,9],[-25,9],[30,0],[-30,0],[31,15],[-31,15],[24,-7],[-24,-7],[9,22],[-9,22],[0,19],[0,-22]];
+  if(entrance&&scene.companionApproach?.entrance===entrance)offsets.unshift(...scene.companionApproach.offsets);
   const reachable=offsets.map(([dx,dy])=>[Math.round(player.x+dx),Math.round(player.y+dy)])
     .filter(p=>isSegmentWalkable(scene,player,p));
   // On diagonal paths the nearest clear footprint can sit inside the
@@ -146,7 +147,7 @@ export function recordCompanionArrival(before,state,scene,player,entrance,object
     return {kind:'door',room:'islet',path:[islandPerch,[396,61],[405,88],[395,113],[375,139],[362,151]]};
   if(!now.joined || !now.visible || old.joined && old.birdRoom===now.birdRoom)return null;
   const meeting=!old.joined;
-  const at=settleNear(scene,player,objects);
+  const at=settleNear(scene,player,objects,entrance);
   state.setCnt('runner_foot_x_'+state.room,at[0]);
   state.setCnt('runner_foot_y_'+state.room,at[1]);
   const start=meeting?TOWER_BOX.sand:(scene.exitAnchors?.[entrance]||[player.x,player.y]);

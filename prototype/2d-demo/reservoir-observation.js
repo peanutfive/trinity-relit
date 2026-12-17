@@ -48,6 +48,21 @@ function submergedView(input){
   return null;
 }
 
+const onBank=s=>s.room==='north_reservoir'||s.room==='south_reservoir';
+
+export function shoreChoices(s,input){
+  if(!onBank(s)||s.dead)return [];
+  if(input==='examine windmill')return [
+    {id:'mill-behind',label:'看看风车背后',command:'look behind windmill'},
+    {id:'mill-under',label:'看风车下方',command:'look under windmill'},
+    {id:'mill-listen',label:'静听片刻',command:'listen to windmill'}
+  ];
+  if(input==='look under windmill')return [{id:'mill-ladder',label:'细看木梯',command:'examine ladder'}];
+  if(input==='examine ladder')return [{id:'mill-reach',label:'试着攀爬',command:'climb ladder'}];
+  if(input==='examine water')return [{id:'shore-listen',label:'静听水声',command:'listen to water'}];
+  return [];
+}
+
 export function parseBankObservation(s,input){
   if(s.room==='underwater')return submergedView(input);
   if(!shore(s))return null;
@@ -55,6 +70,16 @@ export function parseBankObservation(s,input){
   if(stair)return stair;
   const under=s.room==='under_windmill';
   const south=s.room==='south_reservoir',near=waterLevel(s);
+  if(onBank(s)){
+    const t=input.replace(/\bthe /g,'');
+    if(['look behind windmill','看风车背后','看风车后面'].includes(t))return simple('bank_behind','windmill');
+    if(['look under windmill','看风车下方','看风车下面'].includes(t))return simple('bank_under','windmill');
+    if(['look behind reservoir','look under reservoir','看池壁后面','看池壁下面'].includes(t))return simple('examine','water');
+    if(['smell water','闻池水'].includes(t))return simple('bank_smell','water');
+    if(/^(?:climb (?:ladder|windmill)|爬上?(?:梯子|木梯|风车))$/.test(t))return simple('bank_distant','windmill');
+    if(/^(?:(?:look at|examine|x) ladder|(?:观察|查看)(?:梯子|木梯))$/.test(t))return simple('examine','ladder');
+    if(south&&/^(?:look under (?:stairs|stairway)|看台阶下面)$/.test(t))return simple('stair_detail','foot');
+  }
   const name=text=>names.get(text)||((under||south)&&millParts.get(text))||
     ((south||near)&&basinParts.get(text))||null;
   if(near||south){
@@ -80,8 +105,6 @@ export function parseBankObservation(s,input){
     if(south){
       if(/^(?:climb|go up) (?:the )?reservoir$/.test(input)||
         /^(?:爬|爬上|走上|上)蓄水池$/.test(input))return {type:'direction',dir:'u'};
-      if(/^(?:climb (?:the )?(?:ladder|windmill)|爬上?(?:梯子|木梯|风车))$/.test(input))
-        return simple('bank_distant','windmill');
     }
   }
   if(under){
@@ -145,6 +168,16 @@ export const reservoirViews={
 function observation(id,verb,noun,text){
   return {id:'bank_'+id,match:{verb,noun},text};
 }
+export const shoreObservations=[
+  observation('distant_mill',['bank_distant'],['windmill'],
+    "You couldn't do that from where you're standing.\n\n你站的地方离风车太远，爬不到那儿。"),
+  observation('mill_behind',['bank_behind'],['windmill'],
+    "There's nothing behind the windmill.\n\n风车背后什么也没有。"),
+  observation('mill_under',['bank_under'],['windmill'],
+    "You don't see anything unusual under the windmill.\n\n风车下面没什么异样。"),
+  observation('water_smell',['bank_smell'],['water'],
+    'It smells just like a reservoir.\n\n闻起来就是蓄水池的气味。'),
+];
 export const bankObservations=[
   observation('water',['examine','bank_inside'],['water'],
     s=>waterLevel(s)?'Little can be seen beneath the murky water.\n\n浑浊的水下几乎什么也看不清。':reservoirViews.water),

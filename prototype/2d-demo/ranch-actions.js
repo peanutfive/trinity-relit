@@ -225,6 +225,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
     if(surface)pointerShape.priority=-1;
     objects.push({id:state.room+':view-water',kind:'ranch_water_view',baked:true,label:'水库',
       x:shore.at[0],y:shore.at[1],radius:surface?16:24,pointerShape,
+      ...(northBank||southBank?{faceAt:northBank?[215,183]:[181,56]}:{}),
       physicalHint:label,actions:[{label,command:lowerCage?'put cage in water':useOptics?'look at reservoir through binoculars':'examine water'}]});
   }
   if(underMill){
@@ -255,14 +256,14 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
     }
     const label=useOptics?'举镜远望':'观察风车';
     objects.push({id:'north_reservoir:view-windmill',kind:'ranch_view',baked:true,
-      label:'风车',x:409,y:158,radius:19,
+      label:'风车',x:409,y:158,radius:19,faceAt:[452,126],
       pointerShape:{kind:'polygon',points:[[445,99],[458,99],[467,108],[466,120],[459,128],
         [467,160],[462,164],[438,164],[444,128],[437,119],[437,109]]},
       physicalHint:label,actions:[{label,command:useOptics?'look at windmill through binoculars':'examine windmill'}]});
   }else if(southBank){
     const label=useOptics?'举镜远望':'观察风车';
     objects.push({id:'south_reservoir:view-windmill',kind:'ranch_view',baked:true,
-      label:'远处的风车',x:377,y:110,radius:26,
+      label:'远处的风车',x:377,y:110,radius:26,faceAt:[409,93],
       pointerShape:{kind:'polygon',points:[[403,69],[416,69],[421,77],[420,86],[414,92],[422,122],
         [417,125],[395,125],[400,94],[396,86],[397,76]]},physicalHint:label,
       actions:[{label,command:useOptics?'look at windmill through binoculars':'examine windmill'}]});

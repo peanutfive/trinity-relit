@@ -30,13 +30,15 @@ const kitchenWorn=process.argv.includes('--kitchen-worn');
 const kitchenNeighbors=process.argv.includes('--kitchen-neighbors');
 const deckSteps=process.argv.includes('--deck-steps');
 const yardEdge=process.argv.includes('--yard-edge');
+const bothBanks=process.argv.includes('--both-banks');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=yardEdge?join(evidence,'t306-final',device+'-yard-from-deck.json')
+  const entry=bothBanks?join(evidence,'t308-check',device+'-early-yard.json')
+    :yardEdge?join(evidence,'t306-final',device+'-yard-from-deck.json')
     :deckSteps?join(evidence,'t304-final',device+'-deck-from-southeast.json')
     :kitchenNeighbors?join(evidence,'t302-world',device+'-watch-back-on.json')
     :kitchenWorn?join(evidence,'t300-final',device+'-kitchen-before-pipes.json')
@@ -178,6 +180,13 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(bothBanks){
+      const {playBothBanks}=await import('./browser-both-banks.mjs');
+      await playBothBanks({page,touch,entry,load,checkpoint,perform,road,point,until,click,state,tick,shot,records,
+        early:join(evidence,'t304-final',device+'-front-open.json'),
+        file:name=>join(output,device+'-'+name+'.json')});
+      return;
+    }
     if(yardEdge){
       const {playYardEdge}=await import('./browser-yard-edge.mjs');
       await playYardEdge({page,touch,entry,load,checkpoint,perform,point,until,click,state,tick,shot,records,finishEnding,
