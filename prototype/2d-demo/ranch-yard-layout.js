@@ -272,6 +272,7 @@ export function yardViewHotspots(s,heldItem){
     const view=positionedView(s,id,spec);
     objects.push({id:s.room+':'+(view.hotspotId??id),kind:'ranch_yard_view',baked:true,label:view.label,
       x:view.at[0],y:view.at[1],radius:17,
+      ...(s.room==='front_yard'&&['water','reservoir','ramp','deck'].includes(id)?{faceAt:view.center}:{}),
       pointerShape:{kind:'polygons',polygons:view.regions,priority:view.priority??1},
       physicalHint:glasses?'举镜观察':'观察',
       actions:[{label:glasses?'举镜观察':'观察',command:glasses?'look at '+id+' through binoculars':(view.inspect??'examine '+id)}]});

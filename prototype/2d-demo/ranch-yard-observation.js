@@ -1,5 +1,6 @@
 import {parseWallAction,handleWallAction} from './ranch-wall.js';
 import {parseDeckSteps} from './deck-steps.js';
+import {parseYardEdge} from './front-yard-edge.js';
 import {interiorViews,indoorSubjects,indoorTarget} from './ranch-interior-optics.js';
 import {floorDescription} from './ranch-bedroom-observation.js';
 import {ROOMS} from '../js/data/ranch.js';
@@ -134,7 +135,7 @@ export function cornerChoices(s,input){
 export function parseRanchYardObservation(s,raw){
   if(!visibleTargets[s.room])return null;
   const input=raw.trim().toLowerCase();
-  const detail=parseDeckSteps(s,input);
+  const detail=parseDeckSteps(s,input)||parseYardEdge(s,input);
   if(detail)return detail;
   const wall=parseWallAction(s,input);
   if(wall)return wall;
@@ -272,7 +273,7 @@ function focus(s,e,id,implicit=false){
     (implicit?'[纱门] ':'')+(change?'你把望远镜对准'+spec.cn+'，调好焦距。':'')+cn));
 }
 export function handleRanchYardObservation(s,e,cmd){
-  if(cmd.verb==='deck_detail'){e.print(cmd.reply);return true;}
+  if(cmd.verb==='deck_detail'||cmd.verb==='yard_detail'){e.print(cmd.reply);return true;}
   if(handleWallAction(s,e,cmd))return true;
   if(!cmd?.verb?.startsWith('yard_')||!visibleTargets[s.room])return false;
   const verb=cmd.verb.slice(5),id=cmd.noun,onDeck=s.room===deck;
