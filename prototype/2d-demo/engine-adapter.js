@@ -547,7 +547,7 @@ class ExplorationEngine extends GameEngine {
       return true;
     }
     if(handleMillFoot(this.state,this,command))return true;
-    if(command.verb==='crater_ground'){this.print(floorDescription(this.state,true));return true;}
+    if(command.verb==='crater_ground'||command.verb==='tower_ground'){this.print(floorDescription(this.state,true));return true;}
     if(handleBulb(this.state,this,command))return true;
     if(['tower_view','crater_view','ice_view'].includes(command.verb)){this.print(command.reply);return true;}
     if(command.verb==='case_view'){this.print(caseDescription(this.state,command.action));return true;}

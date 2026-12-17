@@ -10,6 +10,8 @@ import {SCENES} from '../scene-manifest.js';
 import {findPath,isSegmentWalkable} from '../world.js';
 import {towerFootSlope} from '../shack-route-layout.js';
 import {towerRoadChoices} from '../tower-roads.js';
+import {towerGroundView} from '../tower-frame-art.js';
+import {desertClockView,DESERT_ENDING} from '../desert-clock.js';
 
 test('西北和西侧回程沿路按 D 均可走回塔下，岔口中央不自动选路',()=>{
   const scene=SCENES.base_of_tower;
@@ -39,7 +41,8 @@ async function arrive(){
 test('塔架侧面和悬绳可单独接近，梯级和箱子的点击范围仍独立',async()=>{
   const {e}=await arrive(),s=e.state,objects=getHotspots(s),scene=SCENES.base_of_tower;
   for(const [x,y,face,cmd] of [[88,78,'up','examine tower'],[55,92,'up','examine ropes'],
-    [119,100,'up','u'],[175,168,'up','examine box'],[109,201,'down','examine lines']]){
+    [119,100,'up','u'],[175,168,'up','examine box'],[109,201,'down','examine lines'],
+    [198,181,'up','look down']]){
     const target=pointerTarget(objects,{x,y});
     assert.equal(pointerTarget(objects,{x,y},{padding:10}),target);
     const near=nearbyTarget(objects,{x:target.x,y:target.y,face});
@@ -51,6 +54,56 @@ test('塔架侧面和悬绳可单独接近，梯级和箱子的点击范围仍�
     }
   }
   assert.equal(landingChoices(s,'examine tower').length,3);
+});
+
+test('低头看按落地顺序列出物品，箱盖上的宝石不计入地面',async()=>{
+  const {e,act}=await arrive();
+  assert.match(await act('低头看'),/a roadrunner and a box on the ground/);
+  await act('take ruby');
+  e.state.take('spade');
+  const held=e.serialize();
+  for(const first of ['spade','ruby']){
+    const second=first==='spade'?'ruby':'spade';
+    await e.deserialize(held);
+    await act('drop '+first);await act('drop '+second);
+    await e.deserialize(e.serialize());
+    const text=await act('examine ground');
+    assert.ok(text.includes('a '+second+', a '+first+', a roadrunner and a box on the ground.'),text);
+  }
+  await e.deserialize(held);await act('put ruby on box');
+  assert.doesNotMatch(await act('look at ground'),/ruby|红宝石/);
+  e.state.drop('splinter');
+  assert.match(await act('查看地面'),/a splinter \(providing light\), a roadrunner and a box/);
+});
+
+test('俯视取景覆盖箱体、鸟与散物，避开对话框，不改变它们的位置',async()=>{
+  const {e}=await arrive();
+  const marks=getHotspots(e.state);
+  const original=JSON.stringify(marks);
+  const {x,y,zoom,props}=towerGroundView(marks);
+  assert.equal(JSON.stringify(marks),original);
+  assert.equal(props.filter(o=>o.kind==='companion_bird').length,1);
+  for(const [px,py] of [[168,157],[202,171],...props.map(o=>o.drawAt||[o.x,o.y])]){
+    assert.ok(x+zoom*px>=0&&x+zoom*px<=480);
+    assert.ok(y+zoom*py>=0&&y+zoom*py<200);
+  }
+});
+
+test('最后一分钟仰望、低头、倾听各一拍，读表免费，下一拍到期并可读回',async()=>{
+  const {e,act}=await arrive();
+  e.state.turns=e.state.cnt('desert_clock_arrival_turn')+121;
+  const before=e.state.turns;
+  await act('examine tower');await act('look down');
+  const [listen]=landingChoices(e.state,'look down');
+  assert.equal(listen.command,'listen');await act(listen.command);
+  assert.match(await act('time'),/5:29:45 am/);
+  assert.equal(e.state.turns,before+3);
+  const last=e.serialize();
+  await act('look down');
+  assert.ok(e.state.dead&&e.state.hasFlag(DESERT_ENDING));
+  await e.deserialize(last);
+  assert.ok(!e.state.dead);assert.equal(desertClockView(e.state).seconds,19785);
+  assert.equal(e.state.turns,before+3);
 });
 
 test('矮杆线缆与悬绳分开，含糊的询问不计时，明确观察后过一拍',async()=>{

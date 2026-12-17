@@ -4,7 +4,7 @@ import {usesTrailGround} from './mountain-optics.js';
 // A floor inspection lists loose objects in reverse placement order. In
 // TAKE ALL the inspected group follows the bowl, but fresh drops precede it.
 // Count placements, not turns: speaking to the bird need not advance time.
-const tracked=s=>s.room==='bathroom'||s.room==='kitchen'||usesTrailGround(s.room);
+const tracked=s=>s.room==='bathroom'||s.room==='kitchen'||s.room==='base_of_tower'||usesTrailGround(s.room);
 const rank=(s,id)=>s.room+'_order_'+id;
 export function beforeSurfaceAction(s){
   if(!tracked(s))return null;

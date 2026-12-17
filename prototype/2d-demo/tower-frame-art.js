@@ -1,6 +1,22 @@
 // The ladder is already painted on the ground plate. The structure sits
 // behind its rails, on four feet in the scrub beyond the two road shoulders.
 let frame;
+
+// Frame the real footprints, including anything the player left away
+// from the box. Keep the ground in the upper, unobstructed part of the view.
+export function towerGroundView(objects){
+  const props=objects.filter(o=>o.kind==='companion_bird'||o.itemId);
+  let left=166,right=205,top=154,bottom=172;
+  for(const o of props){
+    const [x,y]=o.drawAt||[o.x,o.y];
+    const bird=o.kind==='companion_bird',pad=bird?18:10;
+    left=Math.min(left,x-pad);right=Math.max(right,x+pad);
+    top=Math.min(top,y-(bird?23:18));bottom=Math.max(bottom,y+3);
+  }
+  const zoom=Math.max(1,Math.min(3.5,432/(right-left),148/(bottom-top)));
+  const offset=(extent,center,focus)=>Math.max(extent*(1-zoom),Math.min(0,center-focus*zoom));
+  return {props,zoom,x:offset(480,240,(left+right)/2),y:offset(288,116,(top+bottom)/2)};
+}
 function segment(c,x,y,u,v,width,color){
   c.strokeStyle=color;c.lineWidth=width;
   c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();

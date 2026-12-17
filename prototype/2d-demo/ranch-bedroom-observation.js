@@ -99,7 +99,7 @@ export function floorDescription(s,ground,here=false){
   const en=[],cn=[];
   for(const id of loose){
     const name=CUPBOARD_ITEM_NAMES[id]||ITEMS[id].aliases[0];
-    const glow=(usesTrailGround(s.room)||['closet','assembly_room','icehouse','under_windmill'].includes(s.room))&&(id==='splinter'||id==='lantern'&&s.hasFlag('lantern_on'));
+    const glow=(usesTrailGround(s.room)||['base_of_tower','closet','assembly_room','icehouse','under_windmill'].includes(s.room))&&(id==='splinter'||id==='lantern'&&s.hasFlag('lantern_on'));
     en.push((/^[aeiou]/i.test(name)?'an ':'a ')+name+(glow?' (providing light)':''));
     cn.push(ITEMS[id].cn+(glow?'（发着光）':''));
   }
@@ -110,6 +110,9 @@ export function floorDescription(s,ground,here=false){
     if(s.hasFlag('runner_returned_to_ruby')&&loose.includes('ruby'))at=Math.min(at,loose.indexOf('ruby'));
     en.splice(at,0,'a roadrunner');cn.splice(at,0,'一只走鹃');
   }
+  // The fixed case remains on the sand even after the ruby is removed.
+  // Anything still on its lid is above the ground and isn't listed twice.
+  if(s.room==='base_of_tower'&&ground){en.push('a box');cn.push('一只木箱');}
   const surface=ground?'ground':'floor',place=ground?'地面':'地板';
   if(here && !en.length)return null;
   if(!en.length)return bil('You see nothing unusual on the '+surface+'.',place+'上没有什么特别的。');

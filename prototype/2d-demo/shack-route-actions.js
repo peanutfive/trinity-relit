@@ -33,6 +33,11 @@ export function shackRouteHotspots(state) {
       points:[[82,197],[111,190],[132,194],[132,204],[107,211],[82,215]]},
     actions:[{label:'观察',command:'examine lines'}]
   },{
+    id:'tower:ground',kind:'tower_view',label:'箱前地面',inspectionHint:'低头看',
+    baked:true,x:222,y:199,radius:7,faceAt:[198,181],
+    pointerShape:{kind:'ellipse',x:198,y:181,rx:11,ry:6,priority:-1},
+    actions:[{label:'低头看',command:'look down'}]
+  },{
     id:'tower:case',kind:'tower_case',label:'木箱',baked:true,x:173,y:183,faceAt:[183,171],radius:14,
     pointerShape:{kind:'polygon',points:[[168,162],[174,157],[202,157],[202,167],[197,171],[168,171]],priority:1,touchPadding:4},
     actions:[{label:'查看',command:'examine box'}],

@@ -70,7 +70,7 @@ import {towerRoadChoices} from './tower-roads.js';
 import {craterChoices,craterSlope,craterReturnMarker,rememberCraterSpade} from './shallow-crater.js';
 import {drawShallowCrater,craterSearchPose} from './shallow-crater-art.js';
 import {drawLanding} from './tower-landing-art.js';
-import {drawFrame} from './tower-frame-art.js';
+import {drawFrame,towerGroundView} from './tower-frame-art.js';
 import {drawTangle,ropeMotion} from './shack-rope-art.js';
 import {bulbMotion,bulbFrame,drawBulb} from './shack-bulb-art.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
@@ -1780,6 +1780,18 @@ function render() {
     return;
   }
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
+  if(renderRoom==='base_of_tower'&&!crossing&&!ending.pending&&pages.length&&!inventoryOpen&&
+    !desertFlare&&lastCommand==='look down'){
+    const {props,zoom,x,y}=towerGroundView(renderObjects);
+    const time=preferences.video.effects?clock:0;
+    ctx.save();ctx.translate(x,y);ctx.scale(zoom,zoom);
+    drawScene(ctx,renderRoom,time,preferences.video.effects,renderState);
+    drawFrame(ctx,time);
+    const layers=props.map(o=>({y:o.depthY??o.y,draw:()=>drawStoryProp(ctx,o,renderState,time)}));
+    layers.push({y:TOWER_BOX.y,draw:()=>drawTowerBox(ctx,propImage)});
+    for(const layer of layers.sort((a,b)=>a.y-b.y))layer.draw();
+    ctx.restore();return;
+  }
   if(renderRoom==='west_of_tower'&&!crossing&&!ending.pending&&pages.length&&!inventoryOpen&&!desertFlare&&
     drawWestFrame(ctx,propImage,lastCommand,preferences.video.effects?clock-westLookStart:null))return;
   if(renderRoom===BLOCKHOUSE&&!crossing&&(ending.pending||lastCommand==='talk to dog')&&dogWake===Infinity&&pages.length&&!inventoryOpen&&!desertFlare&&

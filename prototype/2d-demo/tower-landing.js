@@ -45,6 +45,8 @@ export function parseTowerView(s,input){
   const missing=text.match(/^(?:examine|look over) (.+)$/)?.[1];
   if(absent.has(missing))return {type:'simple',verb:'tower_missing',reply:absent.get(missing)};
   if(atFoot){
+    if(['look down','examine ground','低头看','查看地面','往下看','向下看'].includes(text))
+      return {type:'simple',verb:'tower_ground'};
     if(['look around','look under tower','仰望高塔','环视四周'].includes(text))return {type:'meta',cmd:'look'};
     if(text==='look under ladder')return {type:'simple',verb:'tower_view',reply:bil("You're already at the bottom of the ladder.",'你已经在梯子底下了。')};
     if(/^(?:look (?:north|west|south|east|northwest|southwest|northeast|southeast|n|w|s|e|nw|sw|ne|se)|向(?:东|西|北|南|西北|西南|东北|东南)看)$/.test(text))
@@ -85,6 +87,8 @@ export function landingHotspots(s){
 
 export function landingChoices(s,input){
   if(s.dead||(s.room!==room&&s.room!==base))return [];
+  if(s.room===base&&input==='look down')
+    return [{id:'tower-ground-listen',label:'凝神听听',command:'listen'}];
   if(input==='examine ropes')return [
     {id:'cable-reach',label:'伸手去够',command:s.room===base?'pull rope':'pull cable'},
     {id:'cable-listen',label:'凝神听听',command:s.room===base?'listen to rope':'listen to cable'}
