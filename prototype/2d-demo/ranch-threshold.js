@@ -138,7 +138,13 @@ export function parseThresholdView(s,t){
       return answer(s.hasFlag('front_deck_left_door_open')?bil("It's already open.",'门已经开着了。'):bil("There's no answer.",'无人应门。'));
     if(/^(?:knock on (?:the )?glass|敲玻璃)$/.test(t))
       return answer(bil("There's no point in doing that.",'这么做没有用。'));
-    const front=/^(examine|look at|look through|look in|listen to|enter) (?:the )?(?:front door|door|doorway)$/.exec(t)
+    if(/^(?:look under (?:the )?(?:front )?door|看(?:前门|门)下面|俯看门底)$/.test(t))
+      return answer(bil("You don't see anything unusual under the front door.",'前门底下没什么异样。'));
+    if(/^(?:look behind (?:the )?(?:front )?door|看(?:前)?门后(?:面)?|往门后看)$/.test(t))
+      return answer(s.hasFlag('front_deck_left_door_open')?limited:frontClosed);
+    if(/^(?:(?:touch|feel) (?:the )?(?:front )?door|摸摸前门|触摸前门)$/.test(t))
+      return answer(bil("Fiddling with the front door wouldn't do anything useful.",'摆弄前门也没什么用。'));
+    const front=/^(examine|look at|look over|look through|look in|listen to|enter) (?:the )?(?:front door|door|doorway)$/.exec(t)
       ||/^(查看|观察|透过|倾听|进入)(?:前门|门)$/.exec(t);
     if(front){
       const open=s.hasFlag('front_deck_left_door_open');

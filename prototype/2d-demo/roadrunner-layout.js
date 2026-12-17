@@ -33,7 +33,7 @@ export function companionHotspots(state,layout,{heldItem=null}={}){
     const perch=bird.perched;
     const [x,y]=perch ? [335,163] : rememberedFeet(state,layout);
     const [px,py]=perch?islandPerch:[x,y];
-    objects.push({id:birdId,kind:'companion_bird',label:'走鹃',x,y,radius:18,drawAt:[px,py],
+    objects.push({id:birdId,kind:'companion_bird',label:'走鹃',x,y,radius:state.room==='nw_room'?24:18,drawAt:[px,py],
       pointerShape:ellipse(px,py-9,13,9),depthY:perch?152:py,visualOptions:{carrying:bird.rubyInBeak,beakItem:perch?null:carriedByRoadrunner(state)},
       actions:[inspect]});
     if(perch && bird.rubyInBeak)objects.push({id:'islet:beak-ruby',kind:'beak_ruby',itemId:'ruby',label:'红宝石',
@@ -121,6 +121,25 @@ export function settleAfterExchange(before,state,scene,player,objects,showing=fa
   state.setCnt('runner_foot_x_'+state.room,x);
   state.setCnt('runner_foot_y_'+state.room,y);
 }
+// The south approach in the northwest room puts the bird directly behind
+// the traveller's hat. Only shift it on inspection, never on a saved frame.
+export function clearBirdSightline(state,scene,player,objects){
+  if(state.room!=='nw_room'||state.dead)return null;
+  const bird=objects.find(o=>o.id===birdId);
+  if(!bird||Math.abs(bird.x-player.x)>=20||bird.y>player.y||bird.y<player.y-36)return null;
+  const side=bird.x<player.x?-1:1;
+  const passage=distanceToPassage(scene);
+  for(const dx of [side*22,-side*22]){
+    const x=Math.round(player.x+dx),y=Math.round(player.y-6);
+    if(passage([x,y])<25||objects.some(o=>o.itemId&&Math.hypot(o.x-x,o.y-y)<23))continue;
+    if(!isSegmentWalkable(scene,bird,{x,y}))continue;
+    state.setCnt('runner_foot_x_'+state.room,x);
+    state.setCnt('runner_foot_y_'+state.room,y);
+    return {kind:'follow',room:state.room,path:[[bird.x,bird.y],[x,y]],beakItem:carriedByRoadrunner(state)};
+  }
+  return null;
+}
+
 export function recordCompanionArrival(before,state,scene,player,entrance,objects){
   const old=roadrunnerView(before),now=roadrunnerView(state);
   if(!old.alreadyCrossed && now.alreadyCrossed)

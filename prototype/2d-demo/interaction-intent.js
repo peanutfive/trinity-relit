@@ -88,6 +88,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='ranch_sink')return object.deposit || find('examine ');
   if(object.kind==='ranch_pipes')return pipeCommand(state,heldItem)||(seen&&find('take '))||find('examine ');
   if(state.room==='kitchen'&&['bandage','watch'].includes(object.itemId))return find('take ');
+  if(state.room==='nw_room'&&object.itemId==='bandage')return find('take ');
   if(object.kind==='ranch_water_view')return actions[0]?.command;
   if(object.kind==='ranch_yard_view' || object.kind==='ranch_door_writing')return actions[0]?.command;
   if(object.kind==='ranch_view')return actions[0]?.command;

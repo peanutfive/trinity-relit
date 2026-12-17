@@ -45,6 +45,7 @@ function doorForInput(state, input) {
 }
 
 export function ranchDoorDetailNoun(state, input) {
+  if(state.room==='se_room'&&['look under front door','look behind front door'].includes(input))return 'front door';
   if(input==='look under outer door'&&['kitchen','hallway'].includes(state.room))return 'outer door';
   if(input==='look under screen door'&&state.room==='back_yard')return 'screen door';
   if(input==='look under gate'&&['back_yard','nw_ranch'].includes(state.room))return 'iron gate';
@@ -91,8 +92,13 @@ export function ranchDoorObservationChoices(state, input) {
       actions.push({id:'yard-screen-under',label:'俯看门底',command:'look under screen door'});
     if(door.verb==='look through')actions.push({id:'screen-mesh',label:'摸摸纱网',command:'touch screen'});
   }
-  if(state.room==='se_room'&&door.noun==='front door')
+  if(state.room==='se_room'&&door.noun==='front door'){
+    if(door.verb==='look through')return [
+      {id:'front-behind',label:'往门后看',command:'look behind front door'},
+      {id:'front-under',label:'俯看门底',command:'look under front door'},
+    ];
     actions.push({id:'room-front-knock',label:'敲门',command:'knock on front door'});
+  }
   if(['kitchen','hallway'].includes(state.room)&&door.noun==='outer door'){
     actions.push({id:'room-outer-knock',label:'敲门',command:'knock on outer door'});
     if(door.verb==='look through')actions.push({id:'outer-under',label:'俯看门底',command:'look under outer door'});
@@ -114,7 +120,7 @@ export function doorDetailPosition(room,playerX,width,portrait){
   return {x:room==='hallway'?462-width:(480-width)/2,y:portrait?17:9};
 }
 
-export function drawRanchDoorDetail(ctx, loadImage, state, noun, portrait = false,under=false,playerX=0) {
+export function drawRanchDoorDetail(ctx, loadImage, state, noun, portrait = false,under=false,playerX=0,behind=false) {
   const door = inspectionDoor(state.room, noun);
   if (!door) return false;
   const flags = state.flags;
@@ -124,7 +130,9 @@ export function drawRanchDoorDetail(ctx, loadImage, state, noun, portrait = fals
   const leaf = open ? loadImage('./assets/' + door.openOverlay + '-v1.png') : null;
   if (!plate?.naturalWidth || (open && !leaf?.naturalWidth)) return false;
   let crop=views[door.id].crop;
+  if(behind&&door.id==='se_room:front-door')crop=open?[419,116,39,53]:[423,116,35,62];
   if(under){
+    if(door.id==='se_room:front-door')crop=open?[411,158,47,39]:[419,149,42,48];
     if(door.id==='hallway:outer-door')crop=open?[294,145,45,52]:[300,147,40,52];
     if(door.id==='kitchen:outer-door')crop=open?[24,161,39,49]:[21,163,42,50];
     if(door.id==='nw_ranch:iron-gate')crop=open?[230,127,40,31]:[209,119,44,36];

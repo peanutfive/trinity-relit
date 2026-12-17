@@ -46,7 +46,7 @@ export function birdChoices(s,input){
   const id=cargo(s),bird=input==='examine roadrunner';
   if(!bird&&!(birdGifts.includes(id)&&input==='examine '+names[id][0]))return [];
   const choices=[];
-  if(bird&&s.room==='bathroom'){
+  if(bird&&['bathroom','nw_room'].includes(s.room)){
     const cloth=s.itemAt('bandage');
     if(s.carrying('bandage')||s.inPocket('bandage'))
       choices.push({id:'bird-show-bandage',label:'亮出绷带',command:'show bandage to roadrunner'});
@@ -65,7 +65,7 @@ export function birdChoices(s,input){
       {id:'bird-request-'+id,label:'开口索回',command:'ask roadrunner for '+name});
   }
   if(bird)for(const other of birdGifts){
-    if(!s.inRoom(other)||(s.room==='bathroom'&&other==='bandage'))continue;
+    if(!s.inRoom(other)||(['bathroom','nw_room'].includes(s.room)&&other==='bandage'))continue;
     choices.push({id:'bird-request-'+other,label:'请它捡回'+names[other][1],command:'ask roadrunner for '+names[other][0]});
   }
   return choices;
@@ -88,7 +88,7 @@ export function gestureChoices(s,input){
   return choices;
 }
 export function parseGesture(t){
-  const point=t.match(/^point at (?:the )?(ruby|bandage)$/)||t.match(/^指向(红宝石|绷带|布条)$/);
+  const point=t.match(/^point (?:at|to) (?:the )?(ruby|bandage)$/)||t.match(/^指向(红宝石|绷带|布条)$/);
   if(point)return {action:'point',noun:itemNames[point[1]]};
   const show=t.match(/^show (?:the )?(ruby|bandage) to (?:the )?roadrunner$/)||t.match(/^给走鹃看(红宝石|绷带|布条)$/);
   if(show)return {action:'show',noun:itemNames[show[1]]};
@@ -144,9 +144,9 @@ export function parseRanchBirdOffer(s,raw){
   if(!area(s))return null;
   const t=raw.trim().toLowerCase();
   if(s.chapter==='ranch'){
-    const fetch=t.match(/^(?:roadrunner|bird), *take (?:the )?(bandage|binoculars)$/)||t.match(/^走鹃[，,] *(?:拿|叼取)(绷带|望远镜)$/);
-    const clothHere=s.room==='bathroom'&&(inBasin(s,'bandage')||s.inRoom('bandage')||s.carrying('bandage')||s.inPocket('bandage')||cargo(s)==='bandage');
-    if(fetch&&s.room==='bathroom'){
+    const fetch=t.match(/^(?:(?:roadrunner|bird), *|tell (?:the )?roadrunner to )(?:take|get) (?:the )?(bandage|binoculars)$/)||t.match(/^走鹃[，,] *(?:拿|叼取)(绷带|望远镜)$/);
+    const clothHere=['bathroom','nw_room'].includes(s.room)&&(inBasin(s,'bandage')||s.inRoom('bandage')||s.carrying('bandage')||s.inPocket('bandage')||cargo(s)==='bandage');
+    if(fetch&&(s.room==='bathroom'||s.room==='nw_room'&&itemNames[fetch[1]]==='bandage')){
       const noun=itemNames[fetch[1]];
       if(noun==='bandage'?clothHere:inBasin(s,noun)||s.has(noun))
         return {type:'simple',verb:'ranch_request',action:'order',noun};
@@ -283,7 +283,11 @@ export function handleRanchBirdOffer(s,e,cmd){
   if(cmd.verb==='ranch_pickup_gift'){
     const [name,cn]=names[cmd.noun];
     if(s.carryCount()>=8)e.print(bil("You're holding too much already.",'你手里已经拿了太多东西。'));
-    else{s.take(cmd.noun);e.print(bil('You take the '+name+'.','你拾起了'+cn+'。'));}
+    else{
+      s.take(cmd.noun);
+      const prefix=s.room==='nw_room'&&cmd.noun==='bandage'?'You pick up the ':'You take the ';
+      e.print(bil(prefix+name+'.','你拾起了'+cn+'。'));
+    }
     return true;
   }
   if(cmd.verb==='ranch_reclaim'){

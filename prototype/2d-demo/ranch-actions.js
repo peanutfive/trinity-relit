@@ -289,7 +289,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
         object.pointerShape={kind:'ellipse',x:point.x,y:point.y-7,rx:11,ry:8,priority:4};
       }
     }
-    if(state.room==='kitchen'&&object.itemId==='bandage'){
+    if(['kitchen','nw_room'].includes(state.room)&&object.itemId==='bandage'){
       object.width=17;
       object.pointerShape={...object.pointerShape,rx:9,ry:7};
     }

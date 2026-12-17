@@ -27,13 +27,15 @@ const hallwayReturn=process.argv.includes('--hallway-return');
 const icehouseLight=process.argv.includes('--icehouse-light');
 const kitchenPipes=process.argv.includes('--kitchen-pipes');
 const kitchenWorn=process.argv.includes('--kitchen-worn');
+const kitchenNeighbors=process.argv.includes('--kitchen-neighbors');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=kitchenWorn?join(evidence,'t300-final',device+'-kitchen-before-pipes.json')
+  const entry=kitchenNeighbors?join(evidence,'t302-world',device+'-watch-back-on.json')
+    :kitchenWorn?join(evidence,'t300-final',device+'-kitchen-before-pipes.json')
     :kitchenPipes?join(evidence,'t298-final',device+'-wood-recovered.json')
     :icehouseLight?join(evidence,'t296-first',device+'-icehouse-from-hall.json')
     :hallwayReturn?join(evidence,'t294-final',device+'-hallway-from-yard.json')
@@ -172,6 +174,13 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(kitchenNeighbors){
+      const {playKitchenNeighbors}=await import('./browser-kitchen-neighbors.mjs');
+      await playKitchenNeighbors({page,touch,entry,load,checkpoint,perform,point,until,click,press,state,tick,shot,records,menu,
+        east:join(evidence,'t300-final',device+'-kitchen-before-pipes.json'),
+        file:name=>join(output,device+'-'+name+'.json')});
+      return;
+    }
     if(kitchenWorn){
       const {playKitchenWorn}=await import('./browser-kitchen-worn.mjs');
       await playKitchenWorn({page,touch,entry,load,checkpoint,perform,point,until,click,press,state,tick,shot,records,menu,

@@ -12,7 +12,7 @@ const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
 const itemNames={ruby:'ruby',gem:'ruby','红宝石':'ruby',bandage:'bandage','绷带':'bandage','布条':'bandage',
   'credit card':'credit_card','信用卡':'credit_card'};
 const orders=[
-  ['order',/^(?:(?:roadrunner|bird), *take (?:the )?|走鹃[，,] *(?:拿|叼取))(.+)$/],
+  ['order',/^(?:(?:(?:roadrunner|bird), *|tell (?:the )?roadrunner to )(?:take|get) (?:the )?|走鹃[，,] *(?:拿|叼取))(.+)$/],
   ['give',/^(?:give|offer|feed) (?:the )?(.+?) to (?:the )?(?:roadrunner|bird)$/],
   ['give',/^(?:把|将)?(.+?)(?:给|递给|喂给)走鹃$/],
   ['take',/^(?:take|get) (?:the )?(.+?)(?: from (?:the )?(?:roadrunner|bird))?$/],

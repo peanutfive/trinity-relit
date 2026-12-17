@@ -89,7 +89,7 @@ import {ferryView} from './ferry-state.js';
 import {isletDoorView,vertexShadowView} from './islet-shadow.js';
 import {shackDoorOpen} from './shack-story.js';
 import { roadrunnerView } from './roadrunner-story.js';
-import { recordCompanionArrival, rememberCompanionDrops, settleAfterExchange, TOWER_BOX } from './roadrunner-layout.js';
+import { clearBirdSightline, recordCompanionArrival, rememberCompanionDrops, settleAfterExchange, TOWER_BOX } from './roadrunner-layout.js';
 import { drawExchangeItem, drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox, drawCaseDetail } from './roadrunner-art.js';
 import {riverEndingResult,riverEndingLead} from './river-ending-story.js';
 import {createRiverEndingView} from './river-ending-view.js';
@@ -838,6 +838,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
           destination.turns>before.turns&&(input==='show bandage to roadrunner'||
             input==='point at bandage'&&destination.itemAt('bandage')==='ranch_basin'));
       const priorBird=roadrunnerView(before),currentBird=roadrunnerView(destination);
+      if(!moved&&input==='examine roadrunner'&&destination.turns>before.turns)
+        companion=clearBirdSightline(destination,navigationScene(),player,objects());
       if(moved&&destination.room==='assembly_room')
         companion=standoffMotion(before,destination,navigationScene());
       if(priorBird.birdRoom!==currentBird.birdRoom || priorBird.joined!==currentBird.joined || priorBird.alreadyCrossed!==currentBird.alreadyCrossed)
@@ -1992,7 +1994,8 @@ function render() {
     drawPipeDetail(ctx,propImage(scenes.kitchen.background.image),lastCommand,wallMapPortrait.matches);
   if(['screen door','iron gate','outer door','front door','left door'].includes(focusedItem) && pages.length && !crossing)
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches,
-      lastCommand==='look under gate'||lastCommand==='look under screen door'||lastCommand==='look under outer door',player.x);
+      ['look under gate','look under screen door','look under outer door','look under front door'].includes(lastCommand),player.x,
+      lastCommand==='look behind front door');
   if((renderRoom==='nw_ranch'||renderRoom==='back_yard')&&pages.length&&!inventoryOpen&&!crossing&&lastCommand==='examine tower'&&!desertFlare){
     const sand=propImage(scenes.shallow_crater.background.image);
     if(sand?.naturalWidth){
