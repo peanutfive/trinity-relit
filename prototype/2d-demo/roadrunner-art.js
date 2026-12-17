@@ -103,6 +103,18 @@ function stamp(ctx,frame,resolve) {
   ctx.drawImage(image,...frame.box,-fx*s,-fy*s,w*s,h*s);
   return true;
 }
+// The existing fluttering portrait carries a painted ruby. During the
+// basin hop the old ruby is already on the floor, so keep the wing and
+// pointed bill but cut out its pendant before drawing the current cargo.
+function stampBasinLeap(ctx,resolve){
+  ctx.save();ctx.beginPath();
+  ctx.rect(-19,-18,39,22);
+  const s=flight.scale,[fx,fy]=flight.foot;
+  ctx.rect((665-fx)*s,(150-fy)*s,65*s,66*s);ctx.clip('evenodd');
+  const drawn=stamp(ctx,flight,resolve);
+  ctx.restore();
+  return drawn;
+}
 // Cut the upright portrait at the base of the neck. The tail and both feet
 // stay registered while the crest, eye and bill turn together.
 function stampGesture(ctx,frame,resolve,bird,drawCargo){
@@ -198,7 +210,7 @@ export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=image
   ctx.globalAlpha*=bird.opacity ?? 1;
   ctx.translate(bird.x,bird.y);
   if (bird.facing==='left') ctx.scale(-1,1);
-  if (pose!=='flutter') shadow(ctx,0,.4,lift ? 3.7 : 4.5,lift ? .7 : 1.05,lift ? .15 : .25);
+  if (pose!=='flutter' && pose!=='basin_leap') shadow(ctx,0,.4,lift ? 3.7 : 4.5,lift ? .7 : 1.05,lift ? .15 : .25);
   ctx.translate(0,-lift);
   if (pose==='offer') ctx.rotate(.055*(bird.bend || 0));
   const cargo=bird.beakItem??(bird.carrying?'ruby':null);
@@ -207,16 +219,17 @@ export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=image
     const w={ruby:3.5,credit_card:5,bandage:7.2,dead_lemming:6.6}[cargo];
     drawExchangeItem(ctx,{itemId:cargo,x,y,width:w},resolve);
   }
-  const painted=pose==='gesture'?stampGesture(ctx,frame,resolve,bird,drawCargo):stamp(ctx,frame,resolve);
+  const painted=pose==='gesture'?stampGesture(ctx,frame,resolve,bird,drawCargo):
+    pose==='basin_leap'?stampBasinLeap(ctx,resolve):stamp(ctx,frame,resolve);
   if (cargo && pose!=='flutter' && pose!=='gesture') {
     const dipped=frame===idleFrames[1];
-    const x=dipped?11.5:pose==='run'?11.4:9;
-    const y=dipped?-3.3:pose==='run'?-10.4:-12.5;
+    const x=dipped?11.5:pose==='basin_leap'?10.4:pose==='run'?11.4:9;
+    const y=dipped?-3.3:pose==='basin_leap'?-9.3:pose==='run'?-10.4:-12.5;
     drawCargo(x,y);
   }
   // The pupil occupies less than one logical pixel; briefly cover just the
   // eye with the lid colour while standing, without moving the head or feet.
-  if (pose!=='gesture' && frame===idleFrames[0] && idleClock>3.21 && idleClock<3.34) {
+  if (pose!=='gesture' && pose!=='basin_leap' && frame===idleFrames[0] && idleClock>3.21 && idleClock<3.34) {
     ctx.fillStyle='#957244';ctx.fillRect(4.05,-15.25,.82,.42);
   }
   ctx.restore();

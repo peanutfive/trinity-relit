@@ -215,3 +215,29 @@ test('南岸窄弯交回宝石，走鹃与主角不遮住绷带或宝石 '+x+','
   }
 });
 }
+
+test('从南岸带走鹃进浴室，索要不移动池中物，明确指令只叼绷带，两件落地物读档后仍可取回',async()=>{
+  const g=await shore();
+  g.state.take('bandage');
+  for(const cmd of [give,'nw','w','open left door','sw','w','n','n','n','put binoculars in sink','put bandage in sink'])
+    await g.processInput(cmd);
+  const s=g.state;
+  assert.equal(s.room,'bathroom');assert.equal(s.itemAt('ruby'),beak);
+  for(const id of ['binoculars','bandage']){
+    assert.ok(choice(s).includes('roadrunner, take '+id));
+    await play(g,'ask roadrunner for '+id,/cocks its head/,0);
+    assert.equal(s.itemAt(id),'ranch_basin');assert.equal(s.itemAt('ruby'),beak);
+  }
+  await play(g,'走鹃，拿望远镜',/sour look/,0);
+  assert.equal(s.itemAt('ruby'),beak);assert.equal(s.itemAt('binoculars'),'ranch_basin');
+  const count=s.cnt('runner_fetch_count');
+  await play(g,'roadrunner, take bandage',/drops the ruby, picks up the bandage and deposits it at your feet/,0);
+  assert.equal(s.cnt('runner_fetch_count'),count+1);
+  assert.ok(!choice(s).includes('roadrunner, take bandage'));
+  const next=await restore(g.serialize());
+  for(const id of ['bandage','ruby']){
+    assert.equal(next.state.itemAt(id),'bathroom');
+    await play(next,'take '+id,/take|pick up|Taken/);assert.ok(next.state.carrying(id));
+  }
+  assert.equal(next.state.itemAt('binoculars'),'ranch_basin');
+});

@@ -799,8 +799,12 @@ async function command(input, actions = [], observedId = null) {
       }
       if(destination.room==='bathroom' && (input==='examine sink'||input==='look in sink')){
         focusedItem='ranch-basin';
-        for(const id of basinContents(destination))
+        const contents=basinContents(destination);
+        for(const id of contents)
           actions.push({id:'basin-take-'+id,label:'取回'+ITEMS[id].cn,run:()=>command('take '+ITEMS[id].aliases[0]+' from sink')});
+        if(contents.length>1)actions.push(
+          {id:'basin-empty',label:'取最上面一件',run:()=>command('empty sink')},
+          {id:'basin-take-all',label:'全部取出',run:()=>command('take all from sink')});
         actions.push({id:'basin-under',label:'俯身看池底',run:()=>command('look under sink')});
         actions.push({id:'basin-listen',label:'俯耳听听',run:()=>command('listen to sink')});
         actions.push({id:'basin-lift',label:'试着抬起洗手池',run:()=>command('take sink')});

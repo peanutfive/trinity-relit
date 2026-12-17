@@ -19,7 +19,7 @@ const towardFrontDoor=[
   ['s','kitchen',[229,219],[229,255]],['e',inside,[394,158],[438,158]],
 ];
 
-export async function playRoomWindow({device,evidence,load,saveReload,state,page,point,until,shot,menu,click,drain,records,walkWithKeys}){
+export async function playRoomWindow({device,evidence,load,saveReload,state,page,point,until,shot,menu,click,drain,records,walkWithKeys,walk,approaches}){
   const touch=device==='touch';
   let baseline;
   async function start(folder,name,room=deck){
@@ -40,14 +40,15 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     const target=page.getByRole('button',{name:'望远镜',exact:true});
     if(touch)await target.tap();else await target.click();
   }
-  async function action(expected,input,{to,next,caption,focus,photo,cost=1}={}){
+  async function action(expected,input,{to,next,caption,focus,photo,cost=1,gained=[],lost=[],animation}={}){
     const before=await state();
     await input();
     const after=await until(s=>s.room===(to||before.room)&&s.lastCommand===expected&&s.turns===before.turns+cost,expected);
     assert.equal(after.desertClock.seconds,before.desertClock.seconds+15*cost);
     assert.equal(after.score,before.score);
-    assert.deepEqual(after.inventory,before.inventory);
+    assert.deepEqual([...after.inventory].sort(),[...before.inventory.filter(id=>!lost.includes(id)),...gained].sort());
     assert.equal(after.roadrunner.birdRoom,after.room);
+    if(animation)await animation();
     if(focus!==undefined){
       await until(s=>s.narrative.currentEvent==='ranch_focus'&&s.narrative.elapsed>=1.10,'看见镜中实景');
       assert.equal(await page.locator('.location').isVisible(),false);
@@ -139,6 +140,11 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     const {playScreenHall}=await import('./browser-screen-hall.mjs');
     return playScreenHall({towardBedroom,start,save,load,state,action,inspect,windowLens,equip,clear,
       click,shot,point,crossRooms});
+  }
+  if(process.argv.includes('--basin-fetch')){
+    const {playBasinFetch}=await import('./browser-basin-fetch.mjs');
+    return playBasinFetch({start,save,load,state,action,inspect,equip,clear,click,shot,point,page,device,menu,until,
+      toggle,pass,crossRooms,towardBedroom,walk,approaches,walkWithKeys});
   }
   if(process.argv.includes('--yard-gates')){
     const {playYardGates}=await import('./browser-yard-gates.mjs');

@@ -224,3 +224,84 @@ test('应声时鸟脚和尾羽固定，头、下喙与衔物同转',()=>{
   assert.equal(stamped.filter(c=>c.x===80&&c.y===588&&c.i>neck).length,1);
   assert.ok(calls.some(([fn],i)=>i>neck&&fn==='stroke'));
 });
+
+function basinFetchPair(withRuby,clothFirst){
+  const room='bathroom';
+  const basin='ranch_basin';
+  const startBird={kind:'companion_bird',x:190,y:145};
+  const endBird={kind:'companion_bird',x:249,y:122};
+  const player={x:215,y:111,face:'up'};
+  const before={room,chapter:'ranch',turns:138,
+    itemLoc:{ruby:withRuby?beak:'inventory',bandage:basin,binoculars:basin},
+    counters:{runner_fetch_count:2,basin_order_bandage:clothFirst?12:14,basin_order_binoculars:13},
+    visual:{effects:true,player,hotspots:[startBird]}};
+  const items=[endBird,floorItem('bandage',228,126)];
+  if(withRuby)items.push(floorItem('ruby',188,138));
+  const after={...before,itemLoc:{...before.itemLoc,ruby:withRuby?room:'inventory',bandage:room},
+    counters:{...before.counters,runner_fetch_count:3},visual:{effects:true,player,hotspots:items}};
+  return {before,after};
+}
+
+test('浴室取物从布条实际所在的瓷面起画，只在池沿衔起它；先放下喙中宝石，回到真实地板落点',()=>{
+  for(const [withRuby,clothFirst,command] of [[true,true,'走鹃，拿绷带'],[false,false,'roadrunner, take bandage']]){
+    const {before,after}=basinFetchPair(withRuby,clothFirst);
+    const m=rubyExchange(before,after,command);
+    assert.equal(m.mode,'fetch');assert.equal(m.inBasin,true);
+    assert.deepEqual(m.prefix.map(s=>s.id),withRuby?['ruby','bandage']:['bandage']);
+    const first=sampleExchange(m,0),hop=m.prefix.at(-1);
+    assert.equal(first.bird.beakItem,withRuby?'ruby':null);
+    assert.deepEqual(first.props.find(p=>p.itemId==='bandage'),
+      {itemId:'bandage',x:clothFirst?197:201,y:81,width:11*.57,depthY:81.2});
+    if(withRuby){
+      const prior=m.prefix[0];assert.ok(prior.end<=hop.launch);
+      assert.equal(sampleExchange(m,prior.contact+.18).props.filter(p=>p.itemId==='ruby').length,1);
+    }
+    for(const leg of [hop.approach,m.approach,m.retreat]){
+      assert.ok(leg.path.every(p=>p.y>=96));
+      for(let i=1;i<leg.path.length;i++)assert.ok(isSegmentWalkable(SCENES.bathroom,leg.path[i-1],leg.path[i]));
+    }
+    assert.equal(hop.approach.path.at(-1).x,hop.stand.x);
+    assert.deepEqual(m.approach.path[0],hop.stand);
+    for(const [time,cargo] of [[hop.launch+.23,null],[hop.returnJump+.21,'bandage']]){
+      const f=sampleExchange(m,time);
+      assert.equal(f.bird.pose,'basin_leap');assert.equal(f.bird.beakItem,cargo);
+      assert.ok(f.bird.y<hop.perch.y);
+      assert.equal(f.props.some(p=>p.itemId==='bandage'),!cargo);
+    }
+    const onRim=sampleExchange(m,hop.contact+.01);
+    assert.equal(onRim.bird.pose,'offer');assert.ok(onRim.bird.bend>.95);
+    assert.equal(onRim.bird.beakItem,'bandage');assert.ok(onRim.bird.x>=190&&onRim.bird.x<=208);
+    const side=onRim.bird.facing==='left'?-1:1;
+    assert.ok(Math.abs(onRim.bird.x+side*11.5-m.origin.x)<2.5);
+    assert.ok(Math.abs(onRim.bird.y-3.3-(m.origin.y-2.5))<1);
+    assert.deepEqual(sampleExchange(m,m.contact+.4).props[0],
+      {itemId:'bandage',x:228,y:126,groundY:126,depthY:m.stand.y+.2});
+  }
+});
+
+test('索要池中物、拒绝望远镜、读档或无动作时均不会让鸟凭空跳到池沿',()=>{
+  const {before,after}=basinFetchPair(true,true);
+  for(const cmd of ['bird, take the bandage','走鹃，叼取绷带'])
+    assert.ok(rubyExchange(before,after,cmd).prefix.some(step=>step.basin));
+  assert.equal(rubyExchange(before,after,'ask roadrunner for bandage'),null);
+  assert.equal(rubyExchange(before,after,'roadrunner, take binoculars'),null);
+  assert.equal(rubyExchange(before,before,'roadrunner, take bandage'),null);
+  const absent={...before,visual:{...before.visual,hotspots:[]}};
+  assert.equal(rubyExchange(absent,after,'roadrunner, take bandage'),null);
+  after.visual.effects=false;
+  assert.equal(rubyExchange(before,after,'roadrunner, take bandage'),null);
+});
+
+test('跃向池沿的展翅帧去掉原画所衔宝石，回跳时只绘真实衔取的绷带',()=>{
+  const calls=[],ctx=new Proxy({globalAlpha:1},{get:(t,k)=>k==='globalAlpha'?t[k]:(...args)=>calls.push([k,...args]),
+    set:(t,k,v)=>{t[k]=v;return true;}});
+  const resolve=src=>({src,naturalWidth:1536,naturalHeight:512});
+  for(const cargo of [null,'bandage']){
+    calls.length=0;drawRoadrunner(ctx,{pose:'basin_leap',x:186,y:79,beakItem:cargo},.5,false,resolve);
+    const stamps=calls.filter(([fn])=>fn==='drawImage');
+    assert.ok(calls.some(([fn,mode])=>fn==='clip'&&mode==='evenodd'));
+    assert.ok(stamps.some(([,img])=>img.src.endsWith('story-detail.png')));
+    assert.equal(stamps.filter(([,img])=>img.src.endsWith('cemetery-loose-items-v1.png')).length,cargo?1:0);
+    assert.ok(!calls.some(([fn])=>fn==='ellipse'));
+  }
+});

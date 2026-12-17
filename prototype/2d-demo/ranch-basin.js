@@ -1,4 +1,4 @@
-import {basinItemMasses as weight} from './item-mass.js';
+import {basinItemMasses as weight,pickupTooHeavy} from './item-mass.js';
 import {ITEMS} from './exploration-items.js';
 import {CUPBOARD_ITEM_NAMES} from './ranch-story.js';
 
@@ -19,6 +19,8 @@ export function basinContents(s){
 const inspect=new RegExp('^(?:examine|x|search|look in|look at|look inside) (?:the )?'+washNouns+'$');
 const put=new RegExp('^(?:put|place) (?:the )?(.+?) (?:in|into|on) (?:the )?'+washNouns+'$');
 const take=new RegExp('^(?:take|get) (?:the )?(.+?)(?: (?:out of|from) (?:the )?'+washNouns+')?$');
+const empty=/^(?:empty (?:the )?(?:sink|basin)|倒空(?:洗手池|水池))$/;
+const takeAll=/^(?:(?:take|get) all (?:from|out of) (?:the )?(?:sink|basin)|从(?:洗手池|水池)(?:中|里)?全部取出|取出(?:洗手池|水池)里所有东西)$/;
 export function parseBasin(s,raw){
   const t=raw.trim().toLowerCase();
   if(s.room!=='bathroom'){
@@ -27,6 +29,8 @@ export function parseBasin(s,raw){
     return null;
   }
   if(inspect.test(t)||/^(?:查看|观察|检查)(?:洗手池|水池|霉斑|排水口)$/.test(t))return {type:'simple',verb:'basin_inspect'};
+  if(empty.test(t))return {type:'simple',verb:'basin_empty'};
+  if(takeAll.test(t))return {type:'simple',verb:'basin_all'};
   if(/^(?:listen to (?:the )?sink|倾听洗手池)$/.test(t))return {type:'simple',verb:'basin_listen'};
   if(t==='look under sink'||t==='look under the sink'||t==='看看池底')return {type:'simple',verb:'basin_under'};
   const pocket=/^take (?:the )?(.+?) from (?:your |the )?pocket$/.exec(t);
@@ -71,12 +75,32 @@ function describe(s){
   const listing=words.length===1?words[0]:words.slice(0,-1).join(', ')+' and '+words.at(-1);
   return bil(base+' You see '+listing+' lying in the bowl.',cn+'池里放着'+contents.map(id=>ITEMS[id].cn).join('、')+'。');
 }
+function retrieve(s,id,batch){
+  const name=itemName(s,id),cn=ITEMS[id].cn;
+  let en,zh;
+  if(pickupTooHeavy(s,id)){en='Your load is too heavy.';zh='负重太大，拿不动了。';}
+  else if(s.carryCount()>=8){en="You're holding too much already.";zh='你手里已经拿了太多东西。';}
+  else{
+    s.take(id);
+    en=batch?'Taken.':'You take the '+name+' out of the sink.';
+    zh=batch?'已拿起。':'你从洗手池里取回'+cn+'。';
+  }
+  return batch?bil('The '+name+': '+en,cn+' · '+zh):bil(en,zh);
+}
 export function handleBasin(s,e,cmd){
   if(s.room!=='bathroom'||!cmd?.verb?.startsWith('basin_'))return false;
   const id=cmd.noun;
   if(cmd.verb==='basin_inspect'){e.print(describe(s));return true;}
   if(cmd.verb==='basin_listen'){e.print(bil('At the moment, the sink is silent.','此刻，洗手池里没有动静。'));return true;}
   if(cmd.verb==='basin_under'){e.print(bil("You don't see anything unusual under the sink.",'池底下没有什么异样。'));return true;}
+  if(cmd.verb==='basin_empty'||cmd.verb==='basin_all'){
+    // EMPTY tries only the last deposit. TAKE ALL recalculates the load after every success.
+    const contents=basinContents(s),all=cmd.verb==='basin_all';
+    if(!contents.length)e.print(all?bil('[To what are you referring?]','[你指的是什么？]'):
+      bil("There's nothing in the sink.",'洗手池里什么也没有。'));
+    else for(const item of all?contents:contents.slice(0,1))e.print(retrieve(s,item,true));
+    return true;
+  }
   const name=itemName(s,id),cn=ITEMS[id].cn;
   if(cmd.verb==='basin_look_body'){e.print(ITEMS.dead_lemming.desc);return true;}
   if(cmd.verb==='basin_unpocket'){
@@ -88,8 +112,7 @@ export function handleBasin(s,e,cmd){
     if(s.carrying(id))e.print(bil("You're already holding the "+name+'.','你已经拿着'+cn+'了。'));
     else if(s.wearing(id))e.print(bil("You're already wearing the "+name+'.','你已经戴着'+cn+'了。'));
     else if(s.itemAt(id)!==basin)e.print(bil('The '+name+" isn't in the sink.",cn+'不在洗手池里。'));
-    else if(s.carryCount()>=8)e.print(bil("You're holding too much already.",'你手里已经拿了太多东西。'));
-    else{s.take(id);e.print(bil('You take the '+name+' out of the sink.','你从洗手池里取回'+cn+'。'));}
+    else e.print(retrieve(s,id,false));
     return true;
   }
   if(cageContains(s,id)){

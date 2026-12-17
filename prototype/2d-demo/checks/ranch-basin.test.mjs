@@ -73,3 +73,39 @@ test('池中旅鼠可观察并以简称取回，腕表摘下后滑入排水口',
   await e.deserialize(e.serialize());assert.equal(e.state.itemAt('watch'),'destroyed');
   assert.deepEqual(basinContents(e.state),[]);
 });
+
+test('空池、单件和两件分别取物，每次只扣一拍，倒空只处理最上面一件',async()=>{
+  const {e,play}=await enterWashroom();
+  assert.match(await play('empty sink'),/nothing in the sink/);
+  assert.match(await play('从洗手池里全部取出'),/To what are you referring/);
+  e.state.take('bandage');
+  await play('put binoculars in sink');await play('put bandage in sink');
+  const full=e.serialize();
+  await e.deserialize(full);
+  assert.match(await play('倒空洗手池'),/The bandage: Taken\./);
+  assert.deepEqual(basinContents(e.state),['binoculars']);
+  assert.match(await play('take all from the sink'),/The pair of binoculars: Taken\./);
+  await e.deserialize(full);
+  assert.match(await play('take all from sink'),/The bandage: Taken\.[\s\S]+The pair of binoculars: Taken\./);
+  assert.deepEqual(basinContents(e.state),[]);
+});
+
+for(const first of ['bandage','binoculars']){
+  test('洗手池先放入'+first+'，负重只够拿最后放进的一件，单取失败不改变池中物',async()=>{
+    const {e,play}=await enterWashroom(),s=e.state;
+    const second=first==='binoculars'?'bandage':'binoculars';
+    s.wear('watch');s.take('bandage');s.take('splinter');s.take('spade');
+    await play('put '+first+' in sink');await play('put '+second+' in sink');
+    const result=await play('take all from sink');
+    assert.match(result,/Taken\.[\s\S]+Your load is too heavy\./);
+    assert.ok(s.carrying(second));assert.ok(s.carryCount()<8);
+    assert.deepEqual(basinContents(s),[first]);
+    assert.match(await play('empty sink'),/The .*: Your load is too heavy\./);
+    const denied=await play('take '+first+' from sink');
+    assert.match(denied,/Your load is too heavy\./);assert.doesNotMatch(denied,/: Your load/);
+    assert.deepEqual(basinContents(s),[first]);
+    await play('drop splinter');
+    assert.match(await play('take '+first+' from sink'),/out of the sink/);
+    assert.ok(s.carrying(first));
+  });
+}

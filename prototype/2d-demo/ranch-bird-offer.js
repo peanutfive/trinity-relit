@@ -25,6 +25,11 @@ const follower=s=>{
 };
 const area=s=>['ranch','desert'].includes(s.chapter);
 const tooLarge=id=>id==='splinter'||id==='binoculars';
+const inBasin=(s,id)=>s.room==='bathroom'&&s.itemAt(id)==='ranch_basin';
+function refuseSize(e,name,cn){
+  e.print(bil("The roadrunner gives you a sour look. It obviously couldn't hold the "+name+" in its beak.",
+    '走鹃不悦地看了你一眼。它显然叼不住'+cn+'。'));
+}
 const targetNames={roadrunner:'roadrunner',bird:'roadrunner','走鹃':'roadrunner',snake:'snake',rattlesnake:'snake','蛇':'snake','响尾蛇':'snake'};
 const itemNames={bandage:'bandage','绷带':'bandage','布条':'bandage',gem:'ruby',
   splinter:'splinter','木片':'splinter',binoculars:'binoculars','望远镜':'binoculars',
@@ -41,6 +46,9 @@ export function birdChoices(s,input){
   const id=cargo(s),bird=input==='examine roadrunner';
   if(!bird&&!(birdGifts.includes(id)&&input==='examine '+names[id][0]))return [];
   const choices=[];
+  if(bird)for(const other of ['bandage','binoculars']){
+    if(inBasin(s,other))choices.push({id:'bird-basin-'+other,label:'让它叼取'+names[other][1],command:'roadrunner, take '+other});
+  }
   if(birdGifts.includes(id)){
     const name=names[id][0];
     if(bird)choices.push({id:'bird-inspect-'+id,label:'细看'+names[id][1],command:'examine '+name});
@@ -94,18 +102,21 @@ export function requestFromBird(s,e,cmd){
   }
   if(cmd.verb!=='ranch_request')return false;
   const id=cmd.noun,[name,cn]=names[id],previous=cargo(s);
-  const available=s.has(id)||s.inRoom(id)||(previous===id&&follower(s));
+  const basin=inBasin(s,id);
+  const available=basin||s.has(id)||s.inRoom(id)||(previous===id&&follower(s));
   if(!follower(s))e.print(available?missingBird:bothAbsent);
   else if(!available)e.print(id==='ruby'?noRuby:bil('The roadrunner looks perplexed.','走鹃一脸困惑。'));
   else if(cmd.action==='order'&&previous===id)e.print(bil('The roadrunner already has the ruby.','走鹃已经叼着红宝石了。'));
   else if(cmd.action==='order'&&s.has(id))e.print(bil("The roadrunner couldn't reach the ruby while you're holding it.",'红宝石在你手里，走鹃够不着。'));
-  else if(s.has(id)||tooLarge(id))e.print(bil('The roadrunner glances at the '+name+', turns back to you and cocks its head as if to say, "So?"',
+  else if(basin&&cmd.action==='order'&&tooLarge(id))refuseSize(e,name,cn);
+  else if(s.has(id)||tooLarge(id)||(basin&&cmd.action!=='order'))e.print(bil('The roadrunner glances at the '+name+', turns back to you and cocks its head as if to say, "So?"',
     '走鹃瞥了眼'+cn+'，转过来歪着头看你，仿佛在问：“所以呢？”'));
   else{
     if(previous)s.drop(previous);
     if(id==='ruby'||previous==='ruby')s.clearFlag('runner_returned_to_ruby');
     if(id===previous)e.print(bil('The roadrunner drops the '+name+' at your feet.','走鹃松开喙，'+cn+'落在你脚边。'));
     else{
+      if(basin)s.drop(id);
       s.setCnt('runner_fetch_count',s.cnt('runner_fetch_count')+1);
       s.setCnt('runner_fetch_item',birdGifts.indexOf(id)+1);
       const drop=previous?'drops the '+names[previous][0]+', ':'';
@@ -120,6 +131,8 @@ export function parseRanchBirdOffer(s,raw){
   if(!area(s))return null;
   const t=raw.trim().toLowerCase();
   if(s.chapter==='ranch'){
+    const fetch=t.match(/^(?:roadrunner|bird), *take (?:the )?(bandage|binoculars)$/)||t.match(/^走鹃[，,] *(?:拿|叼取)(绷带|望远镜)$/);
+    if(fetch&&inBasin(s,itemNames[fetch[1]]))return {type:'simple',verb:'ranch_request',action:'order',noun:itemNames[fetch[1]]};
     const action=parseGesture(t);
     if(action)return {type:'simple',verb:action==='order'?'ranch_request':'ranch_gesture',action,
       noun:['order','show','point'].includes(action)?'ruby':'roadrunner'};
@@ -262,8 +275,7 @@ export function handleRanchBirdOffer(s,e,cmd){
   }
   if(cmd.noun2==='snake'){e.print(snakeAnswer);return true;}
   if(tooLarge(id)){
-    e.print(bil("The roadrunner gives you a sour look. It obviously couldn't hold the "+name+" in its beak.",
-      '走鹃不悦地看了你一眼。它显然叼不住'+cn+'。'));return true;
+    refuseSize(e,name,cn);return true;
   }
   const previous=cargo(s);
   if(previous)s.drop(previous);

@@ -1,4 +1,4 @@
-import {carriedItemMass} from './item-mass.js';
+import {pickupTooHeavy} from './item-mass.js';
 
 const bil=(en,cn)=>en+'\n\n'+cn;
 const cabin='parked_jeep_interior',road='tower_outer_road';
@@ -114,16 +114,8 @@ export function freeParkedJeep(s,cmd){
   return visible(s,id)?null:missing(id,label);
 }
 
-// Worn objects each count as one. Pocket contents are excluded; closed containers still carry their contents.
 function pickupRefusal(s,id){
-  const nested=Object.entries(s.itemLoc);
-  function weight(obj,seen=new Set()){
-    if(seen.has(obj))return 0;
-    seen.add(obj);
-    return carriedItemMass(obj)+nested.filter(([,parent])=>parent===obj).reduce((n,[child])=>n+weight(child,seen),0);
-  }
-  const load=nested.reduce((total,[obj,location])=>total+(location==='inventory'?weight(obj):location==='worn'?1:0),0);
-  if(!s.carrying(s.itemAt(id))&&load+weight(id)>25)return bil('Your load is too heavy.','你身上的东西太重了。');
+  if(pickupTooHeavy(s,id))return bil('Your load is too heavy.','你身上的东西太重了。');
   return s.carryCount()>=8?bil("You're holding too much already.",'你手里已经拿不下更多东西了。'):null;
 }
 const pocketFirst=bil("You'll have to take it out of your pocket first.",'你得先把它从口袋里拿出来。');

@@ -1,6 +1,7 @@
 import {activeSceneLayout} from './scene-manifest.js';
 import {findPath,isBlocked,isSegmentWalkable} from './world.js';
 import {parseGesture} from './ranch-bird-offer.js';
+import {basinItemPlacements} from './ranch-basin-art.js';
 
 const beak='roadrunner_beak',speed=88,settle=.60;
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -11,6 +12,7 @@ const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
 const itemNames={ruby:'ruby',gem:'ruby','红宝石':'ruby',bandage:'bandage','绷带':'bandage','布条':'bandage',
   'credit card':'credit_card','信用卡':'credit_card'};
 const orders=[
+  ['order',/^(?:(?:roadrunner|bird), *take (?:the )?|走鹃[，,] *(?:拿|叼取))(.+)$/],
   ['give',/^(?:give|offer|feed) (?:the )?(.+?) to (?:the )?(?:roadrunner|bird)$/],
   ['give',/^(?:把|将)?(.+?)(?:给|递给|喂给)走鹃$/],
   ['take',/^(?:take|get) (?:the )?(.+?)(?: from (?:the )?(?:roadrunner|bird))?$/],
@@ -82,6 +84,32 @@ function floorVisit(scene,from,at,id,pickup,start){
   }
   return null;
 }
+// The lip is only twenty pixels wide. Reach across it from the side closer
+// to the item; the floor path ends beside the fixture, never inside it.
+function basinVisit(scene,from,at,id,start){
+  const side=at.x<199 ? 1 : at.x>199 ? -1 : (from.x<199?-1:1);
+  const perch={x:Math.max(190,Math.min(208,at.x+side*11.5)),y:82.1};
+  const stand={x:perch.x+side*13,y:104};
+  const approach=pathTo(scene,from,stand);
+  if(!approach)return null;
+  const launch=start+approach.length/speed+.12,rim=launch+.47;
+  const contact=rim+.45,returnJump=contact+.37,end=returnJump+.43;
+  return {basin:true,id,pickup:true,start,approach,stand,perch,launch,rim,contact,returnJump,end,
+    facing:side===1?'left':'right'};
+}
+function basinBird(visit,t){
+  const {start,approach,stand,perch,launch,rim,contact,returnJump,end,facing}=visit;
+  if(t<launch)return atDistance(approach,(t-start)*speed,facing);
+  if(t>=rim&&t<returnJump){
+    const bend=pulse(t,rim+.05,contact-.09,contact+.08,returnJump);
+    return {...perch,facing,pose:'offer',bend};
+  }
+  const down=t>=returnJump;
+  const f=clamp(down?(t-returnJump)/(end-returnJump):(t-launch)/(rim-launch));
+  const a=down?perch:stand,b=down?stand:perch;
+  return {x:mix(a.x,b.x,smooth(f)),y:mix(a.y,b.y,f)-Math.sin(f*Math.PI)*14,
+    pose:'basin_leap',facing:down?(facing==='left'?'right':'left'):facing};
+}
 function greeting(before,after,mode){
   const bird=birdPoint(before),end=birdPoint(after),player=before.visual?.player;
   if(!valid(bird)||!valid(end)||!valid(player))return null;
@@ -114,14 +142,15 @@ export function rubyExchange(before,after,command){
   const held=['inventory','pocket'].includes(before.itemLoc?.ruby)&&after.itemLoc?.ruby==='inventory';
   if(gesture==='pet'||gesture==='call'||held&&(gesture==='point'||gesture==='show'))
     return greeting(before,after,gesture);
-  const order=gesture==='point'||gesture==='order'?{verb:gesture,id:'ruby'}:exchangeOrder(command);
+  const order=exchangeOrder(command)??(gesture==='point'||gesture==='order'?{verb:gesture,id:'ruby'}:null);
   if(!order)return null;
   const {id,verb}=order,old=before.itemLoc?.[id],next=after.itemLoc?.[id];
   let mode;
   if(verb==='give'&&['inventory','pocket'].includes(old)&&next===beak)mode='give';
   if((verb==='ask'||verb==='point')&&old===beak&&next===after.room)mode='drop';
   if(verb==='take'&&old===beak&&next==='inventory')mode='take';
-  if(['ask','point','order'].includes(verb)&&old===before.room&&next===after.room&&
+  const inBasin=verb==='order'&&before.room==='bathroom'&&id==='bandage'&&old==='ranch_basin';
+  if(['ask','point','order'].includes(verb)&&(old===before.room||inBasin)&&next===after.room&&
     (after.counters?.runner_fetch_count??0)>(before.counters?.runner_fetch_count??0))mode='fetch';
   if(!mode)return null;
   const room=before.room,scene=activeSceneLayout(room,before),bird=birdPoint(before),end=birdPoint(after)??bird;
@@ -130,15 +159,16 @@ export function rubyExchange(before,after,command){
   const delivery=mode==='drop'||mode==='fetch',ground=delivery?itemPoint(after,id):null;
   if(delivery&&!valid(ground))return null;
   const displaced=Object.keys(before.itemLoc).find(k=>k!==id&&before.itemLoc[k]===beak&&after.itemLoc[k]===room);
-  const origin=mode==='fetch'?itemPoint(before,id):null,prefix=[];
+  const origin=inBasin?basinItemPlacements(before).find(p=>p.id===id):mode==='fetch'?itemPoint(before,id):null,prefix=[];
   const lead=(verb==='order'||verb==='point') ? .48 : 0;
   let current=bird,ready=lead;
   const stops=[];
   if(displaced)stops.push({at:itemPoint(after,displaced),id:displaced,pickup:false});
-  if(mode==='fetch')stops.push({at:origin,id,pickup:true});
+  if(mode==='fetch')stops.push({at:origin,id,pickup:true,basin:inBasin});
   for(const stop of stops){
     if(!valid(stop.at))return null;
-    const visit=floorVisit(scene,current,stop.at,stop.id,stop.pickup,ready);
+    const visit=stop.basin?basinVisit(scene,current,stop.at,stop.id,ready):
+      floorVisit(scene,current,stop.at,stop.id,stop.pickup,ready);
     if(!visit)return null;
     prefix.push(visit);current=visit.stand;ready=visit.end;
   }
@@ -157,7 +187,7 @@ export function rubyExchange(before,after,command){
     if(!retreat)continue;
     const arrive=ready+approach.length/speed,contact=arrive+.42,leave=contact+settle;
     return {kind:'exchange',mode,id,room,approach,retreat,stand,hand,ground,offsetX,offsetY,
-      prefix,ready,origin,displaced,lead,verb,bird,player,
+      prefix,ready,origin,inBasin,displaced,lead,verb,bird,player,
       facing:side===1?'left':'right',heroFace:side===1?'right':'left',
       arrive,contact,leave,duration:leave+retreat.length/speed+.09};
   }
@@ -174,6 +204,10 @@ function released(stand,ground,facing,t,id){
 function exchangeFrame(m,bird,props,hiddenItems,hero,done){
   return {bird,props,hiddenItems,hero,done,duration:m.duration,
     ruby:props.find(p=>p.itemId==='ruby')??null,hideGroundRuby:hiddenItems.includes('ruby')};
+}
+function sourceProp(m){
+  const {x,y}=m.origin;
+  return {itemId:m.id,x,y,depthY:y+.2,...(m.inBasin?{width:11*.57}:{groundY:y})};
 }
 function pulse(t,start,peak,release,end){
   return smooth((t-start)/(peak-start))*(1-smooth((t-release)/(end-release)));
@@ -224,14 +258,14 @@ export function sampleExchange(m,elapsed){
     bird={...m.bird,facing,pose:'gesture',headTilt:m.verb==='order' ? .29*pulse(t,0,.17,.25,.42) : 0};
     setCargo(bird,m.displaced??(m.mode==='drop'?m.id:null));
     if(m.displaced)hidden.push(m.displaced);
-    if(m.origin)props.push({itemId:m.id,...m.origin,groundY:m.origin.y,depthY:m.origin.y+.2});
+    if(m.origin)props.push(sourceProp(m));
     const hero=m.verb==='point'?{face:heroFace,action:'pickup',actionProgress:.5*pulse(t,0,.13,.31,.47)}:null;
     return exchangeFrame(m,bird,props,hidden,hero,false);
   }
   const visit=m.prefix.find(step=>t<step.end);
   if(visit){
     const passed=t>=visit.contact;
-    bird=t<visit.arrive?atDistance(visit.approach,(t-visit.start)*speed,visit.facing):
+    bird=visit.basin?basinBird(visit,t):t<visit.arrive?atDistance(visit.approach,(t-visit.start)*speed,visit.facing):
       {...visit.stand,facing:visit.facing,pose:'offer',bend:(visit.pickup?1:.3)*smooth((t-visit.arrive)/.24)};
     setCargo(bird,(visit.pickup===passed)?visit.id:null);
     if(!visit.pickup){
@@ -239,7 +273,7 @@ export function sampleExchange(m,elapsed){
       if(passed)props.push(released(visit.stand,visit.at,visit.facing,t-visit.contact,visit.id));
     }
     if(m.origin&&!(visit.pickup&&passed))
-      props.push({itemId:m.id,...m.origin,groundY:m.origin.y,depthY:m.origin.y+.2});
+      props.push(sourceProp(m));
     return exchangeFrame(m,bird,props,hidden,null,false);
   }
   if(t<m.arrive)bird=atDistance(m.approach,(t-m.ready)*speed,facing);

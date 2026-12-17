@@ -1,13 +1,19 @@
 import {basinContents} from './ranch-basin.js';
 import {ITEMS} from './exploration-items.js';
 
-// Both views use the same rim on the original 480 × 288 room painting.
+// The fetch begins on the pre-command rim, even if the other items recenter.
+export function basinItemPlacements(state){
+  const ids=basinContents(state.cnt?state:{itemLoc:state.itemLoc,cnt:key=>state.counters?.[key]??0});
+  return ids.reverse().map((id,index)=>({
+    id,x:199+(index-(ids.length-1)/2)*Math.min(4,12/ids.length),y:81
+  }));
+}
+
 export function drawBasinContents(c,state,paint){
-  const ids=basinContents(state);
-  if(!ids.length)return;
+  const items=basinItemPlacements(state);
+  if(!items.length)return;
   c.save();
-  ids.slice().reverse().forEach((id,index)=>{
-    const x=199+(index-(ids.length-1)/2)*Math.min(4,12/ids.length),y=81;
+  items.forEach(({id,x,y})=>{
     c.save();c.translate(x,y);c.scale(.57,.57);
     const object=id==='cage'?{kind:'cottage_cage',visualOptions:{onWall:true,art:{x:0,y:-6,width:17,height:16}}}:
       {kind:id,itemId:id,label:ITEMS[id].cn,visualOptions:{onShelf:true}};
