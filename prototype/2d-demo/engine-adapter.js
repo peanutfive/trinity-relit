@@ -53,7 +53,7 @@ import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,rest
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
 import {parseShackRope} from './shack-rope.js';
-import {parseLanding} from './tower-landing.js';
+import {parseTowerView} from './tower-landing.js';
 import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation,floorDescription} from './ranch-bedroom-observation.js';
 import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
 import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
@@ -110,7 +110,7 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
-    const fixture=parseLanding(state,text)||parseBulb(state,text)||parseShackRope(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
+    const fixture=parseTowerView(state,text)||parseBulb(state,text)||parseShackRope(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
       ||parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
     if(fixture)return fixture;
     const heading = runningHeading(text);

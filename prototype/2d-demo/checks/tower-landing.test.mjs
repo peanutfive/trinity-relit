@@ -5,7 +5,7 @@ import {setShadowSymbol} from '../islet-shadow.js';
 import {getHotspots} from '../interaction-catalog.js';
 import {pointerTarget,nearbyTarget} from '../interaction-targets.js';
 import {keyboardInteraction} from '../interaction-context.js';
-import {landingChoices,parseLanding} from '../tower-landing.js';
+import {landingChoices,parseTowerView} from '../tower-landing.js';
 import {cableAt} from '../tower-landing-art.js';
 import {SCENES} from '../scene-manifest.js';
 import {findPath} from '../world.js';
@@ -48,7 +48,7 @@ test('塔梯绳缆隔着梯台，可见不可取，听声或伸手都过一拍�
     await e.deserialize(save());await act('d');
     assert.equal(e.state.room,'base_of_tower');assert.ok(!e.state.dead);
   }
-  assert.equal(parseLanding({room:'shack'},'pull cable'),null);
+  assert.equal(parseTowerView({room:'shack'},'pull cable'),null);
 });
 
 test('观察不到的钢梁与平台不消耗时间；第二次观察会被发现',async()=>{

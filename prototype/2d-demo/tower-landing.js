@@ -1,4 +1,4 @@
-const room='tower_landing';
+const room='tower_landing',base='base_of_tower';
 const bil=(en,cn)=>en+'\n\n'+cn;
 const views={
   cables:bil('The ropes and cables sway back and forth against the dark sky.','昏暗的天幕下，粗绳和缆线来回摇晃。'),
@@ -34,12 +34,19 @@ const commands=new Map([
   ['look southwest','southwest'],['look sw','southwest'],['向西南看','southwest']
 ]);
 
-export function parseLanding(s,input){
-  if(s.room!==room)return null;
+export function parseTowerView(s,input){
+  if(s.room!==room&&s.room!==base)return null;
+  const atFoot=s.room===base;
   const text=input.replace(/\bthe /g,'').replace(/^(?:look at|x) /,'examine ')
     .replace(/\b(?:ropes?|cables?)$/,'cable').replace(/^查看平台$/,'examine platform').replace(/^查看钢梁$/,'examine girders');
   const missing=text.match(/^(?:examine|look over) (.+)$/)?.[1];
   if(absent.has(missing))return {type:'simple',verb:'tower_missing',reply:absent.get(missing)};
+  if(atFoot){
+    if(['look around','look under tower','仰望高塔','环视四周'].includes(text))return {type:'meta',cmd:'look'};
+    if(text==='look under ladder')return {type:'simple',verb:'tower_view',reply:bil("You're already at the bottom of the ladder.",'你已经在梯子底下了。')};
+    if(/^(?:look (?:north|west|south|east|northwest|southwest|northeast|southeast|n|w|s|e|nw|sw|ne|se)|向(?:东|西|北|南|西北|西南|东北|东南)看)$/.test(text))
+      return {type:'simple',verb:'tower_view',reply:views.west};
+  }
   if(/^(?:examine (?:desert|tower)|查看(?:沙漠|高塔))$/.test(text))return {type:'meta',cmd:'look'};
   let action=commands.get(text);
   if(/^(?:touch|take|pull|reach for) cable$/.test(text))action='reach';
@@ -74,11 +81,16 @@ export function landingHotspots(s){
 }
 
 export function landingChoices(s,input){
-  if(s.dead||s.room!==room)return [];
+  if(s.dead||(s.room!==room&&s.room!==base))return [];
   if(input==='examine ropes')return [
-    {id:'cable-reach',label:'伸手去够',command:'pull cable'},
-    {id:'cable-listen',label:'凝神听听',command:'listen to cable'}
+    {id:'cable-reach',label:'伸手去够',command:s.room===base?'pull rope':'pull cable'},
+    {id:'cable-listen',label:'凝神听听',command:s.room===base?'listen to rope':'listen to cable'}
   ];
+  if(s.room===base)return input==='examine tower'?[
+    {id:'frame-ladder',label:'细看梯级',command:'examine ladder'},
+    {id:'frame-platform',label:'抬头找平台',command:'examine platform'},
+    {id:'frame-ropes',label:'看悬绳',command:'examine ropes'}
+  ]:[];
   if(input==='look down')return [
     {id:'landing-above',label:'抬头找平台',command:'examine platform'},
     {id:'landing-steel',label:'找找钢梁',command:'examine girders'}

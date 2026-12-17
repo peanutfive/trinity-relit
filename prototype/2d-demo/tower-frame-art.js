@@ -1,0 +1,118 @@
+// The ladder is already painted on the ground plate. The structure sits
+// behind its rails, on four feet in the scrub beyond the two road shoulders.
+let frame;
+function segment(c,x,y,u,v,width,color){
+  c.strokeStyle=color;c.lineWidth=width;
+  c.beginPath();c.moveTo(x,y);c.lineTo(u,v);c.stroke();
+}
+
+function steel(c,x,y,u,v,width,back=false){
+  const length=Math.hypot(u-x,v-y);
+  c.save();c.translate(x,y);c.rotate(Math.atan2(v-y,u-x));
+  const h=width*.5;
+  c.fillStyle='#201c20';c.fillRect(0,-h,length,width);
+  c.fillStyle=back?'#493a32':'#665047';c.fillRect(0,-h+.18,length,width*.59);
+  c.fillStyle=back?'#816652':'#bc8b5c';c.fillRect(0,-h,length,.42);
+  c.fillStyle='#160f1366';
+  for(let i=1;i<length;i+=2.2)c.fillRect(i,-h+.45,.31,width*.6);
+  c.restore();
+}
+
+function joint(c,x,y,scale){
+  c.save();c.translate(x,y);c.scale(scale,scale);
+  c.fillStyle='#241b1c';c.fillRect(-3,-2.5,6,5);
+  c.fillStyle='#664c3a';c.fillRect(-2.8,-2.45,5.6,3.9);
+  for(const u of [-1.8,1.8])for(const v of [-1.5,.5]){
+    c.fillStyle='#261d1b';c.fillRect(u-.45,v,.95,.9);
+    c.fillStyle='#d59d68';c.fillRect(u-.45,v,.75,.36);
+  }
+  c.restore();
+}
+
+function footing(c,x,y,scale){
+  c.save();c.translate(x,y);c.scale(scale,scale);
+  c.fillStyle='#413027';c.fillRect(-7,-3,14,4);
+  c.fillStyle='#80614b';c.fillRect(-6.8,-3,11.5,3.6);
+  c.fillStyle='#d2a473';c.fillRect(-7,-4,14,1.7);
+  c.fillStyle='#332725';c.fillRect(-5,-5.2,10,2);
+  for(const dx of [-4,4]){
+    c.fillStyle='#201e21';c.fillRect(dx,-6,1,2);
+    c.fillStyle='#ebbc82';c.fillRect(dx,-6,1,.4);
+  }
+  c.restore();
+}
+
+function buildFrame(){
+  const plate=document.createElement('canvas');
+  plate.width=180*3;plate.height=174*3;
+  const c=plate.getContext('2d');c.scale(3,3);
+  for(const [x,y] of [[76,137],[149,139],[91,127],[133,128]]){
+    c.save();c.translate(x,y);c.scale(1,.27);
+    const g=c.createRadialGradient(-4,0,3,-4,0,23);
+    g.addColorStop(0,'#1d1422e5');g.addColorStop(.42,'#2b1a1d9c');g.addColorStop(1,'#311e1900');
+    c.fillStyle=g;c.fillRect(-27,-23,46,46);c.restore();
+    segment(c,x,y,x-59,y+19,4,'#2a131a45');
+    segment(c,x-15,y+5,x-44,y+22,1,'#24141a3d');
+  }
+  c.save();
+  // Openings between the rungs show the rear cross-bracing.
+  const mask=new Path2D();mask.rect(0,0,180,150);
+  for(const x of [106.5,130.5])mask.rect(x-2.45,0,4.9,148);
+  for(const [a,b] of [[31,33],[61,62],[91,91],[120,119],[144,142]]){
+    mask.moveTo(109,a-1.6);mask.lineTo(128,b-1.6);
+    mask.lineTo(128,b+1.6);mask.lineTo(109,a+1.6);mask.closePath();
+  }
+  c.clip(mask,'evenodd');
+  const left=y=>82-y*.045,right=y=>141+y*.058;
+  const inside=y=>99-y*.062,far=y=>132+y*.01;
+  steel(c,inside(0),0,inside(127),127,2.7,true);
+  steel(c,far(0),0,far(128),128,2.9,true);
+  for(let y=-12;y<112;y+=32){
+    const b=y+32;
+    steel(c,left(y),y,right(b),b,1.45,true);
+    steel(c,right(y),y,left(b),b,1.5,true);
+    steel(c,left(b),b,right(b),b,2.5,true);
+    steel(c,left(y),y,inside(b),b-7,1.5);
+    steel(c,inside(y),y-7,left(b),b,1.7);
+    steel(c,left(b),b,inside(b),b-7,2);
+    steel(c,right(y),y,far(b),b-8,1.6);
+    steel(c,far(y),y-8,right(b),b,1.5);
+  }
+  c.restore();
+  for(const x of [91,133])footing(c,x,127,.68);
+  steel(c,left(0),0,left(136),136,5);
+  steel(c,right(0),0,right(138),138,5.3);
+  for(let y=20;y<136;y+=32){
+    joint(c,left(y),y,.96);joint(c,right(y),y,1);
+    joint(c,inside(y),y-7,.62);
+  }
+  for(const [x,y] of [[76,137],[149,139]]){
+    steel(c,x,y-17,x+9,y-4,1.9);steel(c,x,y-17,x-8,y-4,1.9);
+    footing(c,x,y,1);
+  }
+  // Outboard hoist for the loose ropes.
+  steel(c,57,14,83,29,2.2);steel(c,53,12,86,12,3.1);
+  joint(c,59,13,.9);
+  return plate;
+}
+
+export function drawFrame(ctx,time){
+  frame??=buildFrame();
+  ctx.drawImage(frame,0,0,180,174);
+  for(const [x,drop,phase,width] of [[57,104,0,2.25],[61,114,.7,1.1],[64,96,.88,1.4]]){
+    const span=new Path2D();
+    span.moveTo(x,13);
+    for(let y=15;y<=drop;y+=2){
+      const t=(y-13)/(drop-13);
+      span.lineTo(x+t*(6*Math.sin(1.37*time+phase-1.1*t)-3),y);
+    }
+    ctx.save();
+    ctx.lineWidth=width;ctx.strokeStyle='#23191b';ctx.stroke(span);
+    ctx.translate(-.28,0);
+    ctx.lineWidth=width*.54;ctx.strokeStyle='#856248';ctx.stroke(span);
+    if(width>2){
+      ctx.setLineDash([.6,1.5]);ctx.lineWidth=.86;ctx.strokeStyle='#d6a16c';ctx.stroke(span);
+    }
+    ctx.restore();
+  }
+}

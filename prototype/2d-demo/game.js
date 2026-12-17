@@ -56,6 +56,7 @@ import {bulbChoices} from './shack-bulb.js';
 import {ropeChoices} from './shack-rope.js';
 import {landingChoices} from './tower-landing.js';
 import {drawLanding} from './tower-landing-art.js';
+import {drawFrame} from './tower-frame-art.js';
 import {drawTangle,ropeMotion} from './shack-rope-art.js';
 import {bulbMotion,bulbFrame,drawBulb} from './shack-bulb-art.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
@@ -87,7 +88,7 @@ import {riverEndingResult,riverEndingLead} from './river-ending-story.js';
 import {createRiverEndingView} from './river-ending-view.js';
 import {drawRiverEnding,warmRiverEndingArt} from './river-ending-art.js';
 import {rememberDesertBookDrop,rememberBookmarkDrop} from './shack-route-actions.js';
-import {shackRouteCharacterScale,platformSlope} from './shack-route-layout.js';
+import {shackRouteCharacterScale,platformSlope,towerFootSlope} from './shack-route-layout.js';
 import {renderTundraSprite,tundraArtStatus,cliffHerdPoses,drawCliffHerdMember} from './tundra-art.js';
 import {renderArborOrbitSprite,renderOrbitPlayer,renderTravelFilm,arborOrbitArtStatus} from './arbor-orbit-art.js';
 import {giantFilmView} from './promontory-film.js';
@@ -389,7 +390,7 @@ function reset() {
 
 function updateLabels(roomId=engine.state.room) {
   $('.location').classList.toggle('clear-left-landmark',roomId==='bedroom'||roomId==='back_yard');
-  $('.location').classList.toggle('clear-northwest-road',roomId==='nw_ranch');
+  $('.location').classList.toggle('clear-northwest-road',roomId==='nw_ranch'||roomId==='base_of_tower');
   const room = engine.rooms[roomId];
   const labelState=previousScene?.room===roomId && engine.state.room!==roomId ? previousScene : engine.state;
   const aboard=roomId==='the_river' && ferryView(labelState).onboard;
@@ -1479,6 +1480,8 @@ function update(dt) {
   // when the old object has just entered reach.
   if(dx||dy){walkPath=[];walkTarget=null;walkExit=null;runToExit=false;}
   if(dx&&!dy&&engine.state.room==='tower_platform')dy=platformSlope(player.x,dx);
+  const footSlope=dx&&!dy&&engine.state.room==='base_of_tower'?towerFootSlope(player.x,player.y,dx):0;
+  if(footSlope)dy=footSlope;
   if(canWalk&&walkTarget){
     const target=pendingObject();
     if(target&&withinReach(player,target,1)){walkPath=[];walkTarget=null;interactWith(target);return;}
@@ -1504,7 +1507,7 @@ function update(dt) {
     const step = stride / Math.hypot(dx, dy);
     const nx = reachCorner ? walkPath[0][0] : player.x + dx * step;
     const ny = reachCorner ? walkPath[0][1] : player.y + dy * step;
-    if((walkPath.length||engine.state.room==='tower_platform')&&!solid(nx,ny)){player.x=nx;player.y=ny;}
+    if((walkPath.length||footSlope||engine.state.room==='tower_platform')&&!solid(nx,ny)){player.x=nx;player.y=ny;}
     else {
       if (!solid(nx, player.y)) player.x = nx;
       if (!solid(player.x, ny)) player.y = ny;
@@ -1547,6 +1550,13 @@ function pointedPaperDetail(point) {
   return point.x>box.left&&point.x<box.left+box.width&&point.y>box.top&&point.y<box.top+box.height;
 }
 
+function playerSceneScale(room,y){
+  const scene=scenes[room],perspective=scene?.actorPerspective;
+  if(!perspective)return scene?.actorScale??shackRouteCharacterScale(room,y);
+  const depth=Math.max(0,Math.min(1,(y-perspective.backY)/(perspective.frontY-perspective.backY)));
+  return perspective.backScale+depth*(perspective.frontScale-perspective.backScale);
+}
+
 function visibleRouteMarker() {
   if (reviewRoutes || !canMovePlayer() || darkArbor() || darkTunnel(engine.state)) return null;
   const routes = exits();
@@ -1586,9 +1596,11 @@ function visibleRouteMarker() {
   const top = Math.max(minEdge, Math.min(maxTop, y - 9));
   // Reserve the visible character and the direct canvas targets for other roads.
   const floating = engine.state.chapter === 'orbit';
-  const halfWidth = floating ? 36 : 12;
+  const scale=playerSceneScale(engine.state.room,player.y);
+  const halfWidth = floating ? 36 : Math.max(12,10*scale);
   const obstacles = [{ left: player.x - halfWidth, right: player.x + halfWidth,
-    top: player.y - (floating ? 54 : 40), bottom: player.y + (floating ? 20 : 7) }];
+    top: player.y - (floating ? 54 : Math.max(40,36*scale+4)), bottom: player.y + (floating ? 20 : 7) }];
+  if(engine.state.room==='base_of_tower')obstacles.push({left:36,right:159,top:0,bottom:144});
   // Tapping a route label commits a trip. Keep the skyline available for
   // inspection even when the player is standing at a neighbouring exit.
   const views=scenes[engine.state.room].lookouts;
@@ -1653,6 +1665,7 @@ function render() {
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
   if(renderRoom==='tower_landing')drawLanding(ctx,renderState,preferences.video.effects?clock:0);
+  if(renderRoom==='base_of_tower')drawFrame(ctx,preferences.video.effects?clock:0);
   // The beam travels from the horizon onto the deck, behind the traveller.
   // Keep the face readable when looking across it from the railing.
   if(renderRoom==='tower_platform')
@@ -1807,12 +1820,7 @@ function render() {
         renderOrbitPlayer(ctx,orbitalPose(contactProgress),time,{enclosed:!orbit.modern || orbit.frozen});
       }else{
         const animation=animationState();
-        const scene=scenes[renderRoom], perspective=scene?.actorPerspective;
-        animation.sceneScale=scene?.actorScale ?? shackRouteCharacterScale(renderRoom,player.y);
-        if(perspective){
-          const depth=Math.max(0,Math.min(1,(player.y-perspective.backY)/(perspective.frontY-perspective.backY)));
-          animation.sceneScale=perspective.backScale+depth*(perspective.frontScale-perspective.backScale);
-        }
+        animation.sceneScale=playerSceneScale(renderRoom,player.y);
         animation.costumeAtlas=costumeAtlas;
         const film=giantFilmView(renderState);
         if(film.inDish){

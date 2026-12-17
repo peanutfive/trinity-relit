@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T283、T284。原版 t269-reclimb/base-details.json、base-returns.json。t283t284-audit-verified、t284-final 桌面及触屏各 31 条，t284-case 各 27 条。修复西北回程路标遮脸、北路牌挡住角色和西侧斜路按键卡边。二维 1205 项、仓库 95 项、章节及 149 场景 359 热点 586 出口通过，真值仍有旧 42 项偏差。下一批由 t284-final/after-hanging-ropes 第 230 回合及 tower-path-return 第 271 回合接续，原版记录在 t269-reclimb/base-lines-check.json 和 base-road-views.json。
+
 2026-12-18，T281、T282。t281-landing 原版对照及正常存档复现，初次抵达和重登共 30 条。t281t282-audit-verified 桌面及触屏各 44 条，t282-accepted 各 44 条，t282-reclimb 各 32 条。修复跳过按钮挡住车灯近景，近景根据人物位置换边，不遮脸。二维 1202 项、仓库 95 项、章节和 149 场景 357 默认热点 586 出口通过，真值仍有旧 42 项偏差。下一批从 t282-final 的 after-cables-foot 第 221 回合和 t266-final 的 early-tower 第 318 回合接续。塔底原版观察记录在 t269-reclimb/base-returns.json 和 base-details.json。
 
 2026-12-18，T279、T280。t269-reclimb/rail-view.json 对照塔顶两个时段。修复按 A 卡在 x240、站到梯口却因朝向失去 F 和探照灯遮脸。t280-final 与 t279t280-audit-verified 各桌面 36 条、触屏 26 条。t280-reclimb 各 32 条、t280-guard 各 28 条，t280-book 平装书跨屋回归通过。二维 1198 项、仓库 95 项、章节和 149 场景 355 默认热点 586 出口通过，真值仍有旧 42 项差异。下一批从 t274-bird/tower-landing-played.json 初次到梯台（第 219 回合，暴露两次）和 t270-accepted/early-landing 回程（第 320 回合，暴露三次）继续。t281-landing/compare.mjs 已复现看不到缆绳、听声未计时和确认平台多扣一拍。

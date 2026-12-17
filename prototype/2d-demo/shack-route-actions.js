@@ -15,6 +15,18 @@ export function shackRouteHotspots(state) {
   if(state.room==='tower_platform')objects.push(...railHotspots(state));
   if(state.room==='tower_landing')objects.push(...landingHotspots(state));
   if(state.room==='base_of_tower')objects.push({
+    id:'tower:frame',kind:'tower_view',label:'钢塔',inspectionHint:'仰望钢塔',
+    baked:true,x:146,y:155,radius:12,faceAt:[88,78],
+    pointerShape:{kind:'polygons',priority:1,touchPadding:4,polygons:[
+      [[77,0],[104,0],[103,132],[69,140]],[[134,0],[148,0],[157,141],[135,139]]
+    ]},
+    actions:[{label:'仰望钢塔',command:'examine tower'}]
+  },{
+    id:'tower:ropes',kind:'tower_view',label:'悬绳',inspectionHint:'看悬绳',
+    baked:true,x:80,y:156,radius:11,faceAt:[55,92],
+    pointerShape:{kind:'polygon',priority:1,touchPadding:5,points:[[51,10],[70,10],[67,113],[42,113]]},
+    actions:[{label:'观察',command:'examine ropes'}]
+  },{
     id:'tower:case',kind:'tower_case',label:'木箱',baked:true,x:173,y:183,faceAt:[183,171],radius:14,
     pointerShape:{kind:'polygon',points:[[168,162],[174,157],[202,157],[202,167],[197,171],[168,171]],priority:1,touchPadding:4},
     actions:[{label:'查看',command:'examine box'}],

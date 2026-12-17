@@ -25,6 +25,15 @@ export function platformSlope(x,dx){
   return 0;
 }
 
+// The two western roads diverge here. Help only on the chosen arm,
+// never steer a player at the fork into a particular exit.
+export function towerFootSlope(x,y,dx){
+  if(x>=84)return 0;
+  if(y<159)return .39*dx;
+  if(y>166)return -.32*dx;
+  return 0;
+}
+
 export const SHACK_ROUTE_LAYOUT = {
   shack: {
     chapter:'desert',objectId:507,image:'./assets/desert-shack-v1.webp',
