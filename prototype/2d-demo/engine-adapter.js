@@ -129,7 +129,7 @@ class ExplorationParser extends Parser {
       return command?.type === 'direction' ? {...command, running:true} : null;
     }
     if(state.room==='windmill'){
-      const view=parseLandingObservation(text);
+      const view=parseLandingObservation(text,state);
       if(view)return view;
     }
     const contact=parseBankContact(state,text);
@@ -334,7 +334,7 @@ class ExplorationEngine extends GameEngine {
       if(floorBefore)noteSurfaceAction(floorBefore,state,command);
       this._autosave();return true;
     }
-    const observationRefusal=(state.room==='windmill'&&missingLandingView(command))
+    const observationRefusal=(state.room==='windmill'&&missingLandingView(command,state))
       ||freeBankContact(command)||freeBankObservation(state,command,this.currentRoom())
       ||freeTowerDirection(state,command)||freeSouthDesertObservation(state,command)||freeParkedJeep(state,command);
     if(observationRefusal){this.print(observationRefusal);return true;}

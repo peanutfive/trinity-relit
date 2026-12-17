@@ -195,8 +195,15 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
     const [x,y] = placement.at;
     objects.push({id:'ranch:item:binoculars',kind:'binoculars',itemId:'binoculars',label:'望远镜',x,y,
       radius:25,pointerShape:{...placement.pointerShape,priority:4},
+      ...(state.room==='windmill'?{visualOptions:{onLanding:true}}:{}),
       physicalHint:state.room === 'windmill' ? '伸手' : '拾取',
       actions:[{label:'拿取',command:'take binoculars'}]});
+    if(state.room==='windmill')objects.push({
+      id:'windmill:strap',kind:'ranch_view',label:'望远镜挂带',baked:true,
+      x:201,y:126,radius:12,faceAt:[185,125],physicalHint:'细看望远镜',
+      pointerShape:{kind:'ellipse',x:185,y:125,rx:8,ry:5,priority:3},
+      actions:[{label:'细看望远镜',command:'examine binoculars'}]
+    });
   }
   const shore=waterViews[state.room];
   const lowerCage=heldItem==='cage' && state.carrying('cage');

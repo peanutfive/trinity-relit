@@ -65,6 +65,13 @@ const breathWarning = "You can't hold your breath much longer.\n\n你快憋不�
 const takeOptics = 'You pick up the pair of binoculars.\n\n你拾起了那副望远镜。';
 const sink = 'You sink below the surface.\n\n你沉入水下。';
 
+function loadLanding(s,eng) {
+  s.inc(strain);
+  const warning=boardWarnings[s.cnt(strain)-1];
+  if(warning)eng.print(warning);
+  else collapse(s,eng);
+}
+
 function collapse(s, eng) {
   restoreWindmillState(s);
   // The loose contents of the landing and the player's hands fall together.
@@ -604,10 +611,7 @@ export const RANCH_STORY_ROOMS = {
     onTurn(s, eng) {
       if (s.room !== 'windmill') return;
       tickBreath(s, eng);
-      s.inc(strain);
-      const warning = boardWarnings[s.cnt(strain) - 1];
-      if (warning) eng.print(warning);
-      else collapse(s, eng);
+      loadLanding(s,eng);
     },
     exits() {
       const down = { to: 'under_windmill', text: climbDown };
@@ -615,6 +619,10 @@ export const RANCH_STORY_ROOMS = {
     },
     events: [
       ...landingObservationEvents,
+      // Listening advances the creak once immediately, then the ordinary
+      // end-of-turn check still runs. The clock advances only once.
+      {id:'landing_listen',match:{verb:['landing_view'],noun:['listen']},
+        act(s,eng){if(s.cnt(strain)<boardWarnings.length)loadLanding(s,eng);},text:''},
       {
         id: 'windmill_reach_binoculars', match: { verb: ['take'], noun: [optics, 'all', '全部'] },
         when: s => windmillBinocularsLocation(s) === 'windmill',

@@ -18,6 +18,7 @@ import {northBankLensMotion} from './north-bank-art.js';
 import {findPath,isBlocked} from './world.js';
 import {wallVaultMotion,drawWallVault} from './ranch-wall-motion.js';
 import {reservoirPlunge,plungePose,drawPlunge} from './reservoir-plunge-motion.js';
+import {drawStrap} from './landing-glass.js';
 import {reservoirSwim,swimPose,drawReservoirSwim} from './reservoir-swim-motion.js';
 import {reservoirStairs,reservoirStairPose,drawReservoirStairs} from './reservoir-stair-motion.js';
 
@@ -62,6 +63,7 @@ export function drawRanchProp(c,object) {
   }
   const tableware=object.kind==='ranch_tableware'||object.itemId==='knife';
   if (!tableware && object.kind!=='binoculars') return false;
+  if(object.visualOptions?.onLanding)drawStrap(c,object.x,object.y);
   const image=tableware?propImage('./assets/ranch-tableware-v1.png'):plate('ranch-binoculars');
   if (image) {
     const width=tableware?12:13, height=width*image.naturalHeight/image.naturalWidth;
@@ -476,6 +478,7 @@ export function drawRanchMotion(c,m,t,state,paint) {
     paintCharacter(c,0,0,'#bca071','left',0,false,{airborne:true,action:m.reaching?'pickup':'idle',actionProgress:.5*reach,costumeAtlas});c.restore();
     const slip=clamp((t-.25)/.40);
     c.save();c.translate(at(174,34,slip),at(112,179,slip*slip));c.rotate(-slip*2.6);
+    drawStrap(c,0,0,slip);
     drawRanchProp(c,{kind:'binoculars',x:0,y:0});c.restore();
   }else{
     const splash=clamp((t-.7)/.3);

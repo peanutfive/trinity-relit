@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T313、T314。t269-reclimb/landing-object-313、upper-strap-313、landing-pressure-314、landing-fatigue-314；t313-compare 160 项首句与时间一致。修复新视角与塔梯同名导致的启动冲突。t314-release 及独立 t313t314-audit-combined 各端 39 条，236 回合可直接伸手，细看挂带后第 238 回合伸手仍不额外走时。拾回后 243 回合回到南岸。二维 1251 项、仓库 95 项、章节及 149 场景 364 热点 586 出口通过，出口旧偏差 42 项不变。下批从 t314-release 的 optics-fall 和 direct-fall 接续，t313-reference/salvage 发现旧路线纸鸟只能单独拾取。t269-reclimb/recovery-315 与 cargo-*-316 为原机核对。
+
 2026-12-18，T311、T312。t269-reclimb/bank-mill-311.json、mill-survey-311.json、mill-steps-312.json。t311-compare 两岸双端 228 项首句与计时比对通过。t312-release、t311t312-audit-visible 由 235 回合实档分别查看两岸来路、木梯和地面，南岸下方对话框曾遮住走鹃，改为按实际位置避让。木台取镜翻折后实走潜水、回收、返回破损木梯。二维 1248 项、仓库 95 项、章节及 149 场景 363 热点 586 出口通过，真值旧 42 项未变。下批 t312-release/early-intact-landing 第 236 回合，原版 t269-reclimb/landing-object-313.json、landing-pressure-314.json、landing-fatigue-314.json。
 
 2026-12-18，T311、T312 入口预检，尚未完成新交互。由 t181-north-bank-rim-final 的第 213 回合正常存档沿西南回前院，两端分别走东北和东南小径，再沿东南和东北抵达风车下。t311-mill-early 每端 16 条，物品、计时和读档正常。下一轮直接载入其中的 mill-from-north 或 mill-from-south 第 235 回合存档，保留带光木片和走鹃。t312-ladder-early 每端 8 条，第 236 回合上木台，237 回合回到梯下，原有点击梯子通行应保留。原版 t269-reclimb/bank-mill-311.json、mill-steps-312.json，差异记录在 t311-approaches。木梁下看向西侧、检查地面、摸梯子、听声和查看梯后均需接入。

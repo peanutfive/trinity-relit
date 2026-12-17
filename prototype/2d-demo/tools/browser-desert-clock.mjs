@@ -32,13 +32,15 @@ const deckSteps=process.argv.includes('--deck-steps');
 const yardEdge=process.argv.includes('--yard-edge');
 const bothBanks=process.argv.includes('--both-banks');
 const millFoot=process.argv.includes('--mill-foot');
+const landingGlass=process.argv.includes('--landing-glass');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=millFoot?join(evidence,'t311-mill-early',device+'-mill-from-north.json')
+  const entry=landingGlass?join(evidence,'t312-release',device+'-early-intact-landing.json')
+    :millFoot?join(evidence,'t311-mill-early',device+'-mill-from-north.json')
     :bothBanks?join(evidence,'t308-check',device+'-early-yard.json')
     :yardEdge?join(evidence,'t306-final',device+'-yard-from-deck.json')
     :deckSteps?join(evidence,'t304-final',device+'-deck-from-southeast.json')
@@ -182,6 +184,12 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(landingGlass){
+      const {playLandingGlass}=await import('./browser-landing-glass.mjs');
+      await playLandingGlass({page,touch,entry,load,checkpoint,perform,point,until,click,state,tick,shot,records,
+        north:join(evidence,'t312-release',device+'-north-landing.json')});
+      return;
+    }
     if(millFoot){
       const {playMillFoot}=await import('./browser-mill-foot.mjs');
       await playMillFoot({page,touch,entry,load,checkpoint,perform,road,point,until,click,state,tick,shot,records,
