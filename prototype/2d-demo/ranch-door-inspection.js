@@ -45,6 +45,7 @@ function doorForInput(state, input) {
 }
 
 export function ranchDoorDetailNoun(state, input) {
+  if(input==='look under gate'&&['back_yard','nw_ranch'].includes(state.room))return 'iron gate';
   const door = doorForInput(state, input);
   return door && ['examine','look through'].includes(door.verb) ? door.noun : null;
 }
@@ -79,7 +80,7 @@ export function ranchDoorObservationChoices(state, input) {
   ];
   if(door.noun==='iron gate'){
     actions.push({id:'yard-gate-knock',label:'敲门',command:'knock on iron gate'});
-    if(state.room==='back_yard'&&door.verb==='look through')
+    if(['back_yard','nw_ranch'].includes(state.room)&&door.verb==='look through')
       actions.push({id:'yard-gate-under',label:'俯看门底',command:'look under gate'});
   }
   if(door.noun==='screen door'){
@@ -93,7 +94,17 @@ export function ranchDoorObservationChoices(state, input) {
   return actions.filter(action => action.command !== input);
 }
 
-export function drawRanchDoorDetail(ctx, loadImage, state, noun, portrait = false) {
+export function doorDetailPosition(room,playerX,width,portrait){
+  // These two viewpoints face the same gate. Keep the inspection and
+  // the player's head on opposite sides, clear of the corner title.
+  if(room==='nw_ranch'||room==='back_yard'){
+    const right=playerX<240;
+    return {x:right?462-width:18,y:portrait?17:right===(room==='nw_ranch')?43:9};
+  }
+  return {x:room==='hallway'?462-width:(480-width)/2,y:portrait?17:9};
+}
+
+export function drawRanchDoorDetail(ctx, loadImage, state, noun, portrait = false,under=false,playerX=0) {
   const door = inspectionDoor(state.room, noun);
   if (!door) return false;
   const flags = state.flags;
@@ -102,10 +113,10 @@ export function drawRanchDoorDetail(ctx, loadImage, state, noun, portrait = fals
   const plate = loadImage(layout.image);
   const leaf = open ? loadImage('./assets/' + door.openOverlay + '-v1.png') : null;
   if (!plate?.naturalWidth || (open && !leaf?.naturalWidth)) return false;
-  const [sx,sy,sw,sh] = views[door.id].crop;
-  // Keep the traveller visible between the stairwell and the kitchen.
-  const h = portrait ? 157 : 123, w = h * sw / sh, y = portrait ? 17 : 9;
-  const x = state.room==='hallway' ? 462-w : (480-w)/2;
+  const crop=under&&state.room==='nw_ranch'?(open?[230,127,40,31]:[209,119,44,36]):views[door.id].crop;
+  const [sx,sy,sw,sh] = crop;
+  const h = portrait ? 157 : 123, w = h * sw / sh;
+  const {x,y}=doorDetailPosition(state.room,playerX,w,portrait);
   ctx.save();
   ctx.fillStyle = '#25251c'; ctx.fillRect(x-2,y-2,w+4,h+4);
   ctx.strokeStyle = '#b79b71'; ctx.lineWidth = .7; ctx.strokeRect(x-1,y-1,w+2,h+2);

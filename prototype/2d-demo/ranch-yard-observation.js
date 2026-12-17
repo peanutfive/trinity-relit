@@ -76,7 +76,7 @@ const eastViews=['house','wall','deck','path','mountains','desert','tower','grou
 const deckTargets=new Set([...eastViews,'ramp','left','right']);
 const perimeterViews=['house','wall','road','mountains','ground'];
 const southTargets=new Set(['ground','house','wall','path','gate','mountains','desert']);
-const visibleTargets={[yard]:new Set([...perimeterViews,'ramp','deck','reservoir','water']),[deck]:deckTargets,[corner]:new Set([...perimeterViews,'gate']),
+const visibleTargets={[yard]:new Set([...perimeterViews,'ramp','deck','reservoir','water']),[deck]:deckTargets,[corner]:new Set([...perimeterViews,'gate','tower']),
   ...interiorViews,
   [northeast]:new Set([...perimeterViews,'reservoir','water']),
   [east]:southTargets,[west]:new Set([...southTargets,'tower']),[insideEast]:new Set([...eastViews,'gate']),
@@ -108,6 +108,21 @@ function getTarget(room,text){
     if(local)return local;
   }
   return byName.get(name);
+}
+
+const cornerDirections=new Map([
+  ['north','n'],['northeast','ne'],['east','e'],['southeast','se'],['south','s'],['southwest','sw'],['west','w'],['northwest','nw'],
+  ['北','n'],['东北','ne'],['东','e'],['东南','se'],['南','s'],['西南','sw'],['西','w'],['西北','nw']
+]);
+
+export function cornerChoices(s,input){
+  if(s.dead||s.room!==corner)return [];
+  if(input==='look')return [
+    {id:'corner-nw',label:'望向西北',command:'look northwest'},
+    {id:'corner-se',label:'望向东南',command:'look southeast'}
+  ];
+  if(input==='look northwest')return [{id:'corner-tower',label:'眺望远方',command:'examine tower'}];
+  return [];
 }
 
 export function parseRanchYardObservation(s,raw){
@@ -157,6 +172,10 @@ export function parseRanchYardObservation(s,raw){
     }
   }
   if(southernCorner(s.room)||sightlines[s.room]){
+    if(s.room===corner){
+      const label=/^look ([a-z]+)$/.exec(input)?.[1]??/^向(.+)看$/.exec(input)?.[1];
+      if(cornerDirections.has(label))return {type:'simple',verb:'yard_direction',noun:cornerDirections.get(label)};
+    }
     const view=/^look (n|ne|e|se|s|sw|w|nw)$/.exec(input);
     if(view)return {type:'simple',verb:'yard_direction',noun:view[1]};
   }

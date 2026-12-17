@@ -36,13 +36,17 @@ export function parseRanchScreenObservation(s,raw){
   const input=raw.trim().toLowerCase();
   if(localTarget(s.room,'gate')&&/^(?:knock on (?:the )?(?:iron )?gate|敲(?:一敲)?(?:铁门|大门))$/.test(input))
     return {type:'simple',verb:'screen_observe',noun:'gate',observation:'knock'};
-  if(s.room==='back_yard'){
+  if(localTarget(s.room,'gate')){
+    const move=/^(push|pull|climb) (?:the )?(?:iron )?gate$/.exec(input)||/^(推|拉|爬|攀爬)(?:铁门|大门)$/.exec(input);
+    if(move&&s.room==='nw_ranch')return {type:'simple',verb:'screen_observe',noun:'gate',
+      observation:({推:'push',拉:'pull',爬:'climb',攀爬:'climb'})[move[1]]??move[1]};
     const glance=/^look (behind|over|under) (?:the )?(iron gate|gate|screen door)$/.exec(input)
       ||/^(探看门后|越过门看|查看门底)(铁门|纱门)$/.exec(input);
     if(glance){
       const noun=targets[glance[2]],observation=({behind:'through',over:'inspect',under:'under',
         '探看门后':'through','越过门看':'inspect','查看门底':'under'})[glance[1]];
-      if(noun==='gate'||observation==='through')return {type:'simple',verb:'screen_observe',noun,observation};
+      if(noun==='gate'||(observation==='through'&&localTarget(s.room,noun)))
+        return {type:'simple',verb:'screen_observe',noun,observation};
     }
   }
   if(localTarget(s.room,'screen')){
@@ -88,8 +92,10 @@ export function handleRanchScreenObservation(s,e,cmd){
   switch(cmd.observation){
     case 'under':text=bil("You don't see anything unusual under the iron gate.",'铁门底下看不出什么异样。');break;
     case 'knock':text=s.hasFlag(door.flag)?bil("It's already open.",'门已经开着了。'):bil("There's no answer.",'无人应门。');break;
-    case 'push':text=bil('Pushing around the screen door would accomplish nothing.','推这扇纱门无济于事。');break;
-    case 'pull':text=bil('Pulling on the screen door would have no desirable effect.','拉这扇纱门也没什么用。');break;
+    case 'push':text=door===ironGate?bil("Pushing around the iron gate wouldn't do anything useful.",'推这扇铁门也没什么用。'):
+      bil('Pushing around the screen door would accomplish nothing.','推这扇纱门无济于事。');break;
+    case 'pull':text=door===ironGate?bil("Pulling on the iron gate wouldn't do anything useful.",'拉这扇铁门也没什么用。'):
+      bil('Pulling on the screen door would have no desirable effect.','拉这扇纱门也没什么用。');break;
     case 'inspect':
     case 'over':
       if(!door)text=bil('The stone wall is three or four feet high. It completely surrounds the ranch house.','石墙高三四英尺，把牧场房屋围了一圈。');
@@ -104,7 +110,8 @@ export function handleRanchScreenObservation(s,e,cmd){
       text=door===ironGate&&!s.hasFlag(door.flag)?closed(door):limited;
       break;
     case 'listen':text=bil('At the moment, the '+name+' is silent.','此刻，'+cn+'没有动静。');break;
-    case 'climb':text=bil('The stone wall is too narrow for such gymnastics.','石墙太窄了，容不得你这样攀爬。');break;
+    case 'climb':text=door===ironGate?bil("That's impossible.",'那不可能。'):
+      bil('The stone wall is too narrow for such gymnastics.','石墙太窄了，容不得你这样攀爬。');break;
     case 'touch':text=bil("Fiddling with the "+name+" wouldn't do anything useful.",'摆弄'+cn+'也没什么用。');break;
     case 'search':text=bil("You don't see anything unusual.",'你没看出什么异样。');break;
     default:return false;

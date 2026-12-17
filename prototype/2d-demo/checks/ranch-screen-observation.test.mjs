@@ -2,6 +2,64 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPrologueSession} from '../engine-adapter.js';
 import {parseRanchScreenObservation} from '../ranch-screen-observation.js';
+import {cornerChoices} from '../ranch-yard-observation.js';
+import {ranchDoorObservationChoices,ranchDoorDetailNoun,doorDetailPosition} from '../ranch-door-inspection.js';
+
+test('牧场铁门特写避让人物和两侧地点名',()=>{
+  for(const room of ['nw_ranch','back_yard'])for(const portrait of [false,true]){
+    for(const width of [125,167,206])for(const px of [120,142,205,236,251,308]){
+      const {x,y}=doorDetailPosition(room,px,width,portrait);
+      assert.ok(x>px+13||x+width<px-13);
+      assert.ok(x>0&&x+width<480);
+      if(!portrait)assert.ok(y>40||(room==='nw_ranch'?x+width<400:x>80));
+    }
+  }
+});
+
+test('由浅坑抵达牧场，望向公路、远塔与门口只观察不走路',async()=>{
+  const engine=createPrologueSession(),messages=[];
+  engine.ui.text=line=>messages.push(line);
+  await engine.transitionChapter({to:'desert',roomCandidates:['shallow_crater']});
+  await engine.processInput('se');
+  const s=engine.state;
+  assert.equal(s.room,'nw_ranch');
+  const [road,gate]=cornerChoices(s,'look'),[tower]=cornerChoices(s,road.command);
+  for(const [cmd,re] of [[road.command,/paved road that way/],[gate.command,/iron gate that way/],
+    [tower.command,/gray finger/],['look nw',/paved road/],['向东南看',/iron gate/],['look north',/desert that way/]]){
+    const before=s.turns;
+    messages.length=0;await engine.processInput(cmd);
+    assert.match(messages.join(' '),re,cmd);
+    assert.equal(s.turns,before+1);assert.equal(s.room,'nw_ranch');
+  }
+  assert.equal(s.hasFlag('back_yard_iron_gate_open'),false);
+  assert.equal(parseRanchScreenObservation(s,'look behind screen door'),null);
+  assert.deepEqual(cornerChoices({room:'back_yard'},'look'),[]);
+});
+
+test('铁门两侧共用门态，门外推拉、俯视和看门后不自动开门',async()=>{
+  const {engine,act}=await fromBedroom(),room='nw_ranch',yard='back_yard';
+  await act('open screen door','spare_room');
+  await act('w',yard);await act('open iron gate',yard);await act('nw',room);
+  const peek='look through iron gate';
+  const under=ranchDoorObservationChoices(engine.state,peek).find(o=>o.id==='yard-gate-under');
+  assert.equal(under.command,'look under gate');
+  assert.equal(ranchDoorDetailNoun(engine.state,under.command),'iron gate');
+  for(const open of [true,false]){
+    if(!open)await act('close gate',room);
+    for(const cmd of [peek,'look behind gate','探看门后铁门'])
+      assert.match(await act(cmd,room),open?/Little can be seen/:/iron gate is closed/);
+    assert.match(await act(under.command,room),/under the iron gate/);
+    assert.match(await act('look over gate',room),open?/iron gate is open/:/iron gate is closed/);
+    for(const cmd of ['push gate','pull gate','拉铁门'])
+      assert.match(await act(cmd,room),/anything useful/);
+    assert.match(await act('climb gate',room),/impossible/);
+    assert.equal(engine.state.hasFlag('back_yard_iron_gate_open'),open);
+    await engine.deserialize(engine.serialize());
+  }
+  await act('se',room,0);await act('in',room,0);
+  await act('open gate',room);await act('se',yard);await act('close gate',yard);
+  await act('nw',yard,0);
+});
 
 async function fromBedroom(){
   const engine=createPrologueSession(), messages=[];

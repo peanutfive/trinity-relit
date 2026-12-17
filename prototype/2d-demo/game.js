@@ -68,6 +68,7 @@ import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
 import {drawBedroomMarkDetail,drawRanchMapDetail} from './ranch-bedroom-layout.js';
 import {bankChoices} from './reservoir-entry.js';
 import {wallChoice} from './ranch-wall.js';
+import {cornerChoices} from './ranch-yard-observation.js';
 import {wallArrival} from './ranch-wall-motion.js';
 import {ranchDoorDetailNoun,ranchDoorObservationChoices,drawRanchDoorDetail} from './ranch-door-inspection.js';
 import {desertClockView,desertFlarePageStage} from './desert-clock.js';
@@ -874,7 +875,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
       const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices];
+        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
@@ -1976,7 +1977,21 @@ function render() {
   if(focusedItem==='ranch-wall-map' && renderRoom==='spare_room' && pages.length)
     drawRanchMapDetail(ctx,propImage,wallMapPortrait.matches);
   if(['screen door','iron gate','outer door','front door','left door'].includes(focusedItem) && pages.length && !crossing)
-    drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches);
+    drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches,lastCommand==='look under gate',player.x);
+  if(renderRoom==='nw_ranch'&&pages.length&&!inventoryOpen&&!crossing&&lastCommand==='examine tower'&&!desertFlare){
+    const sand=propImage(scenes.shallow_crater.background.image);
+    if(sand?.naturalWidth){
+      const x=player.x<240?255:17,y=x>240&&!wallMapPortrait.matches?43:13;
+      ctx.save();
+      ctx.fillStyle='#282317';ctx.fillRect(x-2,y-2,212,120);
+      ctx.strokeStyle='#b79b71';ctx.lineWidth=.75;ctx.strokeRect(x-1,y-1,210,118);
+      ctx.beginPath();ctx.rect(x,y,208,116);ctx.clip();
+      ctx.translate(x+104,y);ctx.scale(1.55,1.55);ctx.translate(-112,0);
+      ctx.drawImage(sand,0,0,480,288);drawShallowCrater(ctx,-1);
+      drawCraterDawn(ctx,renderState);
+      ctx.restore();
+    }
+  }
   if(renderRoom==='assembly_room'&&pages.length&&!inventoryOpen&&['examine paper','examine workbench'].includes(lastCommand)&&paperItems(engine.state).length)
     drawPaperDetail(ctx,engine.state,drawStoryProp);
   if(renderRoom==='base_of_tower'&&pages.length&&!inventoryOpen){

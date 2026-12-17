@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T291、T292。原版 t269-reclimb/ranch-gate-open-shut.json、ranch-gate-directions.json。t292-accepted 与 t291t292-audit-verified 桌面和触屏各 37 条。首轮铁门特写盖住人，已按站位换边并复测。第 297 回合开门，301 进后院，303 返回关门。第 323 回合回浅坑，取铲后再出发时限在路上到达，恢复至 05:26:45。二维 1216 项，仓库 95 项，章节和 149 场景 362 热点 586 出口通过，真值仍有旧 42 项偏差。接续 t292-accepted/yard-from-corner 第 301 回合，原版记录 t269-reclimb/backyard-views.json 和 backyard-screen-open-shut.json。
+
 2026-12-18，T289、T290。t269-reclimb/crater-spade-time.json 核对试挖时钟。t290-accepted 与 t289t290-audit-clear 桌面各 25 条，触屏各 24 条。第 264 回合出发，经第 288 回合牧场、第 308 回合浅坑回到铲子旁。修正桌面第 311 回合低头查看时走鹃被挡，按实际位置避让对话框。二维 1213 项，仓库 95 项，章节及 149 场景 362 热点 586 出口通过，出口真值仍有旧 42 项偏差。接续 t290-accepted/ranch-without-spade 第 288 回合，以及 t288-accepted/ranch-return 第 291 回合。原版记录 t269-reclimb/approaching-ranch.json、ranch-gate-directions.json 和 ranch-gate-open-shut.json。
 
 2026-12-18，T287、T288。t269-reclimb/shallow-crater-check.json、shallow-crater-views.json 核实浅坑原文与方向。修复西北来路标成塔南、按 D 无法走出弯道，给远塔增加侧光。t287t288-audit-verified 和 t288-accepted 桌面各 27 条，触屏各 25 条。搜寻时 0.93 秒在坑内弯腰，2.10 秒已回到路上。t288-roads 桌面 36 条、触屏 34 条。二维 1211 项，仓库 95 项，章节及 149 场景 362 热点 586 出口通过，出口真值仍有旧 42 项差异。下一批由 t288-accepted 的 after-search 第 264 回合及 last-search 第 335 回合接续，记录在 t269-reclimb/crater-spade-time.json 与 crater-spade-floor.json。
