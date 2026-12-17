@@ -20,7 +20,7 @@ const towardFrontDoor=[
   ['s','kitchen',[229,219],[229,255]],['e',inside,[394,158],[438,158]],
 ];
 
-export async function playRoomWindow({device,evidence,load,saveReload,state,page,point,until,shot,menu,click,drain,records,walkWithKeys,walk,approaches,cross,watch}){
+export async function playRoomWindow({device,evidence,load,saveReload,state,page,point,until,shot,menu,click,drain,records,walkWithKeys,walk,approaches,cross,watch,tick,markerAt}){
   const touch=device==='touch';
   let baseline;
   async function start(folder,name,room=deck,glasses='inventory',{shared=false,...options}={}){
@@ -137,6 +137,11 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
         if(touch)await point(...threshold);else await walkWithKeys(before.room,[threshold]);
       },{to});
     }
+  }
+  if(process.argv.includes('--ranch-return')){
+    const {playRanchReturn}=await import('./browser-ranch-return.mjs');
+    return playRanchReturn({start,save,state,page,device,action,inspect,clear,click,point,shot,records,watch,
+      crossRooms,cross,tick,until,markerAt});
   }
   if(process.argv.includes('--cupboard-return')){
     const {playCupboardReturn}=await import('./browser-cupboard-return.mjs');

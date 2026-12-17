@@ -4,6 +4,7 @@ import {inaccessibleWatch,watchAtTime,freeWatchAction,handleWatchAction} from '.
 // A previous save that begins in the ranch has no reliable local clock origin.
 const arrival = 'desert_clock_arrival_turn';
 const lastFlare = 'desert_flare_seen';
+const visibleCount = 'desert_flare_count';
 const firstSecond = 4*3600 + 58*60 + 45;
 const lastMove = 124; // 05:29:45 is the last time at which the player can act.
 export const DESERT_ENDING = 'desert_time_terminal_river';
@@ -43,6 +44,15 @@ const warnings=[
   [121, bil('A third flare arcs across the sky and disappears.','第三道亮光在空中划过一道弧线，消失了。')],
 ];
 
+// The trajectory belongs to a fixed time, but the ordinal in the narration
+// counts only what the traveller has personally seen outdoors.
+const lateFirst=bil('A distant glare lights the desert! You watch as a rocket flare streaks upward, sputters prematurely and blinks out.',
+  '远处的光照亮了沙漠！你看见一枚照明弹冲上夜空，忽明忽暗地闪了片刻，提前熄灭了。');
+const finalFirst=bil('A distant glare lights the desert! You watch as a rocket flare streaks upward, arcs across the sky and disappears.',
+  '远处的光照亮了沙漠！你看见一枚照明弹冲上夜空，划出一道弧线，消失了。');
+const finalSecond=bil('A second flare arcs across the sky and disappears.','第二道亮光在空中划过一道弧线，消失了。');
+const variants=[[warnings[0][1]],[lateFirst,warnings[1][1]],[finalFirst,finalSecond,warnings[2][1]]];
+
 export function desertWaitMoves(state,startTurn,requestedMoves){
   if(!anchored(state) || skyHidden.has(state.room))return requestedMoves;
   const elapsed=startTurn-initialTurn(state);
@@ -53,19 +63,27 @@ export function desertWaitMoves(state,startTurn,requestedMoves){
 export function desertFlareStage(s){return s.counters?.[lastFlare]||0;}
 
 // A story page can contain one sentence in either language after pagination.
-const flareSentences=warnings.map(([,notice])=>notice.split(/(?<=[.!?。！？])\s*/u).filter(Boolean));
+const flareSentences=variants.map(group=>group.flatMap(notice=>notice.split(/(?<=[.!?。！？])\s*/u).filter(Boolean)));
 export function desertFlarePageStage(text){
   if(typeof text!=='string')return 0;
-  return flareSentences.findIndex(sentences=>sentences.some(line=>text.includes(line)))+1;
+  // Prefer the specific flight over the opening sentence shared by all three.
+  let stage=0,longest=0;
+  for(const [i,lines] of flareSentences.entries())for(const line of lines){
+    if(line.length>longest&&text.includes(line)){stage=i+1;longest=line.length;}
+  }
+  return stage;
 }
 
 function showFlares(s,e,startTurn,endTurn){
   if(skyHidden.has(s.room))return;
-  for(const [i,[elapsed,text]] of warnings.entries()){
+  for(const [i,[elapsed]] of warnings.entries()){
     const trigger=initialTurn(s)+elapsed;
     if(trigger>startTurn&&trigger<=endTurn&&desertFlareStage(s)<=i){
+      // Saves made before the count was recorded used the stage as the ordinal.
+      const seen=Math.min(i,s.counters?.[visibleCount]??desertFlareStage(s));
       s.setCnt(lastFlare,i+1);
-      e.print(text);
+      s.setCnt(visibleCount,seen+1);
+      e.print(variants[i][seen]);
     }
   }
 }

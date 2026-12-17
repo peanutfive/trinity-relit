@@ -164,3 +164,38 @@ test('警光动画能认出中英文分页中的独立句子，普通地名与�
   assert.equal(desertFlarePageStage('Northwest of Ranch'),0);
   assert.equal(desertFlarePageStage(desertEndingIntro({room:'nw_ranch'})),0);
 });
+
+test('室内错过第一道亮光，出门后按实际目击次数叙述，时刻和动画仍对应后两道',async()=>{
+  const {engine,act}=await enterFromIslet();
+  for(let i=0;i<105;i++)await act('look');
+  await act('w');
+  for(let i=106;i<116;i++)await act('look');
+  const second=await act('look');
+  assert.match(second,/A distant glare.*sputters prematurely/);
+  for(const line of second.split('\n').filter(l=>/flare|照明弹/.test(l)))assert.equal(desertFlarePageStage(line),2);
+  await engine.deserialize(structuredClone(engine.serialize()));
+  for(let i=117;i<120;i++)await act('look');
+  const last=await act('look');
+  assert.match(last,/A second flare/);assert.doesNotMatch(last,/A third flare/);
+  assert.equal(desertFlarePageStage(last),3);
+  assert.equal(desertClockView(engine.state).display,'5:29:00 am');
+});
+
+test('只看到最后一道亮光和一次赶路看到两道亮光分别计数，读档不重播',async()=>{
+  for(const skipped of [1,2]){
+    const {engine,act}=await enterFromIslet();
+    for(let i=0;i<(skipped===1?105:117);i++)await act('look');
+    await act('w');
+    const seen=[],e={print:t=>seen.push(t)},s=engine.state,start=s.turns;
+    s.turns=s.cnt('desert_clock_arrival_turn')+121;
+    finishDesertClock(s,e,start);
+    assert.equal(seen.length,3-skipped);
+    assert.match(seen[0],/A distant glare/);
+    assert.equal(desertFlarePageStage(seen.at(-1)),3);
+    if(skipped===2)assert.match(seen[0],/streaks upward, arcs/);
+    else assert.match(seen[1],/A second flare/);
+    await engine.deserialize(structuredClone(engine.serialize()));
+    finishDesertClock(engine.state,e,start);
+    assert.equal(seen.length,3-skipped);
+  }
+});

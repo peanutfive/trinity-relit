@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {drawDesertFlare,desertSkyPlate} from '../desert-flare-art.js';
+import {drawCraterDawn,drawDesertFlare,desertSkyPlate} from '../desert-flare-art.js';
+
+test('浅坑晨光随当地时钟变化，停留在同一回合不变，未记录当地时间的旧档保留原貌',()=>{
+  const colors=[];
+  const ctx={save(){},restore(){},createLinearGradient(){return {addColorStop(){}};},
+    fillRect(){if(typeof this.fillStyle==='string')colors.push(this.fillStyle);}};
+  drawCraterDawn(ctx,{turns:999,counters:{}});
+  assert.equal(colors.length,0);
+  for(const turns of [224,322,322])drawCraterDawn(ctx,{turns,counters:{desert_clock_arrival_turn:201}});
+  assert.notEqual(colors[0],colors[1]);assert.equal(colors[1],colors[2]);
+});
 
 function frame(stage,age,effects,portrait=false,loaded=true) {
   const calls=[], image={naturalWidth:1440,naturalHeight:864};

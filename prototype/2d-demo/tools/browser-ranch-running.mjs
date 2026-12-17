@@ -7,6 +7,7 @@ const bank='south_reservoir',corner='se_ranch',flat='highway_eastern_desert';
 // The command-line allowlist and dispatch share a single table. Only the
 // selected browser scenario is loaded.
 const scenarios=new Map([
+  ['--ranch-return',['room-window','playRoomWindow']],
   ['--cupboard-return',['room-window','playRoomWindow']],
   ['--worktable',['room-window','playRoomWindow']],
   ['--workbench',['room-window','playRoomWindow']],
@@ -107,7 +108,7 @@ export async function playRanchRunning(context){
     if(mobile)assert.equal(marker.text.includes('长按赶路'),runnable);
     return marker;
   }
-  async function cross(dir,target,entrance,foot,cost,run,approach,keys){
+  async function cross(dir,target,entrance,foot,cost,run,approach,keys,drainArrival=drain){
     const before=await state();
     const marker=await markerAt(dir,approach);
     if(mobile){
@@ -135,7 +136,7 @@ export async function playRanchRunning(context){
     const expectedFoot=Array.isArray(foot)?foot:foot[s.room];
     assert.deepEqual([s.player.x,s.player.y],expectedFoot);assert.equal(s.score,before.score);
     assert.deepEqual(s.inventory,before.inventory);assert.ok(s.roadrunner.visible);assert.equal(s.roadrunner.birdRoom,s.room);
-    const lines=await drain();await watch();
+    const lines=await drainArrival();await watch();
     records.push({command,from:before.room,to:s.room,delta:cost,turns:s.turns,time:s.desertClock?.display??null,entrance:expectedEntrance,foot:expectedFoot});
     return lines;
   }

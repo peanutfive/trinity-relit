@@ -13,11 +13,48 @@ function point(path,t) {
     +3*u*t*t*path[2][axis]+t*t*t*path[3][axis]);
 }
 
+// The crater plate has a bright blue horizon. Keep the road legible under
+// the same predawn sky as the tower, without tinting the text or the compass.
+export function drawCraterDawn(ctx,state){
+  const origin=state.counters?.desert_clock_arrival_turn;
+  if(!Number.isSafeInteger(origin)||!Number.isFinite(state.turns))return;
+  const dawn=Math.min(1,Math.max(0,(state.turns-origin)/124));
+  ctx.save();
+  ctx.globalCompositeOperation='multiply';
+  const light=ctx.createLinearGradient(0,0,0,288);
+  light.addColorStop(0,'#69637c');
+  light.addColorStop(.13,'#a18ca1');
+  light.addColorStop(.33,'#b79b9c');
+  light.addColorStop(.78,'#d2b9af');
+  light.addColorStop(1,'#bca4a3');
+  ctx.fillStyle=light;ctx.fillRect(0,0,480,288);
+  ctx.globalCompositeOperation='source-over';
+  const haze=ctx.createLinearGradient(0,0,0,123);
+  haze.addColorStop(0,'#22293999');
+  haze.addColorStop(.29,'#c27a574a');
+  haze.addColorStop(1,'#43395100');
+  ctx.fillStyle=haze;ctx.fillRect(0,0,480,123);
+  ctx.fillStyle='rgba(30,33,61,'+(.26-.2*dawn)+')';
+  ctx.fillRect(0,0,480,288);
+  ctx.restore();
+}
+
 export function drawDesertFlare(ctx,loadImage,stage,age,effects=true,portrait=false) {
   const path=paths[stage];
   if(!path)return false;
   const sky=loadImage(desertSkyPlate);
   if(!sky?.naturalWidth)return false;
+  const life=stage===2?1.12:1.70;
+  const t=effects?Math.max(.03,Math.min(1,age/life)):.70;
+  // One slow sweep across the scene. The short second flight fades sooner.
+  if(effects&&age>0&&age<life){
+    const [px,py]=point(path,t);
+    const glow=ctx.createRadialGradient(px*2.3,py,4,px*2.3,py,285);
+    glow.addColorStop(0,'#ffd690');glow.addColorStop(1,'#f1ae5a00');
+    ctx.save();ctx.globalCompositeOperation='screen';
+    ctx.globalAlpha=.25*Math.sin(Math.PI*t);
+    ctx.fillStyle=glow;ctx.fillRect(0,0,480,288);ctx.restore();
+  }
   const w=portrait?265:215,h=w*86/208,x=(480-w)/2,y=portrait?18:11;
   ctx.save();
   ctx.fillStyle='#24271f';ctx.fillRect(x-2,y-2,w+4,h+4);
@@ -25,8 +62,6 @@ export function drawDesertFlare(ctx,loadImage,stage,age,effects=true,portrait=fa
   ctx.translate(x,y);ctx.scale(w/208,h/86);
   ctx.drawImage(sky,2*sky.naturalWidth/480,3*sky.naturalHeight/288,
     208*sky.naturalWidth/480,86*sky.naturalHeight/288,0,0,208,86);
-  const life=stage===2?1.12:1.70;
-  const t=effects?Math.max(.03,Math.min(1,age/life)):.70;
   const alpha=effects?Math.max(0,Math.min(1,(life+.38-age)/.38)):1;
   if(alpha>0){
     const tail=Math.max(0,t-.32);

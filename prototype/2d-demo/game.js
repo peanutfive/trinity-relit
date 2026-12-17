@@ -56,7 +56,7 @@ import {wallChoice} from './ranch-wall.js';
 import {wallArrival} from './ranch-wall-motion.js';
 import {ranchDoorDetailNoun,ranchDoorObservationChoices,drawRanchDoorDetail} from './ranch-door-inspection.js';
 import {desertClockView,desertFlarePageStage} from './desert-clock.js';
-import {drawDesertFlare,desertSkyPlate} from './desert-flare-art.js';
+import {drawCraterDawn,drawDesertFlare,desertSkyPlate} from './desert-flare-art.js';
 import {drawDoorMarks,drawDoorWritingDetail} from './ranch-door-writing.js';
 import { rememberIndoorDrops } from './ranch-floor-items.js';
 import {rememberSkeletonKeyDrop} from './ossuary-key-layout.js';
@@ -370,6 +370,7 @@ function reset() {
 
 function updateLabels(roomId=engine.state.room) {
   $('.location').classList.toggle('clear-left-landmark',roomId==='bedroom'||roomId==='back_yard');
+  $('.location').classList.toggle('clear-northwest-road',roomId==='nw_ranch');
   const room = engine.rooms[roomId];
   const labelState=previousScene?.room===roomId && engine.state.room!==roomId ? previousScene : engine.state;
   const aboard=roomId==='the_river' && ferryView(labelState).onboard;
@@ -1593,6 +1594,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='shallow_crater')drawCraterDawn(ctx,renderState);
   drawRanchWindow(ctx,renderRoom);
   if(renderRoom==='assembly_room')paintTable(ctx,engine.state,drawStoryProp,story.currentEvent==='ranch_paper_roll'?story.elapsed:null);
   drawHallwayAir(ctx,renderRoom,clock,preferences.video.effects);
