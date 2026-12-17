@@ -736,7 +736,9 @@ async function command(input, actions = [], observedId = null) {
     let companion=null;
     if(['desert','ranch','islet'].includes(destination.chapter)){
       if(!moved&&destination.chapter==='ranch')
-        settleAfterExchange(before,destination,navigationScene(),player,objects());
+        settleAfterExchange(before,destination,navigationScene(),player,objects(),
+          destination.turns>before.turns&&(input==='show bandage to roadrunner'||
+            input==='point at bandage'&&destination.itemAt('bandage')==='ranch_basin'));
       const priorBird=roadrunnerView(before),currentBird=roadrunnerView(destination);
       if(priorBird.birdRoom!==currentBird.birdRoom || priorBird.joined!==currentBird.joined || priorBird.alreadyCrossed!==currentBird.alreadyCrossed)
         companion=recordCompanionArrival(before,destination,navigationScene(),player,moved?lastArrival?.entrance:null,objects());

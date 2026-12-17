@@ -23,11 +23,11 @@ const towardFrontDoor=[
 export async function playRoomWindow({device,evidence,load,saveReload,state,page,point,until,shot,menu,click,drain,records,walkWithKeys,walk,approaches}){
   const touch=device==='touch';
   let baseline;
-  async function start(folder,name,room=deck){
+  async function start(folder,name,room=deck,glasses='inventory'){
     const file=join(evidence,folder,device+'-'+name+'.json');
     baseline=JSON.parse(await readFile(file)).engine.state;
     assert.equal(baseline.room,room);
-    assert.equal(baseline.itemLoc.binoculars,'inventory');
+    assert.equal(baseline.itemLoc.binoculars,glasses);
     await load(file);
     return baseline;
   }
@@ -142,6 +142,11 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     const {playScreenHall}=await import('./browser-screen-hall.mjs');
     return playScreenHall({towardBedroom,start,save,load,state,action,inspect,windowLens,equip,clear,
       click,shot,point,crossRooms});
+  }
+  if(process.argv.includes('--bird-cloth')){
+    const {playBirdCloth}=await import('./browser-bird-cloth.mjs');
+    return playBirdCloth({start,save,load,state,action,clear,click,shot,page,device,point,
+      until,menu,walkWithKeys});
   }
   if(process.argv.includes('--basin-detail')){
     const {playBasinDetail}=await import('./browser-basin-detail.mjs');

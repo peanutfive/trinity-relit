@@ -1,7 +1,7 @@
 import { birdGifts,carriedByRoadrunner,roadrunnerView } from './roadrunner-story.js';
 import {nearbyDrop} from './ranch-floor-items.js';
 import { rememberPossessionDrop,positionPossessionDrop } from './loose-items.js';
-import { findPath, isSegmentWalkable } from './world.js';
+import {exitDistance as distanceToExit,findPath,isSegmentWalkable} from './world.js';
 
 export const TOWER_BOX={x:185,y:171,width:34,height:14,perch:[178,161],gem:[190,161],stand:[193,179],sand:[164,179]};
 const islandPerch=[374,52];
@@ -50,18 +50,22 @@ export function companionHotspots(state,layout,{heldItem=null}={}){
   return objects;
 }
 
+function distanceToPassage(scene){
+  const doors=Object.entries(scene.exitAnchors||{}).map(([dir,[x,y]])=>({x,y,span:scene.exitSpans?.[dir]}));
+  // Crossing can happen along the entire threshold, including both jambs.
+  return ([x,y])=>Math.min(Infinity,...doors.map(door=>distanceToExit(door,{x,y})));
+}
 // Choose the bird's feet once on arrival. Ordinary pixel movement and reloads
 // keep them fixed. Leave both the traveller and the neighbouring passage clear.
 function settleNear(scene,player,hotspots){
   const busy=hotspots.filter(o=>o.id!==birdId && Number.isFinite(o.x));
   const gifts=busy.some(o=>beakItems.includes(o.itemId));
-  const doors=Object.values(scene.exitAnchors||{});
+  const exitDistance=distanceToPassage(scene);
   const offsets=[[25,9],[-25,9],[30,0],[-30,0],[31,15],[-31,15],[24,-7],[-24,-7],[9,22],[-9,22],[0,19],[0,-22]];
   const reachable=offsets.map(([dx,dy])=>[Math.round(player.x+dx),Math.round(player.y+dy)])
     .filter(p=>isSegmentWalkable(scene,player,p));
   // On diagonal paths the nearest clear footprint can sit inside the
   // return exit. Look along the path before settling for that position.
-  const exitDistance=([x,y])=>Math.min(Infinity,...doors.map(([ex,ey])=>Math.hypot(x-ex,y-ey)));
   if(!reachable.some(p=>exitDistance(p)>=30&&Math.abs(p[0]-player.x)>=21)){
     for(const dx of [-28,28,-36,36])for(const dy of [-15,15,-24,24]){
       const at=[Math.round(player.x+dx),Math.round(player.y+dy)];
@@ -104,13 +108,14 @@ function fetched(before,state){
 }
 // F can be pressed on the exact footprint of the bird. After the exchange,
 // leave enough space to distinguish it from the traveller and the gifts.
-export function settleAfterExchange(before,state,scene,player,objects){
+export function settleAfterExchange(before,state,scene,player,objects,showing=false){
   if(before.room!==state.room||state.chapter!=='ranch')return;
-  if(carriedByRoadrunner(before)===carriedByRoadrunner(state)&&!fetched(before,state))return;
+  if(!showing&&carriedByRoadrunner(before)===carriedByRoadrunner(state)&&!fetched(before,state))return;
   const bird=objects.find(o=>o.id===birdId);
   if(!bird)return;
   const gifts=objects.filter(o=>beakItems.includes(o.itemId));
-  if(Math.hypot(bird.x-player.x,bird.y-player.y)>=21&&gifts.every(o=>Math.hypot(bird.x-o.x,bird.y-o.y)>=18))return;
+  const clearOfHero=Math.abs(bird.x-player.x)>=21||bird.y>=player.y+21||bird.y<=player.y-43;
+  if(clearOfHero&&distanceToPassage(scene)([bird.x,bird.y])>=25&&gifts.every(o=>Math.hypot(bird.x-o.x,bird.y-o.y)>=18))return;
   const [x,y]=settleNear(scene,player,objects);
   state.setCnt('runner_foot_x_'+state.room,x);
   state.setCnt('runner_foot_y_'+state.room,y);
@@ -136,10 +141,10 @@ export function recordCompanionArrival(before,state,scene,player,entrance,object
 
 function deliveryPoint(player,scene,occupied,bird){
   const clear=o=>o&&(Math.abs(o.x-player.x)>=12||o.y>player.y+8||o.y<player.y-43);
-  const exits=Object.values(scene.exitAnchors||{});
+  const exitDistance=distanceToPassage(scene);
   // Leave room for the player to approach from either side without
   // brushing the neighbouring passage or clicking its route marker.
-  const nearExit=p=>exits.some(([x,y])=>Math.hypot(x-p.x,y-p.y)<36);
+  const nearExit=p=>exitDistance([p.x,p.y])<36;
   const preferred=nearbyDrop(player,scene,bird?[...occupied,bird]:occupied);
   if(clear(preferred)&&!nearExit(preferred)&&Math.hypot(preferred.x-player.x,preferred.y-player.y)<24)return preferred;
   // The road can turn between the eight standard drop directions. Search
@@ -149,7 +154,7 @@ function deliveryPoint(player,scene,occupied,bird){
     const a=i*Math.PI/12;
     const at={x:Math.round(player.x+r*Math.cos(a)),y:Math.round(player.y+r*Math.sin(a))};
     if(!clear(at)||occupied.some(o=>Math.hypot(o.x-at.x,o.y-at.y)<17))continue;
-    if(exits.some(([x,y])=>Math.hypot(x-at.x,y-at.y)<21))continue;
+    if(exitDistance([at.x,at.y])<21)continue;
     if(!isSegmentWalkable(scene,player,at))continue;
     if(!nearExit(at))return at;
     fallback??=at;

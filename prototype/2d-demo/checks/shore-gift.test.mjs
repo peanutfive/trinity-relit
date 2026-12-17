@@ -7,7 +7,7 @@ import {recordCompanionArrival,settleAfterExchange,rememberCompanionDrops} from 
 import {getHotspots} from '../interaction-catalog.js';
 import {keyboardInteraction} from '../interaction-context.js';
 import {SCENES} from '../scene-manifest.js';
-import {isBlocked} from '../world.js';
+import {exitDistance,isBlocked} from '../world.js';
 import {birdChoices} from '../ranch-bird-offer.js';
 
 const bank='south_reservoir',beak='roadrunner_beak',request='ask roadrunner for ruby',give='give ruby to roadrunner';
@@ -233,11 +233,69 @@ test('从南岸带走鹃进浴室，索要不移动池中物，明确指令只�
   const count=s.cnt('runner_fetch_count');
   await play(g,'roadrunner, take bandage',/drops the ruby, picks up the bandage and deposits it at your feet/,0);
   assert.equal(s.cnt('runner_fetch_count'),count+1);
-  assert.ok(!choice(s).includes('roadrunner, take bandage'));
+  const options=birdChoices(s,'examine roadrunner');
+  assert.ok(!options.some(c=>c.id==='bird-basin-bandage'));
+  assert.equal(options.find(c=>c.id==='bird-fetch-bandage').command,'roadrunner, take bandage');
   const next=await restore(g.serialize());
   for(const id of ['bandage','ruby']){
     assert.equal(next.state.itemAt(id),'bathroom');
     await play(next,'take '+id,/take|pick up|Taken/);assert.ok(next.state.carrying(id));
   }
   assert.equal(next.state.itemAt('binoculars'),'ranch_basin');
+});
+
+test('浴室手势和取物指令按绷带所在位置执行，口头指令免费，展示、递给、指向各一拍',async()=>{
+  const g=await shore(),s=g.state;
+  s.take('bandage');
+  for(const cmd of [give,'nw','w','open left door','sw','w','n','n','n'])await g.processInput(cmd);
+  assert.equal(s.room,'bathroom');
+  assert.ok(choice(s).includes('show bandage to roadrunner'));
+  await play(g,'给走鹃看绷带',/cocks its head/);
+  assert.ok(s.carrying('bandage'));assert.equal(s.itemAt('ruby'),beak);
+  await play(g,'走鹃，拿绷带',/couldn't reach the bandage/,0);
+  await play(g,'give bandage to roadrunner',/drops the ruby and snatches the bandage/);
+  assert.equal(s.itemAt('bandage'),beak);assert.ok(s.inRoom('ruby'));
+  await play(g,'roadrunner, take bandage',/already has the bandage/,0);
+  await play(g,'show bandage to roadrunner',/not holding a bandage/,0);
+  await play(g,'指向绷带',/drops the bandage/);
+  const n=s.cnt('runner_fetch_count');
+  await play(g,'point at bandage',/picks up the bandage and drops/);
+  await play(g,'roadrunner, take bandage',/nods brightly, picks up the bandage and deposits/,0);
+  assert.equal(s.cnt('runner_fetch_count'),n+2);assert.ok(s.inRoom('bandage')&&s.inRoom('ruby'));
+  await play(g,'take bandage',/take the bandage/);
+  await play(g,'put bandage in sink',/in the sink/);
+  await play(g,'point at bandage',/glances at the bandage/);
+  await play(g,'give bandage to roadrunner',/not holding a bandage/,0);
+  assert.equal(s.itemAt('bandage'),'ranch_basin');assert.equal(s.cnt('runner_fetch_count'),n+2);
+  await play(g,'take bandage',/out of the sink/);
+  s.toPocket('bandage');
+  await play(g,'point at bandage',/out of your pocket/);
+  await play(g,'roadrunner, take bandage',/probably ought to take the bandage/,0);
+  await play(g,'show bandage to roadrunner',/taking the bandage out.*cocks its head/s);
+  assert.ok(s.carrying('bandage'));
+});
+
+test('浴室门前的两份落地物与走鹃让开整段门槛，展示时鸟先让开人物轮廓',async()=>{
+  const g=await shore(),s=g.state;
+  s.take('bandage');
+  for(const cmd of [give,'nw','w','open left door','sw','w','n','n','n'])await g.processInput(cmd);
+  const scene=SCENES.bathroom,exit={span:scene.exitSpans.s};
+  s.setCnt('runner_foot_x_bathroom',266);s.setCnt('runner_foot_y_bathroom',202);
+  const hero={x:264,y:212};
+  const before=()=>({room:s.room,itemLoc:{...s.itemLoc},counters:{...s.counters},visual:{player:hero,hotspots:getHotspots(s)}});
+  const start=before();
+  await g.processInput('show bandage to roadrunner');
+  settleAfterExchange(start,s,scene,hero,getHotspots(s),true);
+  assert.ok(Math.abs(bird(s).x-hero.x)>=21);
+  s.setCnt('runner_foot_x_bathroom',240);s.setCnt('runner_foot_y_bathroom',205);
+  s.moveItem('bandage',beak);s.drop('ruby');
+  s.setCnt('ruby_floor_x_bathroom',283);s.setCnt('ruby_floor_y_bathroom',212);
+  Object.assign(hero,{x:240,y:216});
+  const old=before();await g.processInput('point at bandage');
+  rememberCompanionDrops(old,s,scene);settleAfterExchange(old,s,scene,hero,getHotspots(s));
+  assert.ok(exitDistance(exit,bird(s))>=25);
+  for(const id of ['bandage','ruby']){
+    const item=getHotspots(s).find(o=>o.itemId===id);
+    assert.ok(item&&exitDistance(exit,item)>=21,id);
+  }
 });

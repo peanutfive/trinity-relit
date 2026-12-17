@@ -110,16 +110,24 @@ function basinBird(visit,t){
   return {x:mix(a.x,b.x,smooth(f)),y:mix(a.y,b.y,f)-Math.sin(f*Math.PI)*14,
     pose:'basin_leap',facing:down?(facing==='left'?'right':'left'):facing};
 }
-function greeting(before,after,mode){
+function greeting(before,after,mode,subject){
   const bird=birdPoint(before),end=birdPoint(after),player=before.visual?.player;
   if(!valid(bird)||!valid(end)||!valid(player))return null;
   if(mode==='call'){
     if(!((after.counters?.runner_call_count??0)>(before.counters?.runner_call_count??0)))return null;
   }else if(!(after.turns>before.turns))return null;
-  const side=bird.x<player.x?-1:1;
-  const motion={kind:'exchange',mode,room:before.room,id:'roadrunner',bird,player,
+  const side=end.x<player.x?-1:1;
+  const motion={kind:'exchange',mode,room:before.room,id:'roadrunner',bird,player,subject,
+    strip:mode==='point-basin'?basinItemPlacements(before).find(p=>p.id===subject):null,
     facing:side===1?'left':'right',heroFace:side===1?'right':'left',
     cargo:Object.keys(before.itemLoc??{}).find(id=>before.itemLoc[id]===beak),duration:mode==='call'?1.06:1.32};
+  if((mode==='show'||mode==='point-basin')&&distance(bird,end)>0){
+    const approach=pathTo(activeSceneLayout(before.room,before),bird,end);
+    if(approach){
+      const arrive=approach.length/speed;
+      return {...motion,approach,arrive,stand:end,duration:motion.duration+arrive};
+    }
+  }
   if(mode!=='pet')return motion;
   const scene=activeSceneLayout(before.room,before);
   if(!scene)return null;
@@ -139,10 +147,13 @@ function greeting(before,after,mode){
 export function rubyExchange(before,after,command){
   if(before.room!==after.room||after.visual?.effects===false)return null;
   const gesture=before.chapter==='ranch'?parseGesture(String(command).trim().toLowerCase()):null;
-  const held=['inventory','pocket'].includes(before.itemLoc?.ruby)&&after.itemLoc?.ruby==='inventory';
-  if(gesture==='pet'||gesture==='call'||held&&(gesture==='point'||gesture==='show'))
-    return greeting(before,after,gesture);
-  const order=exchangeOrder(command)??(gesture==='point'||gesture==='order'?{verb:gesture,id:'ruby'}:null);
+  const action=gesture?.action,subject=gesture?.noun;
+  const held=['inventory','pocket'].includes(before.itemLoc?.[subject])&&after.itemLoc?.[subject]==='inventory';
+  if(action==='pet'||action==='call'||held&&(action==='point'||action==='show'))
+    return greeting(before,after,action,subject);
+  if(action==='point'&&subject==='bandage'&&before.room==='bathroom'&&before.itemLoc?.bandage==='ranch_basin')
+    return greeting(before,after,'point-basin',subject);
+  const order=exchangeOrder(command)??(action==='point'||action==='order'?{verb:action,id:subject}:null);
   if(!order)return null;
   const {id,verb}=order,old=before.itemLoc?.[id],next=after.itemLoc?.[id];
   let mode;
@@ -214,6 +225,14 @@ function pulse(t,start,peak,release,end){
 }
 function sampleGreeting(m,t,done){
   let hero=null,bird={...m.bird,pose:'gesture',facing:m.facing},props=[];
+  if((m.mode==='show'||m.mode==='point-basin')&&m.approach){
+    if(t<m.arrive){
+      bird=atDistance(m.approach,t*speed,m.facing);setCargo(bird,m.cargo);
+      return exchangeFrame(m,bird,[],[],null,false);
+    }
+    t-=m.arrive;
+    Object.assign(bird,m.stand);
+  }
   if(m.mode==='pet'){
     if(t<m.arrive)bird=atDistance(m.approach,t*speed,m.facing);
     else if(t>=m.leave)bird=atDistance(m.retreat,(t-m.leave)*speed,m.facing);
@@ -227,15 +246,19 @@ function sampleGreeting(m,t,done){
     bird.gape=pulse(t,.21,.31,.43,.50)+pulse(t,.53,.59,.66,.76);
   }else{
     const show=m.mode==='show';
-    const angle=show ? .36*pulse(t,.28,.48,.58,.83) :
+    const angle=show&&m.subject!=='bandage' ? .36*pulse(t,.28,.48,.58,.83) :
       .20*pulse(t,.07,.20,.26,.39)-.32*pulse(t,.37,.56,.83,1.10);
     bird.headTilt=angle;
-    if(!done){
+    if(!done&&m.mode==='point-basin'){
+      const strip=m.strip;
+      hero={face:strip.x<m.player.x?'left':'right',action:'pickup',actionProgress:.5*pulse(t,0,.18,.65,1.04)};
+      bird.facing=strip.x<bird.x?'left':'right';
+    }else if(!done){
       hero={face:m.heroFace,action:'inspect',actionProgress:.5};
       // These are the two palms measured on the directional inspect frames.
       const left=m.heroFace==='left';
-      props.push({itemId:'ruby',x:m.player.x+(left?-4.8:4.8),
-        y:m.player.y-(left?26.1:24.8),width:3.8,depthY:m.player.y+.4});
+      props.push({itemId:m.subject,x:m.player.x+(left?-4.8:4.8),
+        y:m.player.y-(left?26.1:24.8),width:m.subject==='bandage'?8:3.8,depthY:m.player.y+.4});
     }
   }
   if(done){bird.pose='idle';hero=null;}

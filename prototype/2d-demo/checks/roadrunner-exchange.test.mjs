@@ -160,6 +160,24 @@ test('手中宝石始终在掌心；展示时点头，指向它时先看，再�
   }
 });
 
+test('展示绷带只在手上出现灰布，指向池中灰布时手中没有复制品，鸟喙仍叼原物',()=>{
+  const before=snap(beak,20),after=snap(beak,21);
+  before.room=after.room='bathroom';
+  before.itemLoc.bandage=after.itemLoc.bandage='inventory';
+  const show=rubyExchange(before,after,'给走鹃看绷带');
+  const held=sampleExchange(show,.65);
+  assert.deepEqual(held.props.map(p=>p.itemId),['bandage']);
+  assert.equal(held.bird.beakItem,'ruby');assert.ok(held.bird.headTilt<-.25);
+  assert.ok(!sampleExchange(show,show.duration).props.length);
+  before.itemLoc.bandage=after.itemLoc.bandage='ranch_basin';
+  const point=rubyExchange(before,after,'point at bandage');
+  const seen=sampleExchange(point,.61);
+  assert.equal(seen.bird.beakItem,'ruby');assert.deepEqual(seen.props,[]);
+  assert.equal(seen.hero.face,'left');assert.equal(seen.bird.facing,'left');
+  assert.equal(rubyExchange(before,before,'point at bandage'),null);
+  assert.equal(rubyExchange(before,after,'show bandage to roadrunner'),null);
+});
+
 test('指向地面或喙里的宝石先有手势；口头命令只点头，两者均从真实坐标叼回',()=>{
   const origin=floorItem('ruby',208,163);
   for(const cmd of ['指向红宝石','走鹃，拿红宝石','roadrunner, take ruby']){

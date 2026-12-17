@@ -46,6 +46,15 @@ export function birdChoices(s,input){
   const id=cargo(s),bird=input==='examine roadrunner';
   if(!bird&&!(birdGifts.includes(id)&&input==='examine '+names[id][0]))return [];
   const choices=[];
+  if(bird&&s.room==='bathroom'){
+    const cloth=s.itemAt('bandage');
+    if(s.carrying('bandage')||s.inPocket('bandage'))
+      choices.push({id:'bird-show-bandage',label:'亮出绷带',command:'show bandage to roadrunner'});
+    if([beak,'ranch_basin',s.room].includes(cloth))
+      choices.push({id:'bird-point-bandage',label:'指向绷带',command:'point at bandage'});
+    if(s.inRoom('bandage'))
+      choices.push({id:'bird-fetch-bandage',label:'让它叼取绷带',command:'roadrunner, take bandage'});
+  }
   if(bird)for(const other of ['bandage','binoculars']){
     if(inBasin(s,other))choices.push({id:'bird-basin-'+other,label:'让它叼取'+names[other][1],command:'roadrunner, take '+other});
   }
@@ -56,7 +65,7 @@ export function birdChoices(s,input){
       {id:'bird-request-'+id,label:'开口索回',command:'ask roadrunner for '+name});
   }
   if(bird)for(const other of birdGifts){
-    if(!s.inRoom(other))continue;
+    if(!s.inRoom(other)||(s.room==='bathroom'&&other==='bandage'))continue;
     choices.push({id:'bird-request-'+other,label:'请它捡回'+names[other][1],command:'ask roadrunner for '+names[other][0]});
   }
   return choices;
@@ -79,12 +88,14 @@ export function gestureChoices(s,input){
   return choices;
 }
 export function parseGesture(t){
-  if(/^(?:point at (?:the )?ruby|指向红宝石)$/.test(t))return 'point';
-  if(/^(?:show (?:the )?ruby to (?:the )?roadrunner|给走鹃看红宝石)$/.test(t))return 'show';
-  if(/^(?:(?:touch|pet) (?:the )?roadrunner|摸摸走鹃|抚摸走鹃)$/.test(t))return 'pet';
-  if(/^(?:listen to (?:the )?roadrunner|倾听走鹃)$/.test(t))return 'listen';
-  if(/^(?:(?:call|hello) (?:the )?roadrunner|呼唤走鹃)$/.test(t))return 'call';
-  if(/^(?:roadrunner, *take (?:the )?ruby|走鹃[，,]拿红宝石)$/.test(t))return 'order';
+  const point=t.match(/^point at (?:the )?(ruby|bandage)$/)||t.match(/^指向(红宝石|绷带|布条)$/);
+  if(point)return {action:'point',noun:itemNames[point[1]]};
+  const show=t.match(/^show (?:the )?(ruby|bandage) to (?:the )?roadrunner$/)||t.match(/^给走鹃看(红宝石|绷带|布条)$/);
+  if(show)return {action:'show',noun:itemNames[show[1]]};
+  if(/^(?:(?:touch|pet) (?:the )?roadrunner|摸摸走鹃|抚摸走鹃)$/.test(t))return {action:'pet',noun:'roadrunner'};
+  if(/^(?:listen to (?:the )?roadrunner|倾听走鹃)$/.test(t))return {action:'listen',noun:'roadrunner'};
+  if(/^(?:(?:call|hello) (?:the )?roadrunner|呼唤走鹃)$/.test(t))return {action:'call',noun:'roadrunner'};
+  if(/^(?:roadrunner, *take (?:the )?ruby|走鹃[，,]拿红宝石)$/.test(t))return {action:'order',noun:'ruby'};
   return null;
 }
 // A spoken request is free. Retrieve a loose item at the player's feet,
@@ -106,9 +117,11 @@ export function requestFromBird(s,e,cmd){
   const available=basin||s.has(id)||s.inRoom(id)||(previous===id&&follower(s));
   if(!follower(s))e.print(available?missingBird:bothAbsent);
   else if(!available)e.print(id==='ruby'?noRuby:bil('The roadrunner looks perplexed.','走鹃一脸困惑。'));
-  else if(cmd.action==='order'&&previous===id)e.print(bil('The roadrunner already has the ruby.','走鹃已经叼着红宝石了。'));
-  else if(cmd.action==='order'&&s.has(id))e.print(bil("The roadrunner couldn't reach the ruby while you're holding it.",'红宝石在你手里，走鹃够不着。'));
-  else if(basin&&cmd.action==='order'&&tooLarge(id))refuseSize(e,name,cn);
+  else if(cmd.action==='order'&&previous===id)e.print(bil('The roadrunner already has the '+name+'.','走鹃已经叼着'+cn+'了。'));
+  else if(cmd.action==='order'&&tooLarge(id))refuseSize(e,name,cn);
+  else if(cmd.action==='order'&&id==='bandage'&&s.inPocket(id))
+    e.print(bil('You probably ought to take the bandage out of your pocket first.','你最好先把绷带从口袋里拿出来。'));
+  else if(cmd.action==='order'&&s.has(id))e.print(bil("The roadrunner couldn't reach the "+name+" while you're holding it.",cn+'在你手里，走鹃够不着。'));
   else if(s.has(id)||tooLarge(id)||(basin&&cmd.action!=='order'))e.print(bil('The roadrunner glances at the '+name+', turns back to you and cocks its head as if to say, "So?"',
     '走鹃瞥了眼'+cn+'，转过来歪着头看你，仿佛在问：“所以呢？”'));
   else{
@@ -132,10 +145,15 @@ export function parseRanchBirdOffer(s,raw){
   const t=raw.trim().toLowerCase();
   if(s.chapter==='ranch'){
     const fetch=t.match(/^(?:roadrunner|bird), *take (?:the )?(bandage|binoculars)$/)||t.match(/^走鹃[，,] *(?:拿|叼取)(绷带|望远镜)$/);
-    if(fetch&&inBasin(s,itemNames[fetch[1]]))return {type:'simple',verb:'ranch_request',action:'order',noun:itemNames[fetch[1]]};
-    const action=parseGesture(t);
-    if(action)return {type:'simple',verb:action==='order'?'ranch_request':'ranch_gesture',action,
-      noun:['order','show','point'].includes(action)?'ruby':'roadrunner'};
+    const clothHere=s.room==='bathroom'&&(inBasin(s,'bandage')||s.inRoom('bandage')||s.carrying('bandage')||s.inPocket('bandage')||cargo(s)==='bandage');
+    if(fetch&&s.room==='bathroom'){
+      const noun=itemNames[fetch[1]];
+      if(noun==='bandage'?clothHere:inBasin(s,noun)||s.has(noun))
+        return {type:'simple',verb:'ranch_request',action:'order',noun};
+    }
+    const gesture=parseGesture(t);
+    if(gesture&&(gesture.noun!=='bandage'||clothHere))
+      return {type:'simple',verb:gesture.action==='order'?'ranch_request':'ranch_gesture',...gesture};
     const inspect=t.match(/^(?:examine|x|look at) (?:the )?(bandage|credit card)$/)||t.match(/^(?:查看|观察)(绷带|信用卡)$/);
     if(inspect&&(s.itemAt(itemNames[inspect[1]])===beak||(follower(s)&&s.inRoom(itemNames[inspect[1]]))))
       return {type:'simple',verb:'ranch_inspect_gift',noun:itemNames[inspect[1]]};
@@ -186,7 +204,10 @@ export function freeRanchBirdOffer(s,cmd){
   if(cmd.verb==='ranch_gesture'){
     if(!follower(s))return missingBird;
     if(cmd.noun==='ruby'&&!hasRuby(s))return noRuby;
-    if(cmd.action==='show'&&!s.has('ruby'))return bil("You're not holding a ruby.",'你手里没有红宝石。');
+    if(cmd.action==='show'&&!s.has(cmd.noun)){
+      const [name,cn]=names[cmd.noun];
+      return bil("You're not holding a "+name+'.','你手里没有'+cn+'。');
+    }
     return null;
   }
   if(cmd.verb==='ranch_focus_ruby'){
@@ -203,7 +224,7 @@ export function freeRanchBirdOffer(s,cmd){
   if(cmd.noun2==='snake'&&closetView(s).snake!=='warning')return missingSnake;
   if(cmd.noun2==='roadrunner'&&!follower(s))return missingBird;
   if(cmd.verb==='ranch_offer_caged_live')return null;
-  if(cmd.noun!==body&&!s.has(cmd.noun)&&(s.inRoom(cmd.noun)||cargo(s)===cmd.noun)){
+  if(cmd.noun!==body&&!s.has(cmd.noun)&&(s.inRoom(cmd.noun)||cargo(s)===cmd.noun||inBasin(s,cmd.noun))){
     const [name,cn]=names[cmd.noun];
     return bil("You're not holding a "+name+'.','你手里没有'+cn+'。');
   }
@@ -216,15 +237,18 @@ export function freeRanchBirdOffer(s,cmd){
 export function handleRanchBirdOffer(s,e,cmd){
   if(!area(s)||!cmd)return false;
   if(cmd.verb==='ranch_gesture'){
-    if(cmd.action==='point'&&s.inPocket('ruby')){
+    if(cmd.action==='point'&&s.inPocket(cmd.noun)){
       e.print(bil("You'll have to take it out of your pocket first.",'得先把它从口袋里拿出来。'));return true;
     }
-    if(cmd.action==='show'&&s.inPocket('ruby')){
-      s.take('ruby');
-      e.print(bil('[taking the ruby out of your pocket first]','[先从口袋里取出红宝石]'));
+    if(cmd.action==='show'&&s.inPocket(cmd.noun)){
+      const [name,cn]=names[cmd.noun];
+      s.take(cmd.noun);
+      e.print(bil('[taking the '+name+' out of your pocket first]','[先从口袋里取出'+cn+']'));
     }
-    if(cmd.action==='point')return requestFromBird(s,e,{verb:'ranch_request',noun:'ruby'});
-    if(cmd.action==='show')e.print(bil('The roadrunner nods slyly when you show it the ruby.','你亮出红宝石，走鹃狡黠地点点头。'));
+    if(cmd.action==='point')return requestFromBird(s,e,{verb:'ranch_request',noun:cmd.noun});
+    if(cmd.action==='show')e.print(cmd.noun==='bandage'?
+      bil('The roadrunner cocks its head when you show it the bandage.','你亮出绷带，走鹃歪了歪脑袋。'):
+      bil('The roadrunner nods slyly when you show it the ruby.','你亮出红宝石，走鹃狡黠地点点头。'));
     if(cmd.action==='pet')e.print(bil('The roadrunner rubs its head against your leg.','走鹃用脑袋蹭了蹭你的腿。'));
     if(cmd.action==='listen')e.print(bil('At the moment, the roadrunner is silent.','这会儿，走鹃一声不吭。'));
     return true;
