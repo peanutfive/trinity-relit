@@ -14,7 +14,7 @@ export const RANCH_CLOSET_LAYOUT = {
       [[433,152],[457,173],[457,196],[435,181]],
       [[215,253],[263,253],[264,288],[215,288]],
     ],
-    obstacles:[],hiddenExitDirs:['in','out'],omitSelfExitDirs:['n','e'],
+    obstacles:[{x:273,y:81,w:54,h:18}],hiddenExitDirs:['in','out'],omitSelfExitDirs:['n','e'],
     exitAnchors:{w:[32,160],e:[447,178],n:[238,83],s:[239,273]},
     exitSpans:{s:[[225,273],[251,273]]},exitApproaches:{w:[-1,0],e:[1,0]},
     sourceArrivals:{

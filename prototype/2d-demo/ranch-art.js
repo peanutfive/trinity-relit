@@ -1,6 +1,7 @@
 import {roomWindows} from './ranch-windows.js';
 import { paintCharacter } from './character.js';
 import {drawRanchWindow} from './ranch-window-art.js';
+import {drawScrewdriver,drawPaperRoll,paperRollMotion} from './ranch-workbench-art.js';
 import {drawBasinContents} from './ranch-basin-art.js';
 import { cemeteryShroudAtlas } from './cemetery-art.js';
 import { propImage } from './art.js';
@@ -36,6 +37,10 @@ export function warmWindmillArt(room) {
   }
 }
 export function drawRanchProp(c,object) {
+  if(object.kind==='screwdriver'){
+    drawScrewdriver(c,object.x,object.y-2,-.48);
+    return true;
+  }
   if(object.kind==='ranch_snake'){
     drawClosetSnake(c,object.x,object.y,21,object.visualOptions);
     return true;
@@ -276,6 +281,7 @@ export function ranchMotion(before,after,command) {
   if(!start||!end)return null;
   if(before.chapter==='desert')return mountainLensMotion(before,after,command);
   if(before.chapter!=='ranch')return null;
+  if(from==='assembly_room'&&to===from)return paperRollMotion(before,after);
   if(from==='closet'&&to===from)return closetMotion(before,after);
   const swim=reservoirSwim(before,after);
   if(swim)return swim;
@@ -385,6 +391,7 @@ function drawLemmingJump(c,m,time){
 }
 
 export function drawRanchMotion(c,m,t,state,paint) {
+  if(m.kind==='paper_roll')return drawPaperRoll(c,m,t);
   if(m.kind==='closet_release'||m.kind==='closet_escape')return drawClosetAnimals(c,m,t);
   if(m.ascent)return drawRanchMotion(c,...returnClimbFrame(m,t));
   const {start,end}=m;

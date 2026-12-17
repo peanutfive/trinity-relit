@@ -42,7 +42,8 @@ export function standoffMotion(before,state,scene){
   add(repeat?path[2]:pause,repeat?.16:.46);
   if(!repeat){
     add(offset(-20,6),.24);
-    add(offset(20,-19),.38,22);
+    // The west and south approaches now land in front of the workbench.
+    add(offset(20,turn>0?-11:-19),.38,22);
     add(offset(52,12),.29,8);
     add(offset(21,13),.26);
     add(offset(-19,19),.35,14);

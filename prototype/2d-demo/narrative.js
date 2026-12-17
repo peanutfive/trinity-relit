@@ -223,7 +223,8 @@ export function createNarrativeDirector() {
     if(type==='door_reveal')hiddenKinds.push('door','white_door');
     if(type==='boy_startled')hiddenKinds.push('boy','teenager','dish');
     const ranch=type?.startsWith('ranch_');
-    const ranchHidesPlayer=ranch && !['ranch_lemming_jump','ranch_closet_release','ranch_closet_escape'].includes(type);
+    const ranchHidesPlayer=ranch && !['ranch_lemming_jump','ranch_closet_release','ranch_closet_escape','ranch_paper_roll'].includes(type);
+    if(type==='ranch_paper_roll')hiddenKinds.push('screwdriver');
     if(type==='ranch_closet_release')hiddenKinds.push('lemming');
     if(type==='ranch_wall_vault'&&active.elapsed>=active.motion.cut*active.duration&&queue.some(event=>event.type==='companion_follow'))hiddenKinds.push('companion_bird');
     if(type==='ranch_fall')hiddenKinds.push('binoculars');

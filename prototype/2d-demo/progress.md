@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-17，T259、T260。t258-integrated/assembly-after-windows 从第 269 回合 34 分继续。首次掀纸才滚出螺丝刀，拾取加 1 分，重拿不再给分。室内物品落点要避开角色外套，走鹃越过响尾蛇时也要避开新工作台。t260-clock、t260-windows、t260-final 双端各 36、21、28 条，独立复测 t259t260-audit-verified 各 28 条，t260-pocket 另验进出口袋。108 条原版对照通过。二维 1167 项、仓库 95 项、149 场景 349 热点 586 出口和章节检查通过，出口真值比对仍为旧有 42 项差异。接续档 t260-final/assembly-after-workbench 第 281 回合 05:18:45，35 分。
+
 2026-12-17，T257、T258。组装室脱险档 257 到 269 回合，05:12:45 到 05:15:45。地名卡在竖屏移至画幅上方；两窗的玻璃、胶带与窗扇站位仅隔 12，侧面两处互动半径收至 9，避免侧走时胶带抢玻璃。t258-integrated 和 t257t258-audit 各端 21 条，t258-kitchen 各端 44 条、t258-yard 各端 31 条。58 条原版对照通过。二维 1163 项、仓库 95 项、149 场景和章节检查通过，出口仍为 42 项旧差异。接续档 t258-integrated/assembly-after-windows，另可从 t256-verified/safe-assembly-after-second-exit 开始。
 
 2026-12-17，T255、T256。带活旅鼠和木片从 t103-crater-light/river-played 重新渡河。t255-final 导出浅坑第 224 回合档，t256-verified 及 t256-final 两端各 36 条，含 13 次存读。手表 05:04:30 到 05:12:45，计时走通，得分 31 到 34。另从浅坑逐步对照原机步行和赶路各 15 步，每拍 15 秒，前史不同仅比相对耗时。初次读牧场档会按原有逻辑登记望远镜在风车，玩家未拿取。二维 1161 项、仓库 95 项、149 场景及章节检查通过，出口仍为 42 项旧差异。后续从 t256-verified 的 safe-assembly-after-second-exit 检查竖屏地名遮窗和两扇窗的反馈。

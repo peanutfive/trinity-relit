@@ -57,6 +57,7 @@ import {parseRanchYardObservation,freeRanchYardObservation,handleRanchYardObserv
 import {requestFromBird,parseRanchBirdOffer,freeRanchBirdOffer,handleRanchBirdOffer} from './ranch-bird-offer.js';
 import {parseClosedCloset,closetFreeResponse} from './ranch-closet-story.js';
 import {parseAssemblyView,freeAssemblyView} from './ranch-sealed-window.js';
+import {parseWorkbench,freeWorkbench,handleWorkbench} from './ranch-workbench.js';
 import {parseClosetLemming,handleClosetLemming} from './closet-lemming.js';
 import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
 import {JAPAN_AIR,AIR_ENDING,advanceJapanAir,freeJapanAirAction,handleJapanAirAction,parseJapanAir} from './japan-air-story.js';
@@ -101,6 +102,8 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
+    const bench=parseWorkbench(state,text);
+    if(bench)return bench;
     const heading = runningHeading(text);
     if (heading) {
       const command = super.parse(heading);
@@ -295,6 +298,8 @@ class ExplorationEngine extends GameEngine {
   async _runCommandTurn(command) {
     if(!command)return false;
     const state = this.state;
+    const missingTool=freeWorkbench(state,command);
+    if(missingTool){this.print(missingTool);return true;}
     if (command.running && !canRunRanchDirection(state, this.currentRoom(), command.dir)) return false;
     this._shadowTurnStart=state.turns;
     this._turnStartRoom=state.room;
@@ -488,6 +493,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleWorkbench(this.state,this,command))return true;
     if(handleClosetLemming(this.state,this,command))return true;
     if(handleBankContact(this.state,this,command)){
       if(this.state.room==='underwater'&&!reservoirBottomLit(this.state))tickBreath(this.state,this);

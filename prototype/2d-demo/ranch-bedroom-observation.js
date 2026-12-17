@@ -103,6 +103,8 @@ export function floorDescription(s,ground,here=false){
   if(roadrunnerView(s).visible){
     const birdFirst=s.room==='south_reservoir'||s.hasFlag('runner_followed_to_glasses');
     let at=birdFirst&&loose.includes('binoculars')?loose.indexOf('binoculars'):loose.length;
+    if(s.room==='assembly_room'&&s.hasFlag('assembly_paper_lifted')&&!s.hasFlag('assembly_screwdriver_scored')&&loose.includes('screwdriver'))
+      at=Math.min(at,loose.indexOf('screwdriver'));
     if(s.hasFlag('runner_returned_to_ruby')&&loose.includes('ruby'))at=Math.min(at,loose.indexOf('ruby'));
     en.splice(at,0,'a roadrunner');cn.splice(at,0,'一只走鹃');
   }

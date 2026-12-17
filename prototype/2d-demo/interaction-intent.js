@@ -8,6 +8,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(!object)return null;
   const actions=object.actions||[],find=prefix=>actions.find(a=>a.command.startsWith(prefix))?.command;
   const seen=observed.has(object.id);
+  if(object.id==='ranch:item:screwdriver')return find('take ');
   // The only wood on these boards is the piece the player brought in.
   if(state.room==='closet'&&object.id==='ranch:item:splinter')return find('take ');
   if(object.kind==='jeep_boarding')return actions[0].command;

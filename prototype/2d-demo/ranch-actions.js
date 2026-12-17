@@ -5,6 +5,7 @@ import { RANCH_HOUSE_ACCESS_LAYOUT } from './ranch-house-access-layout.js';
 import { RANCH_KITCHEN_LAYOUT } from './ranch-kitchen-layout.js';
 import { RANCH_CLOSET_LAYOUT } from './ranch-closet-layout.js';
 import { closetView } from './ranch-closet-story.js';
+import {benchTargets} from './ranch-workbench.js';
 import { companionHotspots } from './roadrunner-layout.js';
 import { RANCH_EAST_YARDS_LAYOUT } from './ranch-east-yards-layout.js';
 import { RANCH_DECK_LAYOUT } from './ranch-deck-layout.js';
@@ -118,6 +119,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   // The player can feel for the only door in the dark. Loose objects have
   // no visible target until light reaches the boards again.
   if(state.room==='closet' && !closetView(state).lit)return objects;
+  if(state.room==='assembly_room')objects.push(...benchTargets());
   if(state.room==='closet' && !closetView(state).doorOpen){
     // Keep the handle and the loose items ahead of the painted surfaces.
     objects.push({id:'closet:lintel',kind:'ranch_view',label:'门板',baked:true,pointerOnly:true,

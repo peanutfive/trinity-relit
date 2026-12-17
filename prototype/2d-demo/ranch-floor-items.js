@@ -24,7 +24,7 @@ export function indoorFloorPoint(state, id, anchor) {
   return legacyFloorPoint(id, anchor,state.room);
 }
 
-export function nearbyDrop(player, scene, occupied) {
+export function nearbyDrop(player, scene, occupied,keepVisible=false) {
   const [dx, dy] = direction[player.face] || direction.down;
   const exits = Object.values(scene.exitAnchors || {});
   // Start in front of the player, then try both sides and finally behind them.
@@ -33,6 +33,8 @@ export function nearbyDrop(player, scene, occupied) {
       const angle = turn * Math.PI / 4;
       const x = Math.round(player.x + radius * (dx * Math.cos(angle) - dy * Math.sin(angle)));
       const y = Math.round(player.y + radius * (dx * Math.sin(angle) + dy * Math.cos(angle)));
+      // A valid floor point can still be hidden by the traveller's coat.
+      if(keepVisible&&y<=player.y+2&&y>=player.y-60&&Math.abs(x-player.x)<18)continue;
       if (occupied.some(other => Math.hypot(x - other.x, y - other.y) < 17)) continue;
       if (exits.some(([ex, ey]) => Math.hypot(x - ex, y - ey) < 21)) continue;
       if (isSegmentWalkable(scene, player, { x, y })) return { x, y };
@@ -43,13 +45,15 @@ export function nearbyDrop(player, scene, occupied) {
 
 export function rememberIndoorDrops(before, state, scene) {
   if (state.chapter !== 'ranch' || !interiors.has(state.room) || before.room !== state.room) return;
-  const dropped = state.roomItems().filter(id => Object.hasOwn(ITEMS, id) && possessions.has(before.itemLoc[id]));
+  const revealed=state.room==='assembly_room'&&state.hasFlag('assembly_paper_lifted')&&!before.flags?.includes('assembly_paper_lifted');
+  const dropped = state.roomItems().filter(id => Object.hasOwn(ITEMS, id) &&
+    (possessions.has(before.itemLoc[id]) || revealed&&id==='screwdriver'));
   if (!dropped.length) return;
   const occupied = before.visual.hotspots.filter(object =>
     before.itemLoc[object.itemId] === state.room && state.inRoom(object.itemId));
   for (const id of dropped) {
     const key = `ranch_floor_${state.room}_${id}`;
-    let point = nearbyDrop(before.visual.player, scene, occupied);
+    let point = nearbyDrop(before.visual.player, scene, occupied,true);
     if (!point) {
       const oldSpots = catalogue.map(candidate => legacyFloorPoint(candidate, scene.looseAnchor,state.room));
       point = oldSpots.find(p => occupied.every(other => Math.hypot(p.x - other.x, p.y - other.y) >= 15))
