@@ -52,6 +52,8 @@ import {ladderChoices,TOWER_ENDING,guardedDescent,descentQuestion,descentDecline
 import {landingPlate,headlightsPage,drawHeadlights} from './tower-lights-art.js';
 import {towerWatch,watchChoices} from './tower-watch.js';
 import {towerCue,drawTowerWatch} from './tower-watch-art.js';
+import {bulbChoices} from './shack-bulb.js';
+import {bulbMotion,bulbFrame,drawBulb} from './shack-bulb-art.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import {basinChoices,porcelainDetail} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
@@ -252,6 +254,10 @@ let basinDrain=null;
 let desertFlare=null;
 let headlights=null;
 let towerMoment=null;
+let lampMotion=null;
+function currentBulb(s){
+  return bulbFrame(s,preferences.video.effects?lampMotion:null,clock);
+}
 const sceneDetails=new Set(['cottage-wall-map','ranch-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate','outer door','front door','left door','snapshot']);
 let walkPath = [];
 let walkTarget = null;
@@ -344,6 +350,7 @@ function reset() {
   director = createNarrativeDirector();
   resetWabeArt();
   resetBookmarkMotion();
+  lampMotion=null;
   eastGateSwing=null;
   gardenFlight=null;
   resetCageFlight();
@@ -799,6 +806,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         companion={kind:'optics'};
     }
     const after = gameSnapshot();
+    lampMotion=preferences.video.effects?bulbMotion(before,after,input,clock):null;
     eastGateSwing=preferences.video.effects?southeastGateSwing(before,after,clock):null;
     if(preferences.video.effects)animateBookmark(before,after,clock);
     if(preferences.video.effects) animateVertexMount(before,after,clock);
@@ -831,7 +839,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices];
+      const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
+        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
@@ -1017,6 +1026,7 @@ async function restoreProgress(input) {
     started = true; director = createNarrativeDirector(); portrait = null; resetWabeArt();
     japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
     resetBookmarkMotion();
+    lampMotion=null;
     eastGateSwing=null;
     gardenFlight=null;
     resetCageFlight();
@@ -1635,6 +1645,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='shack')drawBulb(ctx,currentBulb(renderState),propImage(scenes.shack.background.image));
   if(renderRoom==='shallow_crater')drawCraterDawn(ctx,renderState);
   drawRanchWindow(ctx,renderRoom);
   if(renderRoom==='assembly_room')paintTable(ctx,engine.state,drawStoryProp,story.currentEvent==='ranch_paper_roll'?story.elapsed:null);
@@ -2390,6 +2401,7 @@ window.render_game_to_text = () => JSON.stringify({
   desertClock:desertClockView(engine.state),desertFlare:desertFlare?.stage||0,
   desertFlareDrawn:desertFlare?.start!=null,
   towerHeadlightsDrawn:headlights?.start!=null,
+  shackBulb:engine.state.room==='shack'?(({on,swinging,pulling})=>({on,swinging,pulling}))(currentBulb(engine.state)):null,
   towerWatch:towerWatch(engine.state)&&{...towerWatch(engine.state),departing:towerMoment?.cue==='jeep'},
   inventory: engine.state.inventoryList().map(item => item.id), heldItem, lastCommand, discovery:discovery.snapshot(), observed:[...observedObjects], navigation:{path:walkPath,target:walkTarget?.id??null,exit:walkExit,arrival:lastArrival}, score: engine.state.score, sundialSymbol:engine.state.sundialSymbol, flipped:engine.state.flipped,
   controls: { ...preferences.bindings, pause: 'Escape' },

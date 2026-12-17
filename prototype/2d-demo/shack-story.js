@@ -3,7 +3,8 @@ import { ROOMS as DESERT } from '../js/data/desert.js';
 import { TOWER_WEST_ROOMS } from './tower-west-story.js';
 import {SOUTH_OF_TOWER,westFromCrater,hasLegacyCraterEast} from './south-tower-story.js';
 import {craterDesertEntrance} from './highway-desert-story.js';
-import {platformDescription} from './tower-watch.js';
+import {platformDescription,towerWatch} from './tower-watch.js';
+import {bulbOn} from './shack-bulb.js';
 
 export function shackDoorOpen(state) {
   return !(state.hasFlag?.('shack_door_shut') ?? state.flags?.has?.('shack_door_shut') ?? state.flags?.includes?.('shack_door_shut'));
@@ -40,7 +41,14 @@ export const DESERT_ROOMS = {
     name:'Shack',cn:'金属棚屋',
     desc(state) {
       const door=shackDoorOpen(state);
-      return "You're in a metal shack, barely twelve feet square. The oak floor is littered with discarded bits of rope, pulleys and other hardware. A dark light bulb hangs from the ceiling. You can see an exit in the west wall.\n\n你身处一间边长仅十二英尺的金属棚屋。橡木地板上散落着碎绳、滑轮和零星的五金件。天花板上垂着一只熄灭的灯泡。西墙上有个出口。\n\n"+
+      const on=bulbOn(state);
+      const lamp=on?'A dim light bulb hangs from the ceiling, filling the shadows with a sullen glow':'A dark light bulb hangs from the ceiling';
+      const lit=towerWatch(state)?.beat>4;
+      const west=lit?'; harsh light streams in through an exit in the west wall.':'. You can see an exit in the west wall.';
+      const light=on?'天花板上垂着一只昏暗的灯泡，阴影里泛着一层黯淡的光。':'天花板上垂着一只熄灭的灯泡。';
+      return "You're in a metal shack, barely twelve feet square. The oak floor is littered with discarded bits of rope, pulleys and other hardware. "+lamp+
+        west+"\n\n你身处一间边长仅十二英尺的金属棚屋。橡木地板上散落着碎绳、滑轮和零星的五金件。"+light+
+        (lit?'刺眼的强光从西墙的出口照了进来。':'西墙上有个出口。')+'\n\n'+
         (door?'An open white door is set into the east wall.\n\n东墙上嵌着一扇敞开的白门。':'A closed white door is set into the east wall.\n\n东墙上嵌着一扇关闭的白门。');
     },
     exits:()=>({w:'tower_platform'}),

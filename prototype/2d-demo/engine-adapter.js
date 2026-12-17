@@ -51,6 +51,7 @@ import {canRunRanchDirection, runningHeading, runningText} from './ranch-running
 import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handleDesertWatch,interruptDesertRoad} from './desert-clock.js';
 import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,restoreTowerExposure,towerWaitMoves} from './tower-ladder.js';
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
+import {parseBulb,handleBulb} from './shack-bulb.js';
 import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation,floorDescription} from './ranch-bedroom-observation.js';
 import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
 import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
@@ -107,7 +108,8 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
-    const fixture=parseTowerWatch(state,text)||parseTowerLadder(state,text)||parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
+    const fixture=parseBulb(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
+      ||parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
     if(fixture)return fixture;
     const heading = runningHeading(text);
     if (heading) {
@@ -503,6 +505,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleBulb(this.state,this,command))return true;
     if(command.verb==='tower_view'){this.print(command.reply);return true;}
     if(command.verb==='case_view'){this.print(caseDescription(this.state,command.action));return true;}
     if(handleCupboard(this.state,this,command))return true;

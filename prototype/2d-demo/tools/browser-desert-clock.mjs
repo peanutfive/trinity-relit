@@ -13,13 +13,14 @@ const url=process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
 const entryOnly=process.argv.includes('--entry-only');
 const towerVoices=process.argv.includes('--tower-voices');
 const towerGuard=process.argv.includes('--tower-guard');
+const shackBulb=process.argv.includes('--shack-bulb');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=towerVoices||towerGuard?join(evidence,'t116-dual-accepted',device+'-shack-entry.json'):source;
+  const entry=towerVoices||towerGuard||shackBulb?join(evidence,'t116-dual-accepted',device+'-shack-entry.json'):source;
   results.push({device,source:entry,records});
   const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});
   page.setDefaultTimeout(5000);
@@ -145,6 +146,11 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(shackBulb){
+      const {playShackBulb}=await import('./browser-shack-bulb.mjs');
+      await playShackBulb({page,touch,entry,load,checkpoint,menu,prop,point,until,click,state,tick,shot,records});
+      return;
+    }
     if(towerGuard){
       const {playTowerGuard}=await import('./browser-tower-guard.mjs');
       await playTowerGuard({page,touch,entry,load,checkpoint,clockShortcut,prop,until,click,state,tick,shot,records});
