@@ -437,7 +437,7 @@ export function drawRanchMotion(c,m,t,state,paint) {
       c.translate(240,143);c.scale(zoom,zoom);
       const [cx,cy]=m.focusAt;
       c.drawImage(image,-cx,-cy,480,288);
-      if((m.from==='southern_dirt_road'||m.from==='tower_far_south_highway')&&m.target==='tower'){
+      if(m.target==='tower'){
         c.save();c.translate(-cx,-cy);drawDistantSearchlight(c,m.from);c.restore();
       }
       if(roomWindows[m.from]){

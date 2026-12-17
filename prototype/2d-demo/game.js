@@ -559,6 +559,8 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
+  $('#dialogue').style.removeProperty('left');
+  $('#dialogue').style.removeProperty('right');
   if(engine.state.room===ROADSIDE_SHED)shedLookStart=clock;
   if(engine.state.room==='base_of_tower')towerWaitStart=clock;
   if(engine.state.room==='west_of_tower'&&pageIndex===0)westLookStart=clock;
@@ -622,7 +624,20 @@ function paintDialog() {
   const arrivingBird=engine.state.room==='tower_southern_desert'&&
     director.getState().groundActors?.find(o=>o.id==='companion:arrival');
   const checkSand=arrivingBird||(['junction_western_desert','tower_desert_crossroads','tower_southern_desert',ROADSIDE_SHED,BLOCKHOUSE].includes(engine.state.room)&&player.y>175);
-  if(!flareStage&&(checkSand||(!ending.pending&&(checkCrater||checkMill||checkSwimmer)))){
+  if(flareStage&&onKeyRoute(engine.state)){
+    // The sky insert occupies the top. Leave the near shoulder clear
+    // instead of moving the text in front of the flare.
+    const pane=$('#dialogue'),rect=canvas.getBoundingClientRect(),top=pane.getBoundingClientRect().top;
+    const low=[player,...objects().filter(o=>o.kind==='companion_bird')]
+      .filter(p=>rect.top+(p.y+4)*rect.height/288>top);
+    if(low.length&&low.every(p=>p.x<150||p.x>330)){
+      const bounds=pane.parentElement.getBoundingClientRect();
+      const left=Math.max(0,...low.filter(p=>p.x<150).map(p=>p.x+24));
+      const right=Math.max(0,...low.filter(p=>p.x>330).map(p=>480-p.x+24));
+      if(left)pane.style.left=100*(rect.left-bounds.left+rect.width*left/480)/bounds.width+'%';
+      if(right)pane.style.right=100*(bounds.right-rect.right+rect.width*right/480)/bounds.width+'%';
+    }
+  }else if(!flareStage&&(checkSand||(!ending.pending&&(checkCrater||checkMill||checkSwimmer)))){
     clearTravelPanel(arrivingBird,checkSwimmer?15:4);
   }else if(!flareStage&&!ending.pending&&onKeyRoute(engine.state)&&player.y>175&&engine.state.room!=='base_of_tower'){
     clearTravelPanel();
@@ -639,6 +654,8 @@ function clearTravelPanel(arrival=null,padding=4){
 }
 
 function closeDialog() {
+  $('#dialogue').style.removeProperty('left');
+  $('#dialogue').style.removeProperty('right');
   roadBeam=null;
   if(dogHop===Infinity)dogHop=-Infinity;
   $('.stage').classList.remove('watching-lemming','watching-companion');
@@ -1840,7 +1857,7 @@ function render() {
     drawShedEntrance(ctx,renderState,preferences.video.effects?clock:0,shedTurn);
     if(jeepStart!==null&&preferences.video.effects)drawPassingJeep(ctx,clock-jeepStart);
   }
-  if(renderRoom==='southern_dirt_road'||renderRoom==='tower_far_south_highway')drawDistantSearchlight(ctx,renderRoom);
+  if(renderState.chapter==='desert')drawDistantSearchlight(ctx,renderRoom);
   if(renderRoom==='tower_landing')drawLanding(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='base_of_tower')drawFrame(ctx,preferences.video.effects?clock:0);
   // The beam travels from the horizon onto the deck, behind the traveller.

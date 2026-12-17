@@ -4,8 +4,10 @@ import {DESERT_ARRIVAL_LAYOUT} from './desert-arrival-layout.js';
 // Shared plate coordinates keep the lit side of the tower in place when
 // the traveller raises the binoculars. The light cuts through dusty air.
 export function drawDistantSearchlight(c,room){
+  if(!views[room]?.tower)return;
   c.save();
-  if(room==='tower_far_south_highway')c.translate(240,99.5);
+  if(room==='tower_south_highway'){c.translate(156.6,103.4);c.scale(1,1.23);}
+  else if(room==='tower_far_south_highway')c.translate(240,99.5);
   else c.translate(24.6,102.2);
   const beam=c.createLinearGradient(-19,0,0,-5);
   beam.addColorStop(0,'#ced8ed00');beam.addColorStop(.56,'#e4e7f530');beam.addColorStop(1,'#fff8dc8a');
@@ -32,6 +34,7 @@ const views = {
   tower_eastern_foothills: {mountains:[412,60], foothills:[399,129]},
   highway_eastern_desert: {mountains:[433,99]},
   southern_dirt_road: {mountains:[437,98],road:[84,143],tower:[25,99]},
+  tower_south_highway:{tower:[156.6,99],mountains:[389,98],road:[146,230]},
   tower_far_south_highway:{tower:[240,96],mountains:[391,94],road:[135,133],trail:[342,174],'south road':[274,220],lines:[318,132]},
 };
 

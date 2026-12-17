@@ -7,14 +7,19 @@ export const TRAIL_FOCUS=Object.freeze({...MOUNTAIN_FOCUS,tower:18,road:61});
 // The dirt road continues out of the fork to the southeast. There the
 // unqualified "road" refers to the paved arm instead.
 export const FORK_FOCUS=Object.freeze({mountains:10,tower:18,trail:61,road:62,'south road':63,lines:64});
+// The main road is the same target when viewed from either end. At the
+// fork "road" by itself refers to the other paved arm.
+export const HIGHWAY_FOCUS=Object.freeze({mountains:10,tower:18,road:FORK_FOCUS['south road']});
 const fork='tower_far_south_highway';
-export const trailFocus=(room,target)=>(room===fork?FORK_FOCUS:TRAIL_FOCUS)[target];
+const highway='tower_south_highway';
+export const trailFocus=(room,target)=>(room===fork?FORK_FOCUS:room===highway?HIGHWAY_FOCUS:TRAIL_FOCUS)[target];
 const labels={mountains:'远山',foothills:'山麓',road:'土路',tower:'远塔',trail:'土路','south road':'南北公路',lines:'线缆'};
 const dirt='southern_dirt_road';
 const ridges=new Set(['southern_foothills','ranch_foothills','tower_eastern_foothills']);
 const flats=new Set(['highway_eastern_desert','southern_dirt_road']);
 export const usesTrailGround=room=>ridges.has(room)||flats.has(room)||room===fork;
 function targets(room){
+  if(room===highway)return Object.keys(HIGHWAY_FOCUS);
   if(room===fork)return Object.keys(FORK_FOCUS);
   if(room===dirt)return ['mountains','road','tower'];
   return ridges.has(room)?['mountains','foothills']:flats.has(room)?['mountains']:[];
@@ -27,19 +32,24 @@ export function mountainOpticsCommand(s,noun,held){
 }
 
 export function parseMountainOptics(s,input){
-  if(!usesTrailGround(s.room))return null;
-  if(s.room===dirt||s.room===fork){
+  if(!usesTrailGround(s.room)&&s.room!==highway)return null;
+  if(s.room===dirt||s.room===fork||s.room===highway){
     const t=input.replace(/\bthe /g,'');
-    if(/^(?:follow|(?:walk|go) down) (?:dirt road|(?:dirt )?trail)$/.test(t)||/^(?:沿着?|顺着?)土路(?:走|前进)$/.test(t))
-      return {type:'direction',dir:s.room===fork?'se':'nw'};
-    if(/^(?:follow|(?:walk|go) down) (?:paved )?road$/.test(t)||t==='沿公路走')
-      return {type:'direction',dir:'nw'};
+    if(s.room!==highway){
+      if(/^(?:follow|(?:walk|go) down) (?:dirt road|(?:dirt )?trail)$/.test(t)||/^(?:沿着?|顺着?)土路(?:走|前进)$/.test(t))
+        return {type:'direction',dir:s.room===fork?'se':'nw'};
+      if(/^(?:follow|(?:walk|go) down) (?:paved )?road$/.test(t)||t==='沿公路走')
+        return {type:'direction',dir:'nw'};
+    }
     const subject=/^(?:(?:look at|observe|examine) (.+) (?:with|through) (?:pair of )?binoculars|look through binoculars at (.+))$/.exec(t);
     const noun=subject?.[1]||subject?.[2]||/^(?:用|透过)(?:双筒)?望远镜(?:看|观察)(.+)$/.exec(t)?.[1];
     const focus=noun=>({type:'simple',verb:'mountain_focus',noun});
     if(['塔','高塔','远塔','tower'].includes(noun))return focus('tower');
     if(['ground','地面'].includes(noun))return focus('ground');
-    if(['dirt road','trail','dirt trail','土路','土径','东南土路'].includes(noun))return focus(s.room===fork?'trail':'road');
+    if(s.room===highway){
+      if(['south road','paved road','公路','南路','南北公路','铺面公路'].includes(noun))return focus('road');
+      if(noun==='north road')return focus('north road');
+    }else if(['dirt road','trail','dirt trail','土路','土径','东南土路'].includes(noun))return focus(s.room===fork?'trail':'road');
     if(noun==='road')return focus('road');
     if(s.room===fork){
       if(['paved road','northwest road','西北公路','公路'].includes(noun))return focus('road');
@@ -60,7 +70,7 @@ export function missingMountainOptics(s,cmd){
   if(cmd?.verb!=='mountain_focus')return null;
   const present=s.has('binoculars')||s.inRoom('binoculars');
   if(cmd.noun==='north road'&&present)return "You can't see any north road here.\n\n这里看不到北路。";
-  if(!targets(s.room).includes(cmd.noun)&&!([fork,dirt].includes(s.room)&&cmd.noun==='ground')){
+  if(!targets(s.room).includes(cmd.noun)&&!([fork,dirt,highway].includes(s.room)&&cmd.noun==='ground')){
     return present?"You can't see any foothills here.\n\n这里看不到山麓。":"Those things aren't here.\n\n那两样东西都不在这里。";
   }
   return present?null:"You can't see any binoculars here.\n\n这里看不到望远镜。";
@@ -68,7 +78,7 @@ export function missingMountainOptics(s,cmd){
 
 export function mountainOpticsEvents(room){
   const list=targets(room);
-  const views=([fork,dirt].includes(room)?[...list,'ground']:list).map(target=>({
+  const views=([fork,dirt,highway].includes(room)?[...list,'ground']:list).map(target=>({
     id:room+'_optics_'+target,match:{verb:['mountain_focus'],noun:[target]},
     when:s=>s.has('binoculars')||s.inRoom('binoculars'),
     act(s,eng){
@@ -80,12 +90,12 @@ export function mountainOpticsEvents(room){
         eng.print("The pair of binoculars won't focus that closely.\n\n望远镜没法在这么近的距离对焦。");
         return;
       }
-      const paved=room===fork&&target==='road';
-      const name=paved?'西北公路':labels[target],focus=trailFocus(room,target);
+      const paved=room===fork&&target==='road',south=room===highway&&target==='road';
+      const name=paved?'西北公路':south?labels['south road']:labels[target],focus=trailFocus(room,target);
       const changed=s.cnt('binoculars_shore_target')!==focus||s.hasFlag('binoculars_focused_on_roadrunner');
       s.setCnt('binoculars_shore_target',focus);
       s.clearFlag('binoculars_focused_on_roadrunner');
-      const noun=paved?'northwest road':['road','trail'].includes(target)?'dirt road':target==='lines'?'instrument lines':target;
+      const noun=paved?'northwest road':south?'south road':['road','trail'].includes(target)?'dirt road':target==='lines'?'instrument lines':target;
       const en=changed?'You focus the binoculars on the '+noun+'. ':'';
       const cn=changed?'你把望远镜对准'+name+'，调好焦距。':'';
       if(['road','trail','south road'].includes(target))eng.print(en+'It appears much closer now.\n\n'+cn+name+'仿佛一下子近了许多。');

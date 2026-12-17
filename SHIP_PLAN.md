@@ -881,8 +881,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T364 在棚后拾起钢钥匙。[双端实走](prototype/2d-demo/tools/browser-shed-key.mjs)
 - [x] T365 从取镜后的南岸赶往棚后。
 - [x] T366 持钢钥匙离开棚后。[双端实走](prototype/2d-demo/tools/browser-shed-return.mjs)
-- [ ] T367 在南部公路举镜眺望高塔。
-- [ ] T368 在南部公路切换望远镜焦点。
+- [x] T367 在南部公路举镜眺望高塔。
+- [x] T368 在南部公路切换望远镜焦点。[双端实走](prototype/2d-demo/tools/browser-highway-glass.mjs)
+- [ ] T369 校验塔脚到棚后的连续赶路时间。
+- [ ] T370 持钢钥匙北返的时限与落点。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

@@ -173,3 +173,33 @@ test('带着钢钥匙北返，岔口存入口袋，南部公路取出，读档�
   assert.ok(!e.state.dead&&e.state.carrying(steelKey));
   assert.equal(e.state.score,score+7);
 });
+
+test('持钢钥匙北返后保留岔口焦距，远塔、山脉、南北公路均可重新对焦',async()=>{
+  const e=await arrive();
+  await act(e,shelterView);await e.processInput('ask roadrunner for key');
+  await act(e,'take steel key');await e.processInput('run n');
+  const fork=e.serialize(),room='tower_south_highway';
+  for(const [subject,at,code,detail] of [
+    ['tower',[156,99],18,/searchlight/],
+    ['mountains',[385,96],10,/barren and featureless/],
+    ['road',[146,230],63,/much closer/],
+  ]){
+    const game=await restore(fork);
+    const aim='look at '+(subject==='road'?'south road':subject)+' through binoculars';
+    assert.match((await act(game,aim)).join(' '),/You focus/);
+    await go(game,'run n',room,10);
+    const back=await restore(game.serialize()),s=back.state;
+    const point={x:at[0],y:at[1]},heldItem='binoculars';
+    const target=pointerTarget(getHotspots(s,{heldItem}),point);
+    assert.equal(target.id,room+':'+subject);
+    const cmd=resolveInteraction(s,target,{heldItem});
+    assert.equal(cmd,'look at '+subject+' through binoculars');
+    assert.equal(s.cnt('binoculars_shore_target'),code);
+    const again=(await act(back,cmd)).join(' ');
+    assert.doesNotMatch(again,/You focus/);assert.match(again,detail);
+    const next=subject==='tower'?'用望远镜看南北公路':'用望远镜看远塔';
+    assert.match((await act(back,next)).join(' '),subject==='tower'?/focus the binoculars on the south road/:/focus the binoculars on the tower/);
+    assert.ok(s.carrying('key_padlock'));assert.equal(s.score,fork.state.score);
+    assert.equal(s.room,room);
+  }
+});
