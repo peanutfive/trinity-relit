@@ -1,4 +1,5 @@
 import {birdChoices,gestureChoices} from './ranch-bird-offer.js';
+import {standoffMotion} from './roadrunner-standoff.js';
 import {drawRanchWindow} from './ranch-window-art.js';
 import {stairChoices} from './reservoir-stairs.js';
 import {canLowerGlasses} from './ranch-carry-story.js';
@@ -740,6 +741,8 @@ async function command(input, actions = [], observedId = null) {
           destination.turns>before.turns&&(input==='show bandage to roadrunner'||
             input==='point at bandage'&&destination.itemAt('bandage')==='ranch_basin'));
       const priorBird=roadrunnerView(before),currentBird=roadrunnerView(destination);
+      if(moved&&destination.room==='assembly_room')
+        companion=standoffMotion(before,destination,navigationScene());
       if(priorBird.birdRoom!==currentBird.birdRoom || priorBird.joined!==currentBird.joined || priorBird.alreadyCrossed!==currentBird.alreadyCrossed)
         companion=recordCompanionArrival(before,destination,navigationScene(),player,moved?lastArrival?.entrance:null,objects());
       if(input==='look at roadrunner through binoculars' && currentBird.visible && destination.hasFlag('binoculars_focused_on_roadrunner')
@@ -1377,6 +1380,7 @@ function currentGardenLemming(room=engine.state.room){
 
 function waitForArrivalBeat(){
   const event=director.getState().currentEvent;
+  if(event==='companion_standoff')return true;
   return event==='companion_exchange' || event==='ranch_stairs' || event==='ranch_swim' || event==='ranch_plunge' || event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
 }
 

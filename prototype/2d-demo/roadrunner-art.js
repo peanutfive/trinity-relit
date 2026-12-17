@@ -1,4 +1,5 @@
 import {drawStillLemming} from './tundra-art.js';
+import {sampleStandoff} from './roadrunner-standoff.js';
 import {CEMETERY_ITEM_ART} from './cemetery-assets.js';
 const story = './assets/story-sprites-cutout.png';
 const detail = './assets/story-detail.png';
@@ -34,6 +35,7 @@ function track(points, length, progress, initialFacing) {
 // Time is in seconds. For 'drop', path[0] is on the lid, path[1] on the
 // adjoining sand, and dropAt is the permanent ruby's lower edge on the lid.
 export function sampleRoadrunnerBeat(kind, elapsed, options={}) {
+  if(kind==='standoff')return sampleStandoff(options,elapsed);
   const points=(options.path || []).map(point).filter(usable);
   const terminal={bird:null, ruby:null, hideGroundRuby:false, done:true, duration:0};
   if (!points.length) return terminal;

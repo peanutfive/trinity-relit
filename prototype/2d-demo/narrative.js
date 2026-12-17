@@ -280,6 +280,7 @@ export function createNarrativeDirector() {
       const m=encounter.motion,seconds=encounter===active?active.elapsed:0;
       const frame=m.kind==='exchange'?sampleExchange(m,seconds):sampleRoadrunnerBeat(m.kind,seconds,m);
       if(frame.hero)actorVisuals.exchangeHero=frame.hero;
+      if(frame.snake)actorVisuals['assembly_room:rattlesnake']=frame.snake;
       hiddenKinds.push('companion_bird');
       if(frame.hiddenItems)hiddenKinds.push(...frame.hiddenItems);
       else if(frame.hideGroundRuby)hiddenKinds.push(m.kind==='exchange'?'ruby':'tower_ruby');

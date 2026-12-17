@@ -1,3 +1,4 @@
+import {meetSnake} from './roadrunner-standoff.js';
 const closetId='closet';
 const assembly='assembly_room';
 const shut='closet_door_closed';
@@ -72,6 +73,7 @@ function warn(s,eng,inside) {
     eng.print('You turn to face an urgent noise behind you. Your heart skips a beat. Two tiny eyes, bright with hunger, black with menace, are glaring at you from only a few feet away.\n\n背后骤然响起一阵响动。你转过身，心跳漏了一拍。几英尺外，一双小眼睛正盯着你，黑亮的眼里满是饥饿与敌意。');
     eng.print("You hear the noise again. It's like a pebble in an empty can.\n\n那声音又来了，像一颗小石子在空罐里摇响。");
   }
+  meetSnake(s,eng);
   eng.print(initial?alert:"The rattlesnake flicks its tongue in and out. It looks as if it's about to strike!\n\n响尾蛇不断吞吐着舌头，眼看就要扑过来了！");
 }
 

@@ -143,6 +143,10 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     return playScreenHall({towardBedroom,start,save,load,state,action,inspect,windowLens,equip,clear,
       click,shot,point,crossRooms});
   }
+  if(process.argv.includes('--bird-encounter')){
+    const {playBirdEncounter}=await import('./browser-bird-encounter.mjs');
+    return playBirdEncounter({start,save,load,state,shot,device,point,until,walkWithKeys,drain,records,crossRooms});
+  }
   if(process.argv.includes('--pocket-floor')){
     const {playPocketFloor}=await import('./browser-pocket-floor.mjs');
     return playPocketFloor({start,save,load,state,action,inspect,clear,click,shot,page,device,menu,until});

@@ -37,7 +37,7 @@ export function warmWindmillArt(room) {
 }
 export function drawRanchProp(c,object) {
   if(object.kind==='ranch_snake'){
-    drawClosetSnake(c,object.x,object.y,21);
+    drawClosetSnake(c,object.x,object.y,21,object.visualOptions);
     return true;
   }
   const tableware=object.kind==='ranch_tableware'||object.itemId==='knife';
@@ -49,11 +49,20 @@ export function drawRanchProp(c,object) {
   }
   return true;
 }
-function drawClosetSnake(c,x,y,width){
+function drawClosetSnake(c,x,y,width,pose){
   const image=propImage('./assets/ranch-closet-snake-v1.png');
   if(!image)return;
   const height=width*image.naturalHeight/image.naturalWidth;
-  c.drawImage(image,x-width/2,y-height,width,height);
+  c.save();c.translate(x,y);
+  if(pose?.right)c.scale(-1,1);
+  c.drawImage(image,-width/2,-height,width,height);
+  if(pose?.tongue>.1){
+    const lip=-width/2,tip=lip-3*pose.tongue;
+    c.beginPath();c.moveTo(lip+.6,1-height);c.lineTo(tip,1-height);
+    c.lineTo(tip-.8,.4-height);c.moveTo(tip,1-height);c.lineTo(tip-.8,1.6-height);
+    c.lineWidth=.42;c.strokeStyle='#612519';c.stroke();
+  }
+  c.restore();
 }
 export function drawClosetThreshold(c,state,scene){
   if(closetView(state).snake==='atDoor')drawClosetSnake(c,...scene.snakeAt,scene.snakeWidth);

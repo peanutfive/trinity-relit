@@ -759,8 +759,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T242 走鹃取物、指向与送回。[实走](prototype/2d-demo/tools/browser-bird-cloth.mjs)
 - [x] T243 口袋收放绷带及展示。[实走](prototype/2d-demo/tools/browser-pocket-floor.mjs)
 - [x] T244 按原版顺序取回池中和地上物品。[测试](prototype/2d-demo/checks/ranch-basin.test.mjs)
-- [ ] T245 西北房间东侧的走鹃遭遇与西退。
-- [ ] T246 向南退入东南房间与读档。
+- [x] T245 走鹃进屋遇蛇、绕行扑击及撤离。[表演测试](prototype/2d-demo/checks/roadrunner-standoff.test.mjs)
+- [x] T246 首次西退、再次南退与读档。[实走](prototype/2d-demo/tools/browser-bird-encounter.mjs)
+- [ ] T247 壁橱关门与黑暗中的听觉。
+- [ ] T248 壁橱的触摸、等待与重新开门。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)
