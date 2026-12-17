@@ -1,6 +1,9 @@
 export const RANCH_KITCHEN_LAYOUT = {
   kitchen:{
     objectId:21,spawn:[233,158],looseAnchor:[245,177],
+    // Preserve a full touch target along the north doorway, including in
+    // saves where the bird used to stand just below its centre at (234,129).
+    companionExclusion:{left:201,right:249,top:62,bottom:136,rest:[195,119]},
     walkablePolygons:[
       [[55,79],[102,79],[104,84],[148,85],[149,79],[284,79],[286,86],[368,86],
         [369,79],[416,79],[429,161],[447,168],[461,262],[15,262],[30,200],[52,177]],

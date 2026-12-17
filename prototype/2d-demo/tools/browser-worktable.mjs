@@ -8,9 +8,10 @@ export async function playWorktable({start,save,load,state,page,device,action,cl
   walkWithKeys,click,menu,shot,records,watch}){
   const touch=device==='touch';
   async function resume(name='assembly-after-workbench'){
-    const origin=await start('t260-final',name,room,'windmill');
+    const folder=process.env.PLAYED_WORKBENCH_DIR||'t260-final';
+    const origin=await start(folder,name,room,'windmill');
     assert.equal(origin.counters.desert_clock_arrival_turn,201);
-    records.push({loaded:'t260-final/'+device+'-'+name+'.json',turns:origin.turns,score:origin.score});
+    records.push({loaded:folder+'/'+device+'-'+name+'.json',turns:origin.turns,score:origin.score});
     return origin;
   }
   async function bag(){

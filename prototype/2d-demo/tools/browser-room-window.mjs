@@ -138,6 +138,10 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
       },{to});
     }
   }
+  if(process.argv.includes('--cupboard-return')){
+    const {playCupboardReturn}=await import('./browser-cupboard-return.mjs');
+    return playCupboardReturn({start,save,load,state,page,device,action,inspect,clear,click,menu,shot,records,watch,crossRooms});
+  }
   if(process.argv.includes('--worktable')){
     const {playWorktable}=await import('./browser-worktable.mjs');
     return playWorktable({start,save,load,state,page,device,action,clear,point,until,walkWithKeys,

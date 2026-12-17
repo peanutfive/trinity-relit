@@ -1,4 +1,6 @@
 import {stairDetails} from './reservoir-stairs.js';
+import {pickupTooHeavy} from './item-mass.js';
+import {surfaceOrder} from './bathroom-objects.js';
 import {withSoutheastGate} from './southeast-gate.js';
 import {recoverBinoculars} from './reservoir-salvage.js';
 import {ranchFoothillEntrance,southernFoothillEntrance} from './southern-foothills-story.js';
@@ -380,12 +382,41 @@ function kitchenDescription(s) {
     +cn+'西墙上一扇关闭的外门通往走廊。其他出口通往北面和东面。';
 }
 
-function inspectCupboard(s,inside) {
+function inspectCupboard(s,inside,search=false) {
   const ids = cupboardContents(s);
-  if (!ids.length) return inside ? 'You see nothing unusual in the cupboard.\n\n柜子里面没有什么特别的东西。'
-    : 'You see nothing interesting on the cupboard.\n\n橱柜上没有什么值得一看的东西。';
+  const where=search?' inside':inside?' in':' on';
+  if (!ids.length) return 'You see nothing '+nextEmptySearch(s)+where+' the cupboard.\n\n橱柜'+(inside?'里':'上')+'没什么特别的东西。';
   const list = cupboardList(s,ids);
-  return 'You see '+list.en+(inside?' in':' on')+' the cupboard.\n\n你看到橱柜'+(inside?'里':'上')+'放着'+list.cn+'。';
+  return 'You see '+list.en+where+' the cupboard.\n\n你看到橱柜'+(inside?'里':'上')+'放着'+list.cn+'。';
+}
+
+// Empty searches on the brown paper and in the cupboard share the same cycle.
+export function nextEmptySearch(s){
+  const words=['interesting','extraordinary','special','unusual'];
+  const i=s.cnt('assembly_paper_search')%words.length;
+  s.setCnt('assembly_paper_search',(i+1)%words.length);
+  return words[i];
+}
+function receiveKitchenItem(s,e,id,batch){
+  const en=itemName(s,id),cn=cnItem(id);
+  const say=(line,zh)=>e.print((batch?'The '+en+': ':'')+line+'\n\n'+(batch?cn+' · ':'')+zh);
+  if(s.carryCount()>=8)return say("You're holding too much already.",'你拿不下更多东西了。');
+  if(pickupTooHeavy(s,id))return say('Your load is too heavy.','负重太大，拿不动了。');
+  const first=id==='knife'&&inCupboard(s,id)&&!s.hasFlag(knifeScore);
+  s.take(id);
+  if(batch)say('Taken.','已拿起。');
+  else say('You take the '+en+' out of the cupboard.','你从橱柜里取出了'+cn+'。');
+  if(first){
+    s.setFlag(knifeScore);s.addScore(1);
+    e.print('[Your score just went up by 1 point. The total is now '+s.score+' out of 100.]\n\n[你得了1分，现在共'+s.score+'分，满分100分。]');
+  }
+}
+export function collectKitchenItems(s,e,scope){
+  const shelf=cupboardContents(s);
+  const floor=s.roomItems().filter(id=>Object.hasOwn(CUPBOARD_ITEM_NAMES,id)&&!ITEMS[id].fixed);
+  const ids=scope==='all'?surfaceOrder(s,shelf,floor):scope==='empty'?shelf.slice(0,1):shelf;
+  if(!ids.length)e.print(scope==='empty'?"There's nothing on the cupboard.\n\n橱柜上什么都没有。":'[To what are you referring?]\n\n[你指的是什么？]');
+  for(const id of ids)receiveKitchenItem(s,e,id,true);
 }
 
 function cupboardItemEvents(id) {
@@ -414,15 +445,7 @@ function cupboardItemEvents(id) {
     {
       id:'cupboard_retrieve_'+id,match:{verb:['take'],noun},
       when:s => inCupboard(s,id),
-      act(s,eng) {
-        if (s.carryCount()>=8) return eng.print("You're holding too much already.\n\n你拿不下更多东西了。");
-        s.take(id);
-        if (id==='knife' && !s.hasFlag(knifeScore)) {
-          s.setFlag(knifeScore);
-          s.addScore(1);
-        }
-        eng.print('You take the '+itemName(s,id)+' out of the cupboard.\n\n你从橱柜里取出了'+cnItem(id)+'。');
-      },text:'',
+      act:(s,eng)=>receiveKitchenItem(s,eng,id,false),text:'',
     },
     {
       id:'cupboard_missing_'+id,match:{verb:['take'],noun,noun2:cupboardNouns},
@@ -438,7 +461,8 @@ function cupboardItemEvents(id) {
 }
 const kitchenEvents = [
   {id:'cupboard_inside',match:{verb:['look'],noun:['in cupboard','in the cupboard']},text:s=>inspectCupboard(s,true)},
-  {id:'cupboard_examine',match:{verb:['examine','search'],noun:cupboardNouns},text:s=>inspectCupboard(s,false)},
+  {id:'cupboard_examine',match:{verb:['examine'],noun:cupboardNouns},text:s=>inspectCupboard(s,false)},
+  {id:'cupboard_search',match:{verb:['search'],noun:cupboardNouns},text:s=>inspectCupboard(s,true,true)},
   {id:'cupboard_open_shelf',match:{verb:['open','close'],noun:cupboardNouns},text:"It's an open cupboard, with no doors.\n\n这是个敞开的橱柜，没有柜门。"},
   {id:'cupboard_fixed',match:{verb:['take'],noun:cupboardNouns},text:'The cupboard is firmly attached to the wall.\n\n橱柜牢牢固定在墙上。'},
   {id:'kitchen_inspect_pipes',match:{verb:['examine'],noun:['pipes','stove pipes','炉管']},text:'You see nothing unusual in the stove pipes.\n\n炉管里没有什么特别的东西。'},

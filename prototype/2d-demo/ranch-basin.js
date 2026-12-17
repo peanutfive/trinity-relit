@@ -2,7 +2,7 @@ import {basinItemMasses as weight,pickupTooHeavy} from './item-mass.js';
 import {ITEMS} from './exploration-items.js';
 import {CUPBOARD_ITEM_NAMES} from './ranch-story.js';
 import {bandageDescription} from './reservoir-salvage.js';
-import {bathroomOrder} from './bathroom-objects.js';
+import {surfaceOrder} from './bathroom-objects.js';
 
 const basin='ranch_basin';
 const bil=(en,cn)=>en+'\n\n'+cn;
@@ -131,7 +131,7 @@ function retrieve(s,id,batch){
 }
 function gatherable(s){
   const floor=s.roomItems().filter(id=>canPlaceInBasin(id)&&!ITEMS[id].fixed);
-  const order=bathroomOrder(s,basinContents(s),floor);
+  const order=surfaceOrder(s,basinContents(s),floor);
   if(order.includes('cage')&&s.hasFlag('cottage_cage_open')&&s.itemAt('dead_lemming')==='cage')
     order.splice(order.indexOf('cage')+1,0,'dead_lemming');
   return order;

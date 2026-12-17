@@ -161,6 +161,10 @@ function drawCage(ctx,state,art,time,effects,loadImage,onFloor){
 }
 
 export function drawCageObject(ctx,object,state,time,effects,loadImage){
+  if(object.itemId==='cage'&&object.visualOptions?.onShelf){
+    drawCage(ctx,state,{x:object.x,y:object.y-5,width:12,height:12},time,effects,loadImage,false);
+    return true;
+  }
   if(object.kind!=='cottage_cage')return false;
   drawCage(ctx,state,object.visualOptions.art,time,effects,loadImage,!object.visualOptions.onWall);
   return true;

@@ -52,13 +52,14 @@ import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handl
 import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation,floorDescription} from './ranch-bedroom-observation.js';
 import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
 import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
-import {beforeBathroomAction,noteBathroomAction} from './bathroom-objects.js';
+import {beforeSurfaceAction,noteSurfaceAction} from './bathroom-objects.js';
 import {parseRanchYardObservation,freeRanchYardObservation,handleRanchYardObservation} from './ranch-yard-observation.js';
 import {requestFromBird,parseRanchBirdOffer,freeRanchBirdOffer,handleRanchBirdOffer} from './ranch-bird-offer.js';
 import {parseClosedCloset,closetFreeResponse} from './ranch-closet-story.js';
 import {parseAssemblyView,freeAssemblyView} from './ranch-sealed-window.js';
 import {parseWorkbench,freeWorkbench,handleWorkbench} from './ranch-workbench.js';
 import {paperListing} from './ranch-paper-items.js';
+import {parseCupboard,handleCupboard} from './ranch-cupboard.js';
 import {parseClosetLemming,handleClosetLemming} from './closet-lemming.js';
 import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
 import {JAPAN_AIR,AIR_ENDING,advanceJapanAir,freeJapanAirAction,handleJapanAirAction,parseJapanAir} from './japan-air-story.js';
@@ -103,7 +104,7 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
-    const bench=parseWorkbench(state,text);
+    const bench=parseCupboard(state,text)||parseWorkbench(state,text);
     if(bench)return bench;
     const heading = runningHeading(text);
     if (heading) {
@@ -300,15 +301,18 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     const state = this.state;
     const missingTool=freeWorkbench(state,command);
+    if(command.verb==='cupboard_action'&&command.action==='missing'){
+      this.print("You're not holding a screwdriver.\n\n你手里没有螺丝刀。");return true;
+    }
     if(missingTool){this.print(missingTool);return true;}
     if (command.running && !canRunRanchDirection(state, this.currentRoom(), command.dir)) return false;
     this._shadowTurnStart=state.turns;
     this._turnStartRoom=state.room;
     this._darkCageTurn=false;
     if(handleTowerOuterApproach(state,this,command))return true;
-    const floorBefore=command.verb==='ranch_request'?beforeBathroomAction(state):null;
+    const floorBefore=command.verb==='ranch_request'?beforeSurfaceAction(state):null;
     if(requestFromBird(state,this,command)){
-      if(floorBefore)noteBathroomAction(floorBefore,state,command);
+      if(floorBefore)noteSurfaceAction(floorBefore,state,command);
       this._autosave();return true;
     }
     const observationRefusal=(state.room==='windmill'&&missingLandingView(command))
@@ -494,6 +498,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleCupboard(this.state,this,command))return true;
     if(handleWorkbench(this.state,this,command))return true;
     if(handleClosetLemming(this.state,this,command))return true;
     if(handleBankContact(this.state,this,command)){
@@ -638,7 +643,7 @@ class ExplorationEngine extends GameEngine {
 
   async _handleParsed(command) {
     const assembly=this.state.room==='assembly_room'?new Set(this.state.roomItems()):null;
-    const floorBefore=beforeBathroomAction(this.state);
+    const floorBefore=beforeSurfaceAction(this.state);
     const inCloset=this.state.room==='closet'&&command.verb==='drop'?new Set(this.state.roomItems()):null;
     const key=openTurnFlag(this.state.room);
     const pending=key&&this.state.hasFlag(key);
@@ -647,7 +652,7 @@ class ExplorationEngine extends GameEngine {
     if(sameTurn)this.state.turns--;
     const handled=command.type==='direction'&&command.running
       ?await this._handleDirection(command.dir,true):await super._handleParsed(command);
-    if(handled)noteBathroomAction(floorBefore,this.state,command);
+    if(handled)noteSurfaceAction(floorBefore,this.state,command);
     if(handled&&assembly&&this.state.room==='assembly_room'){
       for(const id of this.state.roomItems())if(!assembly.has(id))this.state.setCnt('assembly_drop_'+id,this.state.turns+1);
     }

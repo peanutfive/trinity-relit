@@ -777,8 +777,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T260 掀纸、滚落、拾取、口袋和读档。[回归](prototype/2d-demo/checks/ranch-workbench.test.mjs)
 - [x] T261 工作台、牛皮纸上的物品与近景。[双端实走](prototype/2d-demo/tools/browser-worktable.mjs)
 - [x] T262 地板、桌面分组拾取与负重、重复掀纸、首次拾取得分。[回归](prototype/2d-demo/checks/ranch-workbench.test.mjs)
-- [ ] T263 带着螺丝刀经西北房到厨房，检查橱柜与负重。
-- [ ] T264 橱柜和工作台之间寄放、取回与往返。
+- [x] T263 厨房橱柜近看、寄放、整柜拿取与负重。[回归](prototype/2d-demo/checks/ranch-kitchen.test.mjs)
+- [x] T264 橱柜与工作台间的实走和北门触屏净空。[双端验证](prototype/2d-demo/tools/browser-cupboard-return.mjs)
+- [ ] T265 带着工具穿过后院，沿西北公路赶回浅坑。
+- [ ] T266 从厨房直走备用房，比较早出发时回塔脚的路线。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

@@ -39,13 +39,14 @@ import {drawArborCrystal,drawArborTopLight} from './arbor-light-art.js';
 import {ARBOR_POINTS} from './arbor-points.js';
 import { createCryptInspection, tombArtView } from './cemetery-inspection.js';
 import { drawCemeteryTomb, renderCemeteryItem, cemeteryShroudAtlas } from './cemetery-art.js';
-import { drawSwimmer, drawBottomVisibility, drawRanchProp, warmWindmillArt, drawClosetThreshold, drawClosetLight } from './ranch-art.js';
+import { drawSwimmer, drawBottomVisibility, drawRanchProp, warmWindmillArt, drawClosetThreshold, drawClosetLight, drawCupboardDetail } from './ranch-art.js';
 import { closetView,closetChoices } from './ranch-closet-story.js';
 import {parseClosetLemming} from './closet-lemming.js';
 import {sealedWindowChoices} from './ranch-sealed-window.js';
 import {benchChoices} from './ranch-workbench.js';
 import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
 import {paperItems} from './ranch-paper-items.js';
+import {cupboardChoices} from './ranch-cupboard.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import {basinChoices,porcelainDetail} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
@@ -789,7 +790,7 @@ async function command(input, actions = [], observedId = null) {
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,benchChoices];
+      const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,benchChoices,cupboardChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
@@ -1855,6 +1856,9 @@ function render() {
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches);
   if(renderRoom==='assembly_room'&&pages.length&&!inventoryOpen&&['examine paper','examine workbench'].includes(lastCommand)&&paperItems(engine.state).length)
     drawPaperDetail(ctx,engine.state,drawStoryProp);
+  if(renderRoom==='kitchen'&&pages.length&&!inventoryOpen&&
+      (['examine cupboard','look in cupboard'].includes(lastCommand)||lastCommand==='examine knife'&&engine.state.itemAt('knife')==='cupboard'))
+    drawCupboardDetail(ctx,engine.state,renderObjects,drawStoryProp,lastCommand==='examine knife');
   if(focusedItem==='ranch-basin' && renderRoom==='bathroom' && pages.length)
     drawBasinDetail(ctx,engine.state,propImage('./assets/ranch-bathroom-v1.png'),drawStoryProp,
       basinDrain && {id:basinDrain.id,elapsed:clock-basinDrain.start},lastCommand);

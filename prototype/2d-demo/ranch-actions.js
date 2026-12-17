@@ -70,7 +70,7 @@ function doorHotspots(state,layout,door) {
 
 function shelfHotspots(state,placement) {
   const [x,y]=placement.approach;
-  const puts=state.inventoryList().filter(({id})=>Object.hasOwn(CUPBOARD_ITEM_NAMES,id)).map(({id})=>({
+  const puts=state.inventoryList().filter(({id,loc})=>loc!=='pocket'&&Object.hasOwn(CUPBOARD_ITEM_NAMES,id)).map(({id})=>({
     label:'放入',itemId:id,command:'put '+ITEMS[id].aliases[0]+' in cupboard',
   }));
   const objects=[{id:'kitchen:cupboard',kind:'ranch_cupboard',label:'橱柜',baked:true,

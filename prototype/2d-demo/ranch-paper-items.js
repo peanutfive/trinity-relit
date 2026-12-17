@@ -8,6 +8,7 @@ const byName=new Map(Object.keys(names).flatMap(id=>[names[id],...ITEMS[id].alia
 const text=(en,cn)=>en+'\n\n'+cn;
 const name=(s,id)=>id==='paper_bird'&&s.hasFlag('bird_unfolded')?'piece of paper':names[id];
 const article=n=>(/^[aeiou]/.test(n)?'an ':'a ')+n;
+const label=id=>id==='knife'?'牛排刀':ITEMS[id].cn;
 export const onPaper=(s,id)=>s.room===room&&s.itemLoc[id]===paper;
 export const paperItems=s=>Object.keys(names).filter(id=>s.itemLoc[id]===paper)
   .sort((a,b)=>s.cnt('paper_order_'+b)-s.cnt('paper_order_'+a));
@@ -23,7 +24,7 @@ export function paperListing(s,part){
   const glow=id=>id==='splinter'||id==='lantern'&&s.hasFlag('lantern_on');
   const list=ids.map(id=>article(name(s,id))+(glow(id)?' (providing light)':''));
   const en=(list.length?list.join(', ')+' and ':'')+'bits of wire and other debris';
-  const cn=ids.map(id=>ITEMS[id].cn+(glow(id)?'（发着光）':'')+'、').join('')+'几截铁丝和一些杂物';
+  const cn=ids.map(id=>label(id)+(glow(id)?'（发着光）':'')+'、').join('')+'几截铁丝和一些杂物';
   if(part==='room')return text('A workbench covered with loose sheets of brown paper runs along the north wall. You see '+en+' scattered across the paper.',
     '北墙边有张工作台，台面铺着几张牛皮纸。纸上散落着'+cn+'。');
   const bench=part==='bench';
@@ -59,7 +60,7 @@ export function scoreScrewdriver(s,e){
   e.print(text('[Your score just went up by 1 point. The total is now '+s.score+' out of 100.]','[你得了1分，现在共'+s.score+'分，满分100分。]'));
 }
 function retrieve(s,e,id,batch){
-  const n=name(s,id),cn=ITEMS[id].cn;
+  const n=name(s,id),cn=label(id);
   const say=(en,zh)=>e.print(batch?text('The '+n+': '+en,cn+' · '+zh):text(en,zh));
   if(pickupTooHeavy(s,id))return say('Your load is too heavy.','负重太大，拿不动了。');
   if(s.carryCount()>=8)return say("You're holding too much already.",'你手里已经拿了太多东西。');
@@ -76,7 +77,7 @@ export function tableAction(s,e,cmd){
     if(ids.includes('screwdriver')&&s.carrying('screwdriver'))scoreScrewdriver(s,e);
     return true;
   }
-  const id=cmd.noun,n=name(s,id),cn=ITEMS[id].cn;
+  const id=cmd.noun,n=name(s,id),cn=label(id);
   if(cmd.verb==='table_take'){
     if(s.carrying(id))e.print(text("You're already holding the "+n+'.',cn+'已经在你手里了。'));
     else if(cmd.source==='workbench'||!onPaper(s,id)){
@@ -97,7 +98,7 @@ export function paperChoices(s,input){
     return [{id:'assembly-gather',label:'全部拿起',command:'take all'}];
   if(!['examine paper','examine workbench'].includes(input))return [];
   const ids=paperItems(s);
-  const choices=ids.map(id=>({id:'bench-take-'+id,label:'取回'+ITEMS[id].cn,command:'take '+ITEMS[id].aliases[0]+' from paper'}));
+  const choices=ids.map(id=>({id:'bench-take-'+id,label:'取回'+label(id),command:'take '+ITEMS[id].aliases[0]+' from paper'}));
   if(ids.length>1)choices.push({id:'bench-gather',label:'取回纸上所有物品',command:'take all from paper'});
   return choices;
 }

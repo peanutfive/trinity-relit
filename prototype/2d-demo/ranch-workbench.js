@@ -1,10 +1,10 @@
 import {benchCommand,onPaper,paperChoices,paperListing,scoreScrewdriver,tableAction,tableInput,tableRefusal} from './ranch-paper-items.js';
 import {pickupTooHeavy} from './item-mass.js';
+import {nextEmptySearch} from './ranch-story.js';
 
 const room='assembly_room',tool='screwdriver';
 const found='assembly_paper_lifted',scored='assembly_screwdriver_scored';
 const bil=(en,cn)=>en+'\n\n'+cn;
-const emptySearch=['interesting','extraordinary','special','unusual'];
 const replies={
   debris:bil('You sift through the debris on the workbench, but find nothing interesting.','你拨了拨工作台上的杂物，没找到什么值得注意的东西。'),
   read:bil('How can you read a brown paper?','牛皮纸上能读出什么呢？'),
@@ -69,9 +69,7 @@ export function handleWorkbench(s,e,cmd){
   const say=(en,cn)=>e.print(bil(en,cn));
   if(act==='lift'){
     if(s.hasFlag(found)||s.itemAt(tool)){
-      const repeat=s.cnt('assembly_paper_search')%emptySearch.length;
-      say('You lift the paper again, but find nothing '+emptySearch[repeat]+'.','你又掀起牛皮纸，没发现什么。');
-      s.setCnt('assembly_paper_search',(repeat+1)%emptySearch.length);
+      say('You lift the paper again, but find nothing '+nextEmptySearch(s)+'.','你又掀起牛皮纸，没发现什么。');
     }else{
       s.setFlag(found);s.placeItem(tool,room);
       say('As you lift the edge of the paper a screwdriver rolls out from underneath and lands on your foot. Ouch!','你刚掀起纸角，一把螺丝刀就从底下滚了出来，砸在你脚上。哎哟！');

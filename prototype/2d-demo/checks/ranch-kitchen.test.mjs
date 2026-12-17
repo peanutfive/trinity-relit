@@ -11,6 +11,21 @@ import { findPath, isBlocked, isSegmentWalkable } from '../world.js';
 
 const hallDoor = 'hallway_outer_door_open';
 
+test('从西北房间随行的走鹃不抢北门前的触屏操作，旧存档也避开过道',async()=>{
+  const {engine,enter}=await ranchFixture('nw_room');
+  const s=engine.state;
+  s.setFlag('roadrunner_entered_white_door');s.setFlag('roadrunner_at_your_side');
+  s.setFlag('front_deck_right_door_open');
+  s.setCnt('runner_foot_x_kitchen',234);s.setCnt('runner_foot_y_kitchen',129);
+  await enter('s','kitchen');
+  const objects=getRanchHotspots(s),bird=objects.find(o=>o.kind==='companion_bird');
+  assert.ok(bird);
+  assert.equal(pointerTarget(objects,{x:bird.x,y:bird.y-9},{padding:10})?.id,bird.id);
+  for(const y of [67,90,103,107])
+    assert.notEqual(pointerTarget(objects,{x:225,y},{padding:10})?.id,bird.id);
+  assert.ok(findPath(SCENES.kitchen,[225,107],bird).length);
+});
+
 async function ranchFixture(room) {
   const lines = [];
   const quiet = () => {};
@@ -297,4 +312,60 @@ test('冰库靠东阶的灰光看得见，留在楼上的光源不会限制触�
       assert.ok(arrival.matched && findPath(scene,arrival,scene.spawn).length);
     }
   }
+});
+
+test('带着工作台物品回厨房，寄放螺丝刀，取回整柜只在第一次取刀时计分',async()=>{
+  const {engine,enter}=await ranchFixture('kitchen');
+  const s=engine.state,score=s.score;
+  s.take('screwdriver');s.setFlag('assembly_screwdriver_scored');
+  const intent=()=>{
+    const heldItem='screwdriver';
+    const obj=getRanchHotspots(engine.state,{heldItem}).find(o=>o.kind==='ranch_cupboard');
+    return resolveInteraction(engine.state,obj,{heldItem});
+  };
+  await enter('put screwdriver in pocket');assert.equal(intent(),'examine cupboard');
+  await enter('take screwdriver from pocket');assert.equal(intent(),'put screwdriver in cupboard');
+  await enter(intent());assert.equal(s.itemAt('screwdriver'),'cupboard');
+  assert.match(await enter('examine screwdriver'),/ordinary screwdriver/);
+  await enter('put screwdriver in cupboard','kitchen',0);
+  await enter('drop screwdriver','kitchen',0);
+  assert.match(await enter('look in cupboard'),/screwdriver and a steak knife in/);
+  assert.match(await enter('search cupboard'),/screwdriver and a steak knife inside/);
+  await engine.deserialize(structuredClone(engine.serialize()));
+  assert.match(await enter('take all from cupboard'),/screwdriver: Taken.*steak knife: Taken.*went up by 1/s);
+  assert.equal(engine.state.score,score+1);
+  assert.match(await enter('take screwdriver from cupboard'),/already holding/);
+  assert.match(await enter('examine knife'),/reasonably sharp/);
+  await enter('put knife in cupboard');await enter('put screwdriver in cupboard');
+  assert.match(await enter('empty cupboard'),/screwdriver: Taken/);
+  assert.equal(engine.state.itemAt('knife'),'cupboard');
+  assert.doesNotMatch(await enter('take all'),/went up/);
+  assert.equal(engine.state.score,score+1);
+  assert.match(await enter('take all from cupboard'),/referring/);
+});
+
+test('橱柜取物在负重边界保留刀与得分，腾出负重后可一次取回',async()=>{
+  const {engine,enter}=await ranchFixture('kitchen');
+  const s=engine.state,score=s.score;
+  for(const id of ['cage','spade','bandage','splinter','screwdriver','ruby'])s.take(id);
+  s.wear('watch');s.wear('shroud');
+  assert.match(await enter('take knife from cupboard'),/load is too heavy/);
+  assert.match(await enter('take all from cupboard'),/steak knife: Your load is too heavy/);
+  assert.equal(s.itemAt('knife'),'cupboard');assert.equal(s.score,score);
+  await enter('put screwdriver in pocket');
+  assert.match(await enter('take all from cupboard'),/steak knife: Taken/);
+  assert.equal(s.itemAt('knife'),'inventory');assert.equal(s.score,score+1);
+});
+
+test('厨房先取新放下的物品，查看地板后改为先收柜内物品，浴室与厨房的顺序各自保存',async()=>{
+  const {engine,enter}=await ranchFixture('kitchen');
+  engine.state.take('bandage');engine.state.take('splinter');
+  await enter('drop bandage');await enter('drop splinter');
+  const save=structuredClone(engine.serialize());
+  assert.match(await enter('take all'),/splinter: Taken.*bandage: Taken.*steak knife: Taken/s);
+  await engine.deserialize(save);
+  await enter('examine floor');
+  await engine.deserialize(structuredClone(engine.serialize()));
+  assert.match(await enter('take all'),/steak knife: Taken.*splinter: Taken.*bandage: Taken/s);
+  assert.equal(engine.state.cnt('bathroom_drop_count'),0);
 });

@@ -36,6 +36,21 @@ export function warmWindmillArt(room) {
     for (const name of ['ranch-binoculars','ranch-windmill-landing-open','ranch-windmill-landing-planks']) plate(name);
   }
 }
+export function drawCupboardDetail(c,state,objects,paint,knifeOnly){
+  const wall=propImage('./assets/ranch-kitchen-v1.png');
+  if(!wall?.naturalWidth)return;
+  const shelf=objects.filter(o=>o.visualOptions?.onShelf);
+  const knife=knifeOnly&&shelf.find(o=>o.itemId==='knife');
+  const [cx,cy]=knife?knife.drawAt:[325,57],zoom=knife?7.5:2.25;
+  c.save();
+  c.fillStyle='rgba(18,17,13,.56)';c.fillRect(0,0,480,288);
+  c.fillStyle='#cfa361';c.fillRect(122,12,236,139);
+  c.beginPath();c.rect(123,13,234,137);c.clip();
+  c.translate(240,81);c.scale(zoom,zoom);c.translate(-cx,knife?3-cy:-cy);
+  c.drawImage(wall,0,0,480,288);
+  for(const object of shelf)paint(c,object,state,0);
+  c.restore();
+}
 export function drawRanchProp(c,object) {
   if(object.kind==='screwdriver'){
     drawScrewdriver(c,object.x,object.y-2,-.48);

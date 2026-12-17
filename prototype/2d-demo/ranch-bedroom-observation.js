@@ -4,7 +4,7 @@ import {CUPBOARD_ITEM_NAMES} from './ranch-story.js';
 import {ITEMS} from './exploration-items.js';
 import {cageContents} from './cottage-cage.js';
 import {roadrunnerView} from './roadrunner-story.js';
-import {bathroomFloor} from './bathroom-objects.js';
+import {surfaceFloor} from './bathroom-objects.js';
 
 const bil=(en,cn)=>en+'\n\n'+cn;
 const yard='ne_yard',bedroom='bedroom',doorFlag='ne_yard_outside_door_open';
@@ -92,7 +92,7 @@ export function freeRanchBedroomObservation(s,cmd){
   return null;
 }
 export function floorDescription(s,ground,here=false){
-  const loose=bathroomFloor(s,s.roomItems().filter(id=>ITEMS[id]&&!ITEMS[id].fixed));
+  const loose=surfaceFloor(s,s.roomItems().filter(id=>ITEMS[id]&&!ITEMS[id].fixed));
   if(s.room==='assembly_room')assemblyFloor(s,loose);
   if(s.room==='closet')loose.sort((a,b)=>s.cnt('closet_drop_'+b)-s.cnt('closet_drop_'+a));
   const en=[],cn=[];
