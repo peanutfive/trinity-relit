@@ -5,6 +5,7 @@ import {placedMetal} from './cliff-actions.js';
 import { getRanchHotspots } from './ranch-actions.js';
 import { shackRouteHotspots, positionDesertBook, positionBookmark } from './shack-route-actions.js';
 import { carriedItemActions,positionPossessionDrop } from './loose-items.js';
+import {craterSpade} from './shallow-crater.js';
 import { positionCompanionDrop } from './roadrunner-layout.js';
 import {positionIceItem} from './icicle-layout.js';
 import {positionDroppedSkeletonKey} from './ossuary-key-layout.js';
@@ -38,6 +39,7 @@ export function getHotspots(state,options={}) {
   const placed=applyTerrainHotspotAdjustments(state.room,placeCageHotspots(state,objects)).map(object=>{
     if(object.itemId==='coconut' && (state.chapter==='pacific' || state.hasFlag('pacific_coconut_retrieved')))return positionPossessionDrop(state,object,'coast_coconut');
     if(object.itemId==='watch' && state.inRoom('watch'))return positionPossessionDrop(state,object,'watch_floor');
+    if(state.room==='shallow_crater'&&object.itemId==='spade')return craterSpade(state,object);
     if(object.itemId==='lump')return placedMetal(state,object);
     if(object.itemId==='garlic')return placedGarlic(state,object);
     if(object.itemId==='key_barrow')return positionDroppedSkeletonKey(state,object);

@@ -1,3 +1,5 @@
+import {nearbyDrop} from './ranch-floor-items.js';
+import {positionPossessionDrop} from './loose-items.js';
 const room='shallow_crater';
 const bil=(en,cn)=>en+'\n\n'+cn;
 export const shallowCraterDescription=()=>bil(
@@ -11,6 +13,9 @@ const views={
     '你下到坑里，匆匆搜了一圈，只找到些烧焦的碎石。没过多久，你就放弃搜寻，回到铺面公路上。'),
   under:bil("You don't see anything unusual under the depression.",'浅坑下面没什么异样。'),
   touch:bil("Fiddling with the depression wouldn't do anything useful.",'摆弄这处浅坑也没什么用。'),
+  dig:bil("There's no point in doing that.",'这么做没有用处。'),
+  spade:bil('It looks sturdy enough.','铲子看起来挺结实。'),
+  underGround:bil("You don't see anything unusual under the ground.",'地面下面没什么异样。'),
   tower:bil('The tower is a gray finger on the horizon.','地平线上，高塔像一根灰色的手指。'),
   nw:bil('You see the tower that way.','朝那边望去，能看见高塔。'),
   se:bil('You see the paved road that way.','朝那边望去，能看见铺面公路。'),
@@ -33,6 +38,16 @@ export function parseCrater(s,input){
   if(s.room!==room)return null;
   const text=input.replace(/\bthe /g,'').replace(/^(?:look at|x) /,'examine ').replace(/\b(?:depression|hole)$/,'crater');
   if(text==='examine desert')return {type:'meta',cmd:'look'};
+  if(['look down','examine ground','search ground','低头看','往下看','查看地面'].includes(text))
+    return {type:'simple',verb:'crater_ground'};
+  if(text==='look under ground')return {type:'simple',verb:'crater_view',reply:views.underGround};
+  if(/^(?:examine spade|查看铲子)$/.test(text)&&(s.has('spade')||s.inRoom('spade')))
+    return {type:'simple',verb:'crater_view',reply:views.spade};
+  if(/^(?:dig (?:in )?(?:crater|ground)(?: with spade)?|用铲子挖浅坑)$/.test(text)){
+    if((text.includes('spade')||text.startsWith('用铲'))&&!s.has('spade'))
+      return {type:'simple',verb:'crater_missing',reply:bil("You're not holding a spade.",'你手里没有铲子。')};
+    return {type:'simple',verb:'crater_view',reply:views.dig};
+  }
   const missing=text.match(/^(?:examine|take|search) (rubble|rocks|sand|lines|northwest road|southeast road)$/);
   if(missing)return {type:'simple',verb:'crater_missing',reply:bil("You can't see any "+missing[1]+" here.",'在这儿看不见。')};
   let action=aliases.get(text);
@@ -49,9 +64,24 @@ export function craterChoices(s,input){
   ];
   if(input==='look')return [
     {id:'crater-nw',label:'望向西北',command:'look northwest'},
-    {id:'crater-se',label:'望向东南',command:'look southeast'}
+    {id:'crater-se',label:'望向东南',command:'look southeast'},
+    {id:'crater-ground',label:'低头看',command:'look down'}
   ];
   return [];
+}
+
+export function rememberCraterSpade(before,state,scene){
+  if(state.room!==room||before.room!==room||before.itemLoc.spade===room||!state.inRoom('spade'))return;
+  const {player,hotspots}=before.visual;
+  const pos=nearbyDrop(player,scene,hotspots,true)||player;
+  state.setCnt('spade_floor_x_'+room,Math.round(pos.x));
+  state.setCnt('spade_floor_y_'+room,Math.round(pos.y));
+}
+
+export function craterSpade(state,object){
+  const item=positionPossessionDrop(state,object,'spade_floor');
+  return {...item,radius:16,physicalHint:'拾起铲子',
+    pointerShape:{kind:'ellipse',x:item.x,y:item.y-3,rx:13,ry:6,priority:3}};
 }
 
 // Entering from the tower, the first bend runs down to the southeast.

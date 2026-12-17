@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T289、T290。t269-reclimb/crater-spade-time.json 核对试挖时钟。t290-accepted 与 t289t290-audit-clear 桌面各 25 条，触屏各 24 条。第 264 回合出发，经第 288 回合牧场、第 308 回合浅坑回到铲子旁。修正桌面第 311 回合低头查看时走鹃被挡，按实际位置避让对话框。二维 1213 项，仓库 95 项，章节及 149 场景 362 热点 586 出口通过，出口真值仍有旧 42 项偏差。接续 t290-accepted/ranch-without-spade 第 288 回合，以及 t288-accepted/ranch-return 第 291 回合。原版记录 t269-reclimb/approaching-ranch.json、ranch-gate-directions.json 和 ranch-gate-open-shut.json。
+
 2026-12-18，T287、T288。t269-reclimb/shallow-crater-check.json、shallow-crater-views.json 核实浅坑原文与方向。修复西北来路标成塔南、按 D 无法走出弯道，给远塔增加侧光。t287t288-audit-verified 和 t288-accepted 桌面各 27 条，触屏各 25 条。搜寻时 0.93 秒在坑内弯腰，2.10 秒已回到路上。t288-roads 桌面 36 条、触屏 34 条。二维 1211 项，仓库 95 项，章节及 149 场景 362 热点 586 出口通过，出口真值仍有旧 42 项差异。下一批由 t288-accepted 的 after-search 第 264 回合及 last-search 第 335 回合接续，记录在 t269-reclimb/crater-spade-time.json 与 crater-spade-floor.json。
 
 2026-12-18，T285、T286。t269-reclimb/base-lines-check.json、base-line-ambiguity.json 与 base-road-views.json 核对时钟。t285t286-audit-first 和 t286-roads 桌面各 36 条、触屏各 34 条，t286-frame 两端各 31 条。西北回程长按 D 可一直进岔口；第 333 回合从浅坑返程遇到时限，恢复在 05:29。二维 1207 项、仓库 95 项、章节和 149 场景 360 热点 586 出口通过，出口真值仍有旧 42 项差异。下一批由 t286-roads/from-tower 第 262 回合与 last-crater 第 333 回合接续。原版 t269-reclimb/shallow-crater-check.json 中浅坑的环顾和向西北看指向塔底，但单独查看公路写了东北，导航以真实往返为准。到达后路牌先显示塔南，需修正。

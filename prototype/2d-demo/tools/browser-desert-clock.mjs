@@ -20,13 +20,15 @@ const landingCables=process.argv.includes('--landing-cables');
 const towerFrame=process.argv.includes('--tower-frame');
 const towerRoads=process.argv.includes('--tower-roads');
 const shallowCrater=process.argv.includes('--shallow-crater');
+const craterSpade=process.argv.includes('--crater-spade');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=shallowCrater?join(evidence,'t286-roads',device+'-from-tower.json')
+  const entry=craterSpade?join(evidence,'t288-accepted',device+'-after-search.json')
+    :shallowCrater?join(evidence,'t286-roads',device+'-from-tower.json')
     :towerRoads?join(evidence,'t284-final',device+'-after-hanging-ropes.json')
     :towerFrame?join(evidence,'t282-accepted',device+'-after-cables-foot.json')
     :landingCables?join(evidence,'t274-bird','tower-landing-played.json')
@@ -158,6 +160,13 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(craterSpade){
+      const {playCraterSpade}=await import('./browser-crater-spade.mjs');
+      await playCraterSpade({page,touch,entry,load,checkpoint,perform,road,point,until,click,press,state,tick,shot,records,menu,finishEnding,
+        left:join(output,device+'-crater-spade-left.json'),
+        late:join(evidence,'t288-accepted',device+'-last-search.json')});
+      return;
+    }
     if(shallowCrater){
       const {playShallowCrater}=await import('./browser-shallow-crater.mjs');
       await playShallowCrater({page,touch,entry,load,checkpoint,perform,road,point,until,click,state,tick,shot,records,menu,finishEnding,

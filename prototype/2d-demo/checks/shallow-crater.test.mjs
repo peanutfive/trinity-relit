@@ -6,13 +6,15 @@ import {getHotspots} from '../interaction-catalog.js';
 import {pointerTarget,nearbyTarget} from '../interaction-targets.js';
 import {SCENES,sceneExits} from '../scene-manifest.js';
 import {findPath,isSegmentWalkable,approachingExit} from '../world.js';
-import {craterReturnMarker,craterSlope,craterChoices,parseCrater} from '../shallow-crater.js';
+import {craterReturnMarker,craterSlope,craterChoices,parseCrater,rememberCraterSpade} from '../shallow-crater.js';
+import {keyboardInteraction} from '../interaction-context.js';
 import {craterSearchPose} from '../shallow-crater-art.js';
 
 async function arrive(){
   const engine=createPrologueSession(),lines=[];
   engine.ui.text=engine.ui.system=t=>lines.push(t);
   await engine.transitionChapter({to:'islet',roomCandidates:['islet']});
+  engine.state.take('spade');
   engine.state.turns=211;engine.state.setFlag('river_ferry_crossed');setShadowSymbol(engine.state,7);
   const act=async input=>{lines.length=0;await engine.processInput(input);return lines.join('\n');};
   for(const cmd of ['enter door','wait','wait','wait','wait','wait','w','d','examine ropes','d','se'])await act(cmd);
@@ -94,4 +96,49 @@ test('下坑搜寻的短动作只用于显示，人物从来处下坡并原路�
   assert.equal(low.action,'pickup');assert.equal(p.y+low.offsetY,122);
   assert.equal(back.face,'down');assert.ok(Math.hypot(back.offsetX,back.offsetY)<.05);
   assert.equal(craterSearchPose(p,2),null);
+});
+
+test('手持铲子时坑沿交互改为试挖，放下后恢复观察，不能隔空用铲',async()=>{
+  const {act,s}=await arrive();
+  const atRim=heldItem=>{
+    const object=pointerTarget(getHotspots(s,{heldItem}),{x:165,y:117});
+    return keyboardInteraction(s,object,{heldItem});
+  };
+  assert.ok(s.has('spade'));
+  assert.equal(atRim(null).command,'examine crater');
+  assert.equal(atRim('spade').hint,'试着挖掘');
+  const dig=atRim('spade').command;
+  assert.equal(dig,'dig in crater with spade');
+  assert.match(await act(dig),/no point/);
+  assert.ok(s.has('spade'));assert.equal(s.turns,242);
+  assert.match(await act('examine spade'),/sturdy/);
+  await act('drop spade');
+  assert.equal(atRim('spade').command,'examine crater');
+  assert.match(await act(dig),/not holding/);assert.equal(s.turns,244);
+  assert.match(await act('look down'),/a spade and a roadrunner on the ground/);
+  assert.equal(s.turns,245);
+});
+
+test('坑边放下铲子不被衣服遮住，读档与牧场往返后仍可原处拾回',async()=>{
+  const {act,s,engine}=await arrive();
+  const scene=SCENES.shallow_crater,player={x:170,y:160,face:'up'};
+  const before={...engine.serialize().state,visual:{player,hotspots:getHotspots(s)}};
+  await act('drop spade');rememberCraterSpade(before,s,scene);
+  const find=()=>getHotspots(engine.state).find(o=>o.itemId==='spade');
+  const {x,y}=find();
+  assert.ok(Math.hypot(x-player.x,y-player.y)<21);
+  assert.ok(y>player.y+2||Math.abs(x-player.x)>=18);
+  assert.ok(isSegmentWalkable(scene,[player.x,player.y],[x,y]));
+  assert.equal(craterChoices(s,'look').at(-1).command,'look down');
+  await engine.deserialize(engine.serialize());
+  await act('se');assert.equal(engine.state.room,'nw_ranch');assert.equal(find(),undefined);
+  await act('nw');assert.equal(engine.state.room,'shallow_crater');
+  const o=find();assert.deepEqual([o.x,o.y],[x,y]);
+  const hit=pointerTarget(getHotspots(engine.state),{x,y:y-3},{padding:10});
+  assert.equal(hit.itemId,'spade');
+  const take=keyboardInteraction(engine.state,hit);
+  assert.equal(take.command,'take spade');
+  await act(take.command);assert.ok(engine.state.has('spade'));
+  assert.match(await act('look down'),/a roadrunner on the ground/);
+  assert.equal(engine.state.turns,284);
 });

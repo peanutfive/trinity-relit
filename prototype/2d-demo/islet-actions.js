@@ -65,8 +65,9 @@ export function getIsletHotspots(state,options={}) {
     for (const [noun, spot] of Object.entries(layout.lookouts)) {
       const [x,y] = spot.approach;
       const optics=mountainOpticsCommand(state,noun,options.heldItem);
-      const verb=optics?'举镜观察':spot.command==='listen'?'倾听':'观察';
-      const actions=[action(verb,optics||spot.command||'examine '+noun)];
+      const digging=room==='shallow_crater'&&noun==='crater'&&options.heldItem==='spade'&&state.has('spade');
+      const verb=digging?'试着挖掘':optics?'举镜观察':spot.command==='listen'?'倾听':'观察';
+      const actions=[action(verb,digging?'dig in crater with spade':optics||spot.command||'examine '+noun)];
       if(!optics&&noun==='foothills')actions.push({id:'foothills-climb',label:'试着攀爬',command:'climb foothills'});
       objects.push({
         id:room+':'+noun.replaceAll(' ','-'), kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:spot.label||labels[noun], baked:true,

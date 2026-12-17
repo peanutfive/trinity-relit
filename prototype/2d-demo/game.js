@@ -56,7 +56,7 @@ import {bulbChoices} from './shack-bulb.js';
 import {ropeChoices} from './shack-rope.js';
 import {landingChoices} from './tower-landing.js';
 import {towerRoadChoices} from './tower-roads.js';
-import {craterChoices,craterSlope,craterReturnMarker} from './shallow-crater.js';
+import {craterChoices,craterSlope,craterReturnMarker,rememberCraterSpade} from './shallow-crater.js';
 import {drawShallowCrater,craterSearchPose} from './shallow-crater-art.js';
 import {drawLanding} from './tower-landing-art.js';
 import {drawFrame} from './tower-frame-art.js';
@@ -164,6 +164,13 @@ const ctx = canvas.getContext('2d');
 // walkthroughs must follow the scene itself. This never changes game rules.
 const reviewRoutes = new URLSearchParams(location.search).get('reviewRoutes') === '1';
 setStorySpriteRenderer((ctx,object,state,time)=>{
+  if(state.room==='shallow_crater'&&object.itemId==='spade'){
+    ctx.save();ctx.translate(object.x-11,object.y);
+    ctx.fillStyle='#2d1c1866';ctx.beginPath();ctx.ellipse(10,0,13,2,-.09,0,2*Math.PI);ctx.fill();
+    ctx.rotate(.83);
+    const drawn=renderJapanSprite(ctx,{kind:'spade',x:0,y:0,visualOptions:{flying:true}},state,time);
+    ctx.restore();return drawn;
+  }
   if(['wallet','snapshot'].includes(object.itemId)){
     const src=object.itemId==='wallet'?scenes[JEEP_CABIN].cabin.wallet.image:SNAPSHOT_ART;
     const sprite=propImage(src);
@@ -549,6 +556,17 @@ function paintDialog() {
   const label=stay?'先不下去':ending.pending&&language==='en'?'→':last&&!ending.pending?'收起':'继续';
   $('#next').textContent = label+' '+keyLabel(preferences.bindings.interact);
   updateHud();
+  // The bird can stay by the entrance when the player returns for a tool.
+  // Measure the actual panel: on portrait screens it usually clears the scene.
+  if(engine.state.room==='shallow_crater'&&!flareStage&&!ending.pending&&
+      ['look down','take spade','drop spade'].includes(lastCommand)){
+    const stage=$('.stage');
+    stage.classList.remove('watching-companion');
+    const rect=canvas.getBoundingClientRect(),panel=$('#dialogue').getBoundingClientRect();
+    const feet=[player.y,...objects().filter(o=>o.kind==='companion_bird'||o.itemId).map(o=>o.y)];
+    if(rect.top+(Math.max(...feet)+4)*rect.height/288>panel.top)
+      stage.classList.add('watching-companion');
+  }
 }
 
 function closeDialog() {
@@ -720,6 +738,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       stopMovement();
     }
     if(!moved && destination.chapter==='ranch')rememberIndoorDrops(before,destination,navigationScene());
+    if(!moved && destination.room==='shallow_crater')rememberCraterSpade(before,destination,navigationScene());
     if(!moved && before.itemLoc.coconut!==destination.itemAt('coconut')
       && destination.inRoom('coconut') && destination.hasFlag('pacific_coconut_retrieved')){
       coconutTossTime=before.itemLoc.coconut==='pacific_floating_coconut'?clock:-Infinity;
