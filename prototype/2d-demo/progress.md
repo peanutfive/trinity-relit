@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T311、T312 入口预检，尚未完成新交互。由 t181-north-bank-rim-final 的第 213 回合正常存档沿西南回前院，两端分别走东北和东南小径，再沿东南和东北抵达风车下。t311-mill-early 每端 16 条，物品、计时和读档正常。下一轮直接载入其中的 mill-from-north 或 mill-from-south 第 235 回合存档，保留带光木片和走鹃。t312-ladder-early 每端 8 条，第 236 回合上木台，237 回合回到梯下，原有点击梯子通行应保留。原版 t269-reclimb/bank-mill-311.json、mill-steps-312.json，差异记录在 t311-approaches。木梁下看向西侧、检查地面、摸梯子、听声和查看梯后均需接入。
+
 2026-12-18，T309、T310。原版 t269-reclimb/yard-bank-ne-309.json 和 yard-bank-se-309.json。t310-final 桌面与触屏各 49 条，t309t310-audit-integrated 增查遮挡后每端 57 条。第 322 回合的亮光中断观察，另由东南房早档到达两岸并完整实走风车、木梯和攀爬拒绝。二维 1245 项、仓库 95 项、章节和 149 场景 362 热点 586 出口通过，真值旧 42 项未变。两岸去风车下单程需 20 回合，不能使用 320 回合的末段档。t311-approaches 已用 t181-north-bank-rim-final/north-bank-before-second-look 第 213 回合存档在引擎实走，西南回前院再走两岸到风车下，第 235 回合抵达，原路第 256 回合返回前院。原版 t269-reclimb/bank-mill-311.json。
 
 2026-12-18，T307、T308。t269-reclimb/yard-rim-307.json、yard-slope-307.json。t308-check、t307t308-audit-single 各端 35 条。首次复测发现连续 A 卡在 (167,124)，沿木板中线校正高度后能走到 (128,110) 观察平台。试水时转向水面，文字避开主角。二维 1242 项、仓库 95 项、章节与 149 场景 362 热点 586 出口通过，真值旧 42 项未变。下批从 t308-check/early-yard 第 319 回合走东北和东南。原版 t269-reclimb/yard-road-309.json、yard-bank-ne-309.json、yard-bank-se-309.json。
