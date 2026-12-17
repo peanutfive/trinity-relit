@@ -136,7 +136,9 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   for(const x of layout.windowCenters || []){
     const id=state.room+':window:'+x;
     const part=(suffix,label,dx,regions,commands)=>({id:id+suffix,kind:'ranch_window',label,baked:true,x:x+dx,y:95,
-      radius:15,pointerShape:{kind:'polygons',polygons:regions.map(points=>points.map(([offset,y])=>[x+offset,y])),priority:3},
+      // Only twelve pixels separate these three standing points. A player
+      // arriving sideways at the middle must not select the far strip of tape.
+      radius:dx===0?15:9,pointerShape:{kind:'polygons',polygons:regions.map(points=>points.map(([offset,y])=>[x+offset,y])),priority:3},
       actions:commands.map(command=>({label,command}))});
     objects.push(
       part('','窗玻璃',0,[[[-10,29],[10,29],[10,48],[-10,48]]],['examine window','look through window']),

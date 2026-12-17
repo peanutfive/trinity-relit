@@ -18,6 +18,7 @@ const nouns={
 const lookup=new Map(Object.entries(nouns).flatMap(([k,values])=>values.map(value=>[value,k])));
 const visible={
   closet:new Set(['floor']),
+  assembly_room:new Set(['floor']),
   kitchen:new Set(['floor','windows']),
   hallway:new Set(['floor']),
   icehouse:new Set(['floor']),

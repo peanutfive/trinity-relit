@@ -56,6 +56,7 @@ import {beforeBathroomAction,noteBathroomAction} from './bathroom-objects.js';
 import {parseRanchYardObservation,freeRanchYardObservation,handleRanchYardObservation} from './ranch-yard-observation.js';
 import {requestFromBird,parseRanchBirdOffer,freeRanchBirdOffer,handleRanchBirdOffer} from './ranch-bird-offer.js';
 import {parseClosedCloset,closetFreeResponse} from './ranch-closet-story.js';
+import {parseAssemblyView,freeAssemblyView} from './ranch-sealed-window.js';
 import {parseClosetLemming,handleClosetLemming} from './closet-lemming.js';
 import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
 import {JAPAN_AIR,AIR_ENDING,advanceJapanAir,freeJapanAirAction,handleJapanAirAction,parseJapanAir} from './japan-air-story.js';
@@ -113,7 +114,7 @@ class ExplorationParser extends Parser {
     if(contact)return contact;
     const interior=parseHallwayView(state,text)||parseBankObservation(state,text)||parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
     if(interior)return interior;
-    const closet=parseClosetLemming(state,text)||parseClosedCloset(state,text);
+    const closet=parseClosetLemming(state,text)||parseClosedCloset(state,text)||parseAssemblyView(state,text);
     if(closet)return closet;
     const offer=parseRanchBirdOffer(state,text);
     if(offer)return offer;
@@ -413,7 +414,7 @@ class ExplorationEngine extends GameEngine {
     const lampRefusal=freeLanternAction(state,lanternAction(state,command));
     if(lampRefusal){this.print(lampRefusal);return true;}
     if (state.room==='assembly_room' || state.room==='closet') {
-      const notice=closetFreeResponse(state,command);
+      const notice=freeAssemblyView(state,command)||closetFreeResponse(state,command);
       if(notice){this.print(notice);return true;}
     }
     const action=paperbackAction(command,state);

@@ -1,3 +1,4 @@
+import {windowEvents} from './ranch-sealed-window.js';
 import {meetSnake} from './roadrunner-standoff.js';
 import {snakeGone,alarmCagedLemming,advanceClosetLemming} from './closet-lemming.js';
 const closetId='closet';
@@ -261,18 +262,6 @@ function leaveOuter(target) {
     if(target===closetId) st.setFlag(shut+'_crossed');
   }};
 }
-
-const windows=['window','windows','窗','窗户','窗子'];
-const windowEvents=[
-  {id:'assembly_examine_window',match:{verb:['examine'],noun:windows},
-    text:'The windows are closed and sealed with tape.\n\n两扇窗都关着，边缘用胶带封住了。'},
-  {id:'assembly_look_through_window',match:{verb:['look'],noun:['through window','through the window','through windows','through the windows']},
-    text:"Little can be seen from where you're standing.\n\n从你站的地方往外看，看不清什么。"},
-  {id:'assembly_open_window',match:{verb:['open'],noun:windows},
-    text:'The tape on the windows prevents this.\n\n窗上的胶带封得严实，窗户打不开。'},
-  {id:'assembly_examine_tape',match:{verb:['examine'],noun:['tape','胶带','封条']},
-    text:"You don't see anything unusual about the tape.\n\n这胶带看起来没什么特别。"},
-];
 
 export function closetRooms(outer,inner) {
   return {

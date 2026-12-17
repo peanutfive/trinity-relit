@@ -7,6 +7,7 @@ const bank='south_reservoir',corner='se_ranch',flat='highway_eastern_desert';
 // The command-line allowlist and dispatch share a single table. Only the
 // selected browser scenario is loaded.
 const scenarios=new Map([
+  ['--sealed-window',['room-window','playRoomWindow']],
   ['--timed-closet',['room-window','playRoomWindow']],
   ['--closet-cage',['room-window','playRoomWindow']],
   ['--closet-light',['room-window','playRoomWindow']],

@@ -138,6 +138,10 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
       },{to});
     }
   }
+  if(process.argv.includes('--sealed-window')){
+    const {playSealedWindow}=await import('./browser-sealed-window.mjs');
+    return playSealedWindow({start,save,state,page,device,action,point,until,walkWithKeys,click,shot,records,watch});
+  }
   if(process.argv.includes('--kitchen-window')){
     const {playKitchenWindow}=await import('./browser-kitchen-window.mjs');
     return playKitchenWindow({towardBedroom,towardFrontDoor,start,save,load,state,action,inspect,windowLens,

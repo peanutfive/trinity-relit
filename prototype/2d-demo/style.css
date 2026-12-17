@@ -92,7 +92,10 @@ main,main:fullscreen{width:100%;height:100%;height:100dvh;margin:0;padding:0;max
 /* Leave the actor, the ground and dropped items visible during ordinary
    observations as well as close-ups. Short viewports use the in-scene panel. */
 @media (max-aspect-ratio: 3/4) and (min-height: 480px) {
-  .stage:has(#dialogue:not([hidden])) { overflow:visible; }
+  /* A label placed over either top corner can hide a window or a doorway.
+     Keep the compass beside the name in the space above the painting. */
+  .stage { overflow:visible; }
+  .stage .location { top:auto; bottom:calc(100% + 8px); }
   .stage:has(#dialogue:not([hidden])) #dialogue {
     top:calc(100% + 8px);
     bottom:auto;

@@ -42,6 +42,7 @@ import { drawCemeteryTomb, renderCemeteryItem, cemeteryShroudAtlas } from './cem
 import { drawSwimmer, drawBottomVisibility, drawRanchProp, warmWindmillArt, drawClosetThreshold, drawClosetLight } from './ranch-art.js';
 import { closetView,closetChoices } from './ranch-closet-story.js';
 import {parseClosetLemming} from './closet-lemming.js';
+import {sealedWindowChoices} from './ranch-sealed-window.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import {basinChoices,porcelainDetail} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
@@ -785,7 +786,8 @@ async function command(input, actions = [], observedId = null) {
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      for(const choice of [...bankChoices(destination,input),...stairChoices(destination,input),...birdChoices(destination,input),...gestureChoices(destination,input),...closetChoices(destination,input)]){
+      const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices];
+      for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
       if(wallChoice(destination,input))
