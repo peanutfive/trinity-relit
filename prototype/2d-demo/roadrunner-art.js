@@ -207,17 +207,41 @@ function drawCaseLock(c){
   c.fillRect(-.21,3.65,.42,.91);c.restore();
 }
 
-export function drawCaseDetail(c,resolve,showGem,focus){
+// Draw in the lock's own coordinates. The item approaches the aperture
+// briefly, then rests beside the lock so the obstruction stays visible.
+export function lockTrialPose(item,elapsed){
+  if(item!=='ruby'&&item!=='bandage')return null;
+  const reach=smooth(clamp(elapsed/.43))*(1-smooth(clamp((elapsed-.58)/.41)));
+  const width=item==='ruby'?2.4:4.8;
+  return {itemId:item,width,x:182.7+width*.43+3.5*(1-reach),y:165.86+1.25*(1-reach)};
+}
+// The case and all three approach points are on the left of the road.
+// Fit the inset into the open sky to their right, below the location tag.
+export function caseInset(playerX){
+  const left=Math.min(264,Math.max(208,playerX+24));
+  return {left,top:43,scale:(464-left)/262};
+}
+export function drawCaseDetail(c,resolve,showGem,focus,playerX,trial=null,elapsed=Infinity){
   const sand=resolve('./assets/desert-ladder-foot-v6.webp');
   if(!sand?.naturalWidth||!resolve(box)?.naturalWidth)return;
   const [cx,cy,zoom]=focus==='lock'?[182.7,165.6,14.8]:focus==='ruby'?[190,159.7,11]:[185,164,6];
   c.save();c.fillStyle='rgba(21,15,14,.58)';c.fillRect(0,0,480,288);
+  const {left,top,scale}=caseInset(playerX);
+  c.translate(left,top);c.scale(scale,scale);c.translate(-109,-15);
   c.fillStyle='#b89965';c.fillRect(109,15,262,132);
   c.beginPath();c.rect(110,16,260,130);c.clip();
   c.translate(240,81);c.scale(zoom,zoom);c.translate(-cx,-cy);
   c.drawImage(sand,0,0,480,288);
   drawTowerBox(c,resolve);
   if(showGem&&focus!=='lock')drawRoadrunnerRuby(c,{x:190,y:161,groundY:161},resolve);
+  const item=focus==='lock'&&lockTrialPose(trial,elapsed);
+  if(item){
+    c.save();c.translate(item.x,item.y);c.rotate(-.14);
+    const height=item.width*(trial==='ruby'?.91:.844);
+    shadow(c,.22,.32,item.width*.47,height*.4,.32);
+    drawExchangeItem(c,{...item,x:0,y:height/2},resolve);
+    c.restore();
+  }
   c.restore();
 }
 export function drawRoadrunnerRuby(ctx,ruby,resolve=imageFor) {

@@ -57,7 +57,7 @@ import {benchChoices} from './ranch-workbench.js';
 import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
 import {paperItems} from './ranch-paper-items.js';
 import {cupboardChoices} from './ranch-cupboard.js';
-import {caseChoices} from './tower-case.js';
+import {caseChoices,lockDetail} from './tower-case.js';
 import {ladderChoices,TOWER_ENDING,guardedDescent,descentQuestion,descentDeclined,descendPastGuard} from './tower-ladder.js';
 import {landingPlate,headlightsPage,drawHeadlights} from './tower-lights-art.js';
 import {towerWatch,watchChoices} from './tower-watch.js';
@@ -949,7 +949,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
       const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
+        benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
@@ -2149,11 +2149,12 @@ function render() {
   }
   if(renderRoom==='assembly_room'&&pages.length&&!inventoryOpen&&['examine paper','examine workbench'].includes(lastCommand)&&paperItems(engine.state).length)
     drawPaperDetail(ctx,engine.state,drawStoryProp);
-  if(renderRoom==='base_of_tower'&&pages.length&&!inventoryOpen){
+  if(renderRoom==='base_of_tower'&&pages.length&&!inventoryOpen&&!desertFlare&&!ending.open&&!ending.pending){
     const gem=roadrunnerView(engine.state).rubyOnBox;
-    if(lastCommand==='examine box')drawCaseDetail(ctx,propImage,gem,'box');
-    if(lastCommand==='examine padlock')drawCaseDetail(ctx,propImage,gem,'lock');
-    if(lastCommand==='examine ruby'&&gem)drawCaseDetail(ctx,propImage,true,'ruby');
+    if(lastCommand==='examine box')drawCaseDetail(ctx,propImage,gem,'box',player.x);
+    const detail=lockDetail(lastCommand);
+    if(detail)drawCaseDetail(ctx,propImage,gem,'lock',player.x,detail,preferences.video.effects?clock-towerWaitStart:Infinity);
+    if(lastCommand==='examine ruby'&&gem)drawCaseDetail(ctx,propImage,true,'ruby',player.x);
   }
   if(renderRoom==='kitchen'&&pages.length&&!inventoryOpen&&
       (['examine cupboard','look in cupboard'].includes(lastCommand)||lastCommand==='examine knife'&&engine.state.itemAt('knife')==='cupboard'))

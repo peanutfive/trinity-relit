@@ -1,4 +1,5 @@
 import {TOWER_RUBY_BOX} from './roadrunner-story.js';
+import {towerHandoffReply} from './tower-bird-wait.js';
 
 const bil=(en,cn)=>en+'\n\n'+cn;
 const views={
@@ -12,7 +13,18 @@ const views={
   lock:bil('The padlock is a formidable hunk of hardened steel.','这把挂锁由一大块淬硬的钢制成，十分结实。'),
   fixed:bil('The padlock is firmly locked onto the box.','挂锁牢牢锁在箱子上。'),
   metal:bil("Fiddling with the padlock wouldn't do anything useful.",'摆弄挂锁也没有用。'),
+  quiet:bil('At the moment, the padlock is silent.','这会儿，挂锁没有发出任何声响。'),
+  ruby:bil("The ruby doesn't fit into the padlock.",'红宝石塞不进挂锁的锁孔。'),
+  bandage:bil("You'd never fit the bandage into the padlock.",'绷带怎么也塞不进挂锁的锁孔。'),
 };
+const trials=new Map([
+  ['put ruby in padlock','ruby'],['把红宝石放进挂锁','ruby'],
+  ['put bandage in padlock','bandage'],['把绷带放进挂锁','bandage'],
+]);
+export function lockDetail(input){
+  if(trials.has(input))return trials.get(input);
+  return ['examine padlock','listen to padlock','pull padlock','touch padlock'].includes(input)?'lock':null;
+}
 const actions=new Map([
   ['examine box','box'],['look on box','box'],['查看箱子','box'],['查看箱盖','box'],
   ['look in box','inside'],['search box','inside'],['看箱子里面','inside'],
@@ -20,21 +32,23 @@ const actions=new Map([
   ['open box','open'],['打开箱子','open'],['close box','closed'],['touch box','touch'],['listen to box','listen'],
   ['examine padlock','lock'],['查看挂锁','lock'],['查看钢锁','lock'],['touch padlock','metal'],
   ['take padlock','fixed'],['pull padlock','fixed'],['拉一拉挂锁','fixed'],
+  ['listen to padlock','quiet'],['倾听挂锁','quiet'],['听挂锁','quiet'],
 ]);
 export function parseTowerCase(s,raw){
   if(s.room!=='base_of_tower')return null;
   const input=raw.replace(/\bthe /g,'').replace(/^(?:look at|x) /,'examine ')
     .replace(/\b(?:box lid|lid)$/,'box').replace(/\b(?:steel padlock|lock)$/,'padlock');
-  const action=actions.get(input);
+  const item=trials.get(input);
+  const action=item&&s.carrying(item)?item:actions.get(input);
   return action?{type:'simple',verb:'case_view',action}:null;
 }
 export function caseDescription(s,action){
-  if(action!=='box')return views[action];
+  if(action!=='box')return towerHandoffReply(s,views[action]);
   const gem=s.itemAt('ruby')===TOWER_RUBY_BOX;
-  return bil('The closed box is several feet in length, and secured with a steel padlock.'+(gem?' On it you see a ruby.':''),
-    '箱子有好几英尺长，箱盖紧闭，扣着一把钢挂锁。'+(gem?'箱盖上有一颗红宝石。':''));
+  return towerHandoffReply(s,bil('The closed box is several feet in length, and secured with a steel padlock.'+(gem?' On it you see a ruby.':''),
+    '箱子有好几英尺长，箱盖紧闭，扣着一把钢挂锁。'+(gem?'箱盖上有一颗红宝石。':'')));
 }
-export function caseChoices(s,input){
+export function caseChoices(s,input,heldItem){
   if(s.room!=='base_of_tower'||s.dead)return [];
   if(input==='examine box')return [
     {id:'case-lock',label:'细看挂锁',command:'examine padlock'},
@@ -42,9 +56,15 @@ export function caseChoices(s,input){
     {id:'case-under',label:'看看箱底',command:'look under box'},
     {id:'case-behind',label:'往箱后看',command:'look behind box'},
   ];
-  if(input==='examine padlock')return [
-    {id:'case-pull',label:'拉一拉挂锁',command:'pull padlock'},
-    {id:'case-touch',label:'摸摸锁身',command:'touch padlock'},
-  ];
+  if(input==='examine padlock'){
+    const options=[
+      {id:'case-pull',label:'拉一拉挂锁',command:'pull padlock'},
+      {id:'case-touch',label:'摸摸锁身',command:'touch padlock'},
+      {id:'case-listen',label:'凑近听',command:'listen to padlock'},
+    ];
+    if((heldItem==='ruby'||heldItem==='bandage')&&s.carrying(heldItem))
+      options.unshift({id:'case-try-item',label:heldItem==='ruby'?'试试红宝石':'试试绷带',command:'put '+heldItem+' in padlock'});
+    return options;
+  }
   return [];
 }

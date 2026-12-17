@@ -17,6 +17,8 @@ import {birdChoices,gestureChoices} from '../ranch-bird-offer.js';
 import {rememberCompanionDrops,settleAfterExchange} from '../roadrunner-layout.js';
 import {rubyExchange,sampleExchange} from '../roadrunner-exchange.js';
 import {resolveHeldSelf} from '../interaction-intent.js';
+import {caseChoices,lockDetail,parseTowerCase} from '../tower-case.js';
+import {caseInset,lockTrialPose} from '../roadrunner-art.js';
 
 test('西北和西侧回程沿路按 D 均可走回塔下，岔口中央不自动选路',()=>{
   const scene=SCENES.base_of_tower;
@@ -233,6 +235,56 @@ test('两种顺序均先松下原物再叼取，投放时走鹃避开披肩，�
         after.visual.hotspots.filter(o=>o.itemId).map(o=>o.drawAt));
     }
   }
+});
+
+test('箱体到挂锁的三拍，锁前只会尝试当前手里的物品，失败也不挪动它',async()=>{
+  const {e,act}=await arrive();
+  const lock='examine padlock';
+  assert.ok(!caseChoices(e.state,lock,'ruby').some(o=>o.id==='case-try-item'));
+  assert.equal(parseTowerCase(e.state,'put ruby in padlock'),null);
+  await act('take ruby');e.state.take('bandage');
+  e.state.setCnt('tower_bird_steps',0);
+  e.state.turns=e.state.cnt('desert_clock_arrival_turn')+121;
+  const start=e.serialize();
+  for(const [held,expected] of [[null,/padlock is silent/],['ruby',/ruby doesn't fit/],['bandage',/never fit the bandage/]]){
+    await e.deserialize(start);
+    const s=e.state;
+    assert.equal(parseTowerCase(s,'put ruby on box'),null);
+    assert.match(await act('examine box'),/steel padlock/);
+    const [view]=caseChoices(s,'examine box',held);
+    assert.equal(view.command,lock);
+    assert.match(await act(view.command),/hardened steel.*brief squawk/);
+    const options=caseChoices(s,lock,held);
+    assert.equal(options.some(o=>o.id==='case-try-item'),!!held);
+    const next=options.find(o=>o.id===(held?'case-try-item':'case-listen'));
+    assert.equal(lockDetail(next.command),held||'lock');
+    assert.match(await act(next.command),expected);
+    assert.equal(desertClockView(s).seconds,19785);
+    assert.equal(s.score,start.state.score);
+    const last=e.serialize();
+    await act('examine box');assert.ok(s.dead);
+    assert.deepEqual(caseChoices(s,lock,held),[]);
+    await e.deserialize(last);assert.ok(!e.state.dead);
+    assert.ok(e.state.carrying('ruby')&&e.state.carrying('bandage'));
+    assert.equal(desertClockView(e.state).seconds,19785);
+  }
+});
+
+test('挂锁试物只靠近一次，退出后让出锁孔，关闭动效直接展示静态结果',()=>{
+  for(const x of [151,173,183,214,226]){
+    const {left,top,scale}=caseInset(x);
+    assert.ok(left>=x+24&&left+262*scale<=465);
+    assert.ok(top>=40&&top+132*scale<176);
+  }
+  for(const id of ['ruby','bandage']){
+    const contact=lockTrialPose(id,.5),rest=lockTrialPose(id,1.1);
+    assert.ok(Math.abs(contact.x-contact.width*.43-182.7)<.01);
+    assert.ok(rest.x-rest.width/2>185);
+    assert.ok(rest.x+rest.width/2<182.7+130/14.8);
+    assert.deepEqual(rest,lockTrialPose(id,Infinity));
+  }
+  assert.equal(lockTrialPose('lock',.5),null);
+  assert.equal(lockDetail('put ruby on box'),null);
 });
 
 test('走鹃等候从回到塔脚开始算，奇数和偶数时刻抵达结果相同',async()=>{
