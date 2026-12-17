@@ -7,7 +7,7 @@ import { shackRouteHotspots, positionDesertBook, positionBookmark } from './shac
 import { carriedItemActions,positionPossessionDrop } from './loose-items.js';
 import {craterSpade} from './shallow-crater.js';
 import { positionCompanionDrop } from './roadrunner-layout.js';
-import {isRidge} from './mountain-optics.js';
+import {usesTrailGround} from './mountain-optics.js';
 import {indoorFloorPoint} from './ranch-floor-items.js';
 import {positionIceItem} from './icicle-layout.js';
 import {positionDroppedSkeletonKey} from './ossuary-key-layout.js';
@@ -53,7 +53,7 @@ export function getHotspots(state,options={}) {
     const milk=coconutMilkHotspot(state,ground,view,options.scene);
     if(milk)placed.push(milk);
   }
-  if(isRidge(state.room))for(const o of placed){
+  if(usesTrailGround(state.room))for(const o of placed){
     if(!o.itemId||!state.inRoom(o.itemId))continue;
     const p=indoorFloorPoint(state,o.itemId,[220,215]);
     const wood=o.itemId==='splinter';

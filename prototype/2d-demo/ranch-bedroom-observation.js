@@ -5,7 +5,7 @@ import {ITEMS} from './exploration-items.js';
 import {cageContents} from './cottage-cage.js';
 import {roadrunnerView} from './roadrunner-story.js';
 import {surfaceFloor} from './bathroom-objects.js';
-import {isRidge} from './mountain-optics.js';
+import {usesTrailGround} from './mountain-optics.js';
 
 const bil=(en,cn)=>en+'\n\n'+cn;
 const yard='ne_yard',bedroom='bedroom',doorFlag='ne_yard_outside_door_open';
@@ -99,7 +99,7 @@ export function floorDescription(s,ground,here=false){
   const en=[],cn=[];
   for(const id of loose){
     const name=CUPBOARD_ITEM_NAMES[id]||ITEMS[id].aliases[0];
-    const glow=(isRidge(s.room)||['closet','assembly_room','icehouse','under_windmill'].includes(s.room))&&(id==='splinter'||id==='lantern'&&s.hasFlag('lantern_on'));
+    const glow=(usesTrailGround(s.room)||['closet','assembly_room','icehouse','under_windmill'].includes(s.room))&&(id==='splinter'||id==='lantern'&&s.hasFlag('lantern_on'));
     en.push((/^[aeiou]/i.test(name)?'an ':'a ')+name+(glow?' (providing light)':''));
     cn.push(ITEMS[id].cn+(glow?'（发着光）':''));
   }

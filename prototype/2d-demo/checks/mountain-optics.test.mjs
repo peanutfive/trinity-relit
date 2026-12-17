@@ -4,6 +4,7 @@ import {atTower,restore,go,retrieveGlasses} from './desert-road-fixture.mjs';
 import {MOUNTAIN_FOCUS} from '../mountain-optics.js';
 import {getHotspots} from '../interaction-catalog.js';
 import {resolveInteraction} from '../interaction-intent.js';
+import {pointerTarget} from '../interaction-targets.js';
 
 async function look(game,cmd,cost=1){
   const lines=[];game.ui.text=t=>lines.push(t);
@@ -15,6 +16,45 @@ function action(game,target,heldItem){
   assert.ok(landmark,target);
   return resolveInteraction(game.state,landmark,{heldItem});
 }
+
+test('裸眼看清土路再沿路走，对焦时不会误走，岔口来回按原来路计时',async()=>{
+  let g=await retrieveGlasses();
+  const dirt='southern_dirt_road',junction='tower_far_south_highway';
+  await go(g,'run e','southern_foothills',10);
+  await go(g,'run s',dirt,20);
+  const objects=getHotspots(g.state);
+  for(const [x,y] of [[73,136],[106,156]])assert.equal(pointerTarget(objects,{x,y})?.id,dirt+':road');
+  assert.ok(!pointerTarget(objects,{x:131,y:167}));
+  assert.equal(action(g,'road',null),'examine road');
+  assert.match(await look(g,action(g,'road',null)),/leads northwest/);
+  g=await restore(g.serialize());
+  assert.equal(action(g,'road','binoculars'),'look at road through binoculars');
+  assert.equal(action(g,'road',null),'nw');
+  for(const input of ['follow dirt road','沿着土路走','walk down the road','nw']){
+    const fork=await restore(g.serialize());
+    await go(fork,input,junction,1);
+    assert.ok(fork.state.has('binoculars'));
+  }
+});
+
+test('土路、远塔和山脉分别对焦，脚下太近不重置焦距，落地后须先取回镜筒',async()=>{
+  let g=await retrieveGlasses();
+  await go(g,'run e','southern_foothills',10);
+  await go(g,'run s','southern_dirt_road',20);
+  const score=g.state.score;
+  assert.match(await look(g,action(g,'road','binoculars')),/focus the binoculars on the dirt road.*closer/);
+  g=await restore(g.serialize());
+  assert.match(await look(g,'用望远镜看地面'),/won't focus that closely/);
+  assert.doesNotMatch(await look(g,'examine dirt road with binoculars'),/You focus/);
+  assert.match(await look(g,action(g,'tower','binoculars')),/focus the binoculars on the tower.*searchlight/);
+  assert.doesNotMatch(await look(g,'用望远镜看远塔'),/You focus/);
+  assert.match(await look(g,action(g,'mountains','binoculars')),/focus the binoculars on the mountains/);
+  await look(g,'drop binoculars');
+  assert.match(await look(g,'look at road through binoculars'),/have to be holding/);
+  assert.match(await look(g,'look down'),/pair of binoculars/);
+  assert.match(await look(g,'take all'),/pair of binoculars: Taken/);
+  assert.ok(g.state.carrying('binoculars'));assert.equal(g.state.score,score);
+});
 for(const ridge of ['southern_foothills','ranch_foothills']){
   test(ridge+' 从水底取镜到山麓，举镜、裸眼、切换目标和读档均保留焦距',async()=>{
     const game=await retrieveGlasses();

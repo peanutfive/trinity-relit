@@ -36,13 +36,15 @@ const landingGlass=process.argv.includes('--landing-glass');
 const siltRecovery=process.argv.includes('--silt-recovery');
 const rimCargo=process.argv.includes('--rim-cargo');
 const slopePack=process.argv.includes('--slope-pack');
+const dirtLens=process.argv.includes('--dirt-lens');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=rimCargo||slopePack?join(evidence,'t316-release',device+'-six-on-shore.json')
+  const entry=dirtLens?join(evidence,'t320-release',device+'-slope-entry.json')
+    :rimCargo||slopePack?join(evidence,'t316-release',device+'-six-on-shore.json')
     :siltRecovery?join(evidence,'t314-release',device+'-optics-fall.json')
     :landingGlass?join(evidence,'t312-release',device+'-early-intact-landing.json')
     :millFoot?join(evidence,'t311-mill-early',device+'-mill-from-north.json')
@@ -189,6 +191,12 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(dirtLens){
+      const {playDirtLens}=await import('./browser-dirt-lens.mjs');
+      await playDirtLens({page,touch,entry,load,checkpoint,perform,point,until,click,menu,state,tick,shot,records,
+        file:name=>join(output,device+'-'+name+'.json')});
+      return;
+    }
     if(slopePack){
       const {playSlopePack}=await import('./browser-slope-pack.mjs');
       await playSlopePack({page,touch,entry,load,checkpoint,perform,point,until,click,menu,state,tick,shot,records,

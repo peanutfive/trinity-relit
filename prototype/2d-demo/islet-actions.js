@@ -1,5 +1,5 @@
 import { isletDoorView } from './islet-shadow.js';
-import {mountainOpticsCommand,isRidge} from './mountain-optics.js';
+import {mountainOpticsCommand,usesTrailGround} from './mountain-optics.js';
 import { groundItems, carriedItemActions } from './loose-items.js';
 import { ferryView } from './ferry-state.js';
 import { ferryShoreGeometry, FERRY_ABOARD_POINTS } from './ferry-visual-layout.js';
@@ -58,13 +58,14 @@ export function getIsletHotspots(state,options={}) {
   if (!layout) return [];
   if(layout.cabin)return [...cabinHotspots(state,layout),...groundItems(state,layout.looseAnchor,['wallet'])];
   const objects = [];
-  if(isRidge(room)){
+  if(usesTrailGround(room)){
     const id=room+':gravel';
     const gather=options.observed?.has(id)&&state.roomItems().length>0;
-    const label=gather?'拾起散物':'低头看';
+    const close=room==='southern_dirt_road'&&options.heldItem==='binoculars'&&state.has('binoculars');
+    const label=close?'举镜看地面':gather?'拾起散物':'低头看';
     objects.push({id,kind:'ridge_ground',x:153,y:223,radius:16,label:'砂砾地',
       pointerShape:{kind:'ellipse',x:153,y:223,rx:15,ry:9,priority:-1},
-      physicalHint:label,actions:[action(label,gather?'take all':'look down')]});
+      physicalHint:label,actions:[action(label,close?'look at ground through binoculars':gather?'take all':'look down')]});
   }
   if (chapter === 'desert' && layout.lookouts) {
     const labels = {tower:'远塔', mountains:'山脊', foothills:'山麓', trail:'土路', road:'铺面公路', framework:'钢架',
@@ -73,9 +74,10 @@ export function getIsletHotspots(state,options={}) {
     for (const [noun, spot] of Object.entries(layout.lookouts)) {
       const [x,y] = spot.approach;
       const optics=mountainOpticsCommand(state,noun,options.heldItem);
+      const follow=room==='southern_dirt_road'&&noun==='road'&&!options.heldItem&&state.hasFlag('southern_track_seen');
       const digging=room==='shallow_crater'&&noun==='crater'&&options.heldItem==='spade'&&state.has('spade');
-      const verb=digging?'试着挖掘':optics?'举镜观察':spot.command==='listen'?'倾听':'观察';
-      const actions=[action(verb,digging?'dig in crater with spade':optics||spot.command||'examine '+noun)];
+      const verb=follow?'沿土路走':digging?'试着挖掘':optics?'举镜观察':spot.command==='listen'?'倾听':'观察';
+      const actions=[action(verb,follow?'nw':digging?'dig in crater with spade':optics||spot.command||'examine '+noun)];
       if(!optics&&noun==='foothills')actions.push({id:'foothills-climb',label:'试着攀爬',command:'climb foothills'});
       objects.push({
         id:room+':'+noun.replaceAll(' ','-'), kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:spot.label||labels[noun], baked:true,

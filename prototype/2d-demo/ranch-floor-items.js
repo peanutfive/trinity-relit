@@ -1,6 +1,6 @@
 import { ITEMS } from './exploration-items.js';
 import { LOGICAL_SIZE, isSegmentWalkable } from './world.js';
-import {isRidge} from './mountain-optics.js';
+import {usesTrailGround} from './mountain-optics.js';
 
 const interiors = new Set(['kitchen', 'se_room', 'nw_room', 'spare_room', 'bedroom', 'bathroom', 'hallway', 'icehouse','assembly_room','closet','edge_reservoir']);
 const possessions = new Set(['inventory', 'pocket', 'worn']);
@@ -13,7 +13,7 @@ function legacyFloorPoint(id, [baseX, baseY], room) {
   const index = catalogue.indexOf(id);
   // Old foothill saves have no coordinates. Spread the contents of a
   // typical landing pack around the bird's former resting spot.
-  if(isRidge(room)){
+  if(usesTrailGround(room)){
     const point={binoculars:[180,195],splinter:[192,245],paper_bird:[252,245],
       spade:[119,209],ruby:[285,228],bandage:[132,245],screwdriver:[166,252]}[id];
     if(point)return {x:point[0],y:point[1]};
@@ -25,7 +25,7 @@ function legacyFloorPoint(id, [baseX, baseY], room) {
 }
 
 export function indoorFloorPoint(state, id, anchor) {
-  if (!interiors.has(state.room)&&!isRidge(state.room)) return null;
+  if (!interiors.has(state.room)&&!usesTrailGround(state.room)) return null;
   const key = `ranch_floor_${state.room}_${id}`;
   const x = state.cnt(key + '_x'), y = state.cnt(key + '_y');
   if (x > 0 && x < LOGICAL_SIZE.width && y > 0 && y < LOGICAL_SIZE.height) return { x, y };
@@ -59,7 +59,7 @@ export function nearbyDrop(player, scene, occupied,keepVisible=false) {
 }
 
 export function rememberIndoorDrops(before, state, scene) {
-  const slope=isRidge(state.room);
+  const slope=usesTrailGround(state.room);
   if ((!slope&&!interiors.has(state.room)) || before.room !== state.room) return;
   const revealed=state.room==='assembly_room'&&state.hasFlag('assembly_paper_lifted')&&!before.flags?.includes('assembly_paper_lifted');
   const dropped = state.roomItems().filter(id => Object.hasOwn(ITEMS, id) &&

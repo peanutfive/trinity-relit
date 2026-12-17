@@ -1,10 +1,10 @@
 import {birdGifts} from './roadrunner-story.js';
-import {isRidge} from './mountain-optics.js';
+import {usesTrailGround} from './mountain-optics.js';
 
 // A floor inspection lists loose objects in reverse placement order. In
 // TAKE ALL the inspected group follows the bowl, but fresh drops precede it.
 // Count placements, not turns: speaking to the bird need not advance time.
-const tracked=s=>s.room==='bathroom'||s.room==='kitchen'||isRidge(s.room);
+const tracked=s=>s.room==='bathroom'||s.room==='kitchen'||usesTrailGround(s.room);
 const rank=(s,id)=>s.room+'_order_'+id;
 export function beforeSurfaceAction(s){
   if(!tracked(s))return null;

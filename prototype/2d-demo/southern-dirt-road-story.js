@@ -27,6 +27,7 @@ export function southernDirtRoadRoom(north,horizonEvents,tracklessRefusal){
       {id:road+'_look_desert',match:{verb:['southern_look_direction']},
         text:'You see the desert that way.\n\n往那边看去，是一片荒漠。'},
       {id:road+'_track',match:{verb:['examine'],noun:['road','dirt road','dirt trail','trail','路','土路','土径','小径','公路']},
+        act(s){s.setFlag('southern_track_seen');},
         text:'The dirt road leads northwest.\n\n土路通往西北。'},
       {id:road+'_horizon',match:{verb:['examine'],noun:['horizon','地平线']},
         text:"Little can be seen from where you're standing.\n\n从你站的地方望去，看不清多少东西。"},

@@ -8,6 +8,7 @@ import {canLowerGlasses} from './ranch-carry-story.js';
 import {waterCast,drawWaterCast} from './reservoir-cast.js';
 import {skinkCaptureView} from './skink-capture.js';
 import {drawNorthBankWindmill,drawShoreDetail} from './north-bank-art.js';
+import {drawDistantSearchlight} from './mountain-optics-art.js';
 import {shoreChoices} from './reservoir-observation.js';
 import {millFootChoices,drawMillFoot} from './windmill-foot.js';
 import {millDeckChoices,drawLandingDetail} from './landing-glass.js';
@@ -1217,6 +1218,19 @@ function interactWith(object) {
   const input=['hive_bee','hive_opening'].includes(object.kind)?object.actions[0].command
     :resolveInteraction(engine.state,object,{heldItem,observed:observedObjects});
   if(!input){sound.playUi('click');$('#hand-status').textContent='没有反应。';return;}
+  // Follow the bend the player just examined. The normal walking loop can
+  // be interrupted, and only arrival at the road exit advances the clock.
+  if(object.id==='southern_dirt_road:road'&&input==='nw'){
+    const exit=exits().find(candidate=>candidate.dir===input);
+    if(!exit)return;
+    const scene=navigationScene(),bend={x:92,y:144};
+    const approach=findPath(scene,player,bend);
+    const onward=findPath(scene,bend,nearestExitPoint(exit,bend));
+    if(!onward.length)return;
+    walkTarget=null;walkExit=exit.dir;runToExit=false;
+    walkPath=[...approach,...onward];
+    return;
+  }
   portrait=object.kind==='woman'?(engine.state.room==='broad_walk'?'bird_woman':'umbrella_woman'):null;
   animateAction(/^(take|get|pick)/.test(input)?'pickup':'inspect');
   const actions=[];
@@ -1720,6 +1734,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='southern_dirt_road')drawDistantSearchlight(ctx);
   if(renderRoom==='tower_landing')drawLanding(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='base_of_tower')drawFrame(ctx,preferences.video.effects?clock:0);
   // The beam travels from the horizon onto the deck, behind the traveller.

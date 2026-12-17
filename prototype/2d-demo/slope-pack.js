@@ -1,4 +1,4 @@
-import {isRidge} from './mountain-optics.js';
+import {usesTrailGround} from './mountain-optics.js';
 import {surfaceFloor} from './bathroom-objects.js';
 import {floorDescription} from './ranch-bedroom-observation.js';
 import {CUPBOARD_ITEM_NAMES} from './ranch-story.js';
@@ -15,7 +15,7 @@ const describe={
   ruby:'Its finely cut edges sparkle with crimson fire.\n\n精细切割的棱角闪烁着深红色的火光。',
 };
 export function parseSlopePack(s,text){
-  if(!isRidge(s.room))return null;
+  if(!usesTrailGround(s.room))return null;
   const t=text.replace(/\bthe /g,'');
   const action=(method,noun)=>({type:'simple',verb:'ridge_pack',method,noun});
   if(/^(?:look down|(?:look at|search|examine|x) ground|低头看|往下看|(?:搜索|查看|观察)地面)$/.test(t))

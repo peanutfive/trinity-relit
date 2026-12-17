@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MOUNTAIN_FOCUS} from '../mountain-optics.js';
+import {MOUNTAIN_FOCUS,TRAIL_FOCUS} from '../mountain-optics.js';
 import {DESERT_ARRIVAL_LAYOUT} from '../desert-arrival-layout.js';
 import {pointInPolygon} from '../world.js';
 
@@ -9,7 +9,10 @@ const {ranchMotion,drawRanchMotion}=await import('../ranch-art.js');
 
 function frame(m,t) {
   const log=[];
-  const canvas=new Proxy({},{get:(_,key)=>(...args)=>log.push([key,...args])});
+  const canvas=new Proxy({},{get:(_,key)=>(...args)=>{
+    log.push([key,...args]);
+    if(key==='createLinearGradient'||key==='createRadialGradient')return {addColorStop:(...stop)=>log.push(['stop',...stop])};
+  }});
   drawRanchMotion(canvas,m,t);
   return log;
 }
@@ -19,7 +22,8 @@ for(const room of ['ranch_foothills','southern_foothills','tower_eastern_foothil
     const before={room,chapter:'desert',turns:21,counters:{},flags:[],
       itemLoc:{binoculars:'inventory'},visual:{player:{x:192,y:208},effects:true}};
     const centers=[];
-    for(const [target,focus] of Object.entries(MOUNTAIN_FOCUS)){
+    const subjects=room==='southern_dirt_road'?TRAIL_FOCUS:MOUNTAIN_FOCUS;
+    for(const [target,focus] of Object.entries(subjects)){
       const command='look at '+target+' through binoculars';
       const after={...before,turns:22,counters:{binoculars_shore_target:focus}};
       const motion=ranchMotion(before,after,command);
@@ -30,6 +34,7 @@ for(const room of ['ranch_foothills','southern_foothills','tower_eastern_foothil
       assert.equal(motion.kind,'focus');
       assert.equal(motion.plateURL,layout.image);
       const first=frame(motion,0),last=frame(motion,1);
+      assert.equal(first.some(call=>call[0]==='createLinearGradient'),target==='tower');
       assert.notDeepEqual(first,last);
       const draw=first.find(call=>call[0]==='drawImage');
       assert.ok(draw[1].url.endsWith(layout.image.slice(1)));
