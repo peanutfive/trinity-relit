@@ -16,6 +16,7 @@ import {BLOCKHOUSE,parseBlockhouse,blockhouseRefusal,handleDogVoice,departingDog
 import {parseBankObservation,freeBankObservation} from './reservoir-observation.js';
 import {parseLandingObservation,missingLandingView} from './windmill-landing-observation.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
+import {parseWestFrame} from './west-frame.js';
 import {recordCraterApproach,restoreCraterApproach} from './south-tower-story.js';
 import {parseParkedJeep,freeParkedJeep,handleParkedWallet} from './parked-jeep-story.js';
 import {advanceSkinkCapture,freeSkinkCapture,handleSkinkCapture,parseSkinkCapture,skinkCaptureView,skinkWaitMoves} from './skink-capture.js';
@@ -155,7 +156,7 @@ class ExplorationParser extends Parser {
     if(ranchCarry)return ranchCarry;
     const birdReturn=parseJapanBird(state,text);
     if(birdReturn)return birdReturn;
-    const desertRoad=parseBlockhouse(state,text)||parseSouthDesert(state,text);
+    const desertRoad=parseBlockhouse(state,text)||parseWestFrame(state,text)||parseSouthDesert(state,text);
     if(desertRoad)return desertRoad;
     const jeep=parseParkedJeep(state,text);
     if(jeep)return jeep;

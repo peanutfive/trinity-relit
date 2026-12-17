@@ -1,5 +1,6 @@
 import {SOUTH_DESERT_LAYOUT} from './south-desert-layout.js';
 import {across,along} from './desert-trails-layout.js';
+import {westFramePlate} from './west-frame-art.js';
 
 const outerJeepDoorArt='./assets/desert-outer-road-jeep-open-v1.webp';
 const cabinDoorArt='./assets/parked-jeep-door-open-v1.webp';
@@ -11,7 +12,7 @@ const openWalletArt='./assets/parked-jeep-wallet-open-v1.webp';
 export const TOWER_WEST_LAYOUT = {
   ...SOUTH_DESERT_LAYOUT,
   west_of_tower:{
-    chapter:'desert',objectId:311,image:'./assets/desert-west-tower-v4.webp',
+    chapter:'desert',objectId:311,image:'./assets/desert-west-tower-v4.webp',preloadArt:[westFramePlate],
     spawn:[240,178],looseAnchor:[244,177],
     walkablePolygons:[
       along([[101,195,210],[108,212,224],[115,227,243],[124,236,255],[132,237,258],
@@ -42,8 +43,16 @@ export const TOWER_WEST_LAYOUT = {
       nw_of_tower:{x:228,y:147,face:'down',entrance:'n'},
     },
     lookouts:{
-      framework:{approach:[119,142],points:[[115,74],[163,73],[163,136],[157,136],[157,80],[121,80],[121,136],[116,136]]},
-      barrel:{approach:[143,141],points:[[131,91],[139,87],[148,91],[152,97],[152,122],[148,129],[140,132],[132,129],[127,123],[127,99]]},
+      framework:{approach:[119,142],radius:10,faceAt:[119,88],
+        points:[[115,74],[163,73],[163,101],[157,101],[157,80],[121,80],[121,101],[116,101]]},
+      upright:{approach:[105,146],radius:10,faceAt:[118,124],label:'钢架左柱',verb:'试着攀爬',
+        command:'climb framework',points:[[114,101],[123,101],[123,136],[114,136]]},
+      girder:{approach:[165,143],radius:10,faceAt:[160,118],label:'钢架右柱',verb:'倾听',
+        command:'listen to framework',points:[[156,101],[165,101],[165,136],[156,136]]},
+      barrel:{approach:[143,141],radius:9,faceAt:[140,107],
+        points:[[131,91],[139,87],[148,91],[152,97],[152,122],[127,122],[127,99]]},
+      underside:{approach:[131,145],radius:9,faceAt:[138,130],label:'悬筒底部',verb:'俯身查看',
+        command:'look under barrel',points:[[127,122],[152,122],[148,131],[140,136],[130,132]]},
       mountains:{approach:[264,175],points:[[2,59],[18,60],[44,64],[64,61],[89,59],[114,61],[114,69],[85,72],[52,70],[14,71],[2,70]]},
       tower:{approach:[370,161],points:[[437,55],[441,55],[441,67],[444,76],[435,76],[438,65]]},
       trail:{approach:[190,223],points:[[172,231],[181,224],[185,224],[180,231],[174,238],[169,238]]},

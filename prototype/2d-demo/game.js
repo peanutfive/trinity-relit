@@ -62,6 +62,7 @@ import {ladderChoices,TOWER_ENDING,guardedDescent,descentQuestion,descentDecline
 import {landingPlate,headlightsPage,drawHeadlights} from './tower-lights-art.js';
 import {towerWatch,watchChoices} from './tower-watch.js';
 import {towerCue,drawTowerWatch} from './tower-watch-art.js';
+import {drawWestFrame} from './west-frame-art.js';
 import {bulbChoices} from './shack-bulb.js';
 import {ropeChoices} from './shack-rope.js';
 import {landingChoices} from './tower-landing.js';
@@ -321,6 +322,7 @@ let clock = 0;
 let castIntoPool=null;
 let pipeDrop=null;
 let craterSearchStart=-Infinity;
+let westLookStart=0;
 let wipeStart=-Infinity;
 let yardLookStart=0;
 let jeepStart=-Infinity;
@@ -544,6 +546,7 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
+  if(engine.state.room==='west_of_tower'&&pageIndex===0)westLookStart=clock;
   const sweep=engine.state.room==='tower_desert_crossroads'&&crossingBeam(pages[pageIndex]);
   roadBeam=sweep?{start:clock,direction:sweep}:null;
   if(engine.state.room===BLOCKHOUSE){
@@ -1777,6 +1780,8 @@ function render() {
     return;
   }
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
+  if(renderRoom==='west_of_tower'&&!crossing&&!ending.pending&&pages.length&&!inventoryOpen&&!desertFlare&&
+    drawWestFrame(ctx,propImage,lastCommand,preferences.video.effects?clock-westLookStart:null))return;
   if(renderRoom===BLOCKHOUSE&&!crossing&&(ending.pending||lastCommand==='talk to dog')&&dogWake===Infinity&&pages.length&&!inventoryOpen&&!desertFlare&&
     drawBlockhouseInspection(ctx,propImage,propImage(scenes[renderRoom].background.image),lastCommand,
       renderObjects.find(o=>o.kind==='companion_bird'),drawRoadrunner,

@@ -49,13 +49,15 @@ const blockhouseDetail=process.argv.includes('--blockhouse-detail');
 const blockhouseVoice=process.argv.includes('--blockhouse-voice');
 const blockhouseGift=process.argv.includes('--blockhouse-gift');
 const blockhouseReturn=process.argv.includes('--blockhouse-return');
+const westDetail=process.argv.includes('--west-detail');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=blockhouseReturn?join(evidence,'t342-release',device+'-northwest-after-voice.json')
+  const entry=westDetail?join(evidence,'t346-release',device+'-direct-at-west.json')
+    :blockhouseReturn?join(evidence,'t342-release',device+'-northwest-after-voice.json')
     :blockhouseSouth||blockhouseDetail||blockhouseVoice||blockhouseGift?join(evidence,'t334-release',device+'-sleeping-dog.json')
     :blockhouseRoad?join(evidence,'t168-junction-north-ui',device+'-north-draw-tower_desert_crossroads.json')
     :blockhouse?join(evidence,'t328-clear',device+'-after-walk-w.json')
@@ -212,6 +214,11 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(westDetail){
+      const {playWestDetail}=await import('./browser-west-detail.mjs');
+      await playWestDetail({page,touch,entry,load,point,until,state,tick,shot,records,checkpoint,perform,watch});
+      return;
+    }
     if(blockhouseReturn){
       const {playBlockhouseReturn}=await import('./browser-blockhouse-return.mjs');
       await playBlockhouseReturn({page,touch,entry,load,point,until,state,tick,shot,records,checkpoint,perform,watch});

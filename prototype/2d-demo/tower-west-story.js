@@ -1,6 +1,7 @@
 import {mountainOpticsEvents} from './mountain-optics.js';
 import {JUNCTION_WESTERN_DESERT,junctionDesertRoom,junctionDesertFromSouthernFlat,uncertainSoutheast,junctionDesertEntrance} from './junction-western-desert-story.js';
 import {BLOCKHOUSE,blockhouseRoom} from './blockhouse-story.js';
+import {frameEvents} from './west-frame.js';
 import {RANCH_FOOTHILLS,ranchFoothillRoom,southboundRidge,SOUTHERN_FOOTHILLS,southernFoothillRoom,handleSouthernFoothills} from './southern-foothills-story.js';
 import {SOUTHERN_DIRT_ROAD,enterSouthernDirtRoad,southernDirtRoadRoom,tracklessSouthDirections} from './southern-dirt-road-story.js';
 import {CROSSROADS_SOUTHERN_DESERT,southernFlatBlocked,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
@@ -247,7 +248,7 @@ export const TOWER_WEST_ROOMS={
     desc:()=> 'A tall framework of steel has been erected here, cousin to the larger tower visible not far to the east. A dirt trail curves north and south.\n\n这里竖着一座高高的钢架，东边不远处能望见一座与它相似、更高大的塔。一条土路向南北两头弯去。',
     exits:()=>({e:'base_of_tower',ne:{to:northTower,walkTurns:20},n:northwest,se:{to:SOUTH_OF_TOWER,walkTurns:20},s:flank,sw:enterSouthernDesert(west),w:enterSand,nw:enterSand}),
     events:[
-      ...landscapeEvents('west_of_tower',westernTrail),
+      ...landscapeEvents('west_of_tower',westernTrail),...frameEvents,
       examine('west_of_tower_framework',['framework','frame','钢架','框架'],
         'The framework is a boxlike affair of steel girders, about fifty feet high. The enormous barrel hanging inside fills much of its open interior.\n\n钢梁搭成一个箱形框架，高约五十英尺。悬在里面的巨筒占去了钢架中大半的空间。'),
       examine('west_of_tower_barrel',['barrel','悬筒','巨筒','圆筒','金属筒'],
