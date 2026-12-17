@@ -17,8 +17,10 @@ const basinParts=new Map([
   ['landing','windmill'],['木台','windmill'],
 ]);
 const simple=(verb,noun)=>({type:'simple',verb,noun});
-const absent={edge:'边缘',wall:'墙',steps:'台阶',ladder:'梯子',stairs:'楼梯'};
+const absent={edge:'边缘',wall:'墙',steps:'台阶',ladder:'梯子',stairs:'楼梯',floor:'地板'};
 const missingViews={
+  timbers:'[The word "timbers" isn\'t in the vocabulary that you can use.]\n\n[这里不能使用“timbers”这个词。]',
+  blades:'[The word "blades" isn\'t in the vocabulary that you can use.]\n\n[这里不能使用“blades”这个词。]',
   staircase:'[The word "staircase" isn\'t in the vocabulary that you can use.]\n\n[这里不能使用“staircase”这个词。]',
   bottom:"You can't see the bottom from here.\n\n从这里看不到池底。",
   inside:'[What do you want to look in?]\n\n[你想往什么里面看？]',
@@ -109,7 +111,7 @@ export function parseBankObservation(s,input){
   }
   if(under){
     if(['look up','抬头看','向上看'].includes(input))return {type:'simple',verb:'examine',noun:'ladder'};
-    const climb=/^(?:climb|go up) (?:the )?(ladder|rungs|windmill|landing)$/.test(input)||
+    const climb=/^use (?:the )?ladder$/.test(input)||/^(?:climb|go up) (?:the )?(ladder|rungs|windmill|landing)$/.test(input)||
       /^(?:爬|爬上|攀爬)(?:木梯|梯子|风车|木台)$/.test(input);
     if(climb)return s.hasFlag('binoculars_broken')
       ?{type:'simple',verb:'climb',noun:'ladder'}:{type:'direction',dir:'u'};

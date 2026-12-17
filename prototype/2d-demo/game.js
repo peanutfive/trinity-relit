@@ -8,6 +8,7 @@ import {canLowerGlasses} from './ranch-carry-story.js';
 import {skinkCaptureView} from './skink-capture.js';
 import {drawNorthBankWindmill,drawShoreDetail} from './north-bank-art.js';
 import {shoreChoices} from './reservoir-observation.js';
+import {millFootChoices,drawMillFoot} from './windmill-foot.js';
 import {drawSoutheastScrub} from './southeast-ranch-art.js';
 import {drawHallwayAir,drawStairDetail} from './hallway-art.js';
 import {pipeChoices,pipeFall,slidePose,drawPipeDetail,drawSlidingItem} from './kitchen-pipes.js';
@@ -571,8 +572,9 @@ function paintDialog() {
   updateHud();
   // The bird can stay by the entrance when the player returns for a tool.
   // Measure the actual panel: on portrait screens it usually clears the scene.
-  if(engine.state.room==='shallow_crater'&&!flareStage&&!ending.pending&&
-      ['look down','take spade','drop spade'].includes(lastCommand)){
+  const checkCrater=engine.state.room==='shallow_crater'&&['look down','take spade','drop spade'].includes(lastCommand);
+  const checkMill=engine.state.room==='under_windmill'&&player.y>135&&/^(?:look |examine |touch |listen |push |pull )/.test(lastCommand);
+  if((checkCrater||checkMill)&&!flareStage&&!ending.pending){
     const stage=$('.stage');
     stage.classList.remove('watching-companion');
     const rect=canvas.getBoundingClientRect(),panel=$('#dialogue').getBoundingClientRect();
@@ -891,7 +893,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      const contextChoices=[bankChoices,stairChoices,shoreChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
+      const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
         benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
@@ -2015,6 +2017,8 @@ function render() {
     drawYardDetail(ctx,propImage(scenes.front_yard.background.image),lastCommand,clock-yardLookStart,preferences.video.effects);
   if((renderRoom==='north_reservoir'||renderRoom==='south_reservoir')&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
     drawShoreDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,wallMapPortrait.matches,renderObjects,player);
+  if(renderRoom==='under_windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
+    drawMillFoot(ctx,propImage(currentPlate(scenes[renderRoom].background,renderState).image),lastCommand,renderObjects,player,$('.stage').classList.contains('watching-companion'));
   if(['screen door','iron gate','outer door','front door','left door','right door'].includes(focusedItem) && pages.length && !crossing)
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches,
       lastCommand?.startsWith('look under '),player.x,lastCommand?.startsWith('look behind '));

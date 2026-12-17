@@ -2,6 +2,7 @@ import {openTurnFlag,leavesTurnOpen} from './ranch-open-turn.js';
 import {parseBankContact,freeBankContact,handleBankContact} from './reservoir-entry.js';
 import {parseHallwayView,freeHallwayView,handleHallwayView} from './hallway-observation.js';
 import {parseIcehouse} from './icehouse-observation.js';
+import {parseMillFoot,handleMillFoot} from './windmill-foot.js';
 import {parseKitchenPipes,handleKitchenPipes} from './kitchen-pipes.js';
 import {noteSoutheastCrossing,southeastPassage} from './southeast-gate.js';
 import {handleSalvage} from './reservoir-salvage.js';
@@ -117,6 +118,8 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
+    const millView=parseMillFoot(state,text);
+    if(millView)return millView;
     const fixture=parseKitchenPipes(state,text)||parseCrater(state,text)||parseTowerView(state,text)||parseBulb(state,text)||parseShackRope(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
       ||parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
     if(fixture)return fixture;
@@ -514,6 +517,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleMillFoot(this.state,this,command))return true;
     if(command.verb==='crater_ground'){this.print(floorDescription(this.state,true));return true;}
     if(handleBulb(this.state,this,command))return true;
     if(['tower_view','crater_view','ice_view'].includes(command.verb)){this.print(command.reply);return true;}

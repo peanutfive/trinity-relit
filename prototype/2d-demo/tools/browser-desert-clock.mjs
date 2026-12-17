@@ -31,13 +31,15 @@ const kitchenNeighbors=process.argv.includes('--kitchen-neighbors');
 const deckSteps=process.argv.includes('--deck-steps');
 const yardEdge=process.argv.includes('--yard-edge');
 const bothBanks=process.argv.includes('--both-banks');
+const millFoot=process.argv.includes('--mill-foot');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=bothBanks?join(evidence,'t308-check',device+'-early-yard.json')
+  const entry=millFoot?join(evidence,'t311-mill-early',device+'-mill-from-north.json')
+    :bothBanks?join(evidence,'t308-check',device+'-early-yard.json')
     :yardEdge?join(evidence,'t306-final',device+'-yard-from-deck.json')
     :deckSteps?join(evidence,'t304-final',device+'-deck-from-southeast.json')
     :kitchenNeighbors?join(evidence,'t302-world',device+'-watch-back-on.json')
@@ -180,6 +182,12 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(millFoot){
+      const {playMillFoot}=await import('./browser-mill-foot.mjs');
+      await playMillFoot({page,touch,entry,load,checkpoint,perform,road,point,until,click,state,tick,shot,records,
+        south:join(evidence,'t311-mill-early',device+'-mill-from-south.json')});
+      return;
+    }
     if(bothBanks){
       const {playBothBanks}=await import('./browser-both-banks.mjs');
       await playBothBanks({page,touch,entry,load,checkpoint,perform,road,point,until,click,state,tick,shot,records,

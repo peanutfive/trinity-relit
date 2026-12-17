@@ -226,9 +226,14 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
     objects.push({id:state.room+':view-water',kind:'ranch_water_view',baked:true,label:'水库',
       x:shore.at[0],y:shore.at[1],radius:surface?16:24,pointerShape,
       ...(northBank||southBank?{faceAt:northBank?[215,183]:[181,56]}:{}),
+      ...(underMill?{faceAt:[105,144]}:{}),
       physicalHint:label,actions:[{label,command:lowerCage?'put cage in water':useOptics?'look at reservoir through binoculars':'examine water'}]});
   }
   if(underMill){
+    if(!useOptics)objects.push({id:'under_windmill:sand',kind:'ranch_view',baked:true,label:'沙地',
+      x:287,y:186,radius:13,faceAt:[287,192],physicalHint:'低头看',
+      pointerShape:{kind:'ellipse',x:287,y:186,rx:11,ry:7,priority:1},
+      actions:[{label:'低头看',command:'look down'}]});
     // The ladder's lower rungs remain reachable after the landing folds.
     // Keep the intact climb and its original hit area unless looking through the glasses.
     if(state.hasFlag('binoculars_broken')||useOptics){
@@ -243,7 +248,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
     }
     const label=useOptics?'举镜观察':'观察风车';
     objects.push({id:'under_windmill:timbers',kind:'ranch_view',baked:true,label:'风车',
-      x:305,y:179,radius:17,pointerShape:{kind:'polygon',points:[[249,35],[258,16],[280,5],
+      x:305,y:179,radius:17,faceAt:[283,53],pointerShape:{kind:'polygon',points:[[249,35],[258,16],[280,5],
         [305,14],[316,37],[312,56],[301,69],[305,86],[291,88],[282,75],[241,86],[249,71],[259,61]]},
       physicalHint:label,actions:[{label,command:useOptics?'look at windmill through binoculars':'examine windmill'}]});
   }else if(northBank){
