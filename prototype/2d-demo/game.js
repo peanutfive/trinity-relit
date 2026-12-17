@@ -893,6 +893,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       if(!moved&&(destination.chapter==='ranch'||destination.room==='base_of_tower'))
         settleAfterExchange(before,destination,navigationScene(),player,objects(),
           destination.turns>before.turns&&(input==='show bandage to roadrunner'||
+            destination.room==='base_of_tower'&&input==='show ruby to roadrunner'||
             input==='point at bandage'&&destination.itemAt('bandage')==='ranch_basin'));
       const priorBird=roadrunnerView(before),currentBird=roadrunnerView(destination);
       if(!moved&&input==='examine roadrunner'&&destination.turns>before.turns)

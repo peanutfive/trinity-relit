@@ -121,7 +121,8 @@ function greeting(before,after,mode,subject){
     if(!((after.counters?.runner_call_count??0)>(before.counters?.runner_call_count??0)))return null;
   }else if(!(after.turns>before.turns))return null;
   const side=end.x<player.x?-1:1;
-  const motion={kind:'exchange',mode,room:before.room,id:'roadrunner',bird,player,subject,
+  const scale=shackRouteCharacterScale(before.room,player.y);
+  const motion={kind:'exchange',mode,room:before.room,id:'roadrunner',bird,player,subject,scale,
     strip:mode==='point-basin'?basinItemPlacements(before).find(p=>p.id===subject):null,
     facing:side===1?'left':'right',heroFace:side===1?'right':'left',
     cargo:Object.keys(before.itemLoc??{}).find(id=>before.itemLoc[id]===beak),duration:mode==='call'?1.06:1.32};
@@ -135,10 +136,10 @@ function greeting(before,after,mode,subject){
   if(mode!=='pet')return motion;
   const scene=activeSceneLayout(before.room,before);
   if(!scene)return null;
-  // The forehead reaches the trouser leg from seven pixels to one side.
+  // The bird stays world-sized. Only the trouser leg scales with the actor.
   // Either side is possible when the player is standing on a narrow verge.
   for(const dy of [2,0,-2,4])for(const sign of [side,-side]){
-    const stand={x:player.x+7*sign,y:player.y+dy};
+    const stand={x:player.x+(4+3*scale)*sign,y:player.y+dy};
     if(isBlocked(scene,stand.x,stand.y))continue;
     const approach=pathTo(scene,bird,stand),retreat=pathTo(scene,stand,end);
     if(!approach||!retreat)continue;
@@ -152,7 +153,7 @@ export function rubyExchange(before,after,command){
   if(before.room!==after.room||after.visual?.effects===false)return null;
   // The bird stays perched. The close-up handles the handoff at its beak.
   if(before.room==='desert_blockhouse'&&after.dead)return null;
-  const gesture=before.chapter==='ranch'?parseGesture(String(command).trim().toLowerCase()):null;
+  const gesture=before.chapter==='ranch'||before.room==='base_of_tower'?parseGesture(String(command).trim().toLowerCase()):null;
   const action=gesture?.action,subject=gesture?.noun;
   const held=['inventory','pocket'].includes(before.itemLoc?.[subject])&&after.itemLoc?.[subject]==='inventory';
   if(action==='pet'||action==='call'||held&&(action==='point'||action==='show'))
@@ -262,8 +263,10 @@ function sampleGreeting(m,t,done){
       hero={face:m.heroFace,action:'inspect',actionProgress:.5};
       // These are the two palms measured on the directional inspect frames.
       const left=m.heroFace==='left';
-      props.push({itemId:m.subject,x:m.player.x+(left?-4.8:4.8),
-        y:m.player.y-(left?26.1:24.8),width:m.subject==='bandage'?8:3.8,depthY:m.player.y+.4});
+      // The wrapped traveller holds the item against the chin.
+      const palm=m.scale===1?4.8:3.25*m.scale;
+      props.push({itemId:m.subject,x:m.player.x+(left?-palm:palm),
+        y:m.player.y-(left?26.1:24.8)*m.scale,width:m.subject==='bandage'?8:3.8,depthY:m.player.y+.4});
     }
   }
   if(done){bird.pose='idle';hero=null;}

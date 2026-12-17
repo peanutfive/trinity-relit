@@ -13,6 +13,27 @@ function snap(ruby,turns,objects=[]){
   return {chapter:'ranch',room,turns,itemLoc:{ruby},visual:{effects:true,player:{x:252,y:157,face:'left'},
     hotspots:[{id:'companion:roadrunner',kind:'companion_bird',x:294,y:150,drawAt:[282,150]},...objects]}};
 }
+test('在塔脚两侧举起的道具对准掌心，抚摸时鸟靠近裤腿再回到原处',()=>{
+  const player={x:127,y:163};
+  for(const sign of [-1,1]){
+    const bird={kind:'companion_bird',x:player.x+sign*27,y:player.y};
+    const before={room:'base_of_tower',chapter:'desert',turns:286,itemLoc:{ruby:'inventory',bandage:'inventory'},
+      visual:{player,hotspots:[bird]}};
+    const after={...before,turns:287},scale=shackRouteCharacterScale(before.room,player.y);
+    for(const id of ['ruby','bandage']){
+      const motion=rubyExchange(before,after,'show '+id+' to roadrunner');
+      const frame=sampleExchange(motion,.52);
+      assert.equal(frame.props.length,1);assert.equal(frame.props[0].itemId,id);
+      assert.equal(frame.props[0].x,player.x+sign*3.25*scale);
+      assert.equal(frame.props[0].y,player.y-(sign<0?26.1:24.8)*scale);
+      assert.equal(sampleExchange(motion,motion.duration).props.length,0);
+      assert.equal(rubyExchange(before,{...after,visual:{...after.visual,effects:false}},'show '+id+' to roadrunner'),null);
+    }
+    const pet=rubyExchange(before,after,'pet roadrunner');
+    assert.ok(Math.abs(pet.stand.x-player.x)>9);
+    assert.equal(sampleExchange(pet,pet.duration).bird.x,bird.x);
+  }
+});
 test('塔脚交接按旅客实际大小对齐左右手指和鸟喙，窄段可换到另一边',()=>{
   for(const [x,y,side,face] of [[62,173,1,'right'],[222,199,-1,'left'],[89,170,-1,'right']]){
     const before={room:'base_of_tower',chapter:'desert',itemLoc:{ruby:'inventory',shroud:'worn'},

@@ -79,7 +79,21 @@ export function birdChoices(s,input){
 // A gesture refers to an object the player has already seen. Keep the
 // carrier's hands free to show it without automatically giving it away.
 export function gestureChoices(s,input){
-  if(s.chapter!=='ranch'||!follower(s))return [];
+  if(s.dead||(s.chapter!=='ranch'&&s.room!=='base_of_tower')||!follower(s))return [];
+  const greetings=[
+    {id:'bird-pet',label:'摸摸它',command:'pet roadrunner'},
+    {id:'bird-call',label:'唤它一声',command:'call roadrunner'},
+    {id:'bird-listen',label:'侧耳听',command:'listen to roadrunner'},
+  ];
+  if(s.room==='base_of_tower'){
+    // Using the item on the bird still gives it away. Inspecting it in
+    // the traveller's own hand is a separate way to get its attention.
+    for(const id of ['ruby','bandage']){
+      if(input==='examine '+id&&s.has(id))
+        return [{id:'bird-show-'+id,label:'向走鹃亮出'+names[id][1],command:'show '+id+' to roadrunner'}];
+    }
+    return input==='examine roadrunner'||greetings.some(g=>input===g.command)?greetings:[];
+  }
   const gem=s.itemAt('ruby'),bird=input==='examine roadrunner';
   const point={id:'bird-point-ruby',label:'指向红宝石',command:'point at ruby'};
   if(input==='examine ruby'&&[s.room,beak].includes(gem))return [point];
@@ -88,10 +102,7 @@ export function gestureChoices(s,input){
   if(cargo(s)||birdGifts.some(id=>s.inRoom(id)))return [];
   const choices=[];
   if(s.has('ruby'))choices.push({id:'bird-show-ruby',label:'亮出红宝石',command:'show ruby to roadrunner'});
-  choices.push({id:'bird-pet',label:'摸摸它',command:'pet roadrunner'},
-    {id:'bird-call',label:'唤它一声',command:'call roadrunner'},
-    {id:'bird-listen',label:'侧耳听',command:'listen to roadrunner'});
-  return choices;
+  return choices.concat(greetings);
 }
 export function parseGesture(t){
   const point=t.match(/^point (?:at|to) (?:the )?(ruby|bandage)$/)||t.match(/^指向(红宝石|绷带|布条)$/);
@@ -100,7 +111,7 @@ export function parseGesture(t){
   if(show)return {action:'show',noun:itemNames[show[1]]};
   if(/^(?:(?:touch|pet) (?:the )?roadrunner|摸摸走鹃|抚摸走鹃)$/.test(t))return {action:'pet',noun:'roadrunner'};
   if(/^(?:listen to (?:the )?roadrunner|倾听走鹃)$/.test(t))return {action:'listen',noun:'roadrunner'};
-  if(/^(?:(?:call|hello) (?:the )?roadrunner|呼唤走鹃)$/.test(t))return {action:'call',noun:'roadrunner'};
+  if(/^(?:(?:call|hello|talk to) (?:the )?roadrunner|呼唤走鹃|和走鹃说话)$/.test(t))return {action:'call',noun:'roadrunner'};
   if(/^(?:roadrunner, *take (?:the )?ruby|走鹃[，,]拿红宝石)$/.test(t))return {action:'order',noun:'ruby'};
   return null;
 }
@@ -111,7 +122,7 @@ export function requestFromBird(s,e,cmd){
     if(!follower(s))e.print(missingBird);
     else{
       s.setCnt('runner_call_count',s.cnt('runner_call_count')+1);
-      e.print(s.cnt('runner_call_count')%2?
+      e.print((s.cnt('runner_call_count')+(s.room==='base_of_tower'?s.cnt('tower_bird_steps'):0))%2?
         bil('The bird clucks something in precise Roadrunner.','走鹃用一口地道的走鹃语咯咯应了一声。'):
         bil('The bird chatters something in precise Roadrunner.','走鹃用一口地道的走鹃语叽喳应了几声。'));
     }
@@ -150,6 +161,11 @@ export function parseRanchBirdOffer(s,raw){
   if(!area(s))return null;
   const t=raw.trim().toLowerCase();
   if(s.room==='base_of_tower'){
+    const gesture=parseGesture(t);
+    if(gesture&&(gesture.noun==='roadrunner'||gesture.action==='show'&&isAvailable(s,gesture.noun)))
+      return {type:'simple',verb:'ranch_gesture',...gesture};
+    if(/^(?:(?:examine|look at) (?:the )?bandage|(?:查看|观察)绷带)$/.test(t)&&isAvailable(s,'bandage'))
+      return {type:'simple',verb:'ranch_inspect_gift',noun:'bandage'};
     const request=t.match(/^ask (?:the )?(?:roadrunner|bird) for (?:the )?(ruby|bandage)$/)
       ||t.match(/^向走鹃(?:索要|要回|索回)(红宝石|绷带|布条)$/);
     if(request&&cargo(s)===itemNames[request[1]])return {type:'simple',verb:'ranch_request',noun:cargo(s)};
@@ -259,11 +275,15 @@ export function handleRanchBirdOffer(s,e,cmd){
       e.print(bil('[taking the '+name+' out of your pocket first]','[先从口袋里取出'+cn+']'));
     }
     if(cmd.action==='point')return requestFromBird(s,e,{verb:'ranch_request',noun:cmd.noun});
-    if(cmd.action==='show')e.print(cmd.noun==='bandage'?
-      bil('The roadrunner cocks its head when you show it the bandage.','你亮出绷带，走鹃歪了歪脑袋。'):
-      bil('The roadrunner nods slyly when you show it the ruby.','你亮出红宝石，走鹃狡黠地点点头。'));
-    if(cmd.action==='pet')e.print(bil('The roadrunner rubs its head against your leg.','走鹃用脑袋蹭了蹭你的腿。'));
-    if(cmd.action==='listen')e.print(bil('At the moment, the roadrunner is silent.','这会儿，走鹃一声不吭。'));
+    const reply=text=>e.print(towerHandoffReply(s,text));
+    if(cmd.action==='show'){
+      if(cmd.noun==='ruby')reply(bil('The roadrunner nods slyly when you show it the ruby.','你亮出红宝石，走鹃狡黠地点点头。'));
+      else if(s.room==='base_of_tower'&&(s.cnt('tower_bird_steps')+s.cnt('runner_call_count'))%2)
+        reply(bil('The roadrunner glances at the bandage, but shows little interest.','走鹃瞥了绷带一眼，似乎没什么兴趣。'));
+      else reply(bil('The roadrunner cocks its head when you show it the bandage.','你亮出绷带，走鹃歪了歪脑袋。'));
+    }
+    if(cmd.action==='pet')reply(bil('The roadrunner rubs its head against your leg.','走鹃用脑袋蹭了蹭你的腿。'));
+    if(cmd.action==='listen')reply(bil('At the moment, the roadrunner is silent.','这会儿，走鹃一声不吭。'));
     return true;
   }
   if(cmd.verb==='ranch_focus_ruby'){

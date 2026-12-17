@@ -13,6 +13,8 @@ import {towerRoadChoices} from '../tower-roads.js';
 import {towerGroundView} from '../tower-frame-art.js';
 import {desertClockView,DESERT_ENDING} from '../desert-clock.js';
 import {birdWaitPose} from '../tower-bird-wait.js';
+import {gestureChoices} from '../ranch-bird-offer.js';
+import {resolveHeldSelf} from '../interaction-intent.js';
 
 test('西北和西侧回程沿路按 D 均可走回塔下，岔口中央不自动选路',()=>{
   const scene=SCENES.base_of_tower;
@@ -129,6 +131,46 @@ test('塔脚走鹃打断等候，已过一拍时读档只再等一拍，保留�
     assert.ok(!e.state.dead);
     assert.equal(desertClockView(e.state).display,'5:29:45 am');
   }
+});
+
+test('在手里查看后才可向走鹃展示，不转移物品，也不替代递出',async()=>{
+  const {e,act}=await arrive();
+  await act('take ruby');e.state.take('bandage');
+  const start=e.serialize();
+  for(const id of ['ruby','bandage']){
+    await e.deserialize(start);
+    const s=e.state,turn=s.turns,look=resolveHeldSelf(id,s);
+    assert.ok(!gestureChoices(s,'examine box').length);
+    assert.match(await act(look),id==='ruby'?/crimson fire/:/strip of gray cloth/);
+    const [show]=gestureChoices(s,look);
+    assert.equal(show.id,'bird-show-'+id);
+    assert.match(await act(show.command),id==='ruby'?/nods slyly/:/bandage/);
+    assert.ok(s.carrying(id));assert.equal(s.turns,turn+2);
+    await act('give '+id+' to roadrunner');
+    assert.equal(s.itemAt(id),'roadrunner_beak');
+    assert.deepEqual(gestureChoices(s,look),[]);
+    assert.match(await act(show.command),/not holding/);
+    assert.equal(s.turns,turn+3);
+  }
+});
+
+test('看鸟、免费连唤、抚摸和倾听共三拍，读档续接与最后一次呼唤不触发终局',async()=>{
+  const {e,act}=await arrive();
+  e.state.turns=e.state.cnt('desert_clock_arrival_turn')+121;
+  const look='examine roadrunner';
+  await act(look);
+  const [pet,call,listen]=gestureChoices(e.state,look);
+  assert.match(await act(call.command),/chatters/);
+  await e.deserialize(e.serialize());
+  assert.match(await act('呼唤走鹃'),/clucks/);
+  assert.equal(desertClockView(e.state).seconds,19755);
+  assert.match(await act(pet.command),/rubs its head.*brief squawk/);
+  assert.match(await act(listen.command),/is silent/);
+  assert.match(await act('talk to roadrunner'),/precise Roadrunner/);
+  assert.equal(desertClockView(e.state).seconds,19785);
+  assert.ok(!e.state.dead);
+  await act(pet.command);
+  assert.ok(e.state.dead);assert.deepEqual(gestureChoices(e.state,pet.command),[]);
 });
 
 test('走鹃等候从回到塔脚开始算，奇数和偶数时刻抵达结果相同',async()=>{
