@@ -123,7 +123,13 @@ export function advanceRoadrunner(s,e,openOnIsland) {
     }
     if(s.turns<s.cnt(key))return;
     s.setCnt(key,0);
-    e.print('The roadrunner reappears.\n\n走鹃又出现了。');
+    // The short turn round the wall joins the sand from the southeast.
+    // A long next move can carry the reunion through to the steel frame.
+    const hop=!s.hasFlag('runner_long_road_from_dog')&&
+      (s.room==='tower_southern_desert'||s.room==='west_of_tower');
+    s.clearFlag('runner_long_road_from_dog');
+    e.print(hop?'The roadrunner hops to your side.\n\n走鹃一蹦一跳地来到你身旁。':
+      'The roadrunner reappears.\n\n走鹃又出现了。');
     if(s.room==='tower_desert_crossroads')e.print('A searchlight beam sweeps northeast across the desert.\n\n一道探照灯光向东北扫过荒漠。');
   }
   if(followsHere(s,previous)){

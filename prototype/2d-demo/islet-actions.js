@@ -90,7 +90,7 @@ export function getIsletHotspots(state,options={}) {
         id:room+':'+noun.replaceAll(' ','-'), kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:spot.label||labels[noun], baked:true,
         x,y,radius:spot.radius??16,...(spot.faceAt?{faceAt:spot.faceAt}:{}), pointerShape:{kind:'polygon',points:spot.points,priority:1,
           touchPadding:['tower','lines','framework','barrel','shelters'].includes(noun)?4:0},
-        physicalHint:verb, actions,
+        ...(spot.closeReach?{closeReach:spot.closeReach}:{}),physicalHint:verb, actions,
       });
     }
   }

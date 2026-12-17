@@ -148,17 +148,35 @@ export function recordCompanionArrival(before,state,scene,player,entrance,object
   if(!now.joined || !now.visible || old.joined && old.birdRoom===now.birdRoom)return null;
   if(scene.birdPerch)return null;
   const meeting=!old.joined;
+  // On the third action the player can be far from the entrance, or
+  // have saved and reloaded since arrival. The bird still takes its road.
+  const fromDog=old.birdRoom==='desert_blockhouse';
+  const corner=fromDog&&!(before.hasFlag?.('runner_long_road_from_dog')??before.flags?.includes?.('runner_long_road_from_dog'));
+  if(fromDog&&before.room===state.room&&state.room==='tower_southern_desert')
+    entrance=corner?'se':'s';
   const at=settleNear(scene,player,objects,entrance);
   state.setCnt('runner_foot_x_'+state.room,at[0]);
   state.setCnt('runner_foot_y_'+state.room,at[1]);
   const start=meeting?TOWER_BOX.sand:(scene.exitAnchors?.[entrance]||[player.x,player.y]);
   let path=findPath(scene,start,at);
+  // Use only bends that bring the bird closer to its landing. A player
+  // waiting by the entrance should never see it run past and double back.
+  const bends=fromDog&&scene.companionTrail?.[entrance];
+  if(bends&&path.length){
+    const via=[path[0]],gap=([x,y])=>Math.hypot(x-at[0],y-at[1]);
+    for(const bend of bends){
+      if(gap(bend)>=gap(via.at(-1))||!isSegmentWalkable(scene,via.at(-1),bend))break;
+      via.push(bend);
+    }
+    if(via.length>1&&isSegmentWalkable(scene,via.at(-1),at))path=[...via,at];
+  }
   // When a change of viewpoint leaves the marked anchor outside the walk
   // mesh, enter at the same proven walkable landing as the player.
   if(!path.length && !meeting)path=findPath(scene,player,at);
   if(!path.length)return null;
   if(meeting && now.rubyOnBox)return {kind:'drop',room:state.room,dropAt:TOWER_BOX.gem,path:[TOWER_BOX.perch,...path]};
-  return {kind:'follow',room:state.room,path,beakItem:carriedByRoadrunner(state)};
+  const catchUp=corner&&['tower_southern_desert','west_of_tower'].includes(state.room);
+  return {kind:'follow',room:state.room,path,beakItem:carriedByRoadrunner(state),...(catchUp?{catchUp:true}:{})};
 }
 
 function deliveryPoint(player,scene,occupied,bird){

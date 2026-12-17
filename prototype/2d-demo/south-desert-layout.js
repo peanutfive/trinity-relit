@@ -15,6 +15,7 @@ export const SOUTH_DESERT_LAYOUT={
     ],
     exitAnchors:{n:[229,105],ne:[386,110],e:[458,173],se:[444,268],
       s:[260,273],sw:[135,270],w:[18,180],nw:[44,108]},
+    companionTrail:{se:[[388,231],[336,191]]},
     exitApproaches:{n:[0,-1],ne:[1,-.65],e:[1,0],se:[1,.75],s:[0,1],sw:[-.7,1],w:[-1,0],nw:[-.8,-1]},
     exitLabels:{sw:'西南 · 远沙',w:'西 · 旷野',nw:'西北 · 荒地'},unfinishedDirections:['e','s'],
     sourceArrivals:{
@@ -35,7 +36,7 @@ export const SOUTH_DESERT_LAYOUT={
       }},
     },
     lookouts:{
-      'dirt road':{approach:[337,192],points:[[295,164],[324,172],[371,197],[360,202],[323,181]]},
+      'dirt road':{approach:[337,192],closeReach:11,points:[[295,164],[324,172],[371,197],[360,202],[323,181]]},
       tower:{approach:[367,137],points:[[420,58],[427,58],[427,72],[420,72]]},
       mountains:{approach:[299,137],points:[[247,68],[324,64],[357,68],[389,65],[408,68],[408,73],[248,75]]},
     },

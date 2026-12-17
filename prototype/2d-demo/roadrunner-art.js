@@ -43,7 +43,7 @@ export function sampleRoadrunnerBeat(kind, elapsed, options={}) {
   const atDoor=kind==='door', initialFacing=options.facing || (drops && usable(gem) ? facing(start,gem,'right') : 'right');
   const lead=drops ? 1.03 : atDoor ? .26 : .07;
   const length=points.reduce((sum,p,i)=>sum+(i ? distance(points[i-1],p) : 0),0);
-  const travel=length/(atDoor ? 105 : 77);
+  const travel=length/(atDoor ? 105 : options.catchUp ? 112 : 77);
   const duration=lead+travel+(atDoor ? .13 : .12);
   const t=options.skip || options.reducedMotion ? duration : Math.max(0,elapsed || 0);
   const progress=travel ? smooth(clamp((t-lead)/travel)) : 1;
@@ -69,6 +69,17 @@ export function sampleRoadrunnerBeat(kind, elapsed, options={}) {
   if (firstHop || descending) {
     result.bird.pose=descending ? 'flutter' : 'hop';
     result.bird.lift=(firstHop ? 3.8 : 1.8)*Math.sin(Math.PI*(firstHop ? position.t : progress));
+  }
+  if(options.catchUp&&moving){
+    // Two short bounds, measured in seconds so the feet clear the ground
+    // even if the path turns sharply around one of the rocks.
+    const span=Math.min(.36,travel/2),remaining=lead+travel-t;
+    // Keep a few frames on the ground between takeoffs.
+    const phase=(remaining%span)/(.8*span);
+    if(remaining<2*span&&phase<1){
+      result.bird.pose='hop';
+      result.bird.lift=5.4*(span/.36)**2*4*phase*(1-phase);
+    }
   }
   if (atDoor && t>=lead+travel) result.bird.opacity=1-smooth(clamp((t-lead-travel)/.13));
   return result;

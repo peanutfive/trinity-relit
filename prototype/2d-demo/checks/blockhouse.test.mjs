@@ -11,6 +11,8 @@ import {exitDistance,isBlocked,findPath} from '../world.js';
 import {desertClockView,DESERT_ENDING} from '../desert-clock.js';
 import {riverEndingResult,riverEndingLead} from '../river-ending-story.js';
 import {roadrunnerView} from '../roadrunner-story.js';
+import {recordCompanionArrival} from '../roadrunner-layout.js';
+import {sampleRoadrunnerBeat} from '../roadrunner-art.js';
 import {BLOCKHOUSE as house,DOG_ENDING} from '../blockhouse-story.js';
 import {perchedPose,crossingBeam,drawBlockhouseInspection} from '../blockhouse-art.js';
 import {buildChapterMap} from '../chapter-map.js';
@@ -271,6 +273,51 @@ test('条件预置无同行走鹃时不虚构事件，正常随行的截止当�
   await go(g,'run nw',house,20);
   await act(g,'se');assert.ok(g.state.dead);assert.ok(g.state.hasFlag(DESERT_ENDING));
   assert.equal(g.state.room,flat);assert.ok(!g.state.hasFlag(DOG_ENDING));
+});
+
+test('离开碉堡后两拍存读不改变走鹃来路，绕墙从东南沿土路跳回来',async()=>{
+  const g=await atFlat();await go(g,'run nw',house,20);
+  const room='tower_southern_desert',scene=SCENES[room];
+  for(const dir of ['nw','n','run n']){
+    const r=await restore(g.serialize());await act(r,dir);
+    const approach=nearbyTarget(getHotspots(r.state),{x:337,y:201,face:'left'});
+    assert.equal(approach?.actions[0].command,'examine dirt road');
+    for(const cmd of ['examine dirt road','examine tower']){
+      await act(r,cmd);assert.ok(!roadrunnerView(r.state).visible);
+    }
+    const reload=await restore(r.serialize()),before=reload.state.serialize();
+    const line=await act(reload,'examine mountains');
+    assert.match(line,dir==='nw'?/hops to your side/:/reappears/);
+    const s=reload.state,player={x:299,y:137};
+    assert.equal(s.cnt('runner_leaves_dog'),0);
+    const motion=recordCompanionArrival(before,s,scene,player,null,getHotspots(s));
+    assert.deepEqual(motion.path[0],scene.exitAnchors[dir==='nw'?'se':'s']);
+    if(dir==='nw')assert.deepEqual(motion.path.slice(1,-1),scene.companionTrail.se);
+    const sample=t=>sampleRoadrunnerBeat(motion.kind,t,motion);
+    const {duration}=sample(0);
+    let rising=false,hops=0;
+    for(let t=0;t<duration;t+=1/120){
+      const {bird}=sample(t);assert.ok(!isBlocked(scene,bird.x,bird.y));
+      if(!rising&&bird.lift>0)hops++;
+      rising=bird.lift>0;
+    }
+    assert.equal(hops,dir==='nw'?2:0);
+    const next=await restore(reload.serialize()),last=motion.path.at(-1);
+    const landing=getHotspots(next.state).filter(o=>o.kind==='companion_bird');
+    assert.deepEqual(landing.map(o=>o.drawAt),[last]);
+    assert.equal(recordCompanionArrival(s.serialize(),next.state,scene,player,null,landing),null);
+    assert.doesNotMatch(await act(next,'look'),/hops to your side/);
+  }
+});
+test('离开碉堡立即赶路时走鹃在塔西赶到，再向东随行至塔脚',async()=>{
+  const g=await atFlat();await go(g,'run nw',house,20);
+  await act(g,'talk to dog');await act(g,'nw');
+  const before=g.state.serialize();
+  assert.match(await act(g,'run ne'),/hops to your side/);
+  assert.equal(g.state.room,'west_of_tower');assert.equal(g.state.turns,before.turns+20);
+  assert.ok(roadrunnerView(g.state).visible);
+  const r=await restore(g.serialize());await go(r,'run e','base_of_tower',10);
+  assert.deepEqual(r.state.itemLoc,before.itemLoc);assert.equal(r.state.score,before.score);
 });
 
 test('十字路口西南连接碉堡，东北回到原路后两拍光束转向，走鹃追上',async()=>{

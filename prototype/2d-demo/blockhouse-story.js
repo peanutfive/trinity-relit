@@ -69,7 +69,10 @@ export function blockhouseRoom(road,horizonEvents,north,crossroads,south){
     desc:()=>bil('The military blockhouse by the roadside is squat and windowless. A powerful searchlight, mounted on the roof, directs an intense beam towards the northeast horizon. A great, big German shepherd is curled up against the blockhouse.',
       '路边的军用碉堡低矮厚实，没有窗户。屋顶的探照灯射出一道强光，直指东北方的地平线。一条硕大的德国牧羊犬蜷卧在墙根。'),
     exits:()=>({
-      n:north,ne:{to:crossroads,walkTurns:20,canRun:true,text:road.text},e:road,se:road,
+      n:{...north,act(s){
+        north.act(s);
+        if(roadrunnerView(s).visible)s.setFlag('runner_long_road_from_dog');
+      }},ne:{to:crossroads,walkTurns:20,canRun:true,text:road.text},e:road,se:road,
       s:overSand,w:overSand,
       sw:{to:BLOCKHOUSE,canRun:true,when:()=>false,fail:refusal},
       nw:{...north,walkTurns:1,text:bil('You skirt around the blockhouse.','你沿着墙根绕过碉堡。')},
