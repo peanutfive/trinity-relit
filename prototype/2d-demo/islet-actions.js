@@ -61,7 +61,7 @@ export function getIsletHotspots(state,options={}) {
   if(usesTrailGround(room)){
     const id=room+':gravel';
     const gather=options.observed?.has(id)&&state.roomItems().length>0;
-    const close=room==='southern_dirt_road'&&options.heldItem==='binoculars'&&state.has('binoculars');
+    const close=['southern_dirt_road','tower_far_south_highway'].includes(room)&&options.heldItem==='binoculars'&&state.has('binoculars');
     const label=close?'举镜看地面':gather?'拾起散物':'低头看';
     objects.push({id,kind:'ridge_ground',x:153,y:223,radius:16,label:'砂砾地',
       pointerShape:{kind:'ellipse',x:153,y:223,rx:15,ry:9,priority:-1},

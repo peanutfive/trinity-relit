@@ -1734,7 +1734,7 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
-  if(renderRoom==='southern_dirt_road')drawDistantSearchlight(ctx);
+  if(renderRoom==='southern_dirt_road'||renderRoom==='tower_far_south_highway')drawDistantSearchlight(ctx,renderRoom);
   if(renderRoom==='tower_landing')drawLanding(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='base_of_tower')drawFrame(ctx,preferences.video.effects?clock:0);
   // The beam travels from the horizon onto the deck, behind the traveller.

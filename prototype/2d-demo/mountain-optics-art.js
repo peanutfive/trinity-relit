@@ -1,11 +1,12 @@
-import {TRAIL_FOCUS} from './mountain-optics.js';
+import {trailFocus} from './mountain-optics.js';
 import {DESERT_ARRIVAL_LAYOUT} from './desert-arrival-layout.js';
 
 // Shared plate coordinates keep the lit side of the tower in place when
 // the traveller raises the binoculars. The light cuts through dusty air.
-export function drawDistantSearchlight(c){
+export function drawDistantSearchlight(c,room){
   c.save();
-  c.translate(24.6,102.2);
+  if(room==='tower_far_south_highway')c.translate(240,99.5);
+  else c.translate(24.6,102.2);
   const beam=c.createLinearGradient(-19,0,0,-5);
   beam.addColorStop(0,'#ced8ed00');beam.addColorStop(.56,'#e4e7f530');beam.addColorStop(1,'#fff8dc8a');
   c.fillStyle=beam;
@@ -31,21 +32,22 @@ const views = {
   tower_eastern_foothills: {mountains:[412,60], foothills:[399,129]},
   highway_eastern_desert: {mountains:[433,99]},
   southern_dirt_road: {mountains:[437,98],road:[84,143],tower:[25,99]},
+  tower_far_south_highway:{tower:[240,96],mountains:[391,94],road:[135,133],trail:[342,174],'south road':[274,220],lines:[318,132]},
 };
 
 export function mountainLensMotion(before,after,command) {
   const view = views[before.room];
   if (!view || before.room !== after.room || !(after.turns > before.turns)) return null;
-  const target = /^look at (mountains|foothills|road|tower) through binoculars$/.exec(command)?.[1];
+  const target = /^look at (mountains|foothills|road|tower|trail|south road|lines) through binoculars$/.exec(command)?.[1];
   if (!view[target] || !['inventory','worn'].includes(after.itemLoc?.binoculars)) return null;
-  const focus = TRAIL_FOCUS[target];
+  const focus = trailFocus(before.room,target);
   if (after.counters?.binoculars_shore_target !== focus) return null;
   const retained = before.counters?.binoculars_shore_target === focus &&
     !before.flags?.includes('binoculars_focused_on_roadrunner');
   return {
     kind:'focus', from:before.room, to:after.room, start:before.visual.player, end:after.visual.player,
     target, plateURL:DESERT_ARRIVAL_LAYOUT[before.room].image,
-    focusAt:view[target], zoom:({mountains:4.6,foothills:3.8,road:3.2,tower:7.6})[target],
+    focusAt:view[target], zoom:({mountains:4.6,foothills:3.8,road:3.2,tower:7.6,trail:3.4,'south road':3.1,lines:5.8})[target],
     duration:2.25, still:retained || after.visual.effects === false,
   };
 }
