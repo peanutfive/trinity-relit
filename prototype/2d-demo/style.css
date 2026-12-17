@@ -68,6 +68,16 @@ main,main:fullscreen{width:100%;height:100%;height:100dvh;margin:0;padding:0;max
 
 .stage:is(.watching-lemming,.watching-companion) #dialogue { top:10px; bottom:auto; max-height:40%; }
 
+/* Leave the basin to the left and the floor below the collection prompt. */
+@media (min-aspect-ratio: 3/4) {
+  .stage #dialogue:has(#bathroom-gather) {
+    left:49%; top:clamp(8px,2cqw,24px); bottom:auto; max-height:44%;
+    padding:clamp(7px,1cqw,16px) clamp(10px,1.5cqw,20px);
+  }
+  #dialogue:has(#bathroom-gather) #next { display:inline-block; margin-top:6px; }
+  #dialogue:has(#bathroom-gather) #choices { display:inline-flex; margin:6px 10px 0 0; }
+}
+
 /* The portrait viewport has room below the landscape stage for reading. */
 @media (max-aspect-ratio: 3/4) {
   .stage .location.clear-left-landmark { left:auto; right:clamp(8px,1.5cqw,22px); }

@@ -2,6 +2,7 @@ import {basinItemMasses as weight,pickupTooHeavy} from './item-mass.js';
 import {ITEMS} from './exploration-items.js';
 import {CUPBOARD_ITEM_NAMES} from './ranch-story.js';
 import {bandageDescription} from './reservoir-salvage.js';
+import {bathroomOrder} from './bathroom-objects.js';
 
 const basin='ranch_basin';
 const bil=(en,cn)=>en+'\n\n'+cn;
@@ -48,11 +49,17 @@ function inspectPart(match,replies){
 }
 export function parseBasin(s,raw){
   const t=raw.trim().toLowerCase();
+  if(s.chapter==='ranch'&&s.inPocket('bandage')&&/^(?:(?:take|get) (?:the )?bandage(?: from (?:your |the )?pocket)?|(?:从口袋)?取出绷带)$/.test(t))
+    return {type:'simple',verb:'basin_unpocket',noun:'bandage'};
   if(s.room!=='bathroom'){
     if(s.chapter==='ranch' && / from (?:the )?sink$/.test(t) && take.test(t))
       return {type:'simple',verb:'basin_absent'};
     return null;
   }
+  if(/^(?:put (?:the )?bandage (?:in|into) (?:your |the )?pocket|(?:把)?绷带(?:放进|放入|收进)口袋)$/.test(t))
+    return {type:'simple',verb:'basin_pocket',noun:'bandage'};
+  if(/^(?:(?:get|take) all|全部拿起|全部拾取)$/.test(t))return {type:'simple',verb:'basin_gather'};
+  if(t==='take all from floor')return {type:'simple',verb:'basin_from_floor'};
   if(inspect.test(t)||/^(?:查看|观察|检查)(?:洗手池|水池|霉斑|排水口)$/.test(t))return {type:'simple',verb:'basin_inspect'};
   const part=surface.exec(t)||surfaceCN.exec(t);
   if(part)return inspectPart(part,porcelain);
@@ -83,6 +90,8 @@ function cageContains(s,id){
   return s.itemAt(id)==='cage'&&(s.has('cage')||s.inRoom('cage'));
 }
 export function freeBasin(s,cmd){
+  if(cmd?.verb==='basin_pocket'&&!s.carrying('bandage')&&!s.inPocket('bandage'))
+    return bil("You're not holding a bandage.",'你手里没有绷带。');
   if(cmd?.verb==='basin_absent')return bil("Those things aren't here.",'那些东西不在这里。');
   if(s.room!=='bathroom'||!['basin_put','basin_take'].includes(cmd?.verb))return null;
   const id=cmd.noun,loc=s.itemAt(id);
@@ -120,9 +129,28 @@ function retrieve(s,id,batch){
   }
   return batch?bil('The '+name+': '+en,cn+' · '+zh):bil(en,zh);
 }
+function gatherable(s){
+  const floor=s.roomItems().filter(id=>canPlaceInBasin(id)&&!ITEMS[id].fixed);
+  const order=bathroomOrder(s,basinContents(s),floor);
+  if(order.includes('cage')&&s.hasFlag('cottage_cage_open')&&s.itemAt('dead_lemming')==='cage')
+    order.splice(order.indexOf('cage')+1,0,'dead_lemming');
+  return order;
+}
 export function handleBasin(s,e,cmd){
-  if(s.room!=='bathroom'||!cmd?.verb?.startsWith('basin_'))return false;
+  if(!cmd?.verb?.startsWith('basin_'))return false;
+  if(s.room!=='bathroom'&&!(cmd.verb==='basin_unpocket'&&cmd.noun==='bandage'))return false;
   const id=cmd.noun;
+  if(cmd.verb==='basin_pocket'){
+    if(s.inPocket(id))e.print(bil('The bandage is already in your pocket.','绷带已经在你口袋里了。'));
+    else{s.toPocket(id);e.print(bil('You put the bandage in your pocket.','你把绷带收进口袋。'));}
+    return true;
+  }
+  if(cmd.verb==='basin_gather'||cmd.verb==='basin_from_floor'){
+    const loose=cmd.verb==='basin_gather'?gatherable(s):[];
+    if(!loose.length)e.print(bil('[To what are you referring?]','[你指的是什么？]'));
+    for(const item of loose)e.print(retrieve(s,item,true));
+    return true;
+  }
   if(cmd.verb==='basin_inspect'){e.print(describe(s));return true;}
   if(cmd.verb==='basin_detail'){e.print(cmd.text);return true;}
   if(cmd.verb==='basin_listen'){e.print(bil('At the moment, the sink is silent.','此刻，洗手池里没有动静。'));return true;}
@@ -178,7 +206,9 @@ export function basinChoices(s,input){
   const takeItem=id=>add('take-'+id,'取回'+ITEMS[id].cn,'take '+ITEMS[id].aliases[0]+' from sink');
   const listen=()=>add('listen','俯耳听听','listen to sink');
   const lift=()=>add('lift','试着抬起','take sink');
-  if(input==='examine sink'||input==='look in sink'){
+  if(input==='examine floor'&&s.roomItems().some(id=>canPlaceInBasin(id)&&!ITEMS[id].fixed)&&gatherable(s).length>1){
+    choices.push({id:'bathroom-gather',label:basinContents(s).length?'一并取回地上和池中物品':'一起拾起',command:'take all'});
+  }else if(input==='examine sink'||input==='look in sink'){
     const contents=basinContents(s);
     for(const id of contents)takeItem(id);
     if(contents.length>1){

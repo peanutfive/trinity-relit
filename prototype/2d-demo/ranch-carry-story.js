@@ -112,6 +112,12 @@ export function freeRanchCarry(s,cmd){
 }
 export function handleRanchCarry(s,e,cmd){
   if(!cmd)return false;
+  if(s.room==='bathroom'&&cmd.verb==='drop'&&['bandage','binoculars'].includes(cmd.noun)&&s.carrying(cmd.noun)){
+    s.drop(cmd.noun);
+    e.print(cmd.noun==='bandage'?bil('You drop the bandage.','你放下了绷带。'):
+      bil('You drop the pair of binoculars.','你放下了望远镜。'));
+    return true;
+  }
   if(cmd.verb==='ranch_sink_glasses'&&canLowerGlasses(s)){
     lowerGlasses(s,e,cmd.method);
     return true;

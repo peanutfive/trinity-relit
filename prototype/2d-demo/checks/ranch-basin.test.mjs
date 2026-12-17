@@ -166,3 +166,52 @@ test('经备用房折返，浴室墙面和地板保焦，近处地面不抢焦',
   assert.equal(e.state.cnt('binoculars_shore_target'),24);
   assert.match(await play('look at ceiling through binoculars'),/focus the binoculars on the ceiling/);
 });
+
+test('口袋收纳、重复收纳、取回与离开浴室后取回始终只保留一条绷带',async()=>{
+  const {e,play}=await enterWashroom();e.state.take('bandage');
+  await play('把绷带收进口袋');assert.ok(e.state.inPocket('bandage'));
+  assert.match(await play('put bandage in pocket'),/already in your pocket/);
+  assert.match(await play('take all'),/what are you referring/);
+  await play('take bandage');assert.ok(e.state.carrying('bandage'));
+  await play('put bandage in sink');
+  assert.match(await play('put bandage in pocket',0),/not holding a bandage/);
+  await play('take all');assert.ok(e.state.carrying('bandage'));
+  await play('put bandage in pocket');await e.deserialize(e.serialize());
+  await play('s');await play('take bandage from pocket');
+  assert.ok(e.state.carrying('bandage'));
+  assert.equal(e.state.inventoryList().filter(o=>o.id==='bandage').length,1);
+});
+
+test('整间浴室收取按最近落物、池中物、看过的地面物依次尝试，观察后存读保留分组',async()=>{
+  const {e,play}=await enterWashroom();
+  e.state.take('bandage');e.state.take('ruby');
+  await play('put binoculars in sink');await play('drop bandage');
+  const dropped=e.serialize();
+  assert.match(await play('take all'),/The bandage: Taken\.[\s\S]*The pair of binoculars: Taken\./);
+  await e.deserialize(dropped);await play('examine floor');
+  await e.deserialize(e.serialize());await play('drop ruby');
+  const mixed=e.serialize();
+  assert.match(await play('全部拾取'),/The ruby: Taken\.[\s\S]*The pair of binoculars: Taken\.[\s\S]*The bandage: Taken\./);
+  await e.deserialize(mixed);await play('look down');
+  assert.match(await play('take all'),/The pair of binoculars: Taken\.[\s\S]*The ruby: Taken\.[\s\S]*The bandage: Taken\./);
+  assert.equal(e.state.itemAt('dead_lemming'),'cage');
+  assert.deepEqual(basinContents(e.state),[]);
+  assert.equal(basinChoices(e.state,'examine floor').length,0);
+});
+
+test('整间收取只花一拍，先拾笼再按笼门处理旅鼠，超重的镜子留在原位',async()=>{
+  const {e,play}=await enterWashroom(),s=e.state;
+  s.wear('watch');s.take('splinter');s.take('spade');s.take('bandage');
+  await play('put binoculars in sink');await play('drop cage');
+  const closed=e.serialize();
+  const text=await play('take all');
+  assert.match(text,/birdcage: Taken\.[\s\S]*binoculars: Your load is too heavy/);
+  assert.doesNotMatch(text,/dead lemming: Taken/);
+  assert.equal(s.itemAt('dead_lemming'),'cage');assert.deepEqual(basinContents(s),['binoculars']);
+  await e.deserialize(closed);await play('open cage');
+  assert.match(await play('take all'),/birdcage: Taken\.[\s\S]*dead lemming: Taken\.[\s\S]*binoculars: Your load is too heavy/);
+  assert.ok(e.state.carrying('dead_lemming'));assert.deepEqual(basinContents(e.state),['binoculars']);
+  await play('put bandage in pocket');await play('take all');
+  await play('take bandage from pocket');
+  assert.ok(e.state.carrying('binoculars')&&e.state.carrying('bandage'));
+});

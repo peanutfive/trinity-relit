@@ -3,6 +3,7 @@ import {CUPBOARD_ITEM_NAMES} from './ranch-story.js';
 import {ITEMS} from './exploration-items.js';
 import {cageContents} from './cottage-cage.js';
 import {roadrunnerView} from './roadrunner-story.js';
+import {bathroomFloor} from './bathroom-objects.js';
 
 const bil=(en,cn)=>en+'\n\n'+cn;
 const yard='ne_yard',bedroom='bedroom',doorFlag='ne_yard_outside_door_open';
@@ -87,7 +88,7 @@ export function freeRanchBedroomObservation(s,cmd){
   return null;
 }
 export function floorDescription(s,ground){
-  const loose=s.roomItems().filter(id=>ITEMS[id]&&!ITEMS[id].fixed);
+  const loose=bathroomFloor(s,s.roomItems().filter(id=>ITEMS[id]&&!ITEMS[id].fixed));
   const en=[],cn=[];
   for(const id of loose){
     const name=CUPBOARD_ITEM_NAMES[id]||ITEMS[id].aliases[0];

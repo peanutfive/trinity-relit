@@ -52,6 +52,7 @@ import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handl
 import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation} from './ranch-bedroom-observation.js';
 import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
 import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
+import {beforeBathroomAction,noteBathroomAction} from './bathroom-objects.js';
 import {parseRanchYardObservation,freeRanchYardObservation,handleRanchYardObservation} from './ranch-yard-observation.js';
 import {requestFromBird,parseRanchBirdOffer,freeRanchBirdOffer,handleRanchBirdOffer} from './ranch-bird-offer.js';
 import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
@@ -294,7 +295,11 @@ class ExplorationEngine extends GameEngine {
     this._turnStartRoom=state.room;
     this._darkCageTurn=false;
     if(handleTowerOuterApproach(state,this,command))return true;
-    if(requestFromBird(state,this,command)){this._autosave();return true;}
+    const floorBefore=command.verb==='ranch_request'?beforeBathroomAction(state):null;
+    if(requestFromBird(state,this,command)){
+      if(floorBefore)noteBathroomAction(floorBefore,state,command);
+      this._autosave();return true;
+    }
     const observationRefusal=(state.room==='windmill'&&missingLandingView(command))
       ||freeBankContact(command)||freeBankObservation(state,command,this.currentRoom())
       ||freeSouthDesertObservation(state,command)||freeParkedJeep(state,command);
@@ -596,6 +601,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleParsed(command) {
+    const floorBefore=beforeBathroomAction(this.state);
     const key=openTurnFlag(this.state.room);
     const pending=key&&this.state.hasFlag(key);
     const sameTurn=pending&&command.cmd!=='wait';
@@ -603,6 +609,7 @@ class ExplorationEngine extends GameEngine {
     if(sameTurn)this.state.turns--;
     const handled=command.type==='direction'&&command.running
       ?await this._handleDirection(command.dir,true):await super._handleParsed(command);
+    if(handled)noteBathroomAction(floorBefore,this.state,command);
     if(pending&&!handled){
       if(sameTurn)this.state.turns++;
       this.state.setFlag(key);

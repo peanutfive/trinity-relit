@@ -801,7 +801,7 @@ async function command(input, actions = [], observedId = null) {
       }
       const basinActions=basinChoices(destination,input);
       if(basinActions.length){
-        focusedItem='ranch-basin';
+        if(input!=='examine floor')focusedItem='ranch-basin';
         // The previous panel already listed everything in the bowl.
         if(input==='examine mildew'&&output[0]?.startsWith(porcelainDetail.split('\n')[0]))
           output[0]=porcelainDetail;
@@ -1192,7 +1192,9 @@ function inventory() {
     button.onclick = () => {heldItem=id;closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);$('#hand-status').textContent='';updateHud();};
     $('#choices').append(button);
   }
-  if(['wallet','snapshot'].includes(heldItem) && engine.state.has(heldItem)){
+  const pocketCloth=heldItem==='bandage'&&engine.state.chapter==='ranch'&&
+    (engine.state.inPocket(heldItem)||engine.state.room==='bathroom'&&engine.state.carrying(heldItem));
+  if((['wallet','snapshot'].includes(heldItem)||pocketCloth) && engine.state.has(heldItem)){
     const pocket=engine.state.inPocket(heldItem),item=heldItem;
     const button=document.createElement('button');
     button.id='inventory-'+item+'-pocket';button.textContent=pocket?'从口袋取出':'收进口袋';
