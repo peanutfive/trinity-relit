@@ -9,6 +9,10 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(!object)return null;
   const actions=object.actions||[],find=prefix=>actions.find(a=>a.command.startsWith(prefix))?.command;
   const seen=observed.has(object.id);
+  if(state.room==='desert_blockhouse'&&['ruby','bandage'].includes(heldItem)&&state.has(heldItem)){
+    if(object.id==='desert_blockhouse:muzzle')return 'give '+heldItem+' to dog';
+    if(object.kind==='companion_bird')return 'give '+heldItem+' to roadrunner';
+  }
   if(state.room==='shallow_crater'&&object.itemId==='spade')return find('take ');
   if(['shack_bulb','shack_chain','shack_tangle','tower_view'].includes(object.kind))return actions[0]?.command;
   if(object.id==='ranch:item:screwdriver')return find('take ');

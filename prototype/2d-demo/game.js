@@ -212,6 +212,8 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
       preferences.video.effects?clock-dogWake:dogWake===Infinity?-1:2):{x,y};
     drawRoadrunner(ctx,{...pose,...object.visualOptions},time,!preferences.video.effects,propImage);return true;
   }
+  if(state.room===BLOCKHOUSE&&['ruby','bandage'].includes(object.itemId))
+    return drawExchangeItem(ctx,{...object,width:object.itemId==='ruby'?3.4:5,groundY:object.y},propImage);
   if(object.kind==='companion_item'||(state.chapter==='ranch'&&state.room!=='underwater'&&
       ['bandage','credit_card'].includes(object.kind)&&object.kind===object.itemId&&!object.visualOptions?.onShelf)){
     drawExchangeItem(ctx,object,propImage);return true;
@@ -808,7 +810,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(input==='put skink in cage' && before.itemLoc.skink==='inventory' && cageView(before).open
       && destination.itemAt('skink')==='destroyed' && preferences.video.effects)beginCageSkinkExit(before,clock);
     if(!moved && destination.chapter==='desert')rememberDesertBookDrop(before,destination,navigationScene());
-    if(!moved && ['ranch','desert','islet'].includes(destination.chapter))
+    if(!moved && ['ranch','desert','islet'].includes(destination.chapter)&&
+      !(destination.room===BLOCKHOUSE&&/^give (ruby|bandage) to dog$/.test(input)))
       rememberCompanionDrops(before,destination,navigationScene());
     pipeDrop=pipeFall(before,destination,input,clock);
     if(!moved && before.itemLoc.slip!==destination.itemAt('slip') && destination.inRoom('slip'))

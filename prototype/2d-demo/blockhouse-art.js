@@ -1,3 +1,6 @@
+import {drawExchangeItem} from './roadrunner-art.js';
+import {dogDrop} from './blockhouse-story.js';
+
 // Both poses share the collar, the anchor in the concrete, and the floor
 // contact. The light tilts around the axis of the painted roof lamp.
 const clamp=x=>Math.max(0,Math.min(1,x));
@@ -91,9 +94,39 @@ const inspections=new Map([
   ['examine road',[303,167,1.85]],
 ]);
 const smooth=u=>clamp(u)**2*(3-2*clamp(u));
+// A perched bird does not run down to the player's feet. Transfer the item
+// to its bill exactly once, at the raised-head pose used by drawRoadrunner.
+function offerFrame(match,elapsed){
+  const [,itemId,target]=match,toBird=target==='roadrunner';
+  const reach=elapsed===null?1:smooth(elapsed/.56);
+  const back=elapsed===null?1:smooth((elapsed-.64)/.46);
+  const side=toBird?-1:1,point=toBird?{x:144,y:141.5}:dogDrop;
+  const dx=side*(1-reach)*19,dy=(1-reach)*(toBird?13:-4);
+  const x=point.x+dx,y=point.y+dy;
+  const width=itemId==='ruby'?3.5:toBird?7.2:5;
+  return {
+    toBird,transferred:reach===1,
+    prop:{itemId,x,y,width,groundY:toBird?undefined:point.y},
+    hand:back===1?null:{x:x+side*(width*.32+33*back),y:y-1.5+11*back,side},
+  };
+}
+function drawOffer(c,frame,resolve){
+  const {hand,prop,toBird,transferred}=frame;
+  if(hand){
+    const image=resolve('./assets/shepherd-hand-v1.png');
+    if(image?.naturalWidth){
+      c.save();c.translate(hand.x,hand.y);c.scale(hand.side,1);
+      const k=(toBird?32:26)/512;
+      c.drawImage(image,-11*k,-44*k,512*k,288*k);c.restore();
+    }
+  }
+  if(!toBird||!transferred)drawExchangeItem(c,prop,resolve);
+}
 // Draw a single first-person view from the same world anchors as the wide shot.
 export function drawBlockhouseInspection(c,resolve,plate,command,bird,drawBird,elapsed,topPanel,disturbed=false){
-  const focus=inspections.get(command);
+  const match=/^give (ruby|bandage) to (dog|roadrunner)$/.exec(command);
+  const offer=match&&offerFrame(match,elapsed);
+  const focus=offer?(offer.toBird?[153,149.5,6.5]:[147,151.5,6.5]):inspections.get(command);
   if(!focus||!plate?.naturalWidth||!resolve('./assets/shepherd-lying-v1.png')?.naturalWidth)return false;
   const [x,y,z]=disturbed?[146,150,6.15]:focus,cy=topPanel?190:111,t=elapsed??0;
   const contact=command==='touch dog';
@@ -111,8 +144,14 @@ export function drawBlockhouseInspection(c,resolve,plate,command,bird,drawBird,e
   if(bird){
     const pose=perchedPose(elapsed===null?Infinity:.62+t,-1);
     if(yawn){pose.x=152.7;pose.y=152.1;pose.bend=0;}
-    drawBird(c,{...pose,...bird.visualOptions},t,elapsed===null,resolve);
+    const actor={...pose,...bird.visualOptions};
+    if(offer?.toBird){
+      actor.bend=0;
+      if(!offer.transferred){actor.carrying=false;actor.beakItem=null;}
+    }
+    drawBird(c,actor,t,elapsed===null,resolve);
   }
+  if(offer)drawOffer(c,offer,resolve);
   if(contact&&!(disturbed&&elapsed===null)){
     const hand=resolve('./assets/shepherd-hand-v1.png');
     if(hand?.naturalWidth){

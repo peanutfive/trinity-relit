@@ -310,16 +310,17 @@ test('索要池中物、拒绝望远镜、读档或无动作时均不会让鸟�
   assert.equal(rubyExchange(before,after,'roadrunner, take bandage'),null);
 });
 
-test('跃向池沿的展翅帧去掉原画所衔宝石，回跳时只绘真实衔取的绷带',()=>{
+test('池沿、跨门与牧羊犬头顶的展翅帧只画实际衔取的物品',()=>{
   const calls=[],ctx=new Proxy({globalAlpha:1},{get:(t,k)=>k==='globalAlpha'?t[k]:(...args)=>calls.push([k,...args]),
     set:(t,k,v)=>{t[k]=v;return true;}});
   const resolve=src=>({src,naturalWidth:1536,naturalHeight:512});
-  for(const cargo of [null,'bandage']){
-    calls.length=0;drawRoadrunner(ctx,{pose:'basin_leap',x:186,y:79,beakItem:cargo},.5,false,resolve);
+  for(const pose of ['basin_leap','flutter'])for(const cargo of [null,'bandage','ruby']){
+    calls.length=0;drawRoadrunner(ctx,{pose,x:186,y:79,beakItem:cargo},.5,false,resolve);
     const stamps=calls.filter(([fn])=>fn==='drawImage');
     assert.ok(calls.some(([fn,mode])=>fn==='clip'&&mode==='evenodd'));
     assert.ok(stamps.some(([,img])=>img.src.endsWith('story-detail.png')));
-    assert.equal(stamps.filter(([,img])=>img.src.endsWith('cemetery-loose-items-v1.png')).length,cargo?1:0);
+    assert.equal(stamps.filter(([,img])=>img.src.endsWith('cemetery-loose-items-v1.png')).length,cargo==='bandage'?1:0);
+    assert.equal(stamps.filter(([,img])=>img.src.endsWith('story-sprites-cutout.png')).length,cargo==='ruby'?1:0);
     assert.ok(!calls.some(([fn])=>fn==='ellipse'));
   }
 });

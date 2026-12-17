@@ -173,7 +173,8 @@ export function parseRanchBirdOffer(s,raw){
       return null;
     }
     if(noun!==body&&noun2!=='roadrunner')return null;
-    if(noun!==body&&s.chapter!=='ranch'&&!(cargo(s)===body&&['ruby','credit_card'].includes(noun)))return null;
+    const byDog=s.room==='desert_blockhouse'&&['ruby','bandage'].includes(noun);
+    if(noun!==body&&s.chapter!=='ranch'&&!byDog&&!(cargo(s)===body&&['ruby','credit_card'].includes(noun)))return null;
     if(noun2==='snake'&&!['assembly_room','front_deck'].includes(s.room))return null;
     return {type:'compound',verb:'ranch_offer',noun,noun2};
   }
@@ -299,6 +300,9 @@ export function handleRanchBirdOffer(s,e,cmd){
   if(cmd.verb!=='ranch_offer')return false;
   const id=cmd.noun,[name,cn]=names[id];
   if(id===body&&s.itemAt(body)==='cage'){e.print(inCage);return true;}
+  if(s.room==='desert_blockhouse'&&id==='bandage'&&s.wearing(id)){
+    s.take(id);e.print(bil('[taking off the bandage first]','[先解下绷带]'));
+  }
   if(s.inPocket(id)){
     s.take(id);e.print(bil('[taking the '+name+' out of your pocket first]','[先从口袋里取出'+cn+']'));
   }

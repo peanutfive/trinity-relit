@@ -6,6 +6,17 @@ export const BLOCKHOUSE='desert_blockhouse';
 export const DOG_ENDING='blockhouse_terminal_river';
 const first='runner_perched_on_shepherd',back='runner_returned_to_shepherd';
 const bil=(en,cn)=>en+'\n\n'+cn;
+const gifts={ruby:'红宝石',bandage:'绷带'};
+export const dogDrop={x:162,y:166};
+function deposit(s,e,id){
+  const name=gifts[id];
+  if(s.inPocket(id))e.print(bil('[taking the '+id+' out of your pocket first]','[先从口袋里取出'+name+']'));
+  if(s.wearing(id))e.print(bil('[taking off the bandage first]','[先解下绷带]'));
+  s.drop(id);
+  s.setCnt(id+'_floor_x_'+BLOCKHOUSE,dogDrop.x);
+  s.setCnt(id+'_floor_y_'+BLOCKHOUSE,dogDrop.y);
+  e.print(bil('You deposit the '+id+" under the sleeping dog's nose.",'你把'+name+'放在熟睡的牧羊犬鼻子底下。'));
+}
 const sleeping=bil('The German shepherd slobbers gently in its sleep.','德国牧羊犬睡得正香，嘴角淌着口水。');
 const refusal=bil('Another look at the shepherd encourages you not to go that way.','你又看了牧羊犬一眼，打消了往那边走的念头。');
 const narration=bil('The roadrunner notices the German shepherd and perches on its massive head. You stifle a shriek as the silly bird cocks its head this way and that, wondering what to make of the sleeping monster. Then it gives you a sly glance, ruffles its feathers and begins to peck at the sand fleas behind the dog\'s ears.',
@@ -64,6 +75,8 @@ export function blockhouseRoom(road,horizonEvents,north,crossroads,south){
       nw:{...north,walkTurns:1,text:bil('You skirt around the blockhouse.','你沿着墙根绕过碉堡。')},
     }),
     events:[...horizonEvents(BLOCKHOUSE),...observationEvents,
+      ...Object.keys(gifts).map(id=>({id:'dog_offer_'+id,match:{verb:['dog_offer'],noun:[id]},
+        act(s,e){deposit(s,e,id);},text:''})),
       inspect('dog',['dog','shepherd','german shepherd','狗','牧羊犬'],
         bil("You're looking at a hundred and ten pounds of hard, flea-bitten muscle, leashed to the blockhouse with a chain of the type used to moor ocean liners. Good thing it's sleeping.",
           '眼前这团长满跳蚤的结实肌肉重达一百一十磅，一条能拴住远洋轮船的粗链子把它拴在碉堡上。幸好它睡着了。')),
@@ -75,6 +88,9 @@ export function blockhouseRoom(road,horizonEvents,north,crossroads,south){
 }
 export function parseBlockhouse(s,text){
   if(s.room!==BLOCKHOUSE)return null;
+  const gift=/^give (?:the )?(ruby|bandage) to (?:the )?(?:german shepherd|dog)$/.exec(text)
+    ||/^(?:把|将)?(红宝石|绷带)(?:递给|给)(?:牧羊犬|狗)$/.exec(text);
+  if(gift)return {type:'simple',verb:'dog_offer',noun:gift[1]==='红宝石'?'ruby':gift[1]==='绷带'?'bandage':gift[1]};
   const detail=parseDetail(s,text);
   if(detail)return detail;
   if(['listen','听听四周','倾听'].includes(text))
@@ -85,6 +101,7 @@ export function parseBlockhouse(s,text){
 }
 export function blockhouseRefusal(s,command){
   if(s.room!==BLOCKHOUSE)return null;
+  if(command.verb==='dog_offer'&&!s.has(command.noun))return bil("You're not holding that.",'你手里没有那样东西。');
   return command.type==='direction'&&command.dir==='sw'?refusal:missingDetail(command);
 }
 export function departingDog(s,e,cost){

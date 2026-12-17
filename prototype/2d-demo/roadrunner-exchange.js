@@ -146,6 +146,8 @@ function greeting(before,after,mode,subject){
 }
 export function rubyExchange(before,after,command){
   if(before.room!==after.room||after.visual?.effects===false)return null;
+  // The bird stays perched. The close-up handles the handoff at its beak.
+  if(before.room==='desert_blockhouse'&&after.dead)return null;
   const gesture=before.chapter==='ranch'?parseGesture(String(command).trim().toLowerCase()):null;
   const action=gesture?.action,subject=gesture?.noun;
   const held=['inventory','pocket'].includes(before.itemLoc?.[subject])&&after.itemLoc?.[subject]==='inventory';

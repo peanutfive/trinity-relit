@@ -4,6 +4,8 @@ import {atTower,go,restore} from './desert-road-fixture.mjs';
 import {SCENES,sceneExits} from '../scene-manifest.js';
 import {getHotspots} from '../interaction-catalog.js';
 import {pointerTarget,nearbyTarget} from '../interaction-targets.js';
+import {keyboardInteraction} from '../interaction-context.js';
+import {resolveInteraction} from '../interaction-intent.js';
 import {roomArrival} from '../arrivals.js';
 import {exitDistance,isBlocked,findPath} from '../world.js';
 import {desertClockView,DESERT_ENDING} from '../desert-clock.js';
@@ -187,6 +189,53 @@ test('打哈欠时走鹃随头部抬起，触碰时先收手，弱动效保持�
     assert.deepEqual(feet,[raised?152.1:154]);
     assert.equal(images.some(src=>src.includes('yawn')),raised);
     if(t===null)assert.ok(!images.some(src=>src.includes('hand')));
+  }
+});
+test('同一件手中物递给牧羊犬或走鹃，地上和鸟喙之间只有一份',async()=>{
+  const g=await atFlat();await go(g,'run nw',house,20);
+  // The browser cases bring these from the park and tower. Exercise the
+  // alternate pocket and worn locations separately in this small fixture.
+  const bare=g.serialize();
+  assert.match(await act(g,'give ruby to dog'),/not holding/);
+  assert.deepEqual(g.serialize().state,bare.state);
+  for(const id of ['ruby','bandage'])for(const indirect of [false,true]){
+    const start=await restore(bare);
+    if(!indirect)start.state.take(id);
+    else if(id==='ruby')start.state.toPocket(id);
+    else start.state.wear(id);
+    const saved=start.serialize();
+    for(const [receiver,x,y] of [['dog',158,161],['roadrunner',153,146]]){
+      const r=await restore(saved),s=r.state,options={heldItem:id};
+      const target=pointerTarget(getHotspots(s,options),{x,y},{padding:5});
+      const cmd='give '+id+' to '+receiver;
+      assert.equal(resolveInteraction(s,target,options),cmd);
+      assert.equal(keyboardInteraction(s,target,options).command,cmd);
+      assert.equal(keyboardInteraction(s,target,options).hint,'递出手中物');
+      const line=await act(r,cmd);
+      assert.equal(line.includes('first]'),indirect);
+      assert.match(line,receiver==='dog'?/deposit.*nose.*peeks up/s:/snatches.*beak.*peeks up/s);
+      assert.equal(s.score,saved.state.score);assert.equal(s.turns,saved.state.turns);
+      assert.ok(s.dead&&s.hasFlag(DOG_ENDING));assert.ok(!s.has(id));
+      const objects=getHotspots(s),bird=objects.find(o=>o.kind==='companion_bird');
+      assert.equal(bird.visualOptions.beakItem===id,receiver==='roadrunner');
+      assert.deepEqual(objects.filter(o=>o.itemId===id).map(o=>o.drawAt),receiver==='dog'?[[162,166]]:[]);
+      assert.equal((await restore(saved)).state.itemAt(id),saved.state.itemLoc[id]);
+    }
+  }
+});
+test('向走鹃递物时，接触前持物与喙不重复，静帧只显示最终归属',()=>{
+  for(const t of [.25,.56,1.3,null]){
+    const stamps=[],beaks=[],gradient={addColorStop(){}};
+    const c=new Proxy({drawImage:image=>stamps.push(image.src),createLinearGradient:()=>gradient,
+      createRadialGradient:()=>gradient},{get:(o,k)=>o[k]??(()=>{})});
+    const resolve=src=>({src,naturalWidth:1280,naturalHeight:768});
+    const bird={visualOptions:{carrying:true,beakItem:'ruby'}};
+    assert.ok(drawBlockhouseInspection(c,resolve,resolve('plate'),'give ruby to roadrunner',bird,
+      (_,pose)=>beaks.push(pose.beakItem),t,false));
+    const early=t!==null&&t<.56;
+    assert.deepEqual(beaks,[early?null:'ruby']);
+    assert.equal(stamps.filter(src=>src.endsWith('story-sprites-cutout.png')).length,Number(early));
+    assert.equal(stamps.some(src=>src.includes('hand')),t!==null&&t<1.1);
   }
 });
 test('东、东南直接离开时鸟留下，跨档等三拍重聚，第二次抵达提早结算',async()=>{

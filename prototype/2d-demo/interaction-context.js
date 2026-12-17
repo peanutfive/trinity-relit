@@ -66,6 +66,8 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
   if(self)return {type:'self',hint:'使用手中物品'};
   if(!target)return heldItem==='paperback'?{type:'self',hint:'翻阅'}:null;
   const inspecting=/^(examine |read |look$)/.test(command||'');
+  if(command==='give ruby to dog'||command==='give bandage to dog')
+    return {type:'target',target,command,hint:'递出手中物'};
   const physical=physicalHint(command,target);
   const hint=command==='read tome'?'阅读书页':target.physicalHint|| (navigation.test(command||'')?target.navigationHint||'通行':command==='wait'?'等候':inspecting?target.inspectionHint||'观察':physical|| (heldItem?'使用手中物品':observed.has(target.id)?target.label:'观察'));
   return {type:'target',target,command,hint};

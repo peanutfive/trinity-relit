@@ -105,10 +105,9 @@ function stamp(ctx,frame,resolve) {
   ctx.drawImage(image,...frame.box,-fx*s,-fy*s,w*s,h*s);
   return true;
 }
-// The existing fluttering portrait carries a painted ruby. During the
-// basin hop the old ruby is already on the floor, so keep the wing and
-// pointed bill but cut out its pendant before drawing the current cargo.
-function stampBasinLeap(ctx,resolve){
+// The flight portrait has a ruby painted into the bill. Mask the pendant
+// before painting the actual cargo, including when the bill is empty.
+function stampFlight(ctx,resolve){
   ctx.save();ctx.beginPath();
   ctx.rect(-19,-18,39,22);
   const s=flight.scale,[fx,fy]=flight.foot;
@@ -248,11 +247,12 @@ export function drawExchangeItem(ctx,object,resolve=imageFor){
 export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=imageFor) {
   if (!usable(bird)) return false;
   const pose=bird.pose || 'idle', lift=bird.lift || 0;
+  const flying=pose==='flutter'||pose==='basin_leap';
   const idleClock=reducedMotion ? 0 : (time + (bird.phase || 0)) % 8.7;
   const scratch=pose==='idle' && !bird.carrying && !bird.beakItem && idleClock>7.48 && idleClock<8.33;
   let frame=idleFrames[0];
   if (pose==='run') frame=running[Math.floor((bird.stride || 0)/6.3)%2];
-  else if (pose==='flutter') frame=flight;
+  else if (flying) frame=flight;
   else if (pose==='hop') frame=running[1];
   else if (pose==='offer' && bird.bend>.5) frame=idleFrames[1];
   else if (scratch) frame=idleClock>7.68 && idleClock<8.1 ? idleFrames[2] : idleFrames[1];
@@ -260,7 +260,7 @@ export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=image
   ctx.globalAlpha*=bird.opacity ?? 1;
   ctx.translate(bird.x,bird.y);
   if (bird.facing==='left') ctx.scale(-1,1);
-  if (pose!=='flutter' && pose!=='basin_leap') shadow(ctx,0,.4,lift ? 3.7 : 4.5,lift ? .7 : 1.05,lift ? .15 : .25);
+  if (!flying) shadow(ctx,0,.4,lift ? 3.7 : 4.5,lift ? .7 : 1.05,lift ? .15 : .25);
   ctx.translate(0,-lift);
   if (pose==='offer') ctx.rotate(.055*(bird.bend || 0));
   const cargo=bird.beakItem??(bird.carrying?'ruby':null);
@@ -270,11 +270,11 @@ export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=image
     drawExchangeItem(ctx,{itemId:cargo,x,y,width:w},resolve);
   }
   const painted=pose==='gesture'?stampGesture(ctx,frame,resolve,bird,drawCargo):
-    pose==='basin_leap'?stampBasinLeap(ctx,resolve):stamp(ctx,frame,resolve);
-  if (cargo && pose!=='flutter' && pose!=='gesture') {
+    flying?stampFlight(ctx,resolve):stamp(ctx,frame,resolve);
+  if (cargo && pose!=='gesture') {
     const dipped=frame===idleFrames[1];
-    const x=dipped?11.5:pose==='basin_leap'?10.4:pose==='run'?11.4:9;
-    const y=dipped?-3.3:pose==='basin_leap'?-9.3:pose==='run'?-10.4:-12.5;
+    const x=dipped?11.5:flying?10.4:pose==='run'?11.4:9;
+    const y=dipped?-3.3:flying?-9.3:pose==='run'?-10.4:-12.5;
     drawCargo(x,y);
   }
   // The pupil occupies less than one logical pixel; briefly cover just the
