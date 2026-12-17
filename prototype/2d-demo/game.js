@@ -169,6 +169,8 @@ import { createAudio } from './audio.js';
 import {ROADSIDE_SHED,parseShedAction,shedChoices} from './roadside-shed-story.js';
 import {drawShedEntrance,drawPassingJeep,drawShedDetail,jeepPassingPage} from './shed-art.js';
 import {shedDisplayTurn} from './shed-clock.js';
+import {shelterView} from './shed-optics.js';
+import {drawShelterGlass,lensPage,shelterBirdPose,shelterPlate} from './shed-optics-art.js';
 import {drawBlockhouse,drawBlockhouseInspection,perchedPose,crossingBeam,drawCrossingBeam} from './blockhouse-art.js';
 import {BLOCKHOUSE} from './blockhouse-story.js';
 import { drawScene, drawActor, drawOcclusion, artStatus, ensureSceneArt, requestedSceneArt, currentPlate, propImage } from './art.js';
@@ -214,7 +216,9 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
       preferences.video.effects?clock-dogWake:dogWake===Infinity?-1:2):{x,y};
     const waiting=state.room==='base_of_tower'&&preferences.video.effects&&pages.length
       ?birdWaitPose(pages[pageIndex],clock-towerWaitStart):null;
-    drawRoadrunner(ctx,{...pose,...object.visualOptions,...waiting},time,!preferences.video.effects,propImage);return true;
+    const peering=state.room===ROADSIDE_SHED&&lastCommand===shelterView&&lensPage(pages[pageIndex])==='bird'
+      ?shelterBirdPose(preferences.video.effects?clock-shedLookStart:Infinity):null;
+    drawRoadrunner(ctx,{...pose,...object.visualOptions,...waiting,...peering},time,!preferences.video.effects,propImage);return true;
   }
   if(state.room==='base_of_tower'&&object.itemId==='bandage')return drawExchangeItem(ctx,object,propImage);
   if(state.room===BLOCKHOUSE&&['ruby','bandage'].includes(object.itemId))
@@ -328,6 +332,7 @@ let pipeDrop=null;
 let craterSearchStart=-Infinity;
 let westLookStart=0;
 let towerWaitStart=0;
+let shedLookStart=0;
 let wipeStart=-Infinity;
 let yardLookStart=0;
 let jeepStart=-Infinity;
@@ -551,6 +556,7 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
+  if(engine.state.room===ROADSIDE_SHED)shedLookStart=clock;
   if(engine.state.room==='base_of_tower')towerWaitStart=clock;
   if(engine.state.room==='west_of_tower'&&pageIndex===0)westLookStart=clock;
   const sweep=engine.state.room==='tower_desert_crossroads'&&crossingBeam(pages[pageIndex]);
@@ -1816,6 +1822,7 @@ function render() {
   }
   const shedTurn=renderRoom===ROADSIDE_SHED?shedDisplayTurn(renderState,pages,pageIndex):null;
   if(renderRoom===ROADSIDE_SHED){
+    if(renderState.itemLoc.binoculars==='inventory'||renderState.itemLoc.binoculars==='worn')propImage(shelterPlate);
     drawShedEntrance(ctx,renderState,preferences.video.effects?clock:0,shedTurn);
     if(jeepStart!==null&&preferences.video.effects)drawPassingJeep(ctx,clock-jeepStart);
   }
@@ -2126,8 +2133,12 @@ function render() {
     drawShoreDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,wallMapPortrait.matches,renderObjects,player);
   if(renderRoom==='under_windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
     drawMillFoot(ctx,propImage(currentPlate(scenes[renderRoom].background,renderState).image),lastCommand,renderObjects,player,$('.stage').classList.contains('watching-companion'));
-  if(renderRoom===ROADSIDE_SHED&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
-    drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,$('.stage').classList.contains('watching-companion'),shedTurn);
+  if(renderRoom===ROADSIDE_SHED&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare){
+    if(lastCommand===shelterView){
+      drawShelterGlass(ctx,propImage(shelterPlate),lensPage(pages[pageIndex]),
+        preferences.video.effects?clock-shedLookStart:Infinity,dialogSource.includes('You focus the binoculars'));
+    }else drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,$('.stage').classList.contains('watching-companion'),shedTurn);
+  }
   if(renderRoom==='windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
     drawLandingDetail(ctx,lastCommand,player,propImage(scenes.windmill.background.image),propImage('./assets/ranch-binoculars-v1.png'));
   if(['screen door','iron gate','outer door','front door','left door','right door'].includes(focusedItem) && pages.length && !crossing)

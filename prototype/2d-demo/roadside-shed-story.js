@@ -1,6 +1,8 @@
 import {enterSouthernDirtRoad} from './southern-dirt-road-story.js';
 import {junctionDesertEntrance} from './junction-western-desert-story.js';
 import {shelterDescription,enterShed,shedView} from './shed-clock.js';
+import {shelterLensEvent,throughShelterLens} from './shed-optics.js';
+import {opticActions} from './binocular-strap.js';
 export const ROADSIDE_SHED='tower_roadside_shed';
 
 const listenTargets=new Map([
@@ -56,6 +58,7 @@ for(const [term,cn] of [['radios','无线电'],['engines','引擎']]){
 }
 export function parseShedAction(s,text){
   if(s.room!==ROADSIDE_SHED)return null;
+  if(throughShelterLens(text))return {type:'simple',verb:'shed_lens',noun:'shelter'};
   let key=text.replace(/\bthe /g,'').replace(/^(?:x|look at) /,'examine ')
     .replace(/storage shed$/,'shed').replace(/bunker$/,'shelter');
   // A bare "man" refers to the men by the jeeps while the doorway is empty.
@@ -107,7 +110,7 @@ export function roadsideShedRoom(northExit,roadEvents){
       s:{to:ROADSIDE_SHED,canRun:true,confirmation:true},
       sw:junctionDesertEntrance,w:junctionDesertEntrance,nw:junctionDesertEntrance,
     }),
-    events:[...details,...roadEvents,
+    events:[...details,...roadEvents,...opticActions,shelterLensEvent,
       {id:'roadside_shed_structure',match:{verb:['examine'],noun:['shed','storage shed','棚屋','储物棚','铁皮棚']},
         text:"It's a nondescript metal structure, just large enough to hide behind.\n\n这是一间不起眼的金属棚屋，大小刚好能挡住一个人。"},
       {id:'roadside_shed_sounds',match:{verb:['roadside_listen'],noun:['outside']},

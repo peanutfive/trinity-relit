@@ -140,6 +140,7 @@ function stampGesture(ctx,frame,resolve,bird,drawCargo){
   piece(0,77,216,79);
   ctx.save();
   const neckX=(142-fx)*s,neckY=(75-fy)*s;
+  if(bird.lean)ctx.translate(.52*bird.lean,-.46*bird.lean);
   ctx.translate(neckX,neckY);ctx.rotate(bird.headTilt||0);ctx.translate(-neckX,-neckY);
   // A short overlap at the feathered joint covers it while the head swivels.
   piece(123,5,93,76);

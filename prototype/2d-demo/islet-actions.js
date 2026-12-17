@@ -1,5 +1,6 @@
 import { isletDoorView } from './islet-shadow.js';
 import {mountainOpticsCommand,usesTrailGround} from './mountain-optics.js';
+import {shelterLensCommand} from './shed-optics.js';
 import { groundItems, carriedItemActions } from './loose-items.js';
 import { ferryView } from './ferry-state.js';
 import { ferryShoreGeometry, FERRY_ABOARD_POINTS } from './ferry-visual-layout.js';
@@ -80,7 +81,7 @@ export function getIsletHotspots(state,options={}) {
       barrel:'悬筒', lines:'线缆', shelters:'远处的房舍', jeep:'吉普车'};
     for (const [noun, spot] of Object.entries(layout.lookouts)) {
       const [x,y] = spot.approach;
-      const optics=mountainOpticsCommand(state,noun,options.heldItem);
+      const optics=mountainOpticsCommand(state,noun,options.heldItem)||shelterLensCommand(state,noun,options.heldItem);
       const follow=room==='southern_dirt_road'&&noun==='road'&&!options.heldItem&&state.hasFlag('southern_track_seen');
       const digging=room==='shallow_crater'&&noun==='crater'&&options.heldItem==='spade'&&state.has('spade');
       const verb=follow?'沿土路走':digging?'试着挖掘':optics?'举镜观察':spot.verb||(spot.command==='listen'?'倾听':'观察');
