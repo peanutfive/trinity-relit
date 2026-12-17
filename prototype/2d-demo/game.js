@@ -466,7 +466,8 @@ function updateHud() {
   $('#hand-kit').hidden = !heldItem || !started || paused || reading || cryptInspection.open || lensOpen;
   const watchPlace=heldItem==='watch' && hasLocalWatchControls(engine.state) && engine.state.itemAt('watch');
   const inPocket=heldItem && engine.state.inPocket(heldItem);
-  const equippedLabel=watchPlace==='worn'?'腕上':inPocket?'口袋':'手中';
+  const clothing=heldItem&&engine.state.wearing(heldItem)&&({bandage:'头上',shroud:'身上'})[heldItem];
+  const equippedLabel=watchPlace==='worn'?'腕上':clothing||(inPocket?'口袋':'手中');
   $('#held-item').textContent = heldItem ? equippedLabel+' · '+ITEMS[heldItem].cn : '';
 }
 

@@ -285,6 +285,15 @@ export function drawStoryProp(c,hotspot,state={},time=0) {
   else if(kind==='dish'){ellipse(c,x,y,6,2,'#7b8a7e');ellipse(c,x,y-.5,4.8,1.3,'#b7c8b7');}
   else if(kind==='missile'){c.save();c.translate(x,y);c.rotate(.32);polygon(c,[[-2,-25],[1,-29],[4,-25],[4,-7],[2,-3],[-2,-7]],'#a5b0a4');polygon(c,[[-1,-24],[1,-27],[1,-5],[-1,-8]],'#e4e4ce');polygon(c,[[-2,-10],[-6,-5],[-2,-6]],'#727e74');polygon(c,[[4,-10],[7,-5],[4,-6]],'#798578');c.restore();}
   else if(kind==='crow'||kind==='raven'){c.save();c.translate(x,y);const flap=Math.sin(time*7);polygon(c,[[-3,-2],[-13,-6-flap*4],[-6,-1],[0,1],[6,-1],[13,-6+flap*4],[3,-2]],'#303b36');ellipse(c,2,-3,2.5,2,'#3a4339');line(c,[[4,-3],[7,-2]],'#8a876d',.7);c.restore();}
+  else if(kind==='watch'&&!options.onShelf){
+    // The glass and clasp need a light edge against the dark floorboards.
+    if(!options.falling)shadow(c,x-1,y-1,8.2,1.6,.34);
+    c.translate(x,y-1);c.scale(1.48,1.48);
+    drawShelfItem(c,{kind,x:0,y:0});
+    line(c,[[-4.9,-1.3],[-2.6,-1.8],[-2.6,-2.9],[1.7,-3.9]],'#ebd9a6',.55);
+    line(c,[[3,-3.1],[5.5,-3.6],[5.8,-1.8]],'#c2b296',.65);
+    px(c,-1.9,-2.8,1.3,.6,'#f9ecd0');
+  }
   else if(options.onShelf)drawShelfItem(c,hotspot);
   c.restore();
 }

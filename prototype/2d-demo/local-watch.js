@@ -1,4 +1,5 @@
 const hiddenClock="There aren't any clocks visible.\n\n这里看不到能报时的钟表。";
+export const takingOffWatch='[taking off the wristwatch first]\n\n[先把手表摘下来。]';
 const pocket="You'll have to take it out of your pocket first.\n\n你得先把它从口袋里拿出来。";
 const watchNoun=noun=>/^(?:(?:my|the) )?(?:watch|wristwatch)$/.test(noun) || ['腕表','表','手表'].includes(noun);
 function watchAction(cmd){
@@ -52,7 +53,7 @@ export function handleWatchAction(state,engine,cmd,reading){
   if(!view)return false;
   const loc=state.itemAt('watch');
   if(!state.has('watch') && !state.inRoom('watch'))return false;
-  const takingOff='[taking off the wristwatch first]\n\n[先把腕表摘下来。]';
+  const takingOff=takingOffWatch;
   const pocketed='You take the wristwatch out of your pocket.\n\n你从口袋里取出手表。';
   if(action==='examine'){
     if(view.kind==='absent')return false;
@@ -80,6 +81,7 @@ export function handleWatchAction(state,engine,cmd,reading){
       state.take('watch');
       if(loc==='worn')engine.print('You take off the wristwatch.\n\n你摘下手表。');
       else if(loc==='pocket')engine.print(pocketed);
+      else if(state.room==='kitchen')engine.print('You pick up the wristwatch.\n\n你拾起了手表。');
       else engine.print('You take the wristwatch.\n\n你拿起手表。');
     }
   }else return false;

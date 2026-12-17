@@ -155,7 +155,7 @@ function garmentDescription(s,id) {
   return "It's a broad strip of gray cloth"+(attached?", wrapped over the top of the corpse's head and under its chin":s.wearing(id)?', wrapped around your head':'')+'.\n\n这是一条宽宽的灰布'+(attached?'，从遗体的头顶绕过下巴。':s.wearing(id)?'，缠在你的头上。':'。');
 }
 
-const garments = ['shroud','bandage'].flatMap(id=>{
+export const garments = ['shroud','bandage'].flatMap(id=>{
   const {name,cn,nouns} = items[id];
   const available = s=>s.has(id)||s.inRoom(id)||(s.room==='cemetery' && s.hasFlag(CRYPT_OPEN) && cemeteryItemLocation(s,id)===CORPSE);
   return [

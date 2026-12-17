@@ -1,10 +1,12 @@
 import {nextEmptySearch} from './ranch-story.js';
+import {takingOffWatch} from './local-watch.js';
 
 // The painted openings share the same stove pipes. Only a loose object
 // accepted by the opening can slip back down onto the floor.
 const bil=(en,cn)=>en+'\n\n'+cn;
 const lip=[139,77];
 const items=[
+  ['watch','wristwatch','手表',true],['shroud','burial shroud','裹尸布',false],
   ['bandage','bandage','绷带',true],['knife','steak knife','牛排刀',true],
   ['screwdriver','screwdriver','螺丝刀',true],['splinter','splinter','木片',false],
   ['cage','birdcage','鸟笼',false],['spade','spade','铲子',false]
@@ -53,8 +55,8 @@ export function parseKitchenPipes(s,input){
     if(!s.has(id))return {type:'simple',verb:'pipe_missing',reply:s.inRoom(id)||s.itemAt(id)==='cupboard'
       ?bil("You're not holding a "+en+".",'你手里没有'+cn+'。'):bil("You're not holding that.",'你没拿着那件东西。')};
     if(s.inPocket(id))return cmd('pocket');
-    if(put[2]==='on'||put[2]==='放在')return cmd('top');
-    return slides?cmd('slide',id):cmd('narrow');
+    if(put[2]==='on'||put[2]==='放在')return cmd('top',id);
+    return cmd(slides?'slide':'narrow',id);
   }
   const match=/^(.+?) (?:stove )?pipes?$/.exec(t)||/^(.+?)炉管$/.exec(t);
   const action=observations.get(match?.[1]);
@@ -62,6 +64,12 @@ export function parseKitchenPipes(s,input){
 }
 export function handleKitchenPipes(s,e,cmd){
   if(cmd.verb!=='pipe_action')return false;
+  if(s.wearing(cmd.noun)){
+    const [,en]=items.find(row=>row[0]===cmd.noun);
+    const remove={shroud:'先脱下裹尸布。',bandage:'先解下头上的绷带。'};
+    s.take(cmd.noun);
+    e.print(cmd.noun==='watch'?takingOffWatch:bil('[taking off the '+en+' first]','['+remove[cmd.noun]+']'));
+  }
   if(cmd.action==='slide'){
     const [id,en,cn]=items.find(row=>row[0]===cmd.noun);
     s.drop(id);
@@ -86,12 +94,11 @@ export function pipeChoices(s,input){
 // always show that same resting point, independent of the visual flight.
 export function pipeFall(before,s,input,clock){
   if(before.room!=='kitchen'||s.room!=='kitchen'||s.dead||!/^put .+ in stove pipes$/.test(input))return null;
-  const id=items.find(([key,,,slides])=>slides&&before.itemLoc[key]==='inventory'&&s.inRoom(key))?.[0];
+  const id=items.find(([key,,,slides])=>slides&&['worn','inventory'].includes(before.itemLoc[key])&&s.inRoom(key))?.[0];
   if(!id)return null;
-  // A gift can also be delivered by the bird. Keep the companion's saved
-  // pointer target at the same bird-safe spot used by indoor floor items.
-  if(id==='bandage'){
-    for(const axis of ['x','y'])s.setCnt('bandage_floor_'+axis+'_kitchen',s.cnt('ranch_floor_kitchen_bandage_'+axis));
+  // The watch and companion gifts also have their own saved pointer targets.
+  if(id==='bandage'||id==='watch'){
+    for(const axis of ['x','y'])s.setCnt(id+'_floor_'+axis+'_kitchen',s.cnt('ranch_floor_kitchen_'+id+'_'+axis));
   }
   return {id,start:clock};
 }
@@ -114,7 +121,7 @@ export function drawSlidingItem(c,object,pose,draw,state,time){
   c.fillStyle='rgba(31,19,11,.33)';
   c.beginPath();c.ellipse(pose.x,Math.max(89,pose.groundY),6,1.7,0,0,Math.PI*2);c.fill();
   c.translate(pose.x,pose.y);c.rotate(pose.angle);
-  draw(c,{...object,x:0,y:0,drawAt:[0,0],visualOptions:{}},state,time);
+  draw(c,{...object,x:0,y:0,drawAt:[0,0],visualOptions:{falling:true}},state,time);
   c.restore();
 }
 

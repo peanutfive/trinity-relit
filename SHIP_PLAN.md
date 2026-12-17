@@ -815,8 +815,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T298 发光木片的观察、放下、往返与拾取。[双端实走](prototype/2d-demo/tools/browser-icehouse-light.mjs)
 - [x] T299 厨房炉管两段触点、观察与听声。[回归](prototype/2d-demo/checks/kitchen-pipes.test.mjs)
 - [x] T300 炉管滑落、物品保留、跨房拾取与恢复。[双端实走](prototype/2d-demo/tools/browser-kitchen-pipes.mjs)
-- [ ] T301 手表滑落与走廊读时。
-- [ ] T302 裹尸布与头上绷带的取下、试放和穿回。
+- [x] T301 戴表、口袋和地面的表位及走廊读时。[双端实走](prototype/2d-demo/tools/browser-kitchen-worn.mjs)
+- [x] T302 穿戴物品试放和拾回。[回归](prototype/2d-demo/checks/kitchen-pipes.test.mjs)
+- [ ] T303 西北房走鹃的指认、叼取与归还。
+- [ ] T304 东南房前门的开合、探查和前廊往返。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

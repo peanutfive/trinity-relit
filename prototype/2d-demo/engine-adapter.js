@@ -102,7 +102,10 @@ const VISUAL_CHAPTER_LOADERS = Object.freeze({
     return {ROOMS:cemetery.withCemeteryItems(islet.ISLET_ROOMS)};
   },
   desert: () => import('./shack-story.js'),
-  ranch: () => import('./ranch-story.js'),
+  ranch: async () => {
+    const [{ROOMS},{garments}]=await Promise.all([import('./ranch-story.js'),import('./cemetery-story.js')]);
+    return {ROOMS:{...ROOMS,kitchen:{...ROOMS.kitchen,events:[...ROOMS.kitchen.events,...garments]}}};
+  },
 });
 
 class ExplorationParser extends Parser {

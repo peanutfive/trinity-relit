@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T301、T302。t269-reclimb/worn-pipes-301.json。t302-world、t301t302-audit-visible 桌面和触屏各 37 条。首轮目检发现手表有触点却未绘制，补充地面表带、反光和落地、读档、跨房三次像素差检查。二维 1230 项、仓库 95 项、章节及 149 场景 362 热点 586 出口通过，真值旧 42 项未变。下批从 t302-world/watch-back-on 第 314 回合和 t300-final/kitchen-before-pipes 第 309 回合继续。原版 t269-reclimb/kitchen-neighbors-303.json、nw-time-303.json、nw-gift-303.json、se-door-304.json，接续入口 t303-reference。
+
 2026-12-18，T299、T300。t269-reclimb/kitchen-pipe-299.json、pipes-items-300.json、t300-falls.json、t300-kitchen-tools.json 对照两处管口和物件。t300-final 和 t299t300-audit-approach 两端各 35 条，旧站位和新接近位置都能 F 操作，绷带避开走鹃，跨房仍可拾回，末回合恢复。二维 1228 项，仓库 95 项，章节及 149 场景 362 热点 586 出口通过，出口真值旧 42 项未变。下一批从 t300-final/kitchen-before-pipes 的第 309 回合接续，已核实 t269-reclimb/worn-pipes-301.json。
 
 2026-12-18，T297、T298。原版 t269-reclimb/ice-view-297.json、ice-light-297.json、ice-pickup-298.json。t297-compare 共 288 条，耗时一致，六条房间描述因标题和换行分开呈现需分段比对。t298-final 与 t297t298-audit-bird 桌面及触屏模拟各 37 条，重复进入后走鹃不再被放下的木片遮住。二维 1224 项，仓库 95 项，章节及 149 场景 362 热点 586 出口通过，真值仍有旧 42 项偏差。接续 t298-final/wood-recovered 第 307 回合或 t296-first/kitchen-from-hall 第 327 回合；原版 t269-reclimb/kitchen-pipe-299.json、kitchen-perimeter-300.json、pipes-items-300.json。

@@ -7,6 +7,7 @@ import {pointerTarget,nearbyTarget} from '../interaction-targets.js';
 import {pipeChoices,pipeCommand,pipeFall,slidePose,parseKitchenPipes} from '../kitchen-pipes.js';
 import {rememberIndoorDrops} from '../ranch-floor-items.js';
 import {SCENES} from '../scene-manifest.js';
+import {drawStoryProp} from '../prologue-art.js';
 
 async function start(){
   const e=createPrologueSession(),lines=[];
@@ -97,4 +98,54 @@ test('牛排刀、螺丝刀从炉管落下后可拾回，柜中首次得分不�
   await run('put knife in pipes');
   assert.match(await run('take steak knife'),/pick up the steak knife/);
   assert.equal(s.score,score);
+});
+
+test('佩戴和手持的表都会滑落，口袋里的表不会；离开厨房后看不到表，回来可以戴回',async()=>{
+  const {s,e,run}=await start();
+  s.wear('watch');
+  const before=s.serialize();
+  const input=pipeCommand(s,'watch');
+  assert.equal(input,'put wristwatch in stove pipes');
+  assert.match(await run(input),/taking off the wristwatch first.*wristwatch slides off/s);
+  assert.ok(s.inRoom('watch'));
+  s.setCnt('ranch_floor_kitchen_watch_x',142);
+  s.setCnt('ranch_floor_kitchen_watch_y',109);
+  assert.equal(pipeFall(before,s,input,1).id,'watch');
+  const target=getHotspots(s).find(o=>o.itemId==='watch');
+  assert.deepEqual([target.x,target.y],[142,109]);
+  const stamps=[];
+  const ctx=new Proxy({fillRect(...coords){stamps.push(coords);}},{get:(o,k)=>o[k]??(()=>{})});
+  drawStoryProp(ctx,target,s,0);
+  assert.ok(stamps.length>=5,'地面上的表带、表盘和数字都要绘制');
+  assert.equal(keyboardInteraction(s,target).command,'take watch');
+  await e.processInput('open outer door');
+  await e.processInput('w');
+  assert.equal(s.room,'hallway');
+  assert.equal(s.itemAt('watch'),'kitchen');
+  assert.equal(getHotspots(s).some(o=>o.itemId==='watch'),false);
+  await e.processInput('e');
+  assert.match(await run('take watch'),/pick up the wristwatch/);
+  await run('put watch in pocket');
+  assert.match(await run(input),/pocket/);
+  assert.ok(s.inPocket('watch'));
+  await run('take watch');
+  assert.doesNotMatch(await run(input),/taking off/);
+  await run('take watch');
+  await run('wear watch');
+  assert.ok(s.wearing('watch'));
+});
+
+test('炉管先取下衣物再判断是否能塞入，同一回合内只变更相关物件',async()=>{
+  const {s,run}=await start();
+  s.wear('shroud');s.take('bandage');
+  await run('wear bandage');
+  assert.match(await run(pipeCommand(s,'shroud')),/taking off the burial shroud first.*too narrow/s);
+  assert.ok(s.carrying('shroud')&&s.wearing('bandage'));
+  await run('wear shroud');
+  assert.match(await run('把绷带放进炉管'),/taking off the bandage first.*bandage slides off/s);
+  assert.ok(s.inRoom('bandage')&&s.wearing('shroud'));
+  await run('take bandage');
+  assert.ok(s.carrying('bandage'));
+  assert.match(await run('put shroud on stove pipes'),/taking off.*no good surface/s);
+  assert.ok(s.carrying('shroud'));
 });
