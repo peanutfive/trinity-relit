@@ -6,6 +6,7 @@ import {HIVE_ENDING,hiveEndingIntro} from './hive-opening.js';
 import {AIR_ENDING,JAPAN_AIR,airEndingIntro} from './japan-air-story.js';
 import {BIRD_ENDING,birdEndingText} from './japan-bird-return.js';
 import {DESERT_ENDING,desertEndingIntro} from './desert-clock.js';
+import {TOWER_ENDING,towerEndingIntro} from './tower-ladder.js';
 import {OUTER_ROAD_ENDING,outerRoadEndingIntro} from './tower-west-story.js';
 
 // These endings use the original terminal River, separate from the
@@ -64,6 +65,7 @@ export function riverEndingResult(before, after) {
   if(before.room===JAPAN_AIR && hasFlag(after,AIR_ENDING))transition={cause:'fall',intro:airEndingIntro};
   if(hasFlag(after,BIRD_ENDING))transition={cause:'japan_bird',intro:birdEndingText(after)};
   if(hasFlag(after,DESERT_ENDING))transition={cause:'desert_time',intro:desertEndingIntro(after)};
+  if(hasFlag(after,TOWER_ENDING))transition={cause:'tower_lights',intro:towerEndingIntro};
   if(before.room==='tower_outer_road' && hasFlag(after,OUTER_ROAD_ENDING))
     transition={cause:'outer_road',intro:outerRoadEndingIntro};
   if (!transition && before.chapter==='wabe' && after.chapter==='wabe' && hasFlag(after,HIVE_ENDING))

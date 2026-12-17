@@ -49,6 +49,7 @@ import {reservoirBottomLit,tickBreath} from './ranch-story.js';
 import {departingRanchRoad} from './ranch-road-time.js';
 import {canRunRanchDirection, runningHeading, runningText} from './ranch-running.js';
 import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handleDesertWatch,interruptDesertRoad} from './desert-clock.js';
+import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,restoreTowerExposure,towerWaitMoves} from './tower-ladder.js';
 import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation,floorDescription} from './ranch-bedroom-observation.js';
 import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
 import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
@@ -105,7 +106,7 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
-    const fixture=parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
+    const fixture=parseTowerLadder(state,text)||parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
     if(fixture)return fixture;
     const heading = runningHeading(text);
     if (heading) {
@@ -294,6 +295,7 @@ class ExplorationEngine extends GameEngine {
     initializePacificWatch(this.state,{restored:true});
     restorePacificTide(this.state);
     restoreRoadrunner(this.state);
+    restoreTowerExposure(this.state);
     if (['the_river','sand_bar'].includes(this.state.room)) startFerry(this.state);
     return true;
   }
@@ -318,7 +320,7 @@ class ExplorationEngine extends GameEngine {
     }
     const observationRefusal=(state.room==='windmill'&&missingLandingView(command))
       ||freeBankContact(command)||freeBankObservation(state,command,this.currentRoom())
-      ||freeSouthDesertObservation(state,command)||freeParkedJeep(state,command);
+      ||freeTowerDirection(state,command)||freeSouthDesertObservation(state,command)||freeParkedJeep(state,command);
     if(observationRefusal){this.print(observationRefusal);return true;}
     if(state.room==='underwater'&&!reservoirBottomLit(state)&&command.verb==='time'){
       this.print(this.currentRoom().desc(state));
@@ -499,6 +501,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(command.verb==='tower_view'){this.print(command.reply);return true;}
     if(command.verb==='case_view'){this.print(caseDescription(this.state,command.action));return true;}
     if(handleCupboard(this.state,this,command))return true;
     if(handleWorkbench(this.state,this,command))return true;
@@ -611,7 +614,8 @@ class ExplorationEngine extends GameEngine {
           moves=Math.min(moves,lamp);
       }
       if(waitingAtTrap)moves=Math.min(moves,trap.remaining+1);
-      this.state.turns+=desertWaitMoves(this.state,this._shadowTurnStart,moves)-1;
+      const duration=towerWaitMoves(this.state,this._shadowTurnStart,moves);
+      this.state.turns+=desertWaitMoves(this.state,this._shadowTurnStart,duration)-1;
       if(this.state.room==='closet' && this.state.hasFlag('closet_door_closed')){
         this.print('Time passes.\n\n时间流逝。');
         this.currentRoom().onWait(this.state,this);
@@ -669,6 +673,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleDirection(dir, running = false) {
+    if(startTowerClimb(this.state,this,dir,this._shadowTurnStart))return true;
     if(this.state.room===JAPAN_BIRD_AIR && dir==='in' && !(await this.activateChapter('wabe')))return false;
     if(this.state.room==='moor' && dir==='in' && !legacyJapanPassage(this.state) && moorDoorOpen(this.state) && !(await this.activateChapter('japan')))return false;
     if(dir==='in' && this.state.room===WABE_MESA && mesaDoorView(this.state).open && !(await this.activateChapter('pacific')))return false;
@@ -736,6 +741,7 @@ class ExplorationEngine extends GameEngine {
   _postTurn() {
     beginDesertClock(this.state,this._turnStartRoom);
     if(finishDesertClock(this.state,this,this._shadowTurnStart))return;
+    if(finishTowerTurn(this.state,this,this._turnStartRoom,this._shadowTurnStart))return;
     if (this.state.chapter==='wabe') initializeShadow(this.state);
     const islandWasOpen=this._birdDoorOpenAtStart || birdAtOpenDoor(this.state);
     const before=vertexShadowView(this.state), moves=Math.max(1,this.state.turns-this._shadowTurnStart);

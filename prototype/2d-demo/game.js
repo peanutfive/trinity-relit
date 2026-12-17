@@ -48,6 +48,8 @@ import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
 import {paperItems} from './ranch-paper-items.js';
 import {cupboardChoices} from './ranch-cupboard.js';
 import {caseChoices} from './tower-case.js';
+import {ladderChoices,TOWER_ENDING} from './tower-ladder.js';
+import {landingPlate,headlightsPage,drawHeadlights} from './tower-lights-art.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import {basinChoices,porcelainDetail} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
@@ -246,6 +248,7 @@ const wallMapPortrait=window.matchMedia('(max-aspect-ratio: 3/4)');
 let focusedItem = null;
 let basinDrain=null;
 let desertFlare=null;
+let headlights=null;
 const sceneDetails=new Set(['cottage-wall-map','ranch-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate','outer door','front door','left door','snapshot']);
 let walkPath = [];
 let walkTarget = null;
@@ -484,6 +487,11 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
+  if(!engine.state.hasFlag(TOWER_ENDING)||!headlightsPage(pages[pageIndex]))headlights=null;
+  else if(!headlights){
+    propImage(landingPlate);
+    headlights={start:null};
+  }
   const flareStage=desertFlarePageStage(pages[pageIndex]);
   if(!flareStage)desertFlare=null;
   else if(desertFlare?.stage!==flareStage){
@@ -500,7 +508,7 @@ function paintDialog() {
     tunnelMoment.time=clock;
   // A sky event can interrupt an inspection on its last page. The object
   // choices no longer refer to anything visible in that cutaway.
-  if (last&&!flareStage) for (const action of dialogActions) {
+  if (last&&!flareStage&&!ending.pending) for (const action of dialogActions) {
     const button = document.createElement('button');
     if(action.id)button.id=action.id;
     button.textContent = action.label;
@@ -513,7 +521,7 @@ function paintDialog() {
 
 function closeDialog() {
   $('.stage').classList.remove('watching-lemming','watching-companion');
-  focusedItem = null;basinDrain=null;desertFlare=null;
+  focusedItem = null;basinDrain=null;desertFlare=null;headlights=null;
   if(gripMoment?.kind==='hold')gripMoment=null;
   if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
   $('#dialogue').hidden = true;
@@ -796,7 +804,7 @@ async function command(input, actions = [], observedId = null) {
       }
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
-      const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,benchChoices,cupboardChoices,caseChoices];
+      const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,benchChoices,cupboardChoices,caseChoices,ladderChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
@@ -1842,6 +1850,13 @@ function render() {
     drawHoneyDip(ctx,clock-honeyDip.time,honeyDip.coated,propImage,!preferences.video.effects);
   if(pouringMilk)drawCauldronMilk(ctx,clock-milkPourTime,propImage,!preferences.video.effects);
   if (portrait && pages.length) drawStoryPortrait(ctx, portrait, 25, 45, 85, 95);
+  if(headlights && pages.length){
+    const age=headlights.start===null?0:clock-headlights.start;
+    if(drawHeadlights(ctx,propImage,age,preferences.video.effects,wallMapPortrait.matches)){
+      if(headlights.start===null)headlights.start=clock;
+      return;
+    }
+  }
   if(desertFlare && pages.length){
     const age=desertFlare.start===null?0:clock-desertFlare.start;
     if(drawDesertFlare(ctx,propImage,desertFlare.stage,age,preferences.video.effects,wallMapPortrait.matches)){
@@ -2338,6 +2353,7 @@ window.render_game_to_text = () => JSON.stringify({
   storyClock:prologueClock(engine.state),
   desertClock:desertClockView(engine.state),desertFlare:desertFlare?.stage||0,
   desertFlareDrawn:desertFlare?.start!=null,
+  towerHeadlightsDrawn:headlights?.start!=null,
   inventory: engine.state.inventoryList().map(item => item.id), heldItem, lastCommand, discovery:discovery.snapshot(), observed:[...observedObjects], navigation:{path:walkPath,target:walkTarget?.id??null,exit:walkExit,arrival:lastArrival}, score: engine.state.score, sundialSymbol:engine.state.sundialSymbol, flipped:engine.state.flipped,
   controls: { ...preferences.bindings, pause: 'Escape' },
   settings: { video: { ...preferences.video }, audio: sound.getState(), captureBinding },

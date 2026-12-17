@@ -136,7 +136,9 @@ test('屋内错过的第一道远光在回到户外时不补播，旧牧场档�
   for(let i=0;i<105;i++)await act('look');
   assert.equal(desertFlareStage(engine.state),0);
   assert.doesNotMatch(await act('w'),/distant glare/);
-  for(let i=106;i<117;i++)await act('look');
+  await act('d');await act('d');
+  assert.equal(engine.state.room,'base_of_tower');
+  for(let i=108;i<117;i++)await act('look');
   assert.equal(desertFlareStage(engine.state),2);
   const historical=createPrologueSession();
   await historical.transitionChapter({to:'ranch',roomCandidates:['nw_ranch']});
@@ -169,7 +171,9 @@ test('室内错过第一道亮光，出门后按实际目击次数叙述，时�
   const {engine,act}=await enterFromIslet();
   for(let i=0;i<105;i++)await act('look');
   await act('w');
-  for(let i=106;i<116;i++)await act('look');
+  await act('d');await act('d');
+  assert.equal(engine.state.room,'base_of_tower');
+  for(let i=108;i<116;i++)await act('look');
   const second=await act('look');
   assert.match(second,/A distant glare.*sputters prematurely/);
   for(const line of second.split('\n').filter(l=>/flare|照明弹/.test(l)))assert.equal(desertFlarePageStage(line),2);

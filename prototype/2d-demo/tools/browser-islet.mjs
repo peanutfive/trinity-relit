@@ -145,7 +145,8 @@ async function touchAction(point, command, screenshot) {
   await page.touchscreen.tap(...await canvasPoint(...point));
   const after = await until(s => !s.processing && s.turns>before.turns, `触摸未完成 ${command}`);
   assert.equal(after.lastCommand,command);
-  assert.equal(after.turns,before.turns+1);
+  const cost=before.room==='base_of_tower'&&command==='u'?2:1;
+  assert.equal(after.turns,before.turns+cost);
   if (screenshot) await shot(screenshot);
   const pages = await drain();
   assert.equal(new Set(pages).size,pages.length,'同一次触摸不重复显示叙述');
@@ -319,15 +320,23 @@ async function visitShackRoute() {
   await tapPassage('shack','w','tower_platform','e');
   await tapPassage('tower_platform','e','shack','w');
   assert.equal((await state()).shackDoor.open,false);
+  // The high platforms share a four-turn limit. Check the upper flight
+  // separately, then resume the played save for the trip to the crater.
+  const beforeDescent=await exportSave('before-descent-played.json');
+  await tapPassage('shack','w','tower_platform','e');
+  await tapPassage('tower_platform','d','tower_landing','u');
+  await tapPassage('tower_landing','u','tower_platform','d');
+  await importSave(beforeDescent,'shack');
   for (const {from,dir,to,entrance} of shackPassages) await tapPassage(from,dir,to,entrance);
   await page.setViewportSize({width:1440,height:900});
   await walkRoad([[408,256]],['d','s'],'shallow_crater','nw');
+  const firstCrater=await exportSave('first-crater.json');
   await walkRoad([[43,129]],['w','d'],'base_of_tower','se');
   await tapPassage('base_of_tower','u','tower_landing','d');
-  await tapPassage('tower_landing','u','tower_platform','d');
-  for (const {from,dir,to,entrance} of shackPassages.slice(1)) await tapPassage(from,dir,to,entrance);
+  await tapPassage('tower_landing','d','base_of_tower','u');
   await walkRoad([[408,256]],['d','s'],'shallow_crater','nw');
   await shot('crater-arrival');
+  return firstCrater;
 }
 
 async function checkMap(chapter, rooms, connections, screenshot) {
@@ -381,7 +390,8 @@ try {
   await inspectCanopy();
   await verifyRewind(firstBoarding);
   await alignAndCrossAgain();
-  await visitShackRoute();
+  const firstCrater=await visitShackRoute();
+  await importSave(firstCrater,'shallow_crater');
 
   // The two terrain loops use a real ground approach and then a held key.
   await walkRoad([[116, 174], [55, 155], [30, 145]], 'a', 'south_of_tower', 'e',20);
@@ -390,19 +400,24 @@ try {
   assert.equal(west.boundaries.some(boundary => boundary.dir === 'w'), false);
   await shot('desert-west');
   await walkRoad([[423,171]], 'd', 'shallow_crater', 'w',20);
-  await goEastFromCrater();
-  const east = await state();
-  assert.equal(east.exits.find(exit => exit.dir === 'e')?.target, 'desert_7');
-  assert.equal(east.boundaries.some(boundary => boundary.dir === 'e'), false);
-  await walkRoad([[54, 154]], 'a', 'shallow_crater', 'e');
-  const desertRooms = [...new Set(shackRoads.flat()), 'south_of_tower', 'desert_6'];
-  const desertRoads = [...shackRoads,['south_of_tower','base_of_tower'],['south_of_tower','shallow_crater'],['shallow_crater','desert_6']];
+  await walkRoad([[351,154],[411,144],[444,129]],'d','ranch_foothills','w',20);
+  await walkRoad([[57,184]],'a','shallow_crater','e',30);
+  const desertRooms = [...new Set(shackRoads.flat()), 'south_of_tower', 'ranch_foothills'];
+  const desertRoads = [...shackRoads,['south_of_tower','base_of_tower'],['south_of_tower','shallow_crater'],['shallow_crater','ranch_foothills']];
   await checkMap('desert', desertRooms, desertRoads, 'desert-map');
   await page.setViewportSize({ width: 844, height: 390 });
   await checkMap('desert', desertRooms, desertRoads, 'phone-desert-map');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
   await page.setViewportSize({ width: 1440, height: 900 });
 
+  // Only saves that predate the ridge have the old east road.
+  const historic=await playedFerryCheckpoint({stage:'legacyCrater',url,output});
+  await importSave(historic.file,'shallow_crater');
+  await goEastFromCrater();
+  const east=await state();
+  assert.equal(east.exits.find(exit => exit.dir === 'e')?.target, 'desert_7');
+  assert.equal(east.boundaries.some(boundary => boundary.dir === 'e'), false);
+  await walkRoad([[54,154]],'a','shallow_crater','e');
   await goEastFromCrater();
   await walkTo(427, 177);
   await page.keyboard.press('Escape');

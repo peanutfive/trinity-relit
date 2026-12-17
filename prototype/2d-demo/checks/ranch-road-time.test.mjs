@@ -31,7 +31,7 @@ test('携笼持铲徒步、存读和跨章返回只结算一次，短路、碰�
     assert.equal(session.state.itemAt('dead_lemming'),'cage');
   }
   await walk('se','shallow_crater',20);await walk('nw','base_of_tower',20);
-  await walk('u','tower_landing',1);await walk('d','base_of_tower',1);
+  await walk('u','tower_landing',2);await walk('d','base_of_tower',1);
   await walk('se','shallow_crater',20);await walk('se','nw_ranch',20);
   assert.equal(session.state.chapter,'ranch');
   assert.equal(autosave.state.turns,session.state.turns);

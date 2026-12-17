@@ -783,8 +783,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T266 从厨房取刀后沿西北公路直返塔脚，核对两次赶路与读档。[双端实走](prototype/2d-demo/tools/browser-ranch-return.mjs)
 - [x] T267 塔脚木箱、挂锁和宝石的独立命中与近景。[回归](prototype/2d-demo/checks/roadrunner-layout.test.mjs)
 - [x] T268 原版负重、口袋、首次加分与可见性。[双端实走](prototype/2d-demo/tools/browser-tower-case.mjs)
-- [ ] T269 重登塔梯的分段时间与观察。
-- [ ] T270 梯台和上层的临界抵达、回程及读档。
+- [x] T269 上梯两拍、折返与途中天光。[回归](prototype/2d-demo/checks/tower-ladder.test.mjs)
+- [x] T270 累计暴露、终局车灯、两处时间耗尽与恢复。[双端实走](prototype/2d-demo/tools/browser-tower-reclimb.mjs)
+- [ ] T271 棚屋至平台的六拍动静和时钟。
+- [ ] T272 塔顶观察、南路车灯与首次安全下梯。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

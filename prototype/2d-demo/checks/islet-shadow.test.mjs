@@ -116,11 +116,16 @@ test('同一符号读数不能修正略过的影尖；用压下的杆转至六�
   assert.match(await again.input('open door'),/won't budge/);
   assert.match(await again.input('e'),/white door is closed/);
   assert.match(await again.input('out'),/Which way/);
-  const route=[['w','tower_platform'],['d','tower_landing'],['d','base_of_tower'],['se','shallow_crater'],['nw','base_of_tower'],['u','tower_landing'],['u','tower_platform'],['e','shack']];
+  const returnTrip=game();await returnTrip.engine.deserialize(structuredClone(again.engine.serialize()));
+  for(const cmd of ['w','d','u','e'])await returnTrip.input(cmd);
+  assert.equal(returnTrip.engine.state.room,'shack');
+  assert.equal(shackDoorOpen(returnTrip.engine.state),false);
+  const route=[['w','tower_platform'],['d','tower_landing'],['d','base_of_tower'],['se','shallow_crater'],['nw','base_of_tower'],['u','tower_landing'],['u','tower_platform']];
   for(const [direction,room] of route) {
     await again.input(direction);
     assert.equal(again.engine.state.room,room);
   }
+  assert.equal(again.engine.state.hasFlag('tower_lights_terminal_river'),true);
 });
 
 test('跨过七到一再到二时，精确转盘在接近标记和已经经过标记时有不同反馈',async()=>{

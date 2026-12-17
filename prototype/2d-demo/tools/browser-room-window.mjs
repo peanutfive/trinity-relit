@@ -138,6 +138,11 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
       },{to});
     }
   }
+  if(process.argv.includes('--tower-reclimb')){
+    const {playTowerReclimb}=await import('./browser-tower-reclimb.mjs');
+    return playTowerReclimb({start,save,load,state,page,device,click,point,shot,records,watch,menu,
+      walkWithKeys,tick,until,drain});
+  }
   if(process.argv.includes('--tower-case')){
     const {playTowerCase}=await import('./browser-tower-case.mjs');
     return playTowerCase({start,save,state,page,device,action,inspect,clear,click,point,shot,records,watch,

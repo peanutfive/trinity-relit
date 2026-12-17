@@ -112,14 +112,16 @@ function sandExits(s){
 }
 
 export const OUTER_ROAD_ENDING='tower_outer_road_terminal_river';
+export const detentionEn=' Within moments you\'re surrounded by a dozen MPs, armed and trigger-happy. They answer your polite explanations with curt accusations, punctuated by a few well-placed kicks. Eventually you\'re dragged off to meet somebody they call the Lieutenant, who\'ll deal with you, you\'re promised, right after a very important test is concluded. ' +
+  "But the Lieutenant never appears. Minutes later, he's obliterated by a multigigaton atomic blast, along with much of the state of New Mexico.";
+export const detentionCn='转眼之间，十来个持枪的宪兵围住了你。你客气地解释，他们只用几句生硬的指责和几脚踢打回应。最后，他们拖着你去见一名中尉，说等一场十分重要的试验结束，中尉就会来处置你。\n'+
+  '可是中尉一直没有露面。几分钟后，一场威力达数十亿吨当量的原子爆炸吞没了他，也吞没了新墨西哥州的大半。';
 export const outerRoadEndingIntro=
   'You march confidently towards the shelters. ' +
   'Excited shouts ring out as you approach the nearest shelter. One of the giant lights sweeps across the ground until its beam aims directly into your eyes. ' +
-  '"Hold it!" The shout doesn\'t say anything about a gun. But you raise your hands over your head, just to be safe. Within moments you\'re surrounded by a dozen MPs, armed and trigger-happy. They answer your polite explanations with curt accusations, punctuated by a few well-placed kicks. Eventually you\'re dragged off to meet somebody they call the Lieutenant, who\'ll deal with you, you\'re promised, right after a very important test is concluded. ' +
-  "But the Lieutenant never appears. Minutes later, he's obliterated by a multigigaton atomic blast, along with much of the state of New Mexico."+'\n\n'+
+  '"Hold it!" The shout doesn\'t say anything about a gun. But you raise your hands over your head, just to be safe.' + detentionEn+'\n\n'+
   '你径直朝那几座房舍走去。快到最近的一座时，四下响起急促的呼喊。一道强光扫过地面，直射你的双眼。\n'+
-  '“站住！”对方没提到枪，你还是把双手举过了头顶。转眼之间，十来个持枪的宪兵围住了你。你客气地解释，他们只用几句生硬的指责和几脚踢打回应。最后，他们拖着你去见一名中尉，说等一场十分重要的试验结束，中尉就会来处置你。\n'+
-  '可是中尉一直没有露面。几分钟后，一场威力达数十亿吨当量的原子爆炸吞没了他，也吞没了新墨西哥州的大半。';
+  '“站住！”对方没提到枪，你还是把双手举过了头顶。' + detentionCn;
 
 const openGround=new Set([
   SOUTHWEST_DESERT,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,NORTHERN_DESERT,
