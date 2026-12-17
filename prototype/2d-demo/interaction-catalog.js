@@ -45,6 +45,7 @@ export function getHotspots(state,options={}) {
     if(object.itemId==='lump')return placedMetal(state,object);
     if(object.itemId==='garlic')return placedGarlic(state,object);
     if(object.itemId==='key_barrow')return positionDroppedSkeletonKey(state,object);
+    if(object.itemId==='key_padlock')return positionPossessionDrop(state,object,'steel_key');
     return positionIceItem(state,positionCompanionDrop(state,positionBookmark(state,object)));
   });
   const view=coconutView(state);

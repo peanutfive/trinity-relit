@@ -170,7 +170,8 @@ import {ROADSIDE_SHED,parseShedAction,shedChoices} from './roadside-shed-story.j
 import {drawShedEntrance,drawPassingJeep,drawShedDetail,jeepPassingPage} from './shed-art.js';
 import {shedDisplayTurn} from './shed-clock.js';
 import {shelterView} from './shed-optics.js';
-import {drawShelterGlass,lensPage,shelterBirdPose,shelterPlate} from './shed-optics-art.js';
+import {placeShedKey} from './shed-key-motion.js';
+import {drawShelterGlass,drawKeyContact,lensPage,shelterBirdPose,shelterPlate} from './shed-optics-art.js';
 import {drawBlockhouse,drawBlockhouseInspection,perchedPose,crossingBeam,drawCrossingBeam} from './blockhouse-art.js';
 import {BLOCKHOUSE} from './blockhouse-story.js';
 import { drawScene, drawActor, drawOcclusion, artStatus, ensureSceneArt, requestedSceneArt, currentPlate, propImage } from './art.js';
@@ -183,6 +184,7 @@ const ctx = canvas.getContext('2d');
 // walkthroughs must follow the scene itself. This never changes game rules.
 const reviewRoutes = new URLSearchParams(location.search).get('reviewRoutes') === '1';
 setStorySpriteRenderer((ctx,object,state,time)=>{
+  if(object.itemId==='key_padlock')return drawExchangeItem(ctx,object,propImage);
   if(state.room==='shallow_crater'&&object.itemId==='spade'){
     ctx.save();ctx.translate(object.x-11,object.y);
     ctx.fillStyle='#2d1c1866';ctx.beginPath();ctx.ellipse(10,0,13,2,-.09,0,2*Math.PI);ctx.fill();
@@ -830,6 +832,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(!moved && ['ranch','desert','islet'].includes(destination.chapter)&&
       !(destination.room===BLOCKHOUSE&&/^give (ruby|bandage) to dog$/.test(input)))
       rememberCompanionDrops(before,destination,navigationScene());
+    if(!moved&&destination.room===ROADSIDE_SHED)placeShedKey(before,destination,navigationScene());
     pipeDrop=pipeFall(before,destination,input,clock);
     if(!moved && before.itemLoc.slip!==destination.itemAt('slip') && destination.inRoom('slip'))
       rememberBookmarkDrop(before,destination,navigationScene());
@@ -1577,7 +1580,7 @@ function currentGardenLemming(room=engine.state.room){
 
 function waitForArrivalBeat(){
   const event=director.getState().currentEvent;
-  if(['companion_standoff','ranch_closet_release','ranch_closet_escape','ranch_paper_roll'].includes(event))return true;
+  if(['companion_steel','companion_standoff','ranch_closet_release','ranch_closet_escape','ranch_paper_roll'].includes(event))return true;
   return event==='companion_exchange' || event==='ranch_stairs' || event==='ranch_swim' || event==='ranch_plunge' || event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
 }
 
@@ -2069,6 +2072,8 @@ function render() {
     drawBottomVisibility(ctx,player,reservoirBottomLit(renderState),bottomLight,lantern,preferences.video.effects?clock:0);
   }
   if(!submergedStroke)director.draw(ctx, renderRoom, engine.state, clock);
+  if(story.currentEvent==='companion_steel')
+    drawKeyContact(ctx,propImage(shelterPlate),story.elapsed/story.duration,drawRoadrunner,propImage);
   if(castIntoPool&&pages.length&&!inventoryOpen&&!crossing&&preferences.video.effects)
     drawWaterCast(ctx,castIntoPool,renderState,clock,drawStoryProp);
   if(renderRoom==='top_of_arbor'){
@@ -2134,9 +2139,10 @@ function render() {
   if(renderRoom==='under_windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
     drawMillFoot(ctx,propImage(currentPlate(scenes[renderRoom].background,renderState).image),lastCommand,renderObjects,player,$('.stage').classList.contains('watching-companion'));
   if(renderRoom===ROADSIDE_SHED&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare){
-    if(lastCommand===shelterView){
+    if(lastCommand===shelterView||lastCommand==='examine steel key'&&!renderState.hasFlag('shelter_key_delivered')){
       drawShelterGlass(ctx,propImage(shelterPlate),lensPage(pages[pageIndex]),
-        preferences.video.effects?clock-shedLookStart:Infinity,dialogSource.includes('You focus the binoculars'));
+        preferences.video.effects?clock-shedLookStart:Infinity,dialogSource.includes('You focus the binoculars'),
+        !renderState.hasFlag('shelter_key_delivered')&&!renderState.itemAt('key_padlock'));
     }else drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,$('.stage').classList.contains('watching-companion'),shedTurn);
   }
   if(renderRoom==='windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)

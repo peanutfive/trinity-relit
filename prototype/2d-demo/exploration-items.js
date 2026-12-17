@@ -8,6 +8,7 @@ import {deadLemmingItem} from './ranch-carry-story.js';
 import {cageDescription} from './cottage-cage.js';
 import {icicleDescription} from './icicle-story.js';
 import {skeletonKeyDescription} from './ossuary-key.js';
+import {steelKey,steelDescription} from './shed-key.js';
 
 export const PAPERBACK_ID = 'paperback';
 export const BOOKMARK_ID = 'slip';
@@ -39,7 +40,9 @@ const bookmark = {
       : 'The slip of cardboard seems to have been used as a bookmark. A stanza of poetry is typed on the side you can see.\n\n这张硬纸片像是用来夹书的，朝上的一面打着一节诗。';
   },
 };
-export const ITEMS = {...textItems,...PARKED_JEEP_ITEMS, skink:{...textItems.skink,cn:'石龙子',desc:skinkDescription}, honey:honeyItem, lump:{...textItems.lump,fixed:false,desc:metalDescription}, soap_bubble:{...textItems.soap_bubble,start:null}, garlic:garlicItem, cage:{...textItems.cage,start:'cottage',desc:cageDescription}, icicle:{...textItems.icicle,aliases:[...textItems.icicle.aliases,'ice','needle'],desc:icicleDescription}, key_barrow:{...textItems.key_barrow,desc:skeletonKeyDescription},[PAPERBACK_ID]:paperback,[BOOKMARK_ID]:bookmark,dead_lemming:deadLemmingItem};
+export const ITEMS = {...textItems,...PARKED_JEEP_ITEMS, skink:{...textItems.skink,cn:'石龙子',desc:skinkDescription}, honey:honeyItem, lump:{...textItems.lump,fixed:false,desc:metalDescription}, soap_bubble:{...textItems.soap_bubble,start:null}, garlic:garlicItem, cage:{...textItems.cage,start:'cottage',desc:cageDescription}, icicle:{...textItems.icicle,aliases:[...textItems.icicle.aliases,'ice','needle'],desc:icicleDescription}, key_barrow:{...textItems.key_barrow,desc:skeletonKeyDescription},[PAPERBACK_ID]:paperback,[BOOKMARK_ID]:bookmark,dead_lemming:deadLemmingItem,
+  [steelKey]:{...textItems[steelKey],cn:'钢钥匙',aliases:['steel key','钢钥匙',...textItems[steelKey].aliases],desc:steelDescription},
+};
 
 function flag(s,name) {
   return s.hasFlag?.(name) ?? s.flags?.has?.(name) ?? s.flags?.includes?.(name) ?? false;

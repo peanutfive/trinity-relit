@@ -3,6 +3,7 @@ import {junctionDesertEntrance} from './junction-western-desert-story.js';
 import {shelterDescription,enterShed,shedView} from './shed-clock.js';
 import {shelterLensEvent,throughShelterLens} from './shed-optics.js';
 import {opticActions} from './binocular-strap.js';
+import {keyChoices,parseShedKey} from './shed-key.js';
 export const ROADSIDE_SHED='tower_roadside_shed';
 
 const listenTargets=new Map([
@@ -59,6 +60,8 @@ for(const [term,cn] of [['radios','无线电'],['engines','引擎']]){
 export function parseShedAction(s,text){
   if(s.room!==ROADSIDE_SHED)return null;
   if(throughShelterLens(text))return {type:'simple',verb:'shed_lens',noun:'shelter'};
+  const keyAction=parseShedKey(s,text);
+  if(keyAction)return keyAction;
   let key=text.replace(/\bthe /g,'').replace(/^(?:x|look at) /,'examine ')
     .replace(/storage shed$/,'shed').replace(/bunker$/,'shelter');
   // A bare "man" refers to the men by the jeeps while the doorway is empty.
@@ -79,6 +82,8 @@ export const freeShedObservation=cmd=>cmd?.verb==='shed_missing'?missing.get(cmd
 
 export function shedChoices(s,input){
   if(s.dead||s.room!==ROADSIDE_SHED)return [];
+  const keyActions=keyChoices(s,input);
+  if(keyActions.length)return keyActions;
   const choices={
     'examine shed':[['探头张望','look behind shed'],['俯身查看','look under shed'],['贴近听','listen to shed']],
     'examine shelter':[['往里看','look inside shelter'],['细看入口','examine entrance'],['倾听','listen to shelter'],['靠近掩体','enter shelter']],

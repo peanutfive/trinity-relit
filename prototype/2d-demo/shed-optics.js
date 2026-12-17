@@ -31,7 +31,8 @@ export const shelterLensEvent={
       cn+'掩体里面长宽各约二十英尺，挤满了照看一架架电气设备的技术员。其中一人弓着背坐在凳子上，紧攥着麦克风。每张脸上都写着同样的紧张。'));
     const chest=first?'As your eyes take in the maze of equipment, you notice a long wooden box, similar to the one you saw under the tower.':"There's a long wooden box lying across the floor.";
     const box=first?'目光扫过密密麻麻的设备，你注意到一只长木箱，跟塔下那只很像。':'地上横放着一只长木箱。';
-    e.print(bil(chest+' A steel key is visible in its open padlock.',box+'敞开的挂锁上插着一把钢钥匙。'));
+    const empty=s.hasFlag('shelter_key_delivered')||s.itemAt('key_padlock');
+    e.print(empty?bil(chest,box):bil(chest+' A steel key is visible in its open padlock.',box+'敞开的挂锁上插着一把钢钥匙。'));
     if(roadrunnerView(s).visible)e.print(bil('The roadrunner cranes its neck and peers into the shelter, its sharp eyes keen with interest.',
       '走鹃伸长脖子朝掩体里张望，锐利的双眼透着浓厚的兴趣。'));
     if(first){

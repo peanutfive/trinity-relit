@@ -259,6 +259,22 @@ export function drawRoadrunnerRuby(ctx,ruby,resolve=imageFor) {
 export function drawExchangeItem(ctx,object,resolve=imageFor){
   const id=object.itemId??object.kind;
   const [x,y]=object.drawAt??[object.x,object.y];
+  if(id==='key_padlock'){
+    ctx.save();ctx.translate(x,y);
+    const hanging=object.inBill?1:1-(object.fall??1);
+    if(!hanging)shadow(ctx,0,0,5,1.25,.35);
+    ctx.scale(.9-.21*hanging,.9-.21*hanging);
+    ctx.translate(-hanging,3.6*hanging);
+    ctx.rotate(-.38+1.54*hanging);ctx.lineCap='round';
+    for(const [width,color] of [[2.15,'#392c24'],[1.35,'#999e99'],[.58,'#e8dfc3']]){
+      ctx.strokeStyle=color;ctx.lineWidth=width;
+      ctx.beginPath();ctx.arc(-2.8,-2.6,1.62,0,Math.PI*2);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-1.2,-2.6);ctx.lineTo(4.8,-2.6);ctx.lineTo(4.8,-1.1);
+      ctx.moveTo(3.1,-2.6);ctx.lineTo(3.1,-1.6);ctx.stroke();
+      ctx.translate(-.09,-.14);
+    }
+    ctx.restore();return true;
+  }
   if(id==='ruby')return drawRoadrunnerRuby(ctx,{...object,x,y},resolve);
   if(!['bandage','credit_card','dead_lemming'].includes(id))return false;
   ctx.save();
@@ -295,6 +311,7 @@ export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=image
   ctx.save();
   ctx.globalAlpha*=bird.opacity ?? 1;
   ctx.translate(bird.x,bird.y);
+  if(bird.scale)ctx.scale(bird.scale,bird.scale);
   if (bird.facing==='left') ctx.scale(-1,1);
   if (!flying) shadow(ctx,0,.4,lift ? 3.7 : 4.5,lift ? .7 : 1.05,lift ? .15 : .25);
   ctx.translate(0,-lift);
@@ -303,7 +320,7 @@ export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=image
   function drawCargo(x,y){
     if(!cargo)return;
     const w={ruby:3.5,credit_card:5,bandage:7.2,dead_lemming:6.6}[cargo];
-    drawExchangeItem(ctx,{itemId:cargo,x,y,width:w},resolve);
+    drawExchangeItem(ctx,{itemId:cargo,x,y,width:w,inBill:true},resolve);
   }
   const painted=pose==='gesture'?stampGesture(ctx,frame,resolve,bird,drawCargo):
     flying?stampFlight(ctx,resolve):stamp(ctx,frame,resolve);

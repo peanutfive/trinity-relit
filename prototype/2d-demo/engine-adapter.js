@@ -11,6 +11,7 @@ import {parseSlopePack,handleSlopePack} from './slope-pack.js';
 import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottage-skink-cauldron.js';
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
 import {ROADSIDE_SHED} from './roadside-shed-story.js';
+import {freeShedKey,handleShedKey} from './shed-key.js';
 import {shedQuestion,answerShed,interruptShedObservation} from './shed-choice.js';
 import {BLOCKHOUSE,parseBlockhouse,blockhouseRefusal,handleDogVoice,departingDog,finishBlockhouse} from './blockhouse-story.js';
 import {parseBankObservation,freeBankObservation} from './reservoir-observation.js';
@@ -338,6 +339,7 @@ class ExplorationEngine extends GameEngine {
     this.shedQuestion=shedQuestion(this.state,command);
     if(this.shedQuestion){this.print(this.shedQuestion.text);return true;}
     if(interruptShedObservation(this.state,this,command))return true;
+    if(freeShedKey(this.state,this,command)){this._autosave();return true;}
     if(['tower_missing','crater_missing','ice_missing','pipe_missing'].includes(command.verb)){this.print(command.reply);return true;}
     const state = this.state;
     const dogWarning=blockhouseRefusal(state,command);
@@ -541,6 +543,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleShedKey(this.state,this,command))return true;
     if(command.verb==='shed_decline'){this.print(descentDeclined);return true;}
     if(handleSlopePack(this.state,this,command))return true;
     if(handleWaterCargo(this.state,this,command)){

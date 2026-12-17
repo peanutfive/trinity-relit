@@ -7,6 +7,9 @@ import {pointerTarget} from '../interaction-targets.js';
 import {shelterView,sawCase} from '../shed-optics.js';
 import {lensPage,shelterBirdPose} from '../shed-optics-art.js';
 import {desertClockView} from '../desert-clock.js';
+import {keyChoices,steelKey} from '../shed-key.js';
+import {placeShedKey,keyJourney,sampleKeyJourney} from '../shed-key-motion.js';
+import {SCENES} from '../scene-manifest.js';
 
 const room='tower_roadside_shed';
 async function arrive(){
@@ -86,4 +89,57 @@ test('最后一分钟初见和重看各耗十五秒，读档后仍保留焦距�
   assert.ok(e.state.dead);
   assert.equal(shelterBirdPose(0).lean,0);
   assert.ok(shelterBirdPose(.6).lean>shelterBirdPose(Infinity).lean);
+});
+
+test('第一次举镜之前钢钥匙不可见，辨认后可请走鹃取回，指向比轻声请求多一拍',async()=>{
+  const game=await arrive(),s=game.state,score=s.score,t=s.turns;
+  assert.deepEqual(keyChoices(s,shelterView),[]);
+  for(const cmd of ['ask roadrunner for key','point at key','take steel key'])await game.processInput(cmd);
+  assert.equal(s.score,score);assert.equal(s.turns,t);assert.ok(!s.itemAt(steelKey));
+  await act(game,shelterView);
+  const seen=game.serialize(),[detail,point,ask]=keyChoices(s,shelterView);
+  assert.match((await act(game,detail.command)).join(' '),/dangling from the open box/);
+  assert.match((await act(game,'take key')).join(' '),/couldn't do that/);
+  for(const action of [ask,point]){
+    const e=await restore(seen);
+    await e.processInput(action.command);
+    assert.equal(e.state.turns,t+1+Number(action===point));
+    assert.ok(e.state.inRoom(steelKey));assert.equal(e.state.score,score+6);
+    assert.deepEqual(keyChoices(e.state,shelterView),[]);
+    const again=await restore(e.serialize());
+    assert.doesNotMatch((await act(again,shelterView)).join(' '),/steel key|钢钥匙/);
+    assert.match((await act(again,'take steel key')).join(' '),/pick up the steel key/);
+    assert.ok(again.state.carrying(steelKey));assert.equal(again.state.score,score+7);
+    await act(again,'drop steel key');await act(again,'拿起钢钥匙');
+    assert.equal(again.state.score,score+7);
+    assert.ok(again.state.carrying(steelKey));
+  }
+});
+
+test('棚前远近两种站位都只有一把钥匙，从喙尖落地后可按 F 取走',async()=>{
+  const game=await arrive();await act(game,shelterView);
+  const seed=game.serialize();
+  for(const x of [368,355.7]){
+    const e=await restore(seed),s=e.state,player={x,y:156};
+    const snap=()=>({...s.serialize(),visual:{player,hotspots:getHotspots(s)}});
+    const before=snap();
+    await e.processInput('ask roadrunner for key');
+    placeShedKey(before,s,SCENES[room]);
+    const after=snap(),motion=keyJourney(before,after);
+    const goal=motion.goal;
+    assert.ok(player.x-goal.x>=18);
+    assert.ok(Math.abs(motion.end.x-goal.x)>18);
+    const target=pointerTarget(after.visual.hotspots,{x:goal.x,y:goal.y});
+    assert.equal(resolveInteraction(s,target,{heldItem:'binoculars'}),'take steel key');
+    assert.equal(keyJourney(before,{...after,visual:{...after.visual,effects:false}}),null);
+    for(let i=0;i<=100;i++){
+      const f=sampleKeyJourney(motion,motion.duration*i/100);
+      const count=Number(f.bird?.beakItem===steelKey)+f.props.length+Number(!f.hiddenItems.includes(steelKey));
+      assert.equal(count,i>=62?1:0);
+      if(i>40&&i<62)assert.equal(f.bird,null);
+    }
+    assert.equal(keyJourney(after,after),null);
+    const back=await restore(e.serialize());
+    assert.deepEqual(getHotspots(back.state).find(o=>o.itemId===steelKey).drawAt,goal.drawAt);
+  }
 });

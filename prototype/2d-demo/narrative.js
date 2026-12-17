@@ -1,4 +1,5 @@
 import {rubyExchange,sampleExchange} from './roadrunner-exchange.js';
+import {keyJourney,sampleKeyJourney} from './shed-key-motion.js';
 import { ranchMotion, ranchMotionRoom, drawRanchMotion, closetSidestep } from './ranch-art.js';
 import { towerClimb, towerClimbFrame } from './shack-ladder-motion.js';
 import { sampleRoadrunnerBeat } from './roadrunner-art.js';
@@ -127,7 +128,10 @@ export function createNarrativeDirector() {
     const showRanch=()=>push('ranch_'+ranch.kind,{id:`ranch_${ranch.kind}:${after.turns}`,room:before.room,motion:ranch,duration:ranch.duration});
     if(ranch?.kind==='wall_vault')showRanch();
     const exchange=rubyExchange(before,after,command);
-    if(exchange){
+    const steel=keyJourney(before,after);
+    if(steel){
+      push('companion_steel',{room:steel.room,motion:steel,duration:steel.duration});
+    }else if(exchange){
       // A spoken request and the preceding handoff can share a turn.
       push('companion_exchange',{id:['companion',after.turns,exchange.mode,after.counters?.runner_fetch_count||0,after.counters?.runner_call_count||0].join(':'),room:after.room,
         motion:exchange,duration:exchange.duration});
@@ -281,7 +285,8 @@ export function createNarrativeDirector() {
       climbFrame?.room==='base_of_tower' ? queue.find(event=>event.type==='companion_drop') : null;
     if(encounter){
       const m=encounter.motion,seconds=encounter===active?active.elapsed:0;
-      const frame=m.kind==='exchange'?sampleExchange(m,seconds):sampleRoadrunnerBeat(m.kind,seconds,m);
+      const frame=m.kind==='steel'?sampleKeyJourney(m,seconds):
+        m.kind==='exchange'?sampleExchange(m,seconds):sampleRoadrunnerBeat(m.kind,seconds,m);
       if(frame.hero)actorVisuals.exchangeHero=frame.hero;
       if(frame.snake)actorVisuals['assembly_room:rattlesnake']=frame.snake;
       hiddenKinds.push('companion_bird');
