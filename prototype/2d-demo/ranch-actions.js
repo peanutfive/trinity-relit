@@ -119,7 +119,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   // The player can feel for the only door in the dark. Loose objects have
   // no visible target until light reaches the boards again.
   if(state.room==='closet' && !closetView(state).lit)return objects;
-  if(state.room==='assembly_room')objects.push(...benchTargets());
+  if(state.room==='assembly_room')objects.push(...benchTargets(state,heldItem));
   if(state.room==='closet' && !closetView(state).doorOpen){
     // Keep the handle and the loose items ahead of the painted surfaces.
     objects.push({id:'closet:lintel',kind:'ranch_view',label:'门板',baked:true,pointerOnly:true,
@@ -162,7 +162,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
     if(!spot)continue;
     objects.push({id:state.room+':'+kind,kind,label,baked:true,x:spot.approach[0],y:spot.approach[1],radius:21,
       pointerShape:spot.pointerShape,actions:[{label:'查看',command:'examine '+noun},{label:'试着取下',command:'take '+noun}],
-      ...(kind==='ranch_sink' && canPlaceInBasin(heldItem) && state.has(heldItem)?{deposit:'put '+ITEMS[heldItem].aliases[0]+' in sink'}:{})});
+      ...(kind==='ranch_sink' && canPlaceInBasin(heldItem) && state.has(heldItem)&&!state.inPocket(heldItem)?{deposit:'put '+ITEMS[heldItem].aliases[0]+' in sink'}:{})});
   }
   // Resolve the lens only after the room's fixtures and door leaves exist.
   applyBackyardOptics(state,heldItem,objects);

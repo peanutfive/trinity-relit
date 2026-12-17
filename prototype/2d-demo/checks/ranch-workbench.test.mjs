@@ -99,3 +99,80 @@ test('遇蛇时不能靠工作台连续追问推迟危险',async()=>{
   assert.match(await act('examine workbench'),/strikes your ankle/);
   assert.deepEqual(benchChoices(g.state,'examine workbench'),[]);
 });
+
+test('工作台与桌上的纸共用物位，桌脚和口袋各自独立，进出壁橱与存读不复制笼子',async()=>{
+  const {g,act}=await enter();
+  const intent=(id,x,y)=>{
+    const target=pointerTarget(getRanchHotspots(g.state,{heldItem:id}),{x,y},{padding:8});
+    return resolveInteraction(g.state,target,{heldItem:id});
+  };
+  await act('look under paper');await act('take screwdriver');await act('put screwdriver in pocket');
+  assert.equal(intent(tool,280,80),'examine workbench');
+  assert.match(await act('put screwdriver on paper'),/out of your pocket first/);
+  assert.ok(g.state.inPocket(tool));
+  await act('take screwdriver from pocket');
+  assert.equal(intent(tool,280,80),'put screwdriver on workbench');
+  assert.match(await act(intent(tool,280,80)),/on the brown paper/);
+  assert.match(await act('put screwdriver on paper',0),/not holding/);
+  assert.match(await act('drop screwdriver',0),/not holding/);
+  assert.match(await act('take screwdriver from workbench'),/isn't on the workbench/);
+  assert.match(await act('examine screwdriver'),/ordinary screwdriver/);
+  assert.equal(intent('cage',301,70),'put cage on paper');
+  await act(intent('cage',301,70));
+  const score=g.state.score;
+  await act('n');await g.deserialize(structuredClone(g.serialize()));await act('s');
+  for(const id of [tool,'cage']){
+    assert.equal(g.state.itemAt(id),'assembly_paper');
+    assert.ok(!getRanchHotspots(g.state).some(o=>o.itemId===id));
+  }
+  assert.match(await act('examine workbench'),/birdcage, a screwdriver and bits/);
+  assert.doesNotMatch(await act('look down'),/screwdriver|birdcage/);
+  assert.match(await act('take cage'),/off the brown paper/);
+  assert.match(await act('从纸上取回螺丝刀'),/off the brown paper/);
+  assert.ok(g.state.carrying(tool)&&g.state.carrying('cage'));
+  assert.equal(g.state.score,score);
+});
+
+test('批量拿起先取纸面再取地面，无论批量或单拿，螺丝刀只得一次分',async()=>{
+  const {g,act}=await enter(),s=g.state,score=s.score;
+  assert.match(await act('take all'),/referring/);
+  assert.ok(!s.itemAt(tool));
+  await act('put cage on workbench');await act('look under paper');
+  assert.match(await act('take all from workbench'),/referring/);
+  assert.match(await act('take all from paper'),/birdcage: Taken/);
+  assert.ok(s.inRoom(tool));assert.equal(s.score,score);
+  await act('put cage on table');
+  assert.match(await act('take all'),/birdcage: Taken.*screwdriver: Taken.*up by 1/s);
+  assert.equal(s.score,score+1);
+  await act('drop screwdriver');
+  assert.match(await act('examine floor'),/roadrunner and a screwdriver/);
+  assert.doesNotMatch(await act('take all'),/went up/);
+  for(const id of ['bandage','splinter'])s.take(id);
+  for(const cmd of ['put screwdriver on workbench','put cage on paper','drop bandage','drop splinter'])await act(cmd);
+  assert.match(await act('look down'),/roadrunner, a splinter \(providing light\) and a bandage/);
+  assert.match(await act('take all'),/birdcage: Taken.*screwdriver: Taken.*splinter: Taken.*bandage: Taken/s);
+  assert.equal(s.score,score+1);
+});
+
+test('多件收取逐项检查重量，过重物留在纸上，后面较轻的物品仍可拿起',async()=>{
+  const {g,act}=await enter(),s=g.state;
+  for(const id of s.inventoryList().map(item=>item.id))s.drop(id);
+  for(const id of ['watch','shroud','cage','spade','splinter','bandage','screwdriver','ruby']){
+    s.take(id);await act('put '+id+' on paper');
+  }
+  assert.match(await act('examine paper'),/ruby, a screwdriver, a bandage, a splinter \(providing light\), a spade, a birdcage, a burial shroud, a wristwatch/);
+  assert.match(await act('take all from paper'),/burial shroud: Your load is too heavy.*wristwatch: Taken/s);
+  assert.equal(s.itemAt('shroud'),'assembly_paper');assert.ok(s.carrying('watch'));
+});
+
+test('连续掀纸沿用原版的四次轮换，存读不中断，中文和物位一致',async()=>{
+  const {g,act}=await enter();
+  await act('look under paper');
+  for(const word of ['interesting','extraordinary','special','unusual','interesting']){
+    const reply=await act('look under paper');
+    assert.ok(reply.includes('nothing '+word+'.'));
+    assert.match(reply,/你又掀起牛皮纸，没发现什么/);
+    await g.deserialize(structuredClone(g.serialize()));
+    assert.ok(g.state.inRoom(tool));
+  }
+});

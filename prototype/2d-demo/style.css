@@ -76,6 +76,13 @@ main,main:fullscreen{width:100%;height:100%;height:100dvh;margin:0;padding:0;max
   }
   #dialogue:has(#bathroom-gather) #next { display:inline-block; margin-top:6px; }
   #dialogue:has(#bathroom-gather) #choices { display:inline-flex; margin:6px 10px 0 0; }
+  /* Keep the workbench on the right and the lower boards in view. */
+  .stage #dialogue:has(#assembly-gather) {
+    right:49%; top:clamp(8px,2cqw,24px); bottom:auto; max-height:40%;
+    padding:clamp(7px,1cqw,16px) clamp(10px,1.5cqw,20px);
+  }
+  #dialogue:has(#assembly-gather) #next { display:inline-block; margin-top:6px; }
+  #dialogue:has(#assembly-gather) #choices { display:inline-flex; margin:6px 10px 0 0; }
 }
 
 /* The portrait viewport has room below the landscape stage for reading. */

@@ -1,4 +1,5 @@
 import {parseThresholdView,freeThresholdView} from './ranch-threshold.js';
+import {assemblyFloor} from './ranch-paper-items.js';
 import {CUPBOARD_ITEM_NAMES} from './ranch-story.js';
 import {ITEMS} from './exploration-items.js';
 import {cageContents} from './cottage-cage.js';
@@ -92,19 +93,19 @@ export function freeRanchBedroomObservation(s,cmd){
 }
 export function floorDescription(s,ground,here=false){
   const loose=bathroomFloor(s,s.roomItems().filter(id=>ITEMS[id]&&!ITEMS[id].fixed));
+  if(s.room==='assembly_room')assemblyFloor(s,loose);
   if(s.room==='closet')loose.sort((a,b)=>s.cnt('closet_drop_'+b)-s.cnt('closet_drop_'+a));
   const en=[],cn=[];
   for(const id of loose){
     const name=CUPBOARD_ITEM_NAMES[id]||ITEMS[id].aliases[0];
-    const glow=s.room==='closet'&&(id==='splinter'||id==='lantern'&&s.hasFlag('lantern_on'));
+    const glow=['closet','assembly_room'].includes(s.room)&&(id==='splinter'||id==='lantern'&&s.hasFlag('lantern_on'));
     en.push((/^[aeiou]/i.test(name)?'an ':'a ')+name+(glow?' (providing light)':''));
     cn.push(ITEMS[id].cn+(glow?'（发着光）':''));
   }
-  if(roadrunnerView(s).visible){
+  if(roadrunnerView(s).visible&&!(s.room==='assembly_room'&&here)){
     const birdFirst=s.room==='south_reservoir'||s.hasFlag('runner_followed_to_glasses');
     let at=birdFirst&&loose.includes('binoculars')?loose.indexOf('binoculars'):loose.length;
-    if(s.room==='assembly_room'&&s.hasFlag('assembly_paper_lifted')&&!s.hasFlag('assembly_screwdriver_scored')&&loose.includes('screwdriver'))
-      at=Math.min(at,loose.indexOf('screwdriver'));
+    if(s.room==='assembly_room')at=0;
     if(s.hasFlag('runner_returned_to_ruby')&&loose.includes('ruby'))at=Math.min(at,loose.indexOf('ruby'));
     en.splice(at,0,'a roadrunner');cn.splice(at,0,'一只走鹃');
   }

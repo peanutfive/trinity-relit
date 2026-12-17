@@ -1,9 +1,11 @@
+import {benchCommand,onPaper,paperChoices,paperListing,scoreScrewdriver,tableAction,tableInput,tableRefusal} from './ranch-paper-items.js';
+import {pickupTooHeavy} from './item-mass.js';
+
 const room='assembly_room',tool='screwdriver';
 const found='assembly_paper_lifted',scored='assembly_screwdriver_scored';
 const bil=(en,cn)=>en+'\n\n'+cn;
+const emptySearch=['interesting','extraordinary','special','unusual'];
 const replies={
-  bench:bil('The workbench is covered with sheets of brown paper. On it you see bits of wire and other debris.','工作台上铺着几张牛皮纸，纸上散落着几截铁丝和一些杂物。'),
-  paper:bil('The brown paper completely covers the workbench. On it you see bits of wire and other debris.','牛皮纸把整个台面盖得严严实实。纸上散落着几截铁丝和一些杂物。'),
   debris:bil('You sift through the debris on the workbench, but find nothing interesting.','你拨了拨工作台上的杂物，没找到什么值得注意的东西。'),
   read:bil('How can you read a brown paper?','牛皮纸上能读出什么呢？'),
   feel:bil("Fiddling with the brown paper wouldn't do anything useful.",'摆弄这张牛皮纸也没什么用。'),
@@ -30,6 +32,10 @@ const commands={
 };
 export function parseWorkbench(s,raw){
   const here=s.room===room;
+  if(here){
+    const table=tableInput(s,raw);
+    if(table)return table;
+  }
   if(!here && !(s.chapter==='ranch'&&(s.has(tool)||s.inRoom(tool))))return null;
   const input=raw.replace(/\bthe /g,'').replace(/^(?:look at|x) /,'examine ').replace(/^get /,'take ');
   let action=Object.hasOwn(commands,input)?commands[input]:null;
@@ -48,19 +54,24 @@ export function parseWorkbench(s,raw){
   return {type:'simple',verb:'bench_action',noun:isTool?tool:'workbench',action};
 }
 export function freeWorkbench(s,cmd){
+  if(s.room===room&&cmd?.verb?.startsWith('table_'))return tableRefusal(s,cmd);
   if(cmd?.verb!=='bench_action'||cmd.noun!==tool)return null;
-  if(!s.has(tool)&&!s.inRoom(tool))return bil("You can't see any screwdriver here.",'这里看不到螺丝刀。');
+  if(!s.has(tool)&&!s.inRoom(tool)&&!onPaper(s,tool))return bil("You can't see any screwdriver here.",'这里看不到螺丝刀。');
   if(!s.has(tool)&&['drop','pocket'].includes(cmd.action))return bil("You're not holding a screwdriver.",'你手里没有螺丝刀。');
   return null;
 }
 export function handleWorkbench(s,e,cmd){
+  if(tableAction(s,e,cmd))return true;
   if(cmd.verb!=='bench_action')return false;
   const act=cmd.action;
+  if(act==='bench'||act==='paper'){e.print(paperListing(s,act));return true;}
   if(replies[act]){e.print(replies[act]);return true;}
   const say=(en,cn)=>e.print(bil(en,cn));
   if(act==='lift'){
     if(s.hasFlag(found)||s.itemAt(tool)){
-      say('You lift the paper again, but find nothing interesting.','你又掀起牛皮纸，没发现什么。');
+      const repeat=s.cnt('assembly_paper_search')%emptySearch.length;
+      say('You lift the paper again, but find nothing '+emptySearch[repeat]+'.','你又掀起牛皮纸，没发现什么。');
+      s.setCnt('assembly_paper_search',(repeat+1)%emptySearch.length);
     }else{
       s.setFlag(found);s.placeItem(tool,room);
       say('As you lift the edge of the paper a screwdriver rolls out from underneath and lands on your foot. Ouch!','你刚掀起纸角，一把螺丝刀就从底下滚了出来，砸在你脚上。哎哟！');
@@ -79,6 +90,8 @@ export function handleWorkbench(s,e,cmd){
     say("You're already holding the screwdriver.",'螺丝刀已经在你手里了。');
   }else if(act==='unpack'&&!s.inPocket(tool)){
     say("The screwdriver isn't in your pocket.",'螺丝刀不在口袋里。');
+  }else if(s.room===room&&pickupTooHeavy(s,tool)){
+    say('Your load is too heavy.','负重太大，拿不动了。');
   }else if(s.carryCount()>=8){
     say("You're holding too much already.",'你拿不下更多东西了。');
   }else if(s.inPocket(tool)){
@@ -86,31 +99,35 @@ export function handleWorkbench(s,e,cmd){
   }else{
     s.take(tool);
     if(!s.hasFlag(scored)&&s.hasFlag(found)){
-      s.setFlag(scored);s.addScore(1);
       say('You pick up the screwdriver.','你捡起螺丝刀。');
-      say('[Your score just went up by 1 point. The total is now '+s.score+' out of 100.]','[你得了1分，现在共'+s.score+'分，满分100分。]');
+      scoreScrewdriver(s,e);
     }else say('You take the screwdriver.','你拿起了螺丝刀。');
   }
   return true;
 }
 export function benchChoices(s,input){
   if(s.room!==room||s.dead||s.hasFlag('ranch_snake_bitten'))return [];
+  const extra=paperChoices(s,input);
   if(input==='examine workbench')return [
     {id:'bench-paper',label:'细看牛皮纸',command:'examine paper'},
     {id:'bench-under',label:'俯身看台下',command:'look under workbench'},
     {id:'bench-debris',label:'翻看杂物',command:'examine debris'},
+    ...extra,
   ];
   if(input==='examine paper')return [
     {id:'paper-edge',label:'掀起纸角',command:'look under paper'},
     {id:'paper-read',label:'找找字迹',command:'read paper'},
+    ...extra,
   ];
-  return [];
+  return extra;
 }
-export function benchTargets(){
+export function benchTargets(s,heldItem){
   const target=(id,label,x,points,command,priority)=>({id:room+':'+id,kind:'ranch_view',baked:true,label,
-    x,y:113,radius:16,pointerShape:{kind:'polygon',points,priority},actions:[{label:'细看',command}]});
+    x,y:113,radius:16,pointerShape:{kind:'polygon',points,priority},actions:[{label:command.startsWith('put ')?'放下':'细看',command}]});
   return [
-    target('bench','工作台',283,[[274,63],[325,63],[329,76],[328,99],[272,99],[271,76]],'examine workbench',2),
-    target('paper','牛皮纸',313,[[277,64],[323,64],[326,76],[274,76]],'examine paper',4),
+    target('bench','工作台',283,[[274,63],[325,63],[329,76],[328,99],[272,99],[271,76]],benchCommand(s,heldItem,'workbench'),2),
+    target('paper','牛皮纸',313,[[277,64],[323,64],[326,76],[274,76]],benchCommand(s,heldItem,'paper'),4),
+    {id:room+':floor',label:'地板',kind:'ranch_view',baked:true,x:205,y:193,radius:14,
+      pointerShape:{kind:'ellipse',x:205,y:193,rx:14,ry:9,priority:-1},actions:[{label:'查看',command:'examine floor'}]},
   ];
 }

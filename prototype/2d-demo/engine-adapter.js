@@ -58,6 +58,7 @@ import {requestFromBird,parseRanchBirdOffer,freeRanchBirdOffer,handleRanchBirdOf
 import {parseClosedCloset,closetFreeResponse} from './ranch-closet-story.js';
 import {parseAssemblyView,freeAssemblyView} from './ranch-sealed-window.js';
 import {parseWorkbench,freeWorkbench,handleWorkbench} from './ranch-workbench.js';
+import {paperListing} from './ranch-paper-items.js';
 import {parseClosetLemming,handleClosetLemming} from './closet-lemming.js';
 import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
 import {JAPAN_AIR,AIR_ENDING,advanceJapanAir,freeJapanAirAction,handleJapanAirAction,parseJapanAir} from './japan-air-story.js';
@@ -553,6 +554,15 @@ class ExplorationEngine extends GameEngine {
   }
 
   _handleMetaCmd(command) {
+    if(command==='look'&&this.state.room==='assembly_room'){
+      const room=this.currentRoom();
+      this.ui.location(room.name,room.cn);
+      this.print(room.desc(this.state));
+      this.print(paperListing(this.state,'room'));
+      const loose=floorDescription(this.state,false,true);
+      if(loose)this.print(loose);
+      return true;
+    }
     if(command==='look' && this.state.room==='closet' && this.state.hasFlag('closet_door_closed')){
       this.describeRoom();
       const loose=floorDescription(this.state,false,true);
@@ -627,6 +637,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleParsed(command) {
+    const assembly=this.state.room==='assembly_room'?new Set(this.state.roomItems()):null;
     const floorBefore=beforeBathroomAction(this.state);
     const inCloset=this.state.room==='closet'&&command.verb==='drop'?new Set(this.state.roomItems()):null;
     const key=openTurnFlag(this.state.room);
@@ -637,6 +648,9 @@ class ExplorationEngine extends GameEngine {
     const handled=command.type==='direction'&&command.running
       ?await this._handleDirection(command.dir,true):await super._handleParsed(command);
     if(handled)noteBathroomAction(floorBefore,this.state,command);
+    if(handled&&assembly&&this.state.room==='assembly_room'){
+      for(const id of this.state.roomItems())if(!assembly.has(id))this.state.setCnt('assembly_drop_'+id,this.state.turns+1);
+    }
     if(handled&&inCloset){
       for(const id of this.state.roomItems())if(!inCloset.has(id))this.state.setCnt('closet_drop_'+id,this.state.turns);
     }

@@ -1,4 +1,6 @@
 import {propImage} from './art.js';
+import {paperItems} from './ranch-paper-items.js';
+import {ITEMS} from './exploration-items.js';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
 const mix=(a,b,t)=>a+(b-a)*t;
@@ -83,6 +85,34 @@ export function drawWorkbench(c,elapsed=null){
   poly(c,'#4c2a1d90',[[292,74],[307,72],[311,76],[297,77]]);
   poly(c,shade(c,68,9,['#fae1aa','#d4a86c','#a56f40']),[[291,73],[307,71],[311,76],[295,76-lift*8]]);
   poly(c,'#f6cc91',[[295,76-lift*8],[311,76],[309,76.3],[296,76.4-lift*8]]);
+}
+export function paintTable(c,state,paint,elapsed=null){
+  drawWorkbench(c,elapsed);
+  const ids=paperItems(state).reverse();
+  // Stagger the two rows, keeping the front paper corner free for the roll.
+  const cols=ids.length<=4?ids.length:Math.ceil(ids.length/2);
+  ids.forEach((id,i)=>{
+    const row=i>=cols?1:0,count=row?ids.length-cols:cols;
+    const x=300+(i%cols-(count-1)/2)*Math.min(16,46/count),y=row?74:69;
+    c.save();c.translate(x,y);
+    c.fillStyle='#311b1490';c.beginPath();c.ellipse(0,0,5,1.2,0,0,Math.PI*2);c.fill();
+    const scale=id==='spade'?.45:Math.min(.85,2.9/cols);
+    c.scale(scale,scale);
+    const object=id==='cage'?{kind:'cottage_cage',visualOptions:{onWall:true,art:{x:0,y:-7,width:17,height:16}}}:
+      {kind:id,itemId:id,label:ITEMS[id].cn,visualOptions:{onShelf:true}};
+    paint(c,{...object,x:0,y:0},state,0);
+    c.restore();
+  });
+}
+export function drawPaperDetail(c,state,paint){
+  const plate=propImage('./assets/ranch-inner-room-v1.webp');
+  if(!plate?.naturalWidth)return;
+  c.save();c.fillStyle='rgba(18,17,13,.56)';c.fillRect(0,0,480,288);
+  c.fillStyle='#cfa361';c.fillRect(107,18,266,118);
+  c.beginPath();c.rect(108,19,264,116);c.clip();
+  c.translate(240,77);c.scale(3.7,3.7);c.translate(-300,-67);
+  c.drawImage(plate,0,0,480,288);paintTable(c,state,paint);
+  c.restore();
 }
 export function drawScrewdriver(c,x,y,angle){
   c.save();c.translate(x,y);c.rotate(angle);

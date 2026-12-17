@@ -44,7 +44,8 @@ import { closetView,closetChoices } from './ranch-closet-story.js';
 import {parseClosetLemming} from './closet-lemming.js';
 import {sealedWindowChoices} from './ranch-sealed-window.js';
 import {benchChoices} from './ranch-workbench.js';
-import {drawWorkbench} from './ranch-workbench-art.js';
+import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
+import {paperItems} from './ranch-paper-items.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import {basinChoices,porcelainDetail} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
@@ -1592,7 +1593,7 @@ function render() {
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
   drawRanchWindow(ctx,renderRoom);
-  if(renderRoom==='assembly_room')drawWorkbench(ctx,story.currentEvent==='ranch_paper_roll'?story.elapsed:null);
+  if(renderRoom==='assembly_room')paintTable(ctx,engine.state,drawStoryProp,story.currentEvent==='ranch_paper_roll'?story.elapsed:null);
   drawHallwayAir(ctx,renderRoom,clock,preferences.video.effects);
   if(renderRoom==='se_ranch')drawSoutheastScrub(ctx,propImage);
   const gateView=renderRoom==='se_ranch'||renderRoom==='se_yard';
@@ -1852,6 +1853,8 @@ function render() {
     drawRanchMapDetail(ctx,propImage,wallMapPortrait.matches);
   if(['screen door','iron gate','outer door','front door','left door'].includes(focusedItem) && pages.length && !crossing)
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches);
+  if(renderRoom==='assembly_room'&&pages.length&&!inventoryOpen&&['examine paper','examine workbench'].includes(lastCommand)&&paperItems(engine.state).length)
+    drawPaperDetail(ctx,engine.state,drawStoryProp);
   if(focusedItem==='ranch-basin' && renderRoom==='bathroom' && pages.length)
     drawBasinDetail(ctx,engine.state,propImage('./assets/ranch-bathroom-v1.png'),drawStoryProp,
       basinDrain && {id:basinDrain.id,elapsed:clock-basinDrain.start},lastCommand);

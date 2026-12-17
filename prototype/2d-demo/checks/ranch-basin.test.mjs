@@ -215,3 +215,17 @@ test('整间收取只花一拍，先拾笼再按笼门处理旅鼠，超重的�
   await play('take bandage from pocket');
   assert.ok(e.state.carrying('binoculars')&&e.state.carrying('bandage'));
 });
+
+test('选中的螺丝刀收进口袋后，洗手池恢复观察，取出后才能直接放入',async()=>{
+  const {e,play}=await enterWashroom(),s=e.state;
+  const cmd=()=>{
+    const selected={heldItem:'screwdriver'};
+    return resolveInteraction(s,getHotspots(s,selected).find(o=>o.kind==='ranch_sink'),selected);
+  };
+  s.take('screwdriver');await play('put screwdriver in pocket');
+  assert.equal(cmd(),'examine sink');await play(cmd());
+  assert.ok(s.inPocket('screwdriver'));
+  await play('take screwdriver from pocket');
+  assert.equal(cmd(),'put screwdriver in sink');
+  await play(cmd());assert.equal(s.itemAt('screwdriver'),'ranch_basin');
+});
