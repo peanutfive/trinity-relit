@@ -1,4 +1,5 @@
 import {meetSnake} from './roadrunner-standoff.js';
+import {snakeGone,alarmCagedLemming,advanceClosetLemming} from './closet-lemming.js';
 const closetId='closet';
 const assembly='assembly_room';
 const shut='closet_door_closed';
@@ -31,7 +32,7 @@ export function closetView(s) {
   const lit=doorOpen || illuminatesCloset(s,'splinter') || (flag(s,'lantern_on') && illuminatesCloset(s,'lantern'));
   let snake='absent';
   if(flag(s,bitten)) snake='bitten';
-  else if(flag(s,awake)) {
+  else if(flag(s,awake)&&!flag(s,snakeGone)) {
     if(s.room===assembly) snake='warning';
     if(s.room===closetId && doorOpen) snake='atDoor';
   }
@@ -83,7 +84,7 @@ export function parseClosedCloset(s,text) {
     case 'knock on door':case '敲门':return action('knock');
     case 'touch door':case 'feel door':case '摸门':return action('feel');
     case 'listen to snake':case 'listen to rattlesnake':case '听蛇':case '听响尾蛇':
-      return flag(s,awake)?action('snake'):null;
+      return flag(s,awake)||flag(s,snakeGone)?action('snake'):null;
     case 'listen to roadrunner':case '听走鹃':return action('bird');
     case 'look through door':case '透过门看':return action('through');
     case 'look around':case '环顾四周':return {type:'meta',cmd:'look'};
@@ -142,6 +143,7 @@ const woodEvents=[
 // label or an unrecognized direction must never spend the player's escape turn.
 export function closetFreeResponse(s,cmd) {
   if(!cmd || (s.room!==assembly && s.room!==closetId)) return null;
+  if(s.hasFlag(snakeGone)&&animal.includes(cmd.noun))return "The rattlesnake isn't here anymore.\n\n响尾蛇已经游走了。";
   const {doorOpen,frontOpen,lit}=closetView(s);
   if(cmd.type==='direction') {
     if(s.room===closetId) {
@@ -156,6 +158,9 @@ export function closetFreeResponse(s,cmd) {
     if(cmd.dir!=='w' && cmd.dir!=='s') return "There's no exit that way.\n\n那边没有出口。";
   }
   if(s.room===closetId) {
+    if(cmd.verb==='closet_lemming'&&['drop','return'].includes(cmd.action)&&!s.has('lemming'))
+      return "You're not holding a lemming.\n\n你手里没有旅鼠。";
+    if(!lit&&(cmd.verb==='look_in_cage'||cmd.verb==='closet_lemming'&&cmd.action==='examine'))return dark;
     if(!lit && cmd.verb==='bedroom_observe' && cmd.noun==='floor' && cmd.observation!=='touch')return dark;
     if(!lit && cmd.verb==='take' && wood.includes(cmd.noun))return dark;
     if(cmd.verb==='closet_sense'){
@@ -175,7 +180,7 @@ export function closetFreeResponse(s,cmd) {
 
 function warn(s,eng,inside) {
   s.setCnt(grace,s.turns);
-  if(inside) return eng.print(atDoor);
+  if(inside) {eng.print(atDoor);alarmCagedLemming(s,eng);return;}
   const initial=!s.hasFlag(awake);
   s.setFlag(awake);
   if(initial) {
@@ -184,6 +189,7 @@ function warn(s,eng,inside) {
   }
   meetSnake(s,eng);
   eng.print(initial?alert:"The rattlesnake flicks its tongue in and out. It looks as if it's about to strike!\n\n响尾蛇不断吞吐着舌头，眼看就要扑过来了！");
+  alarmCagedLemming(s,eng);
 }
 
 function bite(s,eng) {
@@ -207,13 +213,18 @@ export function afterClosetBite(room,id) {
   }};
 }
 function encounterTurn(s,eng) {
-  if(finishBite(s,eng) || s.hasFlag(bitten)) return;
+  if(finishBite(s,eng) || s.hasFlag(bitten) || s.hasFlag(snakeGone)) return;
   if(!s.hasFlag(awake)) {
     if(s.room===assembly) warn(s,eng,false);
     return;
   }
-  if(s.room===closetId && s.hasFlag(shut)) return;
-  if(s.cnt(grace)!==s.turns) bite(s,eng);
+  const danger=s.room===assembly||!s.hasFlag(shut);
+  if(danger && s.cnt(grace)!==s.turns) {
+    if(s.itemAt('lemming')==='cage'&&s.hasFlag('cottage_cage_open')&&(s.has('cage')||s.inRoom('cage')))
+      eng.print('The lemming cowers in the cage, trembling violently.\n\n旅鼠蜷缩在笼里，剧烈地颤抖着。');
+    bite(s,eng);
+  }
+  advanceClosetLemming(s,eng,closetView(s).lit);
 }
 
 function mutateDoor(s,e,open) {
@@ -273,7 +284,7 @@ export function closetRooms(outer,inner) {
           w:leaveOuter('nw_room'),s:leaveOuter('se_room')};
       },
       onEnter(s,e) {
-        if(s.hasFlag(bitten)) return;
+        if(s.hasFlag(bitten)||s.hasFlag(snakeGone)) return;
         if(s.hasFlag(fromCloset)) {s.clearFlag(fromCloset); return;}
         warn(s,e,false);
       },
@@ -289,7 +300,7 @@ export function closetRooms(outer,inner) {
         return {...inner.exits(s),s:back,out:back};
       },
       onEnter(s,e){if(s.hasFlag(awake)&&!s.hasFlag(bitten)&&!s.hasFlag(shut)) warn(s,e,true);},
-      onWait(s){if(s.hasFlag(shut) && !s.hasFlag(bitten)) s.turns+=3;},
+      onWait(s){if(s.hasFlag(shut) && !s.hasFlag(bitten)&&!s.inRoom('lemming')&&!s.has('lemming')) s.turns+=3;},
       onTurn(s,e){if(s.room!==closetId) return;encounterTurn(s,e);},
       events:[...doorEvents(closetId),...senseEvents,...woodEvents],
     },

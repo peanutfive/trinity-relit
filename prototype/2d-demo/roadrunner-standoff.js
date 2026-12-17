@@ -15,7 +15,7 @@ export function meetSnake(s,engine){
 }
 export function standoffMotion(before,state,scene){
   const dir=origins[before.room];
-  if(!dir||state.room!=='assembly_room'||!state.hasFlag(faced)||state.hasFlag('ranch_snake_bitten')||
+  if(!dir||state.room!=='assembly_room'||!state.hasFlag(faced)||state.hasFlag('ranch_snake_bitten')||state.hasFlag('ranch_snake_gone')||
      !roadrunnerView(before).visible||state.cnt('ranch_snake_warning_turn')!==state.turns)return null;
   const [x,y]=scene.exitAnchors[dir],repeat=before.flags.includes(faced);
   const entrance=[x,y];

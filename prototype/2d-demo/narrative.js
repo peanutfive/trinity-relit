@@ -1,5 +1,5 @@
 import {rubyExchange,sampleExchange} from './roadrunner-exchange.js';
-import { ranchMotion, ranchMotionRoom, drawRanchMotion } from './ranch-art.js';
+import { ranchMotion, ranchMotionRoom, drawRanchMotion, closetSidestep } from './ranch-art.js';
 import { towerClimb, towerClimbFrame } from './shack-ladder-motion.js';
 import { sampleRoadrunnerBeat } from './roadrunner-art.js';
 import { TOWER_BOX } from './roadrunner-layout.js';
@@ -223,7 +223,8 @@ export function createNarrativeDirector() {
     if(type==='door_reveal')hiddenKinds.push('door','white_door');
     if(type==='boy_startled')hiddenKinds.push('boy','teenager','dish');
     const ranch=type?.startsWith('ranch_');
-    const ranchHidesPlayer=ranch && type!=='ranch_lemming_jump';
+    const ranchHidesPlayer=ranch && !['ranch_lemming_jump','ranch_closet_release','ranch_closet_escape'].includes(type);
+    if(type==='ranch_closet_release')hiddenKinds.push('lemming');
     if(type==='ranch_wall_vault'&&active.elapsed>=active.motion.cut*active.duration&&queue.some(event=>event.type==='companion_follow'))hiddenKinds.push('companion_bird');
     if(type==='ranch_fall')hiddenKinds.push('binoculars');
     let sceneRoom=ranch?ranchMotionRoom(active.motion,active.elapsed/active.duration):active?.room||state.room||lastRoom;
@@ -240,6 +241,7 @@ export function createNarrativeDirector() {
       if(!['feed_birds','birds_arrive'].includes(type))persistentActors.push({id:'broad_walk:birds',room:'broad_walk',kind:'birds',x:185,y:185,label:'鸽子',visual:true,visualOnly:true,radius:0,actions:[]});
     }
     const actorVisuals={},visibleActorActions=[];
+    if(type==='ranch_closet_escape')actorVisuals.exchangeHero=closetSidestep(active.motion,active.elapsed);
     const actorState=visualOf(state).hotspots?state:latest?.room===state.room?latest:state;
     function actor(id,room,kind,actorId,position,options,source='world'){
       actorVisuals[id]={...options};

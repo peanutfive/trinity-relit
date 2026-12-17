@@ -56,6 +56,7 @@ import {beforeBathroomAction,noteBathroomAction} from './bathroom-objects.js';
 import {parseRanchYardObservation,freeRanchYardObservation,handleRanchYardObservation} from './ranch-yard-observation.js';
 import {requestFromBird,parseRanchBirdOffer,freeRanchBirdOffer,handleRanchBirdOffer} from './ranch-bird-offer.js';
 import {parseClosedCloset,closetFreeResponse} from './ranch-closet-story.js';
+import {parseClosetLemming,handleClosetLemming} from './closet-lemming.js';
 import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
 import {JAPAN_AIR,AIR_ENDING,advanceJapanAir,freeJapanAirAction,handleJapanAirAction,parseJapanAir} from './japan-air-story.js';
 import {JAPAN_BIRD_AIR,BIRD_ENDING,advanceJapanBird,freeJapanBird,parseJapanBird,waitJapanBird} from './japan-bird-return.js';
@@ -112,7 +113,7 @@ class ExplorationParser extends Parser {
     if(contact)return contact;
     const interior=parseHallwayView(state,text)||parseBankObservation(state,text)||parseBasin(state,text)||parseRanchBedroomObservation(state,text)||parseRanchScreenObservation(state,text);
     if(interior)return interior;
-    const closet=parseClosedCloset(state,text);
+    const closet=parseClosetLemming(state,text)||parseClosedCloset(state,text);
     if(closet)return closet;
     const offer=parseRanchBirdOffer(state,text);
     if(offer)return offer;
@@ -343,7 +344,7 @@ class ExplorationEngine extends GameEngine {
     if(state.room==='scaffold' && command.dir==='in' && mesaDoorView(state).insideOpen){
       await this._handleDirection('in');this._autosave();return true;
     }
-    this._lemmingBeforeMove=lemmingBeforeMove(state);
+    this._lemmingBeforeMove=state.room==='closet'&&state.has('lemming')?'hand':lemmingBeforeMove(state);
     const filmRefusal=freeOrbitReturn(state,command);
     if(filmRefusal){this.print(filmRefusal);return true;}
     const metalRefusal=orbitReturnView(state).attached?null:freeCraterMetal(state,command,this.currentRoom());
@@ -486,6 +487,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleClosetLemming(this.state,this,command))return true;
     if(handleBankContact(this.state,this,command)){
       if(this.state.room==='underwater'&&!reservoirBottomLit(this.state))tickBreath(this.state,this);
       return true;
@@ -548,6 +550,10 @@ class ExplorationEngine extends GameEngine {
       this.describeRoom();
       const loose=floorDescription(this.state,false,true);
       if(loose)this.print(loose);
+      if(this.state.inRoom('cage')){
+        const contents=cageContents(this.state);
+        if(contents)this.print(contents);
+      }
       return true;
     }
     if(command==='wait' && waitJapanBird(this.state,this))return true;

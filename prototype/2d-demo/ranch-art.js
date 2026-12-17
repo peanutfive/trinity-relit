@@ -5,7 +5,7 @@ import {drawBasinContents} from './ranch-basin-art.js';
 import { cemeteryShroudAtlas } from './cemetery-art.js';
 import { propImage } from './art.js';
 import { closetView } from './ranch-closet-story.js';
-import {TUNDRA_LEMMING_FRAMES} from './tundra-art.js';
+import {drawCliffHerdMember,drawStillLemming,TUNDRA_LEMMING_FRAMES} from './tundra-art.js';
 import {RANCH_WINDMILL_LANDING_LAYOUT} from './ranch-windmill-landing-layout.js';
 import {RANCH_DECK_LAYOUT} from './ranch-deck-layout.js';
 import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
@@ -64,8 +64,12 @@ function drawClosetSnake(c,x,y,width,pose){
   }
   c.restore();
 }
-export function drawClosetThreshold(c,state,scene){
-  if(closetView(state).snake==='atDoor')drawClosetSnake(c,...scene.snakeAt,scene.snakeWidth);
+export function drawClosetThreshold(c,state,scene,player){
+  if(closetView(state).snake!=='atDoor')return;
+  // The lintel is above the tallest hat even at the closest walkable point.
+  const [x,y]=scene.snakeAt;
+  const reach=player?clamp((186-player.y)/25)*clamp((30-Math.abs(player.x-x))/16):0;
+  drawClosetSnake(c,x+reach*12,y-reach*15,scene.snakeWidth);
 }
 export function drawClosetLight(c,state,player,objects){
   const {doorOpen,lit}=closetView(state);
@@ -213,12 +217,66 @@ function yardRamp(before,after,start,end){
 
 const ladderSeconds=.96,fallSeconds=2.25;
 
+function closetMotion(before,after){
+  if(after.visual.effects===false||after.turns<=before.turns)return null;
+  const player=before.visual.player;
+  const mouse=s=>s.visual.hotspots?.find(o=>o.itemId==='lemming');
+  const cage=before.visual.hotspots?.find(o=>o.id==='cottage:cage-door')?.pointerShape;
+  const source=mouse(before) || cage || {x:player.x+(player.face==='left'?-12:12)+5,y:player.y-14};
+  const common={from:'closet',to:'closet',start:source,player};
+  if(after.flags?.includes('ranch_snake_gone')&&!before.flags?.includes('ranch_snake_gone'))
+    return {...common,kind:'closet_escape',duration:1.85};
+  if(before.itemLoc?.lemming!=='closet'&&mouse(after)&&closetView(after).lit)
+    return {...common,kind:'closet_release',duration:.62,end:mouse(after)};
+  return null;
+}
+// Keep the narrow doorway visible. Only the pose moves, so skip and restore
+// keep the same walkable position and cannot accidentally cross the exit.
+export function closetSidestep(m,seconds){
+  const {player,start}=m;
+  if(player.x<211||player.x>258)return null;
+  const to=start.x<239?258:211;
+  const phase=clamp(Math.min(seconds/.33,(m.duration-seconds)/.27));
+  const move=phase*phase*(3-2*phase);
+  return {offsetX:(to-player.x)*move,offsetY:(Math.max(166,player.y)-player.y)*move,
+    moving:phase<1,blend:Math.sin(phase*Math.PI),face:phase===1?'up':(to>player.x)===(seconds<.4)?'right':'left'};
+}
+export function closetAnimalPose(m,t){
+  const {start,end}=m,seconds=t*m.duration;
+  const mouse=(x,y,dir)=>({x,y,scale:1.08,alpha:1,facing:dir<0?-1:1,stride:Math.sin(seconds*38)});
+  if(m.kind==='closet_release'){
+    const fall=clamp(t/.53),run=clamp((t-.32)/.68);
+    const landX=start.x+(end.x-start.x)*.25;
+    const x=start.x+(landX-start.x)*fall+(end.x-landX)*run;
+    const y=start.y+(end.y-start.y)*fall*fall-2*Math.sin(Math.PI*fall);
+    return {mouse:mouse(x,y,end.x-start.x)};
+  }
+  const pass=clamp((seconds-.18)/.47),approach=clamp((seconds-.65)/.21);
+  const x=start.x+(239-start.x)*pass-4*approach;
+  const y=start.y+(155-start.y)*pass-21*approach;
+  const dart=Math.sin(Math.PI*clamp((seconds-.70)/.28));
+  const retreat=clamp((seconds-1.07)/.78);
+  const snake={x:232+dart*3-27*retreat,y:129+dart*6+Math.sin(retreat*12)*1.3,
+    tongue:1-retreat,right:seconds<1.06};
+  return {mouse:seconds<.86?mouse(x,y,239-start.x):null,snake,
+    carried:seconds>=.86?{x:snake.x+(snake.right?6:-6),y:snake.y-1}:null};
+}
+function drawClosetAnimals(c,m,t){
+  const {mouse,snake,carried}=closetAnimalPose(m,t);
+  if(mouse)drawCliffHerdMember(c,mouse);
+  if(!snake)return;
+  c.save();c.beginPath();c.rect(220,98,35,57);c.clip();
+  if(carried)drawStillLemming(c,carried.x,carried.y,7);
+  drawClosetSnake(c,snake.x,snake.y,17,snake);c.restore();
+}
+
 export function ranchMotion(before,after,command) {
   const from=before.room,to=after.room;
   const start=before.visual?.player, end=after.visual?.player;
   if(!start||!end)return null;
   if(before.chapter==='desert')return mountainLensMotion(before,after,command);
   if(before.chapter!=='ranch')return null;
+  if(from==='closet'&&to===from)return closetMotion(before,after);
   const swim=reservoirSwim(before,after);
   if(swim)return swim;
   // These rooms also share a ramp. A skipped vault must not play a ramp walk.
@@ -327,6 +385,7 @@ function drawLemmingJump(c,m,time){
 }
 
 export function drawRanchMotion(c,m,t,state,paint) {
+  if(m.kind==='closet_release'||m.kind==='closet_escape')return drawClosetAnimals(c,m,t);
   if(m.ascent)return drawRanchMotion(c,...returnClimbFrame(m,t));
   const {start,end}=m;
   const costumeAtlas=m.shrouded?cemeteryShroudAtlas():null;

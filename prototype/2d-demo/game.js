@@ -41,6 +41,7 @@ import { createCryptInspection, tombArtView } from './cemetery-inspection.js';
 import { drawCemeteryTomb, renderCemeteryItem, cemeteryShroudAtlas } from './cemetery-art.js';
 import { drawSwimmer, drawBottomVisibility, drawRanchProp, warmWindmillArt, drawClosetThreshold, drawClosetLight } from './ranch-art.js';
 import { closetView,closetChoices } from './ranch-closet-story.js';
+import {parseClosetLemming} from './closet-lemming.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import {basinChoices,porcelainDetail} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
@@ -862,10 +863,12 @@ async function command(input, actions = [], observedId = null) {
         actions=[...actions,...cageControls(destination)];
       const cage=cageView(destination);
       if(cage.lemming && cage.location!=='japan_sandpile' && (cage.held || cage.here)
-        && (lemmingAction(destination,{verb:'examine',noun:'lemming'}) || parseRanchCarry(destination,'examine lemming'))){
+        && (lemmingAction(destination,{verb:'examine',noun:'lemming'}) || parseRanchCarry(destination,'examine lemming') || parseClosetLemming(destination,'examine lemming'))){
         if(input==='look in cage')actions.push({id:'cage-observe-lemming',label:'仔细看看旅鼠',run:()=>command('examine lemming')});
         if(input==='examine lemming')actions.push({id:'cage-reach-lemming',label:'伸手去拿',run:()=>command('take lemming')});
       }
+      if(input==='examine lemming'&&parseClosetLemming(destination,input))
+        actions.push({id:'closet-listen-lemming',label:'听听动静',run:()=>command('listen to lemming')});
       const seeContents=destination.room!=='underwater' || reservoirBottomLit(destination);
       if(seeContents && cage.deadLemming && (cage.held || cage.here)){
         if(input==='look in cage')actions.push({id:'cage-observe-lemming',label:'仔细看看旅鼠',run:()=>command('examine dead lemming')});
@@ -1386,7 +1389,7 @@ function currentGardenLemming(room=engine.state.room){
 
 function waitForArrivalBeat(){
   const event=director.getState().currentEvent;
-  if(event==='companion_standoff')return true;
+  if(['companion_standoff','ranch_closet_release','ranch_closet_escape'].includes(event))return true;
   return event==='companion_exchange' || event==='ranch_stairs' || event==='ranch_swim' || event==='ranch_plunge' || event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
 }
 
@@ -1658,7 +1661,7 @@ function render() {
     }
   }
   if(renderRoom==='ice_cavern')drawCeilingIce(ctx,renderState,preferences.video.effects?clock:0);
-  if(renderRoom==='closet')drawClosetThreshold(ctx,renderState,scenes[renderRoom]);
+  if(renderRoom==='closet')drawClosetThreshold(ctx,renderState,scenes[renderRoom],player);
   drawUndergroundAtmosphere(ctx,renderRoom,renderState,player,preferences.video.effects?clock:0,renderObjects);
   const inPram=engine.state.hasFlag('in_pram');
   const actors = renderObjects.filter(object => object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
@@ -1744,7 +1747,7 @@ function render() {
           const exchange=story.actorVisuals?.exchangeHero;
           if(exchange)Object.assign(animation,exchange);
           drawActor(ctx,player.x+(exchange?.offsetX??0),player.y+(exchange?.offsetY??0),
-            '#bca071',exchange?.face??player.face,player.walk,false,animation);
+            '#bca071',exchange?.face??player.face,story.currentEvent==='ranch_closet_escape'?story.elapsed*20:player.walk,false,animation);
           if(film.wrapped)renderTravelFilm(ctx,player,film.age);
         }
       }
@@ -1754,7 +1757,11 @@ function render() {
       if(heldItem==='coconut' && coconutView(renderState).retrieved)
         drawHeldCoconut(ctx,player,coconutView(renderState),preferences.video.effects?clock:0,propImage);
       if(hiveOpeningView(renderState).honeyHeld)drawHoneyHand(ctx,player);
-      if(heldItem==='cage' || fleeing || story.currentEvent==='ranch_lemming_jump')drawHeldCage(ctx,renderState,player,clock,preferences.video.effects,propImage);
+      if(heldItem==='cage' || fleeing || ['ranch_lemming_jump','ranch_closet_release'].includes(story.currentEvent)){
+        const step=story.currentEvent==='ranch_closet_escape'&&story.actorVisuals.exchangeHero;
+        const grip=step?{x:player.x+step.offsetX,y:player.y+step.offsetY,face:step.face}:player;
+        drawHeldCage(ctx,renderState,grip,clock,preferences.video.effects,propImage);
+      }
       ctx.restore();
     }});
   }

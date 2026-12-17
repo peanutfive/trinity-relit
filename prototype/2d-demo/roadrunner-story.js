@@ -19,8 +19,8 @@ const grounds = [null, 'base_of_tower', 'shallow_crater', 'nw_ranch', 'ne_ranch'
   'west_of_tower', 'nw_of_tower', 'tower_nw_road', 'tower_outer_road', 'tower_southwest_desert', 'sw_of_tower', 'tower_southern_desert', 'tower_desert_crossroads', 'tower_southwest_road', 'tower_northern_desert',
   'tower_eastern_desert', 'tower_eastern_foothills', 'north_of_tower', 'ne_of_tower', 'east_of_tower', 'south_of_tower',
   'tower_south_highway','tower_far_south_highway','tower_crossroads_highway','tower_roadside_shed','highway_western_desert','highway_eastern_desert','southern_dirt_road','southern_foothills','ranch_foothills','junction_western_desert','crossroads_southern_desert',
-  'se_room','icehouse'];
-const indoors = new Set(['hallway','kitchen','bedroom','spare_room','bathroom','nw_room','se_room','icehouse']);
+  'se_room','icehouse','assembly_room'];
+const indoors = new Set(['hallway','kitchen','bedroom','spare_room','bathroom','nw_room','se_room','icehouse','assembly_room']);
 const outerDoors = ['ne_yard_outside_door_open','front_deck_left_door_open','front_deck_right_door_open',
   'back_yard_screen_door_open','hallway_outer_door_open'];
 const birdNouns = ['roadrunner','bird','走鹃','鸟'];
@@ -37,6 +37,7 @@ const notHeld = "You're not holding a ruby.\n\n你手里没有红宝石。";
 const flag = (s,k) => s.hasFlag?.(k) ?? s.flags?.has?.(k) ?? s.flags?.includes?.(k) ?? false;
 
 function followsHere(s,previousBirdRoom) {
+  if(s.room==='assembly_room'&&!flag(s,'ranch_snake_gone'))return false;
   return grounds.includes(s.room) && (!indoors.has(s.room) || indoors.has(previousBirdRoom)
     || outerDoors.some(door=>flag(s,door)));
 }

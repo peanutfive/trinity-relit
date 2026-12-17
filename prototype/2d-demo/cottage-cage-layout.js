@@ -44,7 +44,7 @@ export function placeCageHotspots(state,objects){
   if(!view.here)return other;
   const former=objects.find(object=>object.itemId==='cage');
   // On the dark reservoir bottom only the depth controls are visible.
-  if(state.room==='underwater' && !former)return other;
+  if(['underwater','closet'].includes(state.room) && !former)return other;
   const inSand=view.location==='japan_sandpile';
   const x=view.originalSpot?321:inSand?JAPAN_CAGE_POINT.x:(state.cnt(floorKey(state.room)+'_x')||former?.x||240);
   const y=view.originalSpot?119:inSand?JAPAN_CAGE_POINT.y:(state.cnt(floorKey(state.room)+'_y')||former?.y||185);

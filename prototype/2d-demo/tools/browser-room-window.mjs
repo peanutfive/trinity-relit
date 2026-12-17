@@ -23,8 +23,8 @@ const towardFrontDoor=[
 export async function playRoomWindow({device,evidence,load,saveReload,state,page,point,until,shot,menu,click,drain,records,walkWithKeys,walk,approaches}){
   const touch=device==='touch';
   let baseline;
-  async function start(folder,name,room=deck,glasses='inventory',options={}){
-    const file=join(evidence,folder,device+'-'+name+'.json');
+  async function start(folder,name,room=deck,glasses='inventory',{shared=false,...options}={}){
+    const file=join(evidence,folder,(shared?'':device+'-')+name+'.json');
     baseline=JSON.parse(await readFile(file)).engine.state;
     assert.equal(baseline.room,room);
     assert.equal(baseline.itemLoc.binoculars,glasses);
@@ -41,14 +41,16 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     const target=page.getByRole('button',{name:'望远镜',exact:true});
     if(touch)await target.tap();else await target.click();
   }
-  async function action(expected,input,{to,next,caption,focus,photo,cost=1,gained=[],lost=[],animation}={}){
+  async function action(expected,input,{to,next,caption,focus,photo,cost=1,score=0,gained=[],lost=[],animation}={}){
     const before=await state();
     await input();
     const after=await until(s=>s.room===(to||before.room)&&s.lastCommand===expected&&s.turns===before.turns+cost,expected);
-    assert.equal(after.desertClock.seconds,before.desertClock.seconds+15*cost);
-    assert.equal(after.score,before.score);
+    if(baseline.counters.desert_clock_arrival_turn==null){
+      assert.equal(before.desertClock,null);assert.equal(after.desertClock,null);
+    }else assert.equal(after.desertClock.seconds,before.desertClock.seconds+15*cost);
+    assert.equal(after.score,before.score+score);
     assert.deepEqual([...after.inventory].sort(),[...before.inventory.filter(id=>!lost.includes(id)),...gained].sort());
-    if(after.room==='closet'||after.room==='assembly_room'){
+    if(after.room==='closet'||after.room==='assembly_room'&&!after.flags.includes('ranch_snake_gone')){
       assert.equal(after.roadrunner.visible,false);
       assert.equal(after.roadrunner.birdRoom,before.roadrunner.birdRoom);
     }else assert.equal(after.roadrunner.birdRoom,after.room);
@@ -80,7 +82,7 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
       assert.match(lines.join(' '),/近了许多/);
       assert.equal(lines.some(l=>l.includes('调好焦距')),focus,expected);
     }
-    records.push({from:before.room,to:after.room,command:expected,turn:after.turns,delta:cost,time:after.desertClock.display,lines});
+    records.push({from:before.room,to:after.room,command:expected,turn:after.turns,delta:cost,time:after.desertClock?.display??null,lines});
   }
   async function inspect(expected,stand,tap,opts,approach=stand){
     const s=await state();
@@ -145,6 +147,11 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     const {playScreenHall}=await import('./browser-screen-hall.mjs');
     return playScreenHall({towardBedroom,start,save,load,state,action,inspect,windowLens,equip,clear,
       click,shot,point,crossRooms});
+  }
+  if(process.argv.includes('--closet-cage')){
+    const {playClosetCage}=await import('./browser-closet-cage.mjs');
+    return playClosetCage({start,save,load,state,action,shot,page,click,device,point,until,walkWithKeys,
+      crossRooms,menu,clear});
   }
   if(process.argv.includes('--closet-light')){
     const {playClosetLight}=await import('./browser-closet-light.mjs');
