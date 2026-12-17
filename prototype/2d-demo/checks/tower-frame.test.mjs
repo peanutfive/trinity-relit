@@ -13,7 +13,9 @@ import {towerRoadChoices} from '../tower-roads.js';
 import {towerGroundView} from '../tower-frame-art.js';
 import {desertClockView,DESERT_ENDING} from '../desert-clock.js';
 import {birdWaitPose} from '../tower-bird-wait.js';
-import {gestureChoices} from '../ranch-bird-offer.js';
+import {birdChoices,gestureChoices} from '../ranch-bird-offer.js';
+import {rememberCompanionDrops,settleAfterExchange} from '../roadrunner-layout.js';
+import {rubyExchange,sampleExchange} from '../roadrunner-exchange.js';
 import {resolveHeldSelf} from '../interaction-intent.js';
 
 test('西北和西侧回程沿路按 D 均可走回塔下，岔口中央不自动选路',()=>{
@@ -171,6 +173,66 @@ test('看鸟、免费连唤、抚摸和倾听共三拍，读档续接与最后�
   assert.ok(!e.state.dead);
   await act(pet.command);
   assert.ok(e.state.dead);assert.deepEqual(gestureChoices(e.state,pet.command),[]);
+});
+
+test('手持、喙中与地面物品可指示或索取，口头动作免费，不影响箱盖',async()=>{
+  const {e,act}=await arrive();
+  assert.deepEqual(birdChoices(e.state,'examine ruby'),[]);
+  await act('take ruby');e.state.take('bandage');
+  const start=e.serialize();
+  for(const id of ['ruby','bandage']){
+    await e.deserialize(start);
+    const s=e.state,t=s.turns,offer='give '+id+' to roadrunner';
+    assert.match(await act('roadrunner, take '+id),/couldn't reach/);
+    assert.match(await act('ask roadrunner for '+id),/glances/);
+    assert.equal(s.turns,t);
+    assert.match(await act('point at '+id),/glances/);assert.ok(s.carrying(id));
+    await act(offer);
+    const [request,point]=birdChoices(s,offer);
+    assert.match(await act('roadrunner, take '+id),/already has/);
+    assert.equal(s.turns,t+2);
+    assert.match(await act(point.command),/at your feet/);
+    assert.ok(s.inRoom(id));assert.equal(s.turns,t+3);
+    assert.match(await act(request.command),/picks up/);
+    assert.equal(s.turns,t+3);assert.ok(s.inRoom(id));
+  }
+});
+
+test('两种顺序均先松下原物再叼取，投放时走鹃避开披肩，指向比命令多一拍',async()=>{
+  const {e,act}=await arrive();
+  await act('take ruby');e.state.take('bandage');
+  const start=e.serialize(),scene=SCENES.base_of_tower;
+  const player={x:80,y:163,face:'left'};
+  for(const [loose,held] of [['ruby','bandage'],['bandage','ruby']]){
+    for(const mode of ['point','fetch','ask']){
+      await e.deserialize(start);
+      const s=e.state;
+      await act('give '+loose+' to roadrunner');await act('ask roadrunner for '+loose);
+      const offer='give '+held+' to roadrunner';await act(offer);
+      s.setCnt(loose+'_floor_x_'+s.room,81);s.setCnt(loose+'_floor_y_'+s.room,173);
+      s.setCnt('runner_foot_x_'+s.room,49);s.setCnt('runner_foot_y_'+s.room,178);
+      const snapshot=()=>({...s.serialize(),visual:{player,hotspots:getHotspots(s)}});
+      const before=snapshot(),options=birdChoices(s,offer);
+      const cmd=mode==='ask'?'ask roadrunner for '+loose:options.find(o=>o.id==='bird-'+mode+'-'+loose).command;
+      const line=await act(cmd);
+      assert.ok(line.includes('drops the '+held+', picks up the '+loose));
+      assert.equal(s.turns,before.turns+Number(mode==='point'));
+      rememberCompanionDrops(before,s,scene);settleAfterExchange(before,s,scene,player,getHotspots(s));
+      const after=snapshot(),motion=rubyExchange(before,after,cmd);
+      assert.deepEqual(motion.prefix.map(v=>v.id),[held,loose]);
+      const [release,pick]=motion.prefix;
+      assert.ok(Math.hypot(release.at.x-pick.at.x,release.at.y-pick.at.y)>=17);
+      for(const {stand} of [release,pick,motion])
+        assert.ok(Math.abs(stand.x-player.x)>=14||stand.y>=player.y+12);
+      for(const [at,cargo] of [[release.contact-.1,held],[release.contact+.1,null],
+        [pick.contact+.1,loose],[motion.contact+.1,null]])
+        assert.equal(sampleExchange(motion,at).bird.beakItem,cargo);
+      await e.deserialize(e.serialize());
+      assert.ok(e.state.inRoom(held)&&e.state.inRoom(loose));
+      assert.deepEqual(getHotspots(e.state).filter(o=>o.itemId).map(o=>o.drawAt),
+        after.visual.hotspots.filter(o=>o.itemId).map(o=>o.drawAt));
+    }
+  }
 });
 
 test('走鹃等候从回到塔脚开始算，奇数和偶数时刻抵达结果相同',async()=>{

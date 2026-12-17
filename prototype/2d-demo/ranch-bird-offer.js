@@ -42,11 +42,20 @@ function isAvailable(s,id){
 const bothAbsent=bil("Those things aren't here.",'那两样东西都不在这里。');
 const noRuby=bil("You can't see any ruby here.",'这里看不到红宝石。');
 const hasRuby=s=>s.has('ruby')||s.inRoom('ruby')||(follower(s)&&s.itemAt('ruby')===beak);
+const towerItems=['ruby','bandage'];
+const pointTo=id=>({id:'bird-point-'+id,label:'指向'+names[id][1],command:'point at '+id});
+const fetchLoose=id=>[pointTo(id),{id:'bird-fetch-'+id,label:'让它叼取'+names[id][1],command:'roadrunner, take '+id}];
 export function birdChoices(s,input){
   if(s.room==='base_of_tower'){
+    if(s.dead||!follower(s))return [];
+    const loose=towerItems.find(item=>s.inRoom(item)&&input==='examine '+item);
+    if(loose)return fetchLoose(loose);
     const id=cargo(s);
-    if(s.dead||!towerGift(s,id)||!follower(s)||input!=='give '+id+' to roadrunner')return [];
-    return [{id:'bird-request-'+id,label:'开口索回',command:'ask roadrunner for '+id}];
+    if(!towerGift(s,id)||input!=='give '+id+' to roadrunner')return [];
+    const other=towerItems.find(item=>s.inRoom(item));
+    // With two visible objects, name the one on the ground explicitly.
+    return [{id:'bird-request-'+id,label:'开口索回',command:'ask roadrunner for '+id},
+      ...(other?fetchLoose(other):[pointTo(id)])];
   }
   if(s.chapter!=='ranch'||!follower(s))return [];
   const id=cargo(s),bird=input==='examine roadrunner';
@@ -88,7 +97,7 @@ export function gestureChoices(s,input){
   if(s.room==='base_of_tower'){
     // Using the item on the bird still gives it away. Inspecting it in
     // the traveller's own hand is a separate way to get its attention.
-    for(const id of ['ruby','bandage']){
+    for(const id of towerItems){
       if(input==='examine '+id&&s.has(id))
         return [{id:'bird-show-'+id,label:'向走鹃亮出'+names[id][1],command:'show '+id+' to roadrunner'}];
     }
@@ -162,13 +171,18 @@ export function parseRanchBirdOffer(s,raw){
   const t=raw.trim().toLowerCase();
   if(s.room==='base_of_tower'){
     const gesture=parseGesture(t);
-    if(gesture&&(gesture.noun==='roadrunner'||gesture.action==='show'&&isAvailable(s,gesture.noun)))
+    if(gesture&&(gesture.noun==='roadrunner'||gesture.action!=='order'&&isAvailable(s,gesture.noun)))
       return {type:'simple',verb:'ranch_gesture',...gesture};
     if(/^(?:(?:examine|look at) (?:the )?bandage|(?:查看|观察)绷带)$/.test(t)&&isAvailable(s,'bandage'))
       return {type:'simple',verb:'ranch_inspect_gift',noun:'bandage'};
     const request=t.match(/^ask (?:the )?(?:roadrunner|bird) for (?:the )?(ruby|bandage)$/)
       ||t.match(/^向走鹃(?:索要|要回|索回)(红宝石|绷带|布条)$/);
-    if(request&&cargo(s)===itemNames[request[1]])return {type:'simple',verb:'ranch_request',noun:cargo(s)};
+    const order=t.match(/^(?:(?:roadrunner|bird), *|tell (?:the )?roadrunner to )(?:take|get) (?:the )?(ruby|bandage)$/)
+      ||t.match(/^走鹃[，,] *(?:拿|叼取)(红宝石|绷带|布条)$/);
+    if(request||order){
+      const noun=itemNames[(request||order)[1]];
+      if(isAvailable(s,noun))return {type:'simple',verb:'ranch_request',noun,action:order?'order':'ask'};
+    }
   }
   if(s.chapter==='ranch'){
     const fetch=t.match(/^(?:(?:roadrunner|bird), *|tell (?:the )?roadrunner to )(?:take|get) (?:the )?(bandage|binoculars)$/)||t.match(/^走鹃[，,] *(?:拿|叼取)(绷带|望远镜)$/);

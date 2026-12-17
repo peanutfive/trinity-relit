@@ -210,12 +210,16 @@ export function rememberCompanionDrops(before,state,scene){
     const {player,hotspots}=before.visual;
     const bird=hotspots.find(o=>o.id===birdId);
     const occupied=hotspots.filter(o=>o.itemId&&o.itemId!==requested&&state.inRoom(o.itemId));
+    const origin=requested&&hotspots.find(o=>o.itemId===requested);
     for(const id of [requested,prior]){
       if(!id||!state.inRoom(id))continue;
       const point=deliveryPoint(player,scene,occupied,bird);
       state.setCnt(id+'_floor_x_'+state.room,Math.round(point.x));
       state.setCnt(id+'_floor_y_'+state.room,Math.round(point.y));
       occupied.push(point);
+      // The old cargo is released before the bird picks up the new one.
+      // Keep the original pickup spot clear as well as its final position.
+      if(id===requested&&origin&&state.room==='base_of_tower')occupied.push(origin);
     }
     return;
   }

@@ -53,12 +53,24 @@ function atDistance(leg,dist,facing){
   return {x:mix(a.x,b.x,f),y:mix(a.y,b.y,f),stride:d,pose:'run',
     facing:Math.abs(a.x-b.x)<.6?facing:b.x>a.x?'right':'left'};
 }
+function* floorSpots(at,near,pickup,player,offsets){
+  // On the narrow west shoulder a short approach can put the bill and
+  // the object inside the traveller's coat. Prefer the far side there.
+  const obscured=[];
+  for(const dy of offsets)for(const side of [near,-near]){
+    const stand={x:at.x+side*(pickup?11.5:9),y:at.y+(pickup?3:0)+dy};
+    const spot={side,stand,offsetX:0,offsetY:0};
+    if(player&&Math.abs(stand.x-player.x)<14&&stand.y<player.y+12&&stand.y>player.y-60)
+      obscured.push(spot);
+    else yield spot;
+  }
+  yield* obscured;
+}
 function* meetingSpots(player,target,sides,drop,scale){
   // On a broad path both actors keep their feet. On a narrow shoulder the
   // traveller may need to sidestep to make room for the bird's long bill.
   if(drop){
-    for(const dy of [0,-3,3,-6,6])for(const side of sides)
-      yield {side,stand:{x:target.x+side*9,y:target.y+dy},offsetX:0,offsetY:0};
+    yield* floorSpots(target,sides[0],false,scale===1?null:player,[0,-3,3,-6,6]);
     return;
   }
   // The tower uses a larger explorer, but the bird is drawn at world scale.
@@ -76,10 +88,9 @@ function* meetingSpots(player,target,sides,drop,scale){
 
 // At a ground object the traveller stays put. Sample the actual walkable
 // side of the object and reserve enough time for the bill to release or lift.
-function floorVisit(scene,from,at,id,pickup,start){
+function floorVisit(scene,from,at,id,pickup,start,player){
   const near=from.x<at.x?-1:1;
-  for(const dy of [0,3,-3,6,-6])for(const side of [near,-near]){
-    const stand={x:at.x+side*(pickup?11.5:9),y:at.y+(pickup?3:0)+dy};
+  for(const {side,stand} of floorSpots(at,near,pickup,player,[0,3,-3,6,-6])){
     if(isBlocked(scene,stand.x,stand.y))continue;
     const approach=pathTo(scene,from,stand);
     if(!approach)continue;
@@ -186,7 +197,7 @@ export function rubyExchange(before,after,command){
   for(const stop of stops){
     if(!valid(stop.at))return null;
     const visit=stop.basin?basinVisit(scene,current,stop.at,stop.id,ready):
-      floorVisit(scene,current,stop.at,stop.id,stop.pickup,ready);
+      floorVisit(scene,current,stop.at,stop.id,stop.pickup,ready,room==='base_of_tower'?player:null);
     if(!visit)return null;
     prefix.push(visit);current=visit.stand;ready=visit.end;
   }
