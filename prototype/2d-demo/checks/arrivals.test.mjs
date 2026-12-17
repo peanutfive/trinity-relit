@@ -25,7 +25,9 @@ test('相邻房间往返选择对方的真实返回口，包含楼梯与非对�
     const destination=SCENES[exit.target];
     let exits=destination.exits;
     // Wandering ground remembers the actual approach during transfer.
-    if(['tower_southwest_desert','tower_southern_desert','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','highway_western_desert','highway_eastern_desert','southern_dirt_road','southern_foothills','ranch_foothills'].includes(exit.target) && exit.target!==from){
+    if(['tower_southwest_desert','tower_southern_desert','tower_northern_desert','tower_eastern_desert','tower_eastern_foothills',
+      'highway_western_desert','highway_eastern_desert','junction_western_desert','southern_dirt_road',
+      'southern_foothills','ranch_foothills'].includes(exit.target) && exit.target!==from){
       const state=new GameState();state.chapter=scene.chapter;state.room=from;
       roadRooms[from].exits(state)[exit.dir]?.act?.(state,undefined,exit.target);
       state.room=exit.target;state.chapter=destination.chapter;exits=sceneExits(exit.target,state);
@@ -33,7 +35,7 @@ test('相邻房间往返选择对方的真实返回口，包含楼梯与非对�
     const back=exits.filter(value=>value.target===from || value.possibleTargets?.includes(from));
     if(!back.length)continue;
     const arrival=roomArrival(destination,{fromRoom:from,direction:exit.dir,exits});
-    assert.ok(arrival,`${from} ${exit.dir}`);assert.equal(arrival.matched,true);
+    assert.ok(arrival,`${from} ${exit.dir}`);assert.equal(arrival.matched,true,`${from} ${exit.dir} → ${exit.target}`);
     assert.ok(back.some(value=>value.dir===arrival.entrance));
     assert.equal(isBlocked(destination,arrival.x,arrival.y),false,`${from}→${exit.target}`);
     assert.ok(findPath(destination,arrival,destination.spawn).length,`${from}→${exit.target}落点须连通`);

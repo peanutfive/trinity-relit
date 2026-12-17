@@ -582,7 +582,9 @@ function paintDialog() {
   const checkCrater=engine.state.room==='shallow_crater'&&['look down','take spade','drop spade'].includes(lastCommand);
   const checkMill=engine.state.room==='under_windmill'&&player.y>135&&/^(?:look |examine |touch |listen |push |pull )/.test(lastCommand);
   const checkSwimmer=engine.state.room==='underwater'&&player.y>160;
-  if((checkCrater||checkMill||checkSwimmer)&&!flareStage&&!ending.pending){
+  // At the southern edge a refused crossing leaves the player at the marker.
+  const checkSand=['junction_western_desert',ROADSIDE_SHED].includes(engine.state.room)&&player.y>175;
+  if((checkCrater||checkMill||checkSwimmer||checkSand)&&!flareStage&&!ending.pending){
     const stage=$('.stage');
     stage.classList.remove('watching-companion');
     const rect=canvas.getBoundingClientRect(),panel=$('#dialogue').getBoundingClientRect();

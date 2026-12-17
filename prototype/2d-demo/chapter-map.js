@@ -142,7 +142,7 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
         const stairAlias = id==='waterfall' && to==='cemetery' ? 'u'
           : id==='cemetery' && to==='waterfall' ? 'd' : null;
         if(direction===stairAlias)continue;
-        const uncertain=candidates.length>1;
+        const uncertain=candidates.length>1||exit?.mayRefuse;
         const label=stairAlias ? DIRECTIONS[direction]+' / '+DIRECTIONS[stairAlias]
           : DIRECTIONS[direction]+(uncertain?' · 可能抵达':'');
         const doorState=closed?{closed:true,...(exit.closedLabel?{closedLabel:exit.closedLabel}:{})}:{};

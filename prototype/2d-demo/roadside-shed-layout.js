@@ -5,7 +5,7 @@ export const ROADSIDE_SHED_LAYOUT={
     spawn:[204,177],looseAnchor:[216,188],
     // Players can walk along the front and right walls but never across the
     // building footprint. The distant silhouettes belong to the background.
-    walkablePolygons:[[[0,174],[58,174],[121,175],[146,178],[159,174],[169,163],
+    walkablePolygons:[[[0,141],[24,141],[24,174],[58,174],[121,175],[146,178],[159,174],[169,163],
       [169,144],[169,129],[183,125],[197,121],[204,118],[194,113],[184,111],
       [194,108],[208,111],[221,115],[229,119],[229,124],[224,129],[216,136],
       [270,136],[313,139],[371,140],[418,139],[480,136],[480,288],[0,288]]],
@@ -14,12 +14,17 @@ export const ROADSIDE_SHED_LAYOUT={
       [[21,226],[23,218],[38,215],[54,219],[62,225],[56,231],[33,232]],
       [[414,240],[418,232],[436,229],[448,234],[448,241],[437,247],[417,246]],
     ],
-    exitAnchors:{n:[213,120],e:[458,183],se:[367,264]},exitApproaches:{n:[1,-.47],e:[1,0],se:[.85,1]},
+    exitAnchors:{n:[213,120],e:[458,183],se:[367,264],sw:[111,268],w:[15,242],nw:[15,148]},
+    exitApproaches:{n:[1,-.47],e:[1,0],se:[.85,1],sw:[-.85,1],w:[-1,0],nw:[-.32,-1]},
     exitSpans:{n:[[211,121],[216,121]]},
-    exitLabelAnchors:{n:[213,76],e:[410,226]},
+    exitLabelAnchors:{n:[213,76],e:[410,226],nw:[80,72],w:[78,218],sw:[138,268]},
     exitLabels:{e:'向东绕过棚屋',se:'东南 · 南部土路'},
     sourceArrivals:{
       tower_far_south_highway:{x:178,y:135,face:'down',entrance:'n'},
+      junction_western_desert:{x:60,y:247,face:'right',entrance:'w',byDirection:{
+        ne:{x:137,y:241,face:'up',entrance:'sw'},
+        se:{x:15,y:189,face:'down',entrance:'nw'},
+      }},
       southern_dirt_road:{x:338,y:236,face:'up',entrance:'se',byDirection:{
         w:{x:417,y:181,face:'left',entrance:'e'},
       }},

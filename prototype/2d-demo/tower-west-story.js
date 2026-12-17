@@ -1,5 +1,5 @@
 import {mountainOpticsEvents} from './mountain-optics.js';
-import {JUNCTION_WESTERN_DESERT,junctionDesertRoom,junctionDesertFromSouthernFlat} from './junction-western-desert-story.js';
+import {JUNCTION_WESTERN_DESERT,junctionDesertRoom,junctionDesertFromSouthernFlat,uncertainSoutheast} from './junction-western-desert-story.js';
 import {RANCH_FOOTHILLS,ranchFoothillRoom,southboundRidge,SOUTHERN_FOOTHILLS,southernFoothillRoom,handleSouthernFoothills} from './southern-foothills-story.js';
 import {SOUTHERN_DIRT_ROAD,enterSouthernDirtRoad,southernDirtRoadRoom,tracklessSouthDirections} from './southern-dirt-road-story.js';
 import {CROSSROADS_SOUTHERN_DESERT,southernFlatBlocked,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
@@ -139,6 +139,7 @@ export function handleTowerOuterApproach(s,e,cmd){
   if(openGround.has(s.room)){
     const trackless=s.room===CROSSROADS_SOUTHERN_DESERT ? southernFlatBlocked.includes(cmd.dir)
       : s.room===JUNCTION_WESTERN_DESERT ? ['s','sw'].includes(cmd.dir)
+        || (cmd.dir==='se' && uncertainSoutheast(s) && Math.random()<.5)
       : s.room===SOUTHERN_DIRT_ROAD ? tracklessSouthDirections.includes(cmd.dir)
       : s.room===NORTHERN_DESERT ? northRefusals.includes(cmd.dir)
       : s.room===EASTERN_DESERT ? easternRefusals.includes(cmd.dir)

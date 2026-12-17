@@ -39,13 +39,15 @@ const slopePack=process.argv.includes('--slope-pack');
 const dirtLens=process.argv.includes('--dirt-lens');
 const forkLens=process.argv.includes('--fork-lens');
 const shedCorner=process.argv.includes('--shed-corner');
+const shedWest=process.argv.includes('--shed-west');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=shedCorner?join(evidence,'t168-junction-west-recheck',device+'-south-junction-after-three-roads.json')
+  const entry=shedWest?join(evidence,'t326-release',device+'-jeep-departed.json')
+    :shedCorner?join(evidence,'t168-junction-west-recheck',device+'-south-junction-after-three-roads.json')
     :forkLens?join(evidence,'t322-release',device+'-direct-at-fork.json')
     :dirtLens?join(evidence,'t320-release',device+'-slope-entry.json')
     :rimCargo||slopePack?join(evidence,'t316-release',device+'-six-on-shore.json')
@@ -195,6 +197,13 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(shedWest){
+      const {playShedWest}=await import('./browser-shed-west.mjs');
+      await playShedWest({page,touch,entry,load,checkpoint,perform,point,until,state,tick,shot,records,menu,click,
+        late:join(evidence,'t326-release',device+'-behind-shed.json'),
+        old:join(evidence,'t168-junction-west-recheck',device+'-western-desert-w-running.json')});
+      return;
+    }
     if(shedCorner){
       const {playShedCorner}=await import('./browser-shed-corner.mjs');
       await playShedCorner({page,touch,entry,load,checkpoint,perform,point,until,state,tick,shot,records,finishEnding,click,

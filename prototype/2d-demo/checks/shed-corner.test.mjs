@@ -60,6 +60,10 @@ test('the three visible targets are distinct, with follow-ups and free missing o
     ['查看士兵',/steering wheels/],['listen to jeeps',/idling engines.*steps into view/s]])
     assert.match(await step(g,cmd),phrase);
   assert.equal(shedView(g.state).man,true);
+  const loaded=await restore(g.serialize()),lines=[];
+  loaded.ui.text=text=>lines.push(text);
+  loaded.describeRoom();
+  assert.match(lines.join(''),/standing just inside/);
   const old=g.serialize();delete old.state.counters.desert_clock_arrival_turn;
   const legacy=await restore(old);
   assert.doesNotMatch(await step(legacy,'look'),/thin man|pear-shaped/);
@@ -94,6 +98,9 @@ test('the drivers leave at the second announcement, including when it falls on a
   assert.match(await step(g,'wait'),/pipe.*Minus two minutes.*hurry out/s);
   assert.equal(shedView(g.state).drivers,false);
   const later=await restore(g.serialize());
+  const description=[];
+  later.ui.text=text=>description.push(text);later.describeRoom();
+  assert.doesNotMatch(description.join(''),/manned by/);
   assert.match(await step(later,'examine soldiers'),/in the trenches.*disappears/s);
   assert.doesNotMatch(await step(later,'look'),/manned by|thin man/);
   const again=await restore(before);

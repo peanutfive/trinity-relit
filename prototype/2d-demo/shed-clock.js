@@ -5,6 +5,7 @@ const origin=s=>s.counters?.desert_clock_arrival_turn;
 const bil=(en,cn)=>en+'\n\n'+cn;
 const entered='shed_entrance_seen';
 const departed='shed_jeep_departed';
+const changed='shed_last_change';
 const flag=(s,key)=>s.hasFlag?.(key)??s.flags?.includes?.(key);
 const beats=[
   bil("A thin man steps into view, standing just inside the shelter's entrance.",'一个瘦削的男人走了出来，站在掩体入口内侧。'),
@@ -30,8 +31,9 @@ export function shedView(s,turn=s.turns){
   return {man:pose>=0&&pose<4,pose,drivers:n===null||n<117,departed:!!flag(s,departed)};
 }
 export function shelterDescription(s){
-  // The room is described before the current move's incidental action.
-  const view=shedView(s,s.turns-1);
+  // Arrival text precedes incidental actions. A restored game has already
+  // reported this turn's entrances and departures, so show the result.
+  const view=shedView(s,s.counters?.[changed]===s.turns?s.turns:s.turns-1);
   const presence=view.drivers?
     "Several jeeps, manned by nervous GIs, are parked around the shelter's open entrance.":
     "Several jeeps are parked around the shelter's open entrance.";
@@ -62,6 +64,7 @@ export function shedBeats(s,e,start,end){
   if(s.room!==room||!Number.isSafeInteger(origin(s)))return;
   for(let turn=start+1;turn<=end;turn++){
     const n=elapsed(s,turn),pose=phase(n);
+    if(pose===0||pose===4||n===117)s.setCnt(changed,turn);
     if(beats[pose]){
       e.print(pose===0&&s.hasFlag(entered)?returns:beats[pose]);
       s.setFlag(entered);

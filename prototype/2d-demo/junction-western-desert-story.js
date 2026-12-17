@@ -4,12 +4,16 @@ export const JUNCTION_WESTERN_DESERT='junction_western_desert';
 const junction='tower_far_south_highway',bend='tower_crossroads_highway',crossing='tower_desert_crossroads';
 const originCounter='junction_western_desert_origin';
 const southernFlat='crossroads_southern_desert';
-const approaches=[null,junction,bend,crossing,southernFlat];
+// Save files store the index. Always append a newly connected approach.
+const shed='tower_roadside_shed';
+const approaches=[null,junction,bend,crossing,southernFlat,shed];
+const originOf=s=>approaches[s.counters?.[originCounter]];
+export const uncertainSoutheast=s=>originOf(s)!==shed;
 
 export const junctionDesertEntrance={
   to:JUNCTION_WESTERN_DESERT, walkTurns:20, canRun:true,
   text:'You amble for several minutes.\n\n你缓步走了几分钟。',
-  act(s){s.setCnt(originCounter,approaches.indexOf(s.room));},
+  act(s){s.setCnt(originCounter,Math.max(0,approaches.indexOf(s.room)));},
 };
 
 // Approaching across sand takes longer than leaving a paved road.
@@ -26,9 +30,11 @@ export function junctionDesertRoom(horizonEvents,refusal){
     desc:()=>'Empty tracts of desert surround you on every side.\n\n四面望去，尽是空旷的荒漠。',
     exits(s){
       // Even a save missing its approach must have a way out on foot.
-      const origin=approaches[s.counters?.[originCounter]];
-      const east=returnRoad([junction,bend],origin);
-      return {n:returnRoad([bend,crossing],origin),ne:east,e:east,s:trackless,sw:trackless};
+      const origin=originOf(s);
+      const toShed={to:shed,walkTurns:30,canRun:true,text:'You walk for several minutes.\n\n你走了几分钟。'};
+      const east=origin===shed?toShed:returnRoad([junction,bend],origin);
+      return {n:returnRoad([bend,crossing],origin),ne:east,e:east,
+        se:{...toShed,mayRefuse:uncertainSoutheast(s)},s:trackless,sw:trackless};
     },
     events:highwayDesertEvents(JUNCTION_WESTERN_DESERT,null,horizonEvents),
   };

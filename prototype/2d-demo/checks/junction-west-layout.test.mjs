@@ -35,6 +35,20 @@ test('岔口西与西南两处路缘分开，分别进入荒地的东和东北�
   }
 });
 
+test('棚后西面三条路与荒地东面三条路均能走到，返程落在各自的入口',()=>{
+  const shed='tower_roadside_shed';
+  const routes=[['sw','ne',[351,142],[137,241]],['w','e',[423,140],[60,247]],['nw','se',[365,239],[15,189]]];
+  for(const [out,entry,feet] of routes){
+    for(const [side,back,,returnFeet] of routes){
+      const state=new GameState();state.chapter='desert';state.room=shed;
+      arrivalsFit(state,shed,out,flat,entry,feet);
+      arrivalsFit(state,flat,back,shed,side,returnFeet);
+    }
+  }
+  assert.ok(isSegmentWalkable(SCENES[shed],[15,189],[15,148]));
+  assert.ok(isBlocked(SCENES[shed],31,146));
+});
+
 test('荒地的远塔及山脊可以从脚下查看，砾石带通向边界，成簇巨石挡住脚步',()=>{
   const state=new GameState();state.chapter='desert';state.room=road;
   DESERT_ROOMS[road].exits(state).w.act?.(state,undefined,flat);state.room=flat;

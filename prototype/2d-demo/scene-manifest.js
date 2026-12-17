@@ -218,7 +218,7 @@ export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
     const locked=typeof value==='object'&&value.when?!value.when(state):false;
     const approach=scene.exitApproaches?.[artDir];
     const span=scene.exitSpans?.[artDir];
-    const place = value?.possibleTargets?.length>1
+    const place = value?.possibleTargets?.length>1||value?.mayRefuse
       ? (scene.forkLabel || '荒漠深处')
       : SCENES[target].chapter === 'desert' ? desertLabels[target] : null;
     const command=scene.passageVisuals?.[artDir]?.command || (roomId==='herb_garden' && dir==='in'?'enter white door':null);

@@ -1,4 +1,5 @@
 import {enterSouthernDirtRoad} from './southern-dirt-road-story.js';
+import {junctionDesertEntrance} from './junction-western-desert-story.js';
 import {shelterDescription,enterShed,shedView} from './shed-clock.js';
 export const ROADSIDE_SHED='tower_roadside_shed';
 
@@ -76,6 +77,7 @@ export function roadsideShedRoom(northExit,roadEvents){
       e:{...enterSouthernDirtRoad(ROADSIDE_SHED),walkTurns:1,
         text:'You slip quietly around the back of the shed.\n\n你悄悄绕过了储物棚。'},
       se:enterSouthernDirtRoad(ROADSIDE_SHED),
+      sw:junctionDesertEntrance,w:junctionDesertEntrance,nw:junctionDesertEntrance,
     }),
     events:[...details,...roadEvents,
       {id:'roadside_shed_structure',match:{verb:['examine'],noun:['shed','storage shed','棚屋','储物棚','铁皮棚']},
