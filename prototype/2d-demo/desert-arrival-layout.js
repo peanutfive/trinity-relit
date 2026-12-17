@@ -68,6 +68,11 @@ export const DESERT_ARRIVAL_LAYOUT = {
   shallow_crater: {
     chapter: 'desert', objectId: 456, image: './assets/desert-shallow-crater-v5.webp',
     spawn: [232,169], looseAnchor: [238,177],
+    lookouts:{
+      crater:{label:'浅坑',approach:[168,154],faceAt:[165,117],
+        points:[[115,117],[143,103],[187,97],[211,102],[218,116],[185,130],[139,139],[116,134]]},
+      tower:{approach:[112,163],faceAt:[112,39],points:[[105,12],[119,12],[121,49],[103,49]]}
+    },
     sourceArrivals: {
       islet: {x:222,y:174,face:'right',entrance:'door'},
       sand_bar: {x:222,y:174,face:'right',entrance:'door'},

@@ -56,6 +56,8 @@ import {bulbChoices} from './shack-bulb.js';
 import {ropeChoices} from './shack-rope.js';
 import {landingChoices} from './tower-landing.js';
 import {towerRoadChoices} from './tower-roads.js';
+import {craterChoices,craterSlope,craterReturnMarker} from './shallow-crater.js';
+import {drawShallowCrater,craterSearchPose} from './shallow-crater-art.js';
 import {drawLanding} from './tower-landing-art.js';
 import {drawFrame} from './tower-frame-art.js';
 import {drawTangle,ropeMotion} from './shack-rope-art.js';
@@ -290,6 +292,7 @@ let dialogSource = '';
 let dialogActions = [];
 let inventoryOpen = false;
 let clock = 0;
+let craterSearchStart=-Infinity;
 let eastGateSwing = null;
 let coconutBreak=null;
 let coconutTossTime=-Infinity;
@@ -628,6 +631,10 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   }
   const travelDirection = runningHeading(input) ? engine.parser.parse(input)?.dir : input;
   lastCommand=input;
+  if(engine.state.room==='shallow_crater'&&input==='search crater'){
+    craterSearchStart=clock;
+    animateAction('inspect');
+  }
   busy = true;
   const before = gameSnapshot();
   const iceAction=before.room==='ice_cavern'?icicleAction(engine.state,engine.parser.parse(input)):null;
@@ -848,7 +855,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
       const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices];
+        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
@@ -1480,9 +1487,12 @@ function update(dt) {
   // A movement input wins over a previously queued click, even on the frame
   // when the old object has just entered reach.
   if(dx||dy){walkPath=[];walkTarget=null;walkExit=null;runToExit=false;}
-  if(dx&&!dy&&engine.state.room==='tower_platform')dy=platformSlope(player.x,dx);
-  const footSlope=dx&&!dy&&engine.state.room==='base_of_tower'?towerFootSlope(player.x,player.y,dx):0;
-  if(footSlope)dy=footSlope;
+  const alongRoad=dx&&!dy;
+  if(alongRoad){
+    if(engine.state.room==='tower_platform')dy=platformSlope(player.x,dx);
+    if(engine.state.room==='base_of_tower')dy=towerFootSlope(player.x,player.y,dx);
+    if(engine.state.room==='shallow_crater')dy=craterSlope(player.x,player.y,dx);
+  }
   if(canWalk&&walkTarget){
     const target=pendingObject();
     if(target&&withinReach(player,target,1)){walkPath=[];walkTarget=null;interactWith(target);return;}
@@ -1508,7 +1518,7 @@ function update(dt) {
     const step = stride / Math.hypot(dx, dy);
     const nx = reachCorner ? walkPath[0][0] : player.x + dx * step;
     const ny = reachCorner ? walkPath[0][1] : player.y + dy * step;
-    if((walkPath.length||footSlope||engine.state.room==='tower_platform')&&!solid(nx,ny)){player.x=nx;player.y=ny;}
+    if((walkPath.length||(alongRoad&&dy)||engine.state.room==='tower_platform')&&!solid(nx,ny)){player.x=nx;player.y=ny;}
     else {
       if (!solid(nx, player.y)) player.x = nx;
       if (!solid(player.x, ny)) player.y = ny;
@@ -1562,9 +1572,10 @@ function visibleRouteMarker() {
   if (reviewRoutes || !canMovePlayer() || darkArbor() || darkTunnel(engine.state)) return null;
   const routes = exits();
   let route = null, exit = null, bestDistance = Infinity;
+  const returnDir=engine.state.room==='shallow_crater'?craterReturnMarker(scenes.shallow_crater,player):null;
   for (const candidate of routes) {
     if (candidate.interactionOnly) continue;
-    const distance = exitDistance(candidate, player);
+    const distance = candidate.dir===returnDir?0:exitDistance(candidate,player);
     if (distance >= 55 || distance >= bestDistance) continue;
     exit = candidate;
     route = {...candidate,...nearestExitPoint(candidate,player)};
@@ -1675,7 +1686,13 @@ function render() {
     drawTangle(ctx,preferences.video.effects?tangleMotion:null,clock);
     drawBulb(ctx,currentBulb(renderState),propImage(scenes.shack.background.image));
   }
-  if(renderRoom==='shallow_crater')drawCraterDawn(ctx,renderState);
+  const searchAge=renderRoom==='shallow_crater'&&preferences.video.effects&&pages.length&&!crossing&&
+    !ending.open&&lastCommand==='search crater'?clock-craterSearchStart:-1;
+  const searchPose=craterSearchPose(player,searchAge);
+  if(renderRoom==='shallow_crater'){
+    drawShallowCrater(ctx,searchAge-.57);
+    drawCraterDawn(ctx,renderState);
+  }
   drawRanchWindow(ctx,renderRoom);
   if(renderRoom==='assembly_room')paintTable(ctx,engine.state,drawStoryProp,story.currentEvent==='ranch_paper_roll'?story.elapsed:null);
   drawHallwayAir(ctx,renderRoom,clock,preferences.video.effects);
@@ -1805,7 +1822,7 @@ function render() {
     if(metal)actors.push({y:metal.y+.1,draw:()=>drawMetalCoolingSteam(ctx,metal.x,metal.y,clock-metalCoolingTime)});
   }
   if (!story.hidePlayer&&!inPram&&renderRoom!==JEEP_CABIN) {
-    actors.push({y:player.y,draw:()=>{
+    actors.push({y:player.y+(searchPose?.offsetY??0),draw:()=>{
       const time=preferences.video.effects?clock:0;
       // The binoculars take the traveller's viewpoint. Fade the outside
       // silhouette as the lens rises so it cannot be seen through itself.
@@ -1821,7 +1838,7 @@ function render() {
         renderOrbitPlayer(ctx,orbitalPose(contactProgress),time,{enclosed:!orbit.modern || orbit.frozen});
       }else{
         const animation=animationState();
-        animation.sceneScale=playerSceneScale(renderRoom,player.y);
+        animation.sceneScale=playerSceneScale(renderRoom,player.y+(searchPose?.offsetY??0));
         animation.costumeAtlas=costumeAtlas;
         const film=giantFilmView(renderState);
         if(film.inDish){
@@ -1830,10 +1847,10 @@ function render() {
           drawActor(ctx,x,y-5,'#bca071',player.face,0,false,animation);
           ctx.restore();
         }else{
-          const exchange=story.actorVisuals?.exchangeHero;
+          const exchange=searchPose??story.actorVisuals?.exchangeHero;
           if(exchange)Object.assign(animation,exchange);
           drawActor(ctx,player.x+(exchange?.offsetX??0),player.y+(exchange?.offsetY??0),
-            '#bca071',exchange?.face??player.face,story.currentEvent==='ranch_closet_escape'?story.elapsed*20:player.walk,false,animation);
+            '#bca071',exchange?.face??player.face,story.currentEvent==='ranch_closet_escape'?story.elapsed*20:(searchPose?.walk??player.walk),false,animation);
           if(film.wrapped)renderTravelFilm(ctx,player,film.age);
         }
       }

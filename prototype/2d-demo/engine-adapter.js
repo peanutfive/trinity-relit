@@ -55,6 +55,7 @@ import {parseBulb,handleBulb} from './shack-bulb.js';
 import {parseShackRope} from './shack-rope.js';
 import {parseTowerView} from './tower-landing.js';
 import {towerRoadView} from './tower-roads.js';
+import {parseCrater} from './shallow-crater.js';
 import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation,floorDescription} from './ranch-bedroom-observation.js';
 import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
 import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
@@ -111,7 +112,7 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
-    const fixture=parseTowerView(state,text)||parseBulb(state,text)||parseShackRope(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
+    const fixture=parseCrater(state,text)||parseTowerView(state,text)||parseBulb(state,text)||parseShackRope(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
       ||parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
     if(fixture)return fixture;
     const heading = runningHeading(text);
@@ -308,7 +309,7 @@ class ExplorationEngine extends GameEngine {
 
   async _runCommandTurn(command) {
     if(!command)return false;
-    if(command.verb==='tower_missing'){this.print(command.reply);return true;}
+    if(command.verb==='tower_missing'||command.verb==='crater_missing'){this.print(command.reply);return true;}
     const state = this.state;
     const missingTool=freeWorkbench(state,command);
     if(command.verb==='cupboard_action'&&command.action==='missing'){
@@ -509,7 +510,7 @@ class ExplorationEngine extends GameEngine {
 
   async _handleAction(command) {
     if(handleBulb(this.state,this,command))return true;
-    if(command.verb==='tower_view'){this.print(command.reply);return true;}
+    if(command.verb==='tower_view'||command.verb==='crater_view'){this.print(command.reply);return true;}
     if(command.verb==='case_view'){this.print(caseDescription(this.state,command.action));return true;}
     if(handleCupboard(this.state,this,command))return true;
     if(handleWorkbench(this.state,this,command))return true;

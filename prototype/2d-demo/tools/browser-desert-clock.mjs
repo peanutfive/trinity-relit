@@ -19,13 +19,15 @@ const towerRail=process.argv.includes('--tower-rail');
 const landingCables=process.argv.includes('--landing-cables');
 const towerFrame=process.argv.includes('--tower-frame');
 const towerRoads=process.argv.includes('--tower-roads');
+const shallowCrater=process.argv.includes('--shallow-crater');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=towerRoads?join(evidence,'t284-final',device+'-after-hanging-ropes.json')
+  const entry=shallowCrater?join(evidence,'t286-roads',device+'-from-tower.json')
+    :towerRoads?join(evidence,'t284-final',device+'-after-hanging-ropes.json')
     :towerFrame?join(evidence,'t282-accepted',device+'-after-cables-foot.json')
     :landingCables?join(evidence,'t274-bird','tower-landing-played.json')
     :towerRail?join(evidence,'t272-accepted',device+'-tower_platform-3.json')
@@ -156,6 +158,12 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(shallowCrater){
+      const {playShallowCrater}=await import('./browser-shallow-crater.mjs');
+      await playShallowCrater({page,touch,entry,load,checkpoint,perform,road,point,until,click,state,tick,shot,records,menu,finishEnding,
+        late:join(evidence,'t286-roads',device+'-last-crater.json')});
+      return;
+    }
     if(towerRoads){
       const {playTowerRoads}=await import('./browser-tower-roads.mjs');
       await playTowerRoads({page,touch,entry,load,checkpoint,perform,road,point,until,click,state,tick,shot,records,menu,finishEnding,

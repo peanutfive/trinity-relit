@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T287、T288。t269-reclimb/shallow-crater-check.json、shallow-crater-views.json 核实浅坑原文与方向。修复西北来路标成塔南、按 D 无法走出弯道，给远塔增加侧光。t287t288-audit-verified 和 t288-accepted 桌面各 27 条，触屏各 25 条。搜寻时 0.93 秒在坑内弯腰，2.10 秒已回到路上。t288-roads 桌面 36 条、触屏 34 条。二维 1211 项，仓库 95 项，章节及 149 场景 362 热点 586 出口通过，出口真值仍有旧 42 项差异。下一批由 t288-accepted 的 after-search 第 264 回合及 last-search 第 335 回合接续，记录在 t269-reclimb/crater-spade-time.json 与 crater-spade-floor.json。
+
 2026-12-18，T285、T286。t269-reclimb/base-lines-check.json、base-line-ambiguity.json 与 base-road-views.json 核对时钟。t285t286-audit-first 和 t286-roads 桌面各 36 条、触屏各 34 条，t286-frame 两端各 31 条。西北回程长按 D 可一直进岔口；第 333 回合从浅坑返程遇到时限，恢复在 05:29。二维 1207 项、仓库 95 项、章节和 149 场景 360 热点 586 出口通过，出口真值仍有旧 42 项差异。下一批由 t286-roads/from-tower 第 262 回合与 last-crater 第 333 回合接续。原版 t269-reclimb/shallow-crater-check.json 中浅坑的环顾和向西北看指向塔底，但单独查看公路写了东北，导航以真实往返为准。到达后路牌先显示塔南，需修正。
 
 2026-12-18，T283、T284。原版 t269-reclimb/base-details.json、base-returns.json。t283t284-audit-verified、t284-final 桌面及触屏各 31 条，t284-case 各 27 条。修复西北回程路标遮脸、北路牌挡住角色和西侧斜路按键卡边。二维 1205 项、仓库 95 项、章节及 149 场景 359 热点 586 出口通过，真值仍有旧 42 项偏差。下一批由 t284-final/after-hanging-ropes 第 230 回合及 tower-path-return 第 271 回合接续，原版记录在 t269-reclimb/base-lines-check.json 和 base-road-views.json。
