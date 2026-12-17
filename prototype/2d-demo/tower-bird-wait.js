@@ -28,6 +28,12 @@ export function birdWaitReply(s,elapsed){
   const [en,cn]=cues[Math.floor(steps/2)%cues.length];
   return 'Time passes. The roadrunner '+en+'\n\n时间流逝。走鹃'+cn;
 }
+export function towerHandoffReply(s,text){
+  if(!here(s)||s.cnt(key)%2===0)return text;
+  const [en,cn]=cues[Math.floor(s.cnt(key)/2)%cues.length];
+  const [action,translation]=text.split('\n\n');
+  return action+' The roadrunner '+en+'\n\n'+translation+'走鹃'+cn;
+}
 
 // The bird's feet and beak cargo stay attached during the short call.
 export function birdWaitPose(line,elapsed){

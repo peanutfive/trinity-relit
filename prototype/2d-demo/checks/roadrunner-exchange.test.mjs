@@ -4,6 +4,7 @@ import {rubyExchange,sampleExchange} from '../roadrunner-exchange.js';
 import {drawRoadrunner,drawRoadrunnerRuby,drawExchangeItem} from '../roadrunner-art.js';
 import {SCENES} from '../scene-manifest.js';
 import {isSegmentWalkable} from '../world.js';
+import {shackRouteCharacterScale} from '../shack-route-layout.js';
 
 const room='south_reservoir',beak='roadrunner_beak';
 const commands={give:'give ruby to roadrunner',drop:'ask roadrunner for ruby',take:'take ruby from roadrunner'};
@@ -12,6 +13,26 @@ function snap(ruby,turns,objects=[]){
   return {chapter:'ranch',room,turns,itemLoc:{ruby},visual:{effects:true,player:{x:252,y:157,face:'left'},
     hotspots:[{id:'companion:roadrunner',kind:'companion_bird',x:294,y:150,drawAt:[282,150]},...objects]}};
 }
+test('塔脚交接按旅客实际大小对齐左右手指和鸟喙，窄段可换到另一边',()=>{
+  for(const [x,y,side,face] of [[62,173,1,'right'],[222,199,-1,'left'],[89,170,-1,'right']]){
+    const before={room:'base_of_tower',chapter:'desert',itemLoc:{ruby:'inventory',shroud:'worn'},
+      visual:{player:{x,y},hotspots:[{kind:'companion_bird',x:x+15*side,y}]}};
+    const after={...before,itemLoc:{ruby:beak,shroud:'worn'}};
+    for(const [a,b,cmd] of [[before,after,'give'],[after,before,'take']]){
+      const m=rubyExchange(a,b,commands[cmd]);
+      assert.equal(m.heroFace,face);
+      const reach=12.65*shackRouteCharacterScale(before.room,y);
+      assert.ok(Math.abs(Math.abs(m.hand.x-x-m.offsetX)-reach)<.1);
+      assert.equal(Math.abs(m.stand.x-m.hand.x),11.5);
+      const frame=sampleExchange(m,m.contact+(cmd==='take'?.03:-.03));
+      assert.equal(frame.props.length,1);
+      assert.ok(!frame.bird.carrying);
+      assert.ok(Math.hypot(frame.ruby.x-m.hand.x,frame.ruby.y-m.hand.y)<.1);
+      for(const leg of [m.approach,m.retreat])for(let n=1;n<leg.path.length;n++)
+        assert.ok(isSegmentWalkable(SCENES.base_of_tower,leg.path[n-1],leg.path[n]));
+    }
+  }
+});
 for(const [mode,old,next] of [['give','inventory',beak],['take',beak,'inventory'],['drop',beak,room]]){
   test(mode+' 只使用实景脚点：靠近、转喙交接并回到原脚点；手、喙、地面各阶段宝石唯一',()=>{
     const before=snap(old,8),after=snap(next,mode==='drop'?8:9,mode==='drop'?[ground]:[]);

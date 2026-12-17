@@ -1,7 +1,8 @@
 import {bandageDescription} from './reservoir-salvage.js';
-import {birdGifts,carriedByRoadrunner as cargo,roadrunnerView} from './roadrunner-story.js';
+import {birdGifts,carriedByRoadrunner as cargo,roadrunnerView,towerGift} from './roadrunner-story.js';
 import {deadLemmingItem} from './ranch-carry-story.js';
 import {closetView} from './ranch-closet-story.js';
+import {towerHandoffReply} from './tower-bird-wait.js';
 
 const bil=(en,cn)=>en+'\n\n'+cn;
 const body='dead_lemming',beak='roadrunner_beak';
@@ -42,6 +43,11 @@ const bothAbsent=bil("Those things aren't here.",'那两样东西都不在这里
 const noRuby=bil("You can't see any ruby here.",'这里看不到红宝石。');
 const hasRuby=s=>s.has('ruby')||s.inRoom('ruby')||(follower(s)&&s.itemAt('ruby')===beak);
 export function birdChoices(s,input){
+  if(s.room==='base_of_tower'){
+    const id=cargo(s);
+    if(s.dead||!towerGift(s,id)||!follower(s)||input!=='give '+id+' to roadrunner')return [];
+    return [{id:'bird-request-'+id,label:'开口索回',command:'ask roadrunner for '+id}];
+  }
   if(s.chapter!=='ranch'||!follower(s))return [];
   const id=cargo(s),bird=input==='examine roadrunner';
   if(!bird&&!(birdGifts.includes(id)&&input==='examine '+names[id][0]))return [];
@@ -143,6 +149,11 @@ export function requestFromBird(s,e,cmd){
 export function parseRanchBirdOffer(s,raw){
   if(!area(s))return null;
   const t=raw.trim().toLowerCase();
+  if(s.room==='base_of_tower'){
+    const request=t.match(/^ask (?:the )?(?:roadrunner|bird) for (?:the )?(ruby|bandage)$/)
+      ||t.match(/^向走鹃(?:索要|要回|索回)(红宝石|绷带|布条)$/);
+    if(request&&cargo(s)===itemNames[request[1]])return {type:'simple',verb:'ranch_request',noun:cargo(s)};
+  }
   if(s.chapter==='ranch'){
     const fetch=t.match(/^(?:(?:roadrunner|bird), *|tell (?:the )?roadrunner to )(?:take|get) (?:the )?(bandage|binoculars)$/)||t.match(/^走鹃[，,] *(?:拿|叼取)(绷带|望远镜)$/);
     const clothHere=['bathroom','nw_room'].includes(s.room)&&(inBasin(s,'bandage')||s.inRoom('bandage')||s.carrying('bandage')||s.inPocket('bandage')||cargo(s)==='bandage');
@@ -174,7 +185,7 @@ export function parseRanchBirdOffer(s,raw){
     }
     if(noun!==body&&noun2!=='roadrunner')return null;
     const byDog=s.room==='desert_blockhouse'&&['ruby','bandage'].includes(noun);
-    if(noun!==body&&s.chapter!=='ranch'&&!byDog&&!(cargo(s)===body&&['ruby','credit_card'].includes(noun)))return null;
+    if(noun!==body&&s.chapter!=='ranch'&&!towerGift(s,noun)&&!byDog&&!(cargo(s)===body&&['ruby','credit_card'].includes(noun)))return null;
     if(noun2==='snake'&&!['assembly_room','front_deck'].includes(s.room))return null;
     return {type:'compound',verb:'ranch_offer',noun,noun2};
   }
@@ -294,13 +305,13 @@ export function handleRanchBirdOffer(s,e,cmd){
   if(cmd.verb==='ranch_reclaim'){
     const [name,cn]=names[cmd.noun];
     if(s.carryCount()>=8)e.print(bil("You're holding too much already.",'你手里已经拿了太多东西。'));
-    else{s.take(cmd.noun);e.print(bil('You take the '+name+' from the roadrunner.','你从走鹃喙中取回'+cn+'。'));}
+    else{s.take(cmd.noun);e.print(towerHandoffReply(s,bil('You take the '+name+' from the roadrunner.','你从走鹃喙中取回'+cn+'。')));}
     return true;
   }
   if(cmd.verb!=='ranch_offer')return false;
   const id=cmd.noun,[name,cn]=names[id];
   if(id===body&&s.itemAt(body)==='cage'){e.print(inCage);return true;}
-  if(s.room==='desert_blockhouse'&&id==='bandage'&&s.wearing(id)){
+  if((s.room==='desert_blockhouse'||towerGift(s,id))&&id==='bandage'&&s.wearing(id)){
     s.take(id);e.print(bil('[taking off the bandage first]','[先解下绷带]'));
   }
   if(s.inPocket(id)){
@@ -314,7 +325,7 @@ export function handleRanchBirdOffer(s,e,cmd){
   if(previous)s.drop(previous);
   s.moveItem(id,beak);
   const change=previous?'drops the '+names[previous][0]+' and snatches':'snatches';
-  e.print(bil('The roadrunner '+change+' the '+name+' away from you with its beak.',
-    '走鹃'+(previous?'松开'+names[previous][1]+'，':'')+'用喙从你手里叼走了'+cn+'。'));
+  e.print(towerHandoffReply(s,bil('The roadrunner '+change+' the '+name+' away from you with its beak.',
+    '走鹃'+(previous?'松开'+names[previous][1]+'，':'')+'用喙从你手里叼走了'+cn+'。')));
   return true;
 }

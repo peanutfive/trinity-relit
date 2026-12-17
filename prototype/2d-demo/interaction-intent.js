@@ -1,4 +1,4 @@
-import {birdGifts} from './roadrunner-story.js';
+import {birdGifts,towerGift} from './roadrunner-story.js';
 import {pipeCommand} from './kitchen-pipes.js';
 import {coconutToolCommand} from './coconut-controls.js';
 import {lanternSwitchCommand} from './lantern-story.js';
@@ -48,7 +48,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.id==='south_bog:log')return seen?find('move log'):find('examine log');
   if(object.kind==='companion_bird'){
     const beakItem=object.visualOptions?.beakItem;
-    const gift=heldItem==='dead_lemming'||(state.chapter==='ranch'&&birdGifts.includes(heldItem)) || ((state.room==='front_deck'||beakItem==='dead_lemming') && ['ruby','credit_card'].includes(heldItem));
+    const gift=towerGift(state,heldItem)||heldItem==='dead_lemming'||(state.chapter==='ranch'&&birdGifts.includes(heldItem)) || ((state.room==='front_deck'||beakItem==='dead_lemming') && ['ruby','credit_card'].includes(heldItem));
     if(gift && ['ranch','desert'].includes(state.chapter) && state.has(heldItem))return 'give '+ITEMS[heldItem].aliases[0]+' to roadrunner';
     if(heldItem==='binoculars')return 'look at roadrunner through binoculars';
     if(birdGifts.includes(beakItem)&&state.chapter==='ranch')return 'examine roadrunner';

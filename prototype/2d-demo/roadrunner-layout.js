@@ -111,7 +111,7 @@ function fetched(before,state){
 // F can be pressed on the exact footprint of the bird. After the exchange,
 // leave enough space to distinguish it from the traveller and the gifts.
 export function settleAfterExchange(before,state,scene,player,objects,showing=false){
-  if(before.room!==state.room||state.chapter!=='ranch')return;
+  if(before.room!==state.room||(state.chapter!=='ranch'&&state.room!=='base_of_tower'))return;
   if(!showing&&carriedByRoadrunner(before)===carriedByRoadrunner(state)&&!fetched(before,state))return;
   const bird=objects.find(o=>o.id===birdId);
   if(!bird)return;
@@ -204,7 +204,7 @@ function deliveryPoint(player,scene,occupied,bird){
 export function rememberCompanionDrops(before,state,scene){
   if(state.room==='underwater')return;
   const requested=fetched(before,state),prior=carriedByRoadrunner(before);
-  if(requested||(prior&&state.inRoom(prior)&&state.chapter==='ranch')){
+  if(requested||(prior&&state.inRoom(prior)&&(state.chapter==='ranch'||state.room==='base_of_tower'))){
     // Re-fetching an object changes its position even though its room ID
     // stays the same. Reserve both footprints in this single command.
     const {player,hotspots}=before.visual;

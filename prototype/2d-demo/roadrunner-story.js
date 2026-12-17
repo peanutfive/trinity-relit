@@ -4,6 +4,7 @@ import {pickupTooHeavy} from './item-mass.js';
 export const TOWER_RUBY_BOX = 'tower_ruby_box';
 const beak = 'roadrunner_beak';
 export const birdGifts=['ruby','bandage','credit_card'];
+export const towerGift=(s,id)=>s.room==='base_of_tower'&&(id==='ruby'||id==='bandage');
 export const carriedByRoadrunner=s=>[...birdGifts,'dead_lemming'].find(id=>s.itemLoc?.[id]===beak);
 const version = 'roadrunner_story';
 const crossed = 'roadrunner_entered_white_door';

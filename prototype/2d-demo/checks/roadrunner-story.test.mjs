@@ -3,6 +3,9 @@ import test from 'node:test';
 import {createPrologueSession} from '../engine-adapter.js';
 import {setShadowSymbol} from '../islet-shadow.js';
 import {roadrunnerView,TOWER_RUBY_BOX} from '../roadrunner-story.js';
+import {getHotspots} from '../interaction-catalog.js';
+import {resolveInteraction} from '../interaction-intent.js';
+import {birdChoices} from '../ranch-bird-offer.js';
 
 function game() {
   const messages=[];
@@ -32,6 +35,55 @@ async function tower() {
   assert.match(await g.input('d'),/deposits the ruby on the box/);
   return g;
 }
+test('塔脚递出红宝石或绷带，读档后伸手取回用一拍，开口索回落在脚边且不耗时',async()=>{
+  const g=await tower();
+  await g.input('take ruby');g.s().take('bandage');
+  // Return with both gifts just as in the west road browser route.
+  await g.input('run w');await g.input('run e');
+  assert.equal(g.s().room,'base_of_tower');
+  const start=g.s().turns,score=g.s().score;
+  const bird=r=>getHotspots(r.s()).find(o=>o.kind==='companion_bird');
+  for(const id of ['ruby','bandage']){
+    const r=await restore(g),held={heldItem:id};
+    const cmd=resolveInteraction(r.s(),bird(r),held);
+    assert.equal(cmd,'give '+id+' to roadrunner');
+    assert.match(await r.input(cmd),/snatches/);
+    assert.equal(r.s().turns,start+1);assert.equal(r.s().score,score);
+    const back=await restore(r),runner=bird(back);
+    assert.equal(runner.visualOptions.beakItem,id);
+    assert.ok(!back.s().has(id)&&!back.s().inRoom(id));
+    const take=resolveInteraction(back.s(),runner);
+    assert.equal(take,'take '+id+' from roadrunner');
+    assert.match(await back.input(take),/from the roadrunner.*brief squawk/);
+    assert.equal(back.s().turns,start+2);
+    assert.equal(back.s().itemAt(id),'inventory');assert.equal(back.s().score,score);
+    const [ask]=birdChoices(r.s(),cmd);
+    assert.equal(ask.command,'ask roadrunner for '+id);
+    assert.match(await r.input(ask.command),/at your feet/);
+    const saved=await restore(r);
+    assert.equal(saved.s().turns,start+1);
+    assert.ok(saved.s().inRoom(id));assert.equal(saved.s().score,score);
+    assert.deepEqual(birdChoices(saved.s(),cmd),[]);
+    assert.equal(getHotspots(saved.s()).filter(o=>o.itemId===id).length,1);
+    assert.match(await saved.input('look down'),new RegExp('a '+id+', a roadrunner and a box'));
+  }
+});
+
+test('塔脚交换衔物时先松开原物，箱盖、鸟喙和地面的归属互斥',async()=>{
+  const g=await tower(),s=g.s();
+  assert.equal(s.itemAt('ruby'),TOWER_RUBY_BOX);
+  const t=s.turns;await g.input('give ruby to roadrunner');
+  assert.equal(s.itemAt('ruby'),TOWER_RUBY_BOX);assert.equal(s.turns,t);
+  await g.input('take ruby');s.take('bandage');
+  await g.input('把红宝石给走鹃');
+  assert.equal(s.itemAt('ruby'),'roadrunner_beak');
+  assert.match(await g.input('把绷带给走鹃'),/drops the ruby and snatches the bandage/);
+  assert.ok(s.inRoom('ruby'));assert.equal(s.itemAt('bandage'),'roadrunner_beak');
+  assert.match(await g.input('向走鹃索回绷带'),/drops the bandage at your feet/);
+  assert.equal(s.turns,t+3);
+  assert.ok(s.inRoom('bandage')&&s.inRoom('ruby'));
+});
+
 test('小岛门闭时走鹃衔着独一颗红宝石，够不到；运动影尖开门后自己穿过，仅一次',async()=>{
   const g=await sandbar(6);
   await g.input('s');const s=g.s(),v=()=>roadrunnerView(s);

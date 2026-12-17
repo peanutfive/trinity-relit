@@ -2,6 +2,7 @@ import {activeSceneLayout} from './scene-manifest.js';
 import {findPath,isBlocked,isSegmentWalkable} from './world.js';
 import {parseGesture} from './ranch-bird-offer.js';
 import {basinItemPlacements} from './ranch-basin-art.js';
+import {shackRouteCharacterScale} from './shack-route-layout.js';
 
 const beak='roadrunner_beak',speed=88,settle=.60;
 const clamp=t=>Math.max(0,Math.min(1,t));
@@ -52,7 +53,7 @@ function atDistance(leg,dist,facing){
   return {x:mix(a.x,b.x,f),y:mix(a.y,b.y,f),stride:d,pose:'run',
     facing:Math.abs(a.x-b.x)<.6?facing:b.x>a.x?'right':'left'};
 }
-function* meetingSpots(player,target,sides,drop){
+function* meetingSpots(player,target,sides,drop,scale){
   // On a broad path both actors keep their feet. On a narrow shoulder the
   // traveller may need to sidestep to make room for the bird's long bill.
   if(drop){
@@ -60,11 +61,14 @@ function* meetingSpots(player,target,sides,drop){
       yield {side,stand:{x:target.x+side*9,y:target.y+dy},offsetX:0,offsetY:0};
     return;
   }
-  for(const span of [22.5,20.5,18.5]){
+  // The tower uses a larger explorer, but the bird is drawn at world scale.
+  const reach=scale===1?11:12.65*scale;
+  for(const span of [reach+11.5,reach+9.5,reach+7.5]){
     for(const offsetY of [0,3,-3,6,-6]){
       for(const shift of [0,3,6,9,10])for(const side of sides){
         const offsetX=-side*shift;
-        yield {side,offsetX,offsetY,stand:{x:player.x+offsetX+side*span,y:player.y+offsetY}};
+        const dy=scale===1?0:3-(side===1?1.55:2.62)*scale;
+        yield {side,offsetX,offsetY,stand:{x:player.x+offsetX+side*span,y:player.y+offsetY+dy}};
       }
     }
   }
@@ -186,14 +190,13 @@ export function rubyExchange(before,after,command){
     prefix.push(visit);current=visit.stand;ready=visit.end;
   }
   const target=ground??player,nearSide=current.x<target.x?-1:1;
-  for(const spot of meetingSpots(player,target,[nearSide,-nearSide],Boolean(ground))){
-    // The downturned bill and crouched player's palm each reach about
-    // eleven pixels beyond their feet. Place them in contact on real ground.
+  const scale=shackRouteCharacterScale(room,player.y);
+  for(const spot of meetingSpots(player,target,[nearSide,-nearSide],Boolean(ground),scale)){
     const {side,stand,offsetX,offsetY}=spot;
     if(isBlocked(scene,stand.x,stand.y))continue;
     const feet={x:player.x+offsetX,y:player.y+offsetY};
     if((offsetX||offsetY)&&!isSegmentWalkable(scene,player,feet))continue;
-    const hand={x:feet.x+side*11,y:feet.y-3};
+    const hand=scale===1?{x:feet.x+side*11,y:feet.y-3}:{x:stand.x-side*11.5,y:stand.y-3};
     const approach=pathTo(scene,current,stand);
     if(!approach)continue;
     const retreat=pathTo(scene,stand,end);

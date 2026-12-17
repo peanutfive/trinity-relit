@@ -212,10 +212,11 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
     const [x,y]=object.drawAt||[object.x,object.y];
     const pose=state.room===BLOCKHOUSE?perchedPose(preferences.video.effects?clock-dogHop:1,
       preferences.video.effects?clock-dogWake:dogWake===Infinity?-1:2):{x,y};
-    const waiting=state.room==='base_of_tower'&&lastCommand==='wait'&&preferences.video.effects&&pages.length
+    const waiting=state.room==='base_of_tower'&&preferences.video.effects&&pages.length
       ?birdWaitPose(pages[pageIndex],clock-towerWaitStart):null;
     drawRoadrunner(ctx,{...pose,...object.visualOptions,...waiting},time,!preferences.video.effects,propImage);return true;
   }
+  if(state.room==='base_of_tower'&&object.itemId==='bandage')return drawExchangeItem(ctx,object,propImage);
   if(state.room===BLOCKHOUSE&&['ruby','bandage'].includes(object.itemId))
     return drawExchangeItem(ctx,{...object,width:object.itemId==='ruby'?3.4:5,groundY:object.y},propImage);
   if(object.kind==='companion_item'||(state.chapter==='ranch'&&state.room!=='underwater'&&
@@ -550,7 +551,7 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
-  if(engine.state.room==='base_of_tower'&&lastCommand==='wait')towerWaitStart=clock;
+  if(engine.state.room==='base_of_tower')towerWaitStart=clock;
   if(engine.state.room==='west_of_tower'&&pageIndex===0)westLookStart=clock;
   const sweep=engine.state.room==='tower_desert_crossroads'&&crossingBeam(pages[pageIndex]);
   roadBeam=sweep?{start:clock,direction:sweep}:null;
@@ -889,7 +890,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(bogMotion)flytrapMoment={kind:bogMotion,time:clock,from:beePoint(player,clock)};
     let companion=null;
     if(['desert','ranch','islet'].includes(destination.chapter)){
-      if(!moved&&destination.chapter==='ranch')
+      if(!moved&&(destination.chapter==='ranch'||destination.room==='base_of_tower'))
         settleAfterExchange(before,destination,navigationScene(),player,objects(),
           destination.turns>before.turns&&(input==='show bandage to roadrunner'||
             input==='point at bandage'&&destination.itemAt('bandage')==='ranch_basin'));
