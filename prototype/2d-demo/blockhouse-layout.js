@@ -1,0 +1,31 @@
+export const BLOCKHOUSE_LAYOUT={
+  desert_blockhouse:{
+    chapter:'desert',objectId:174,image:'./assets/desert-blockhouse-v1.webp',
+    preloadArt:['./assets/shepherd-lying-v1.png','./assets/shepherd-alert-v1.png'],
+    spawn:[251,199],looseAnchor:[239,218],
+    walkablePolygons:[[[0,116],[480,116],[480,288],[0,288]]],
+    blockedPolygons:[
+      [[43,118],[208,118],[209,153],[161,158],[160,165],[131,166],[124,161],[102,161],[43,154]],
+    ],
+    birdPerch:{stand:[169,183],feet:[153,154]},
+    exitAnchors:{n:[260,123],ne:[399,123],e:[460,194],se:[395,264],
+      s:[240,268],sw:[29,263],w:[18,192],nw:[18,127]},
+    exitApproaches:{ne:[1,-.46],e:[1,0],se:[.9,1],sw:[-1,.4]},
+    exitLabels:{sw:'西南 · 公路'},
+    unfinishedDirections:['n','ne','s','w','nw'],
+    sourceArrivals:{
+      junction_western_desert:{x:414,y:194,face:'left',entrance:'e',byDirection:{
+        nw:{x:363,y:235,face:'up',entrance:'se'},
+      }},
+    },
+    lookouts:{
+      dog:{label:'牧羊犬',approach:[177,201],faceAt:[150,159],
+        points:[[127,153],[136,148],[148,150],[161,162],[153,166],[127,165]]},
+      blockhouse:{label:'碉堡',approach:[92,179],faceAt:[102,126],
+        points:[[44,101],[98,94],[208,102],[208,149],[167,153],[129,146],[122,159],[43,151]]},
+      searchlight:{label:'探照灯',approach:[204,175],faceAt:[161,75],
+        points:[[141,92],[140,74],[156,63],[167,67],[168,82],[153,94]]},
+      road:{label:'公路',approach:[268,174],points:[[213,182],[290,151],[342,143],[244,192],[217,197]]},
+    },
+  },
+};

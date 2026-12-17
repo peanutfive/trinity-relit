@@ -1,5 +1,6 @@
 import {mountainOpticsEvents} from './mountain-optics.js';
-import {JUNCTION_WESTERN_DESERT,junctionDesertRoom,junctionDesertFromSouthernFlat,uncertainSoutheast} from './junction-western-desert-story.js';
+import {JUNCTION_WESTERN_DESERT,junctionDesertRoom,junctionDesertFromSouthernFlat,uncertainSoutheast,junctionDesertEntrance} from './junction-western-desert-story.js';
+import {BLOCKHOUSE,blockhouseRoom} from './blockhouse-story.js';
 import {RANCH_FOOTHILLS,ranchFoothillRoom,southboundRidge,SOUTHERN_FOOTHILLS,southernFoothillRoom,handleSouthernFoothills} from './southern-foothills-story.js';
 import {SOUTHERN_DIRT_ROAD,enterSouthernDirtRoad,southernDirtRoadRoom,tracklessSouthDirections} from './southern-dirt-road-story.js';
 import {CROSSROADS_SOUTHERN_DESERT,southernFlatBlocked,SOUTHERN_DESERT,DESERT_CROSSROADS,SOUTHWEST_ROAD,EASTERN_DESERT,SOUTH_DESERT_ROOMS,enterSouthernDesert,tracklessDesertRefusal} from './south-desert-story.js';
@@ -112,14 +113,8 @@ function sandExits(s){
 }
 
 export const OUTER_ROAD_ENDING='tower_outer_road_terminal_river';
-export const haltEn='"Hold it!" The shout doesn\'t say anything about a gun. But you raise your hands over your head, just to be safe.';
-export const haltCn='“站住！”对方没提到枪，你还是把双手举过了头顶。';
-export const lieutenantEn=' They answer your polite explanations with curt accusations, punctuated by a few well-placed kicks. Eventually you\'re dragged off to meet somebody they call the Lieutenant, who\'ll deal with you, you\'re promised, right after a very important test is concluded. ' +
-  "But the Lieutenant never appears. Minutes later, he's obliterated by a multigigaton atomic blast, along with much of the state of New Mexico.";
-export const lieutenantCn='你客气地解释，他们只用几句生硬的指责和几脚踢打回应。最后，他们拖着你去见一名中尉，说等一场十分重要的试验结束，中尉就会来处置你。\n'+
-  '可是中尉一直没有露面。几分钟后，一场威力达数十亿吨当量的原子爆炸吞没了他，也吞没了新墨西哥州的大半。';
-export const detentionEn=' Within moments you\'re surrounded by a dozen MPs, armed and trigger-happy.' + lieutenantEn;
-export const detentionCn='转眼之间，十来个持枪的宪兵围住了你。' + lieutenantCn;
+import {haltEn,haltCn,detentionEn,detentionCn} from './desert-detention.js';
+export {haltEn,haltCn,detentionEn,detentionCn,lieutenantEn,lieutenantCn} from './desert-detention.js';
 export const outerRoadEndingIntro=
   'You march confidently towards the shelters. ' +
   'Excited shouts ring out as you approach the nearest shelter. One of the giant lights sweeps across the ground until its beam aims directly into your eyes. ' +
@@ -183,6 +178,7 @@ function landscapeEvents(room,trail){
 }
 
 export const TOWER_WEST_ROOMS={
+  [BLOCKHOUSE]:blockhouseRoom(junctionDesertEntrance,horizonEvents),
   [CROSSROADS_SOUTHERN_DESERT]:{
     name:'Desert',cn:'十字路口南部荒地',
     desc:()=>'The desert is still and expectant in the gray light of dawn.\n\n灰蒙蒙的晨光里，荒漠一片寂静，仿佛在等待着什么。',

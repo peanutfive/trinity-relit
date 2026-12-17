@@ -167,6 +167,8 @@ import { createAudio } from './audio.js';
 import {ROADSIDE_SHED,parseShedAction,shedChoices} from './roadside-shed-story.js';
 import {drawShedEntrance,drawPassingJeep,drawShedDetail,jeepPassingPage} from './shed-art.js';
 import {shedDisplayTurn} from './shed-clock.js';
+import {drawBlockhouse,perchedPose} from './blockhouse-art.js';
+import {BLOCKHOUSE} from './blockhouse-story.js';
 import { drawScene, drawActor, drawOcclusion, artStatus, ensureSceneArt, requestedSceneArt, currentPlate, propImage } from './art.js';
 import { ITEMS } from './exploration-items.js';
 
@@ -206,7 +208,9 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
   }
   if(object.kind==='companion_bird'){
     const [x,y]=object.drawAt||[object.x,object.y];
-    drawRoadrunner(ctx,{x,y,...object.visualOptions},time,!preferences.video.effects,propImage);return true;
+    const pose=state.room===BLOCKHOUSE?perchedPose(preferences.video.effects?clock-dogHop:1,
+      preferences.video.effects?clock-dogWake:dogWake===Infinity?-1:2):{x,y};
+    drawRoadrunner(ctx,{...pose,...object.visualOptions},time,!preferences.video.effects,propImage);return true;
   }
   if(object.kind==='companion_item'||(state.chapter==='ranch'&&state.room!=='underwater'&&
       ['bandage','credit_card'].includes(object.kind)&&object.kind===object.itemId&&!object.visualOptions?.onShelf)){
@@ -318,6 +322,7 @@ let craterSearchStart=-Infinity;
 let wipeStart=-Infinity;
 let yardLookStart=0;
 let jeepStart=-Infinity;
+let dogHop=-Infinity,dogWake=Infinity;
 let eastGateSwing = null;
 let coconutBreak=null;
 let coconutTossTime=-Infinity;
@@ -536,6 +541,11 @@ function show(text, actions = []) {
 }
 
 function paintDialog() {
+  if(engine.state.room===BLOCKHOUSE){
+    const line=pages[pageIndex];
+    if(dogHop===Infinity&&/走鹃发现了德国牧羊犬|走鹃惦记着|roadrunner (notices|remembers)/.test(line))dogHop=clock;
+    if(dogWake===Infinity&&/牧羊犬掀起|shepherd lifts an eyelid/.test(line))dogWake=clock;
+  }
   if(jeepStart===null&&jeepPassingPage(pages[pageIndex]))jeepStart=clock;
   let cue=towerCue(pages[pageIndex]);
   if(!cue&&towerWatch(engine.state)?.beat===4&&pages.slice(pageIndex+1).some(p=>towerCue(p)==='beam'))cue='before';
@@ -585,7 +595,7 @@ function paintDialog() {
   const checkMill=engine.state.room==='under_windmill'&&player.y>135&&/^(?:look |examine |touch |listen |push |pull )/.test(lastCommand);
   const checkSwimmer=engine.state.room==='underwater'&&player.y>160;
   // At the southern edge a refused crossing leaves the player at the marker.
-  const checkSand=['junction_western_desert',ROADSIDE_SHED].includes(engine.state.room)&&player.y>175;
+  const checkSand=['junction_western_desert',ROADSIDE_SHED,BLOCKHOUSE].includes(engine.state.room)&&player.y>175;
   if(!flareStage&&(checkSand||(!ending.pending&&(checkCrater||checkMill||checkSwimmer)))){
     const stage=$('.stage');
     stage.classList.remove('watching-companion');
@@ -597,6 +607,7 @@ function paintDialog() {
 }
 
 function closeDialog() {
+  if(dogHop===Infinity)dogHop=-Infinity;
   $('.stage').classList.remove('watching-lemming','watching-companion');
   focusedItem = null;basinDrain=null;desertFlare=null;headlights=null;towerMoment=null;
   if(gripMoment?.kind==='hold')gripMoment=null;
@@ -702,6 +713,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     else await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
+    if(moved){dogHop=destination.room===BLOCKHOUSE?Infinity:-Infinity;dogWake=Infinity;}
     if(moved)jeepStart=destination.room===ROADSIDE_SHED&&preferences.video.effects&&
       !before.flags.includes('shed_jeep_departed')&&destination.hasFlag('shed_jeep_departed')?null:-Infinity;
     if(input==='take ruby'&&before.room==='base_of_tower'&&roadrunnerView(destination).rubyOnBox)
@@ -1087,6 +1099,7 @@ async function restoreProgress(input) {
     const restored = await saveStore.restore(engine, input);
     if (!restored.ok) throw restored.error;
     jeepStart=-Infinity;
+    dogHop=-Infinity;dogWake=Infinity;
     if(desertClockView(engine.state))propImage(desertSkyPlate);
     coconutBreak=null;
     hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;
@@ -1756,6 +1769,10 @@ function render() {
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom===BLOCKHOUSE){
+    const age=preferences.video.effects?clock-dogWake:dogWake===Infinity?-1:2;
+    drawBlockhouse(ctx,propImage,age,preferences.video.effects?clock:0);
+  }
   const shedTurn=renderRoom===ROADSIDE_SHED?shedDisplayTurn(renderState,pages,pageIndex):null;
   if(renderRoom===ROADSIDE_SHED){
     drawShedEntrance(ctx,renderState,preferences.video.effects?clock:0,shedTurn);

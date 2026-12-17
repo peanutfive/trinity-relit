@@ -20,7 +20,7 @@ const grounds = [null, 'base_of_tower', 'shallow_crater', 'nw_ranch', 'ne_ranch'
   'west_of_tower', 'nw_of_tower', 'tower_nw_road', 'tower_outer_road', 'tower_southwest_desert', 'sw_of_tower', 'tower_southern_desert', 'tower_desert_crossroads', 'tower_southwest_road', 'tower_northern_desert',
   'tower_eastern_desert', 'tower_eastern_foothills', 'north_of_tower', 'ne_of_tower', 'east_of_tower', 'south_of_tower',
   'tower_south_highway','tower_far_south_highway','tower_crossroads_highway','tower_roadside_shed','highway_western_desert','highway_eastern_desert','southern_dirt_road','southern_foothills','ranch_foothills','junction_western_desert','crossroads_southern_desert',
-  'se_room','icehouse','assembly_room'];
+  'se_room','icehouse','assembly_room','desert_blockhouse'];
 const indoors = new Set(['hallway','kitchen','bedroom','spare_room','bathroom','nw_room','se_room','icehouse','assembly_room']);
 const outerDoors = ['ne_yard_outside_door_open','front_deck_left_door_open','front_deck_right_door_open',
   'back_yard_screen_door_open','hallway_outer_door_open'];
@@ -114,6 +114,13 @@ export function advanceRoadrunner(s,e,openOnIsland) {
     return;
   }
   const previous=grounds[s.cnt(location)];
+  if(previous==='desert_blockhouse'&&s.room!==previous){
+    const key='runner_leaves_dog';
+    if(!s.cnt(key))s.setCnt(key,s.turns+3);
+    if(s.turns<s.cnt(key))return;
+    s.setCnt(key,0);
+    e.print('The roadrunner reappears.\n\n走鹃又出现了。');
+  }
   if(followsHere(s,previous)){
     // The most recent arrival is listed first. A bird following the player
     // back into the room comes after glasses that were already on the floor.

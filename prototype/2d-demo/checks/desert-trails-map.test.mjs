@@ -463,7 +463,7 @@ test('南部岔口西侧荒地逐地揭名，查看地图不会提前决定北�
   for(const dir of ['ne','e'])assert.deepEqual(routes(chart(),dir),[bend,junction]);
 });
 
-test('南面荒地的远路不覆盖东南近路，地图不提前揭示南部荒地及单向沙径',t=>{
+test('南面荒地的远路不覆盖东南近路，地图只显示探索过的西行候选',t=>{
   const sand='tower_southern_desert',flat='crossroads_southern_desert';
   const junction='junction_western_desert',crossing='tower_desert_crossroads',flank='sw_of_tower';
   const state=new GameState();
@@ -485,7 +485,8 @@ test('南面荒地的远路不覆盖东南近路，地图不提前揭示南部�
   DESERT_ROOMS[flat].exits(state).e.act(state);
   state.room=junction;state.visited.add(junction);
   assert.deepEqual(outgoing(flat,junction).map(e=>e.direction).sort(),['e','ne']);
-  assert.deepEqual(outgoing(junction,flat),[]);
+  assert.deepEqual(outgoing(junction,flat).map(e=>[e.direction,e.uncertain]),[['w',true]]);
+  assert.deepEqual(outgoing(junction,'desert_blockhouse'),[]);
   const at=Object.fromEntries(illustratedMapNodes(chart()).map(n=>[n.id,n]));
   assert.ok(at[flat].y>at[sand].y && at[flat].x===at[sand].x);
   assert.ok(at[flat].x<at[junction].x && at[flat].y>at[junction].y);

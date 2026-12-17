@@ -18,15 +18,18 @@ export const JUNCTION_WEST_LAYOUT={
     exitApproaches:{n:[0,-1],ne:[.8,-1],e:[1,0],se:[.8,1],s:[0,1],sw:[-1,.65],
       w:[-1,0],nw:[-.8,-1]},
     exitLabels:{s:'南 · 荒漠',sw:'西南 · 荒漠'},
-    unfinishedDirections:['w','nw'],
     sourceArrivals:{
+      desert_blockhouse:{x:54,y:131,face:'right',entrance:'w',byDirection:{
+        se:{x:125,y:137,face:'down',entrance:'nw'},
+      }},
       tower_roadside_shed:{x:423,y:140,face:'left',entrance:'e',byDirection:{
         sw:{x:351,y:142,face:'down',entrance:'ne'},
         nw:{x:365,y:239,face:'up',entrance:'se'},
       }},
-      // These one-way approaches clear both the western rock pile and the unmade west marker.
+      // The south-western approach clears the boulders; the only possible
+      // route back to that flat is now the west exit, not the blocked SW.
       crossroads_southern_desert:{x:75,y:209,face:'right',entrance:'w',byDirection:{
-        ne:{x:132,y:246,face:'up',entrance:'sw'},
+        ne:{x:132,y:246,face:'up',entrance:'sw',matchTarget:true},
       }},
       tower_far_south_highway:{x:423,y:140,face:'left',entrance:'e',byDirection:{
         sw:{x:351,y:142,face:'down',entrance:'ne'},

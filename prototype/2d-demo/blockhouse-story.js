@@ -1,0 +1,71 @@
+import {haltEn,haltCn,detentionEn,detentionCn} from './desert-detention.js';
+import {roadrunnerView} from './roadrunner-story.js';
+
+export const BLOCKHOUSE='desert_blockhouse';
+export const DOG_ENDING='blockhouse_terminal_river';
+const first='runner_perched_on_shepherd',back='runner_returned_to_shepherd';
+const bil=(en,cn)=>en+'\n\n'+cn;
+const sleeping=bil('The German shepherd slobbers gently in its sleep.','德国牧羊犬睡得正香，嘴角淌着口水。');
+const refusal=bil('Another look at the shepherd encourages you not to go that way.','你又看了牧羊犬一眼，打消了往那边走的念头。');
+const narration=bil('The roadrunner notices the German shepherd and perches on its massive head. You stifle a shriek as the silly bird cocks its head this way and that, wondering what to make of the sleeping monster. Then it gives you a sly glance, ruffles its feathers and begins to peck at the sand fleas behind the dog\'s ears.',
+  '走鹃发现了德国牧羊犬，一跃落在它硕大的脑袋上。你险些叫出声来。那只傻鸟左歪歪头，右歪歪头，像是在琢磨这头沉睡的怪物。随后，它狡黠地瞟了你一眼，抖抖羽毛，开始啄狗耳朵后面的沙蚤。');
+const revisit=bil("The roadrunner remembers an especially tasty sand flea, returns to the dog's head and continues pecking where it left off.",
+  '走鹃惦记着一只格外美味的沙蚤，跳回狗头上，继续在上次停下的地方啄起来。');
+
+export function dogEndingIntro(s){
+  const again=s.hasFlag?.(back)??s.flags?.includes?.(back);
+  return bil('The shepherd lifts an eyelid and peeks up at the bird'+(again?'':' perched on its head')+
+    '. Its expression hardens from sleepy distraction to annoyance... and then to outrage! In a single motion, the monster bounds to its feet and snaps at the roadrunner. The bird digs deep and holds on for dear life as the dog whirls in a frenzied circle, trying to throw off the squalling pest. Then the dog sees you. "Nice puppy," you mumble. The 110-pound "puppy" strains against its chain, opens its toothy maw and starts a commotion worthy of an American Kennel Club convention. You stumble backwards to hide as the searchlight sweeps across the road. '+haltEn+
+    ' The figure near the blockhouse studies you in the searchlight\'s glare. "You... you some kinda spy or somethin\'?"'+detentionEn,
+    '牧羊犬掀起一只眼皮，向上瞄了瞄'+(again?'那只鸟':'栖在头顶的鸟')+'。睡眼惺忪的神情渐渐变成了恼怒……继而勃然大怒！它猛地蹿起来，张嘴就咬。走鹃死死扣住爪子，狗发疯似的原地打转，想把这只尖叫的捣蛋鬼甩下来。接着，狗看见了你。\n“乖狗狗。”你嘟囔着。这条一百一十磅的“狗狗”把链子绷得笔直，露出满口尖牙，闹出的动静足够开一场美国养犬俱乐部大会。探照灯扫过公路，你踉跄着后退，想躲起来。'+haltCn+
+    '碉堡旁的人影借着刺眼的灯光打量你。“你……你是间谍还是什么人？”'+detentionCn);
+}
+
+export function blockhouseRoom(road,horizonEvents){
+  const inspect=(id,nouns,text)=>({id:'blockhouse_'+id,match:{verb:['examine'],noun:nouns},text});
+  return {
+    name:'Outside Blockhouse',cn:'碉堡外',
+    desc:()=>bil('The military blockhouse by the roadside is squat and windowless. A powerful searchlight, mounted on the roof, directs an intense beam towards the northeast horizon. A great, big German shepherd is curled up against the blockhouse.',
+      '路边的军用碉堡低矮厚实，没有窗户。屋顶的探照灯射出一道强光，直指东北方的地平线。一条硕大的德国牧羊犬蜷卧在墙根。'),
+    exits:()=>({e:road,se:road,sw:{to:BLOCKHOUSE,canRun:true,when:()=>false,fail:refusal}}),
+    events:[...horizonEvents(BLOCKHOUSE),
+      inspect('dog',['dog','shepherd','german shepherd','狗','牧羊犬'],
+        bil("You're looking at a hundred and ten pounds of hard, flea-bitten muscle, leashed to the blockhouse with a chain of the type used to moor ocean liners. Good thing it's sleeping.",
+          '眼前这团长满跳蚤的结实肌肉重达一百一十磅，一条能拴住远洋轮船的粗链子把它拴在碉堡上。幸好它睡着了。')),
+      inspect('structure',['blockhouse','碉堡'],bil("The blockhouse doesn't have any windows or entrances you can see from here.",'从这里看，碉堡上没有窗户，也看不到入口。')),
+      inspect('light',['searchlight','探照灯'],bil("The searchlight's powerful beam slices over your head, towards a point on the northeast horizon.",'探照灯的强光从你头顶掠过，射向东北方地平线上的一点。')),
+      inspect('road',['road','公路'],bil('The road leads northeast towards the tower, and southwest into the desert.','公路向东北通往高塔，向西南伸入荒漠。')),
+      {id:'blockhouse_listen',match:{verb:['shepherd_sound']},text:sleeping}],
+  };
+}
+export function parseBlockhouse(s,text){
+  if(s.room!==BLOCKHOUSE)return null;
+  if(['listen','listen to dog','listen to the dog','听听四周','倾听','听狗'].includes(text))
+    return {type:'simple',verb:'shepherd_sound',noun:'dog'};
+  const target=/^(?:examine|look at|x) (?:the )?(dog|german shepherd|shepherd|searchlight|blockhouse|road)$/.exec(text);
+  if(target)return {type:'simple',verb:'examine',noun:target[1]};
+  return null;
+}
+export function blockhouseRefusal(s,command){
+  return s.room===BLOCKHOUSE&&command.type==='direction'&&command.dir==='sw'?refusal:null;
+}
+export function departingDog(s,e,cost){
+  if(s.room!==BLOCKHOUSE||!roadrunnerView(s).visible)return;
+  e.print(bil('The German shepherd twitches. The German shepherd growls softly. The German shepherd turns over.'+
+    (cost===20?' The German shepherd whines gently. The German shepherd snuffles.':''),
+    '牧羊犬抽动了一下，低低地咕哝着，翻了个身。'+(cost===20?'它轻声呜咽，抽了抽鼻子。':'')));
+}
+export function finishBlockhouse(s,e,from,start){
+  if(s.room!==BLOCKHOUSE||!roadrunnerView(s).visible||s.dead)return false;
+  if(from!==BLOCKHOUSE){
+    e.print(bil('The roadrunner hops into view.','走鹃一蹦一跳地出现了。'));
+    if(!s.hasFlag(first)){
+      s.setFlag(first);e.print(narration);return false;
+    }
+    s.setFlag(back);e.print(revisit);
+  }
+  // The terminal interrupt precedes posting the last move. A timed look
+  // costs no further turns; a return trip still costs all its earlier steps.
+  s.turns=from===BLOCKHOUSE?start:s.turns-1;
+  s.setFlag(DOG_ENDING);s.dead=true;e.print(dogEndingIntro(s));return true;
+}

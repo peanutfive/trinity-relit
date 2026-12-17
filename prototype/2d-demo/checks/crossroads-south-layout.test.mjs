@@ -61,11 +61,11 @@ test('黎明荒地的五道止步边界能走到、能退开，远塔和东方�
   for(const p of [[41,134],[447,242],[391,250],[220,94]])assert.ok(isBlocked(scene,...p));
 });
 
-test('从新荒地向东或东北分别越过岩簇抵达岔口西侧，入场不会误显西侧未通边界或触发折返',()=>{
+test('从南部荒地向东或东北分别越过岩簇，返程西行有两个可能去向，入场不会自动折返',()=>{
   const west='junction_western_desert',fork='tower_far_south_highway',diagonal='tower_crossroads_highway';
   for(const [dir,path,side,feet] of [
     ['e',[[337,174],[388,172],[424,173],[445,173],[463,173]],'w',[75,209]],
-    ['ne',[[308,155],[338,140],[360,128],[378,119]],'sw',[132,246]],
+    ['ne',[[308,155],[338,140],[360,128],[378,119]],'w',[132,246]],
   ]){
     const state=new GameState();state.chapter='desert';state.room=flat;
     const origin=SCENES[flat],scene=SCENES[west];
@@ -75,8 +75,10 @@ test('从新荒地向东或东北分别越过岩簇抵达岔口西侧，入场�
     const rule=DESERT_ROOMS[flat].exits(state)[dir];
     assert.equal(rule.to,west);rule.act(state);state.room=west;
     const exits=sceneExits(west,state),landing=roomArrival(scene,{fromRoom:flat,direction:dir,exits});
-    assert.deepEqual([landing.entrance,landing.x,landing.y,landing.matched],[side,...feet,false]);
-    assert.ok(exits.every(e=>exitDistance(e,landing)>55&&!e.possibleTargets?.includes(flat)&&e.target!==flat));
+    assert.deepEqual([landing.entrance,landing.x,landing.y,landing.matched],[side,...feet,true]);
+    assert.ok(exits.every(e=>exitDistance(e,landing)>55));
+    assert.deepEqual(exits.filter(e=>e.possibleTargets?.includes(flat)).map(e=>e.dir),['w']);
+    assert.deepEqual(exits.find(e=>e.dir==='w').possibleTargets,['desert_blockhouse',flat]);
     assert.ok(sceneBoundaries(west,state).every(e=>Math.hypot(e.x-landing.x,e.y-landing.y)>49));
     assert.ok(isSegmentWalkable(scene,landing,scene.spawn));
     for(const departure of ['n','ne','e']){

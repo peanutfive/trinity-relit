@@ -31,8 +31,8 @@ export function companionHotspots(state,layout,{heldItem=null}={}){
   const bird=roadrunnerView(state),objects=[];
   if(bird.visible){
     const perch=bird.perched;
-    const [x,y]=perch ? [335,163] : rememberedFeet(state,layout);
-    const [px,py]=perch?islandPerch:[x,y];
+    const [x,y]=perch ? [335,163] : layout.birdPerch?.stand||rememberedFeet(state,layout);
+    const [px,py]=perch?islandPerch:layout.birdPerch?.feet||[x,y];
     objects.push({id:birdId,kind:'companion_bird',label:'走鹃',x,y,radius:state.room==='nw_room'?24:18,drawAt:[px,py],
       pointerShape:ellipse(px,py-9,13,9),depthY:perch?152:py,visualOptions:{carrying:bird.rubyInBeak,beakItem:perch?null:carriedByRoadrunner(state)},
       actions:[inspect]});
@@ -146,6 +146,7 @@ export function recordCompanionArrival(before,state,scene,player,entrance,object
   if(!old.alreadyCrossed && now.alreadyCrossed)
     return {kind:'door',room:'islet',path:[islandPerch,[396,61],[405,88],[395,113],[375,139],[362,151]]};
   if(!now.joined || !now.visible || old.joined && old.birdRoom===now.birdRoom)return null;
+  if(scene.birdPerch)return null;
   const meeting=!old.joined;
   const at=settleNear(scene,player,objects,entrance);
   state.setCnt('runner_foot_x_'+state.room,at[0]);

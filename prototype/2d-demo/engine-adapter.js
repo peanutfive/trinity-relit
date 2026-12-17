@@ -12,6 +12,7 @@ import {parseSkinkCauldron,freeSkinkCauldron,handleSkinkCauldron} from './cottag
 import {parseSouthDesert,freeSouthDesertObservation} from './south-desert-story.js';
 import {ROADSIDE_SHED} from './roadside-shed-story.js';
 import {shedQuestion,answerShed,interruptShedObservation} from './shed-choice.js';
+import {parseBlockhouse,blockhouseRefusal,departingDog,finishBlockhouse} from './blockhouse-story.js';
 import {parseBankObservation,freeBankObservation} from './reservoir-observation.js';
 import {parseLandingObservation,missingLandingView} from './windmill-landing-observation.js';
 import {handleTowerOuterApproach} from './tower-west-story.js';
@@ -154,7 +155,7 @@ class ExplorationParser extends Parser {
     if(ranchCarry)return ranchCarry;
     const birdReturn=parseJapanBird(state,text);
     if(birdReturn)return birdReturn;
-    const desertRoad=parseSouthDesert(state,text);
+    const desertRoad=parseBlockhouse(state,text)||parseSouthDesert(state,text);
     if(desertRoad)return desertRoad;
     const jeep=parseParkedJeep(state,text);
     if(jeep)return jeep;
@@ -332,6 +333,8 @@ class ExplorationEngine extends GameEngine {
     if(interruptShedObservation(this.state,this,command))return true;
     if(['tower_missing','crater_missing','ice_missing','pipe_missing'].includes(command.verb)){this.print(command.reply);return true;}
     const state = this.state;
+    const dogWarning=blockhouseRefusal(state,command);
+    if(dogWarning){this.print(dogWarning);return true;}
     const missingTool=freeWorkbench(state,command);
     if(command.verb==='cupboard_action'&&command.action==='missing'){
       this.print("You're not holding a screwdriver.\n\n你手里没有螺丝刀。");return true;
@@ -769,6 +772,7 @@ class ExplorationEngine extends GameEngine {
       this.print(running ? runningText : road.text);
       const elapsed=this.state.turns-this._shadowTurnStart+travelTurns-1;
       if(interruptDesertRoad(this.state,this,elapsed,this._shadowTurnStart))return true;
+      departingDog(this.state,this,travelTurns);
       if(road.chapter&&!(await this.activateChapter(road.chapter)))return false;
       if(road.act)await road.act(this.state,this,road.to);
       this.state.turns+=travelTurns-1;
@@ -811,6 +815,7 @@ class ExplorationEngine extends GameEngine {
     advanceHiveBee(this.state,this);
     advanceFlytrap(this.state,this);
     advanceRoadrunner(this.state,this,islandWasOpen);
+    if(finishBlockhouse(this.state,this,this._turnStartRoom,this._shadowTurnStart))return;
     burnLantern(this.state,this,Math.max(0,this.state.turns-this._shadowTurnStart));
     advanceBarrow(this.state,this,this._barrowWasDark);
     reportCraterMagnet(this.state,this);

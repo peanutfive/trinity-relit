@@ -1,0 +1,114 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {atTower,go,restore} from './desert-road-fixture.mjs';
+import {SCENES,sceneExits} from '../scene-manifest.js';
+import {getHotspots} from '../interaction-catalog.js';
+import {pointerTarget,nearbyTarget} from '../interaction-targets.js';
+import {roomArrival} from '../arrivals.js';
+import {exitDistance,isBlocked,findPath} from '../world.js';
+import {desertClockView,DESERT_ENDING} from '../desert-clock.js';
+import {riverEndingResult,riverEndingLead} from '../river-ending-story.js';
+import {roadrunnerView} from '../roadrunner-story.js';
+import {BLOCKHOUSE as house,DOG_ENDING} from '../blockhouse-story.js';
+import {perchedPose} from '../blockhouse-art.js';
+import {buildChapterMap} from '../chapter-map.js';
+
+const flat='junction_western_desert',sand='crossroads_southern_desert';
+async function atFlat(){
+  const g=await atTower();
+  for(const to of ['south_of_tower','tower_south_highway','tower_far_south_highway','tower_roadside_shed'])
+    await go(g,'run s',to,10);
+  await go(g,'run w',flat,10);
+  return g;
+}
+async function act(g,input){
+  const lines=[];g.ui.text=g.ui.system=line=>lines.push(line);
+  await g.processInput(input);
+  return lines.join(' ');
+}
+test('从棚后经岩簇北缘到碉堡外，走与跑、地图、足点和临时鸟位',async t=>{
+  const g=await atFlat();
+  const start=g.serialize(),draw=t.mock.method(Math,'random',()=>0);
+  for(const run of [false,true])for(const dir of ['nw','w']){
+    const r=await restore(start),moves=run?20:30;
+    const before=draw.mock.callCount();
+    const map=()=>buildChapterMap({state:r.state,rooms:r.rooms,scenes:SCENES});
+    assert.ok(!map().nodes.some(o=>o.id===house));
+    assert.equal(draw.mock.callCount(),before);
+    const text=await act(r,(run?'run ':'')+dir);
+    assert.match(text,/windowless.*northeast horizon.*German shepherd.*sand fleas/s);
+    assert.equal(r.state.room,house);assert.equal(r.state.turns,start.state.turns+moves);
+    assert.equal(draw.mock.callCount(),before+(dir==='w'?1:0));
+    const exits=sceneExits(house,r.state);
+    const landing=roomArrival(SCENES[house],{fromRoom:flat,direction:dir,exits});
+    assert.equal(landing.entrance,dir==='nw'?'se':'e');
+    assert.ok(exits.every(e=>exitDistance(e,landing)>e.radius+7));
+    assert.deepEqual(map().edges.filter(e=>e.from===house).map(e=>e.direction).sort(),['e','se']);
+    const objects=getHotspots(r.state);
+    assert.equal(pointerTarget(objects,{x:137,y:160})?.actions[0].command,'examine dog');
+    assert.equal(nearbyTarget(objects,{x:177,y:201,face:'up'})?.label,'牧羊犬');
+    assert.equal(pointerTarget(objects,{x:153,y:147})?.label,'走鹃');
+    assert.ok(isBlocked(SCENES[house],135,157));
+    for(const o of objects)assert.ok(findPath(SCENES[house],landing,o).length,o.id);
+    assert.equal(perchedPose(.3,-1).pose,'flutter');
+    assert.equal(perchedPose(2,2).y,145);
+  }
+  draw.mock.mockImplementation(()=>.99);
+  const other=await restore(start);
+  await go(other,'run w',sand,20);
+  assert.ok(!other.state.visited.has(house));
+});
+
+test('西南止步与看表不推进，停留一拍则惊动牧羊犬，存档保留上一步',async()=>{
+  const g=await atFlat();await go(g,'run nw',house,20);
+  const start=g.serialize();
+  for(const cmd of ['time','sw','run sw']){
+    const line=await act(g,cmd);assert.match(line,cmd==='time'?/wristwatch/:/Another look/);
+    assert.deepEqual(g.serialize().state,start.state);
+  }
+  for(const cmd of ['look','wait','examine dog','examine blockhouse','examine searchlight','examine road','examine roadrunner','listen']){
+    const r=await restore(start),text=await act(r,cmd);
+    assert.equal(r.state.turns,start.state.turns,cmd);
+    assert.ok(r.state.dead&&r.state.hasFlag(DOG_ENDING),cmd);
+    assert.match(text,/lifts an eyelid.*sweeps across the road.*Lieutenant/s);
+    assert.deepEqual(r.state.itemLoc,start.state.itemLoc);assert.equal(r.state.score,start.state.score);
+    const result=riverEndingResult(start.state,r.state.serialize());
+    assert.equal(result.cause,'shepherd');
+    assert.equal(riverEndingLead([text],result).join().match(/lifts an eyelid/g).length,1);
+  }
+  assert.equal((await restore(start)).state.dead,false);
+});
+test('东、东南直接离开时鸟留下，跨档等三拍重聚，第二次抵达提早结算',async()=>{
+  const g=await atFlat();await go(g,'run nw',house,20);
+  for(const cmd of ['e','se','run e','run se']){
+    const r=await restore(g.serialize()),before=desertClockView(r.state).seconds;
+    assert.match(await act(r,cmd),/twitches.*turns over/s);
+    assert.equal(r.state.room,flat);assert.ok(!r.state.dead);
+    assert.equal(desertClockView(r.state).seconds-before,cmd.startsWith('run')?150:300);
+    assert.equal(r.state.counters.junction_western_desert_origin,6);
+    assert.equal(roadrunnerView(r.state).birdRoom,house);
+    assert.equal(r.currentRoom().exits(r.state).w.to,house);
+    const away=await restore(r.serialize());
+    for(let n=1;n<=3;n++){
+      const line=await act(away,'look');
+      assert.equal(line.includes('roadrunner reappears'),n===3);
+      assert.equal(roadrunnerView(away.state).visible,n===3);
+    }
+    const turn=away.state.turns;
+    const ending=await act(away,'run nw');
+    assert.match(ending,/remembers an especially tasty sand flea.*eyelid/s);
+    assert.ok(away.state.hasFlag(DOG_ENDING));assert.equal(away.state.turns,turn+19);
+  }
+});
+
+test('条件预置无同行走鹃时不虚构事件，正常随行的截止当拍优先结算当地时限',async()=>{
+  const g=await atFlat(),legacy=g.serialize();
+  legacy.state.flags=legacy.state.flags.filter(key=>key!=='roadrunner_at_your_side');
+  const alone=await restore(legacy);
+  assert.doesNotMatch(await act(alone,'run nw'),/sand fleas/);
+  await act(alone,'look');assert.ok(!alone.state.dead);
+  while(desertClockView(g.state).seconds<5*3600+20*60)await g.processInput('look');
+  await go(g,'run nw',house,20);
+  await act(g,'se');assert.ok(g.state.dead);assert.ok(g.state.hasFlag(DESERT_ENDING));
+  assert.equal(g.state.room,flat);assert.ok(!g.state.hasFlag(DOG_ENDING));
+});
