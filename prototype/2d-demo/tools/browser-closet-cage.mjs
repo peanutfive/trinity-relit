@@ -9,7 +9,9 @@ export async function playClosetCage({start,save,load,state,action,shot,page,cli
   const folder=process.env.PLAYED_CAGE_CRATER_DIR;
   const origin=timed?await start(folder?resolve(folder):'t255-crossing','crater-played','shallow_crater',null,{shared:true}):
     await start('t149-closet-final','front-deck-played','front_deck','windmill',{shared:true});
-  assert.equal(origin.turns,timed?224:232);assert.equal(origin.itemLoc.lemming,'cage');
+  const waitedForJeep=timed&&origin.counters.tower_exposure===2;
+  const firstTurn=waitedForJeep?229:224;
+  assert.equal(origin.turns,timed?firstTurn:232);assert.equal(origin.itemLoc.lemming,'cage');
   assert.equal(origin.itemLoc.cage,'inventory');assert.equal(origin.itemLoc.ruby,'tower_ruby_box');
   // A first ranch reload initializes the still-unvisited windmill.
   const discovered=timed?{binoculars:'windmill'}:{};
@@ -116,7 +118,7 @@ export async function playClosetCage({start,save,load,state,action,shot,page,cli
   if(timed){
     await watch();
     const end=await state();
-    assert.equal(end.turns,257);
-    assert.equal(origin.counters.desert_clock_arrival_turn+124-end.turns,68);
+    assert.equal(end.turns,firstTurn+33);
+    assert.equal(origin.counters.desert_clock_arrival_turn+124-end.turns,waitedForJeep?63:68);
   }
 }

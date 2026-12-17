@@ -1,11 +1,35 @@
-import {detentionCn,detentionEn} from './tower-west-story.js';
+import {detentionCn,detentionEn,haltEn,haltCn,lieutenantEn,lieutenantCn} from './tower-west-story.js';
 import {interruptDesertRoad} from './desert-clock.js';
+import {towerWatch} from './tower-watch.js';
 
 const base='base_of_tower',mid='tower_landing',top='tower_platform';
 const elevated=s=>s.room===mid||s.room===top;
 const key='tower_exposure';
 const bil=(en,cn)=>en+'\n\n'+cn;
 export const TOWER_ENDING='tower_lights_terminal_river';
+export const GUARD_ENDING='tower_guard_terminal_river';
+export const descentQuestion=bil('You step towards the ladder, but hesitate when you hear the voices below. Are you sure you want to go down there right now?',
+  '你走向梯子，听见下面有人说话，又停住了脚步。你真的要现在下去吗？');
+export const descentDeclined=bil('"Smart move," sniggers a voice in your ear.','“明智之举。”耳边传来一声窃笑。');
+export const guardIntro=bil(haltEn+' You hear boots stomping up the ladder. Before you can move, an MP is shoving a barrel into the small of your back.'+lieutenantEn,
+  haltCn+'靴子踏着梯级，咚咚地爬了上来。你还没来得及动弹，一名宪兵已经把枪口抵在了你的后腰。'+lieutenantCn);
+
+export function guardedDescent(s){
+  return !s.dead&&s.room===top&&towerWatch(s)?.beat<6;
+}
+
+// The original interrupts the move before posting a turn. Only an explicit
+// answer at the painted ladder can commit this branch. Cancelling is free.
+export function descendPastGuard(e){
+  const s=e.state;
+  if(!guardedDescent(s))return false;
+  startTowerClimb(s,e,'d',s.turns);
+  e.moveTo(mid);
+  s.dead=true;
+  s.setFlag(GUARD_ENDING);
+  e.print(guardIntro);
+  return true;
+}
 export const towerEndingIntro=bil(
   'A faint rumble begins to drift across the desert. You peer between the girders to scan the horizon. Headlights. LOTS of them, converging on the tower from several directions at once, and just minutes away! '+
   'White with panic, you scramble down the ladder as fast as you can. But your vacation sneakers slip out from under you about ten rungs from the bottom; and you regain consciousness just as seventeen jeeps screech to a halt around the tower.'+detentionEn,

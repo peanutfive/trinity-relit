@@ -322,6 +322,9 @@ async function visitShackRoute() {
   assert.equal((await state()).shackDoor.open,false);
   // The high platforms share a four-turn limit. Check the upper flight
   // separately, then resume the played save for the trip to the crater.
+  await page.keyboard.press('r');
+  await until(s=>s.lastCommand==='wait'&&s.towerWatch?.beat===5,'在棚屋等到风声盖过人声');
+  await drain();
   const beforeDescent=await exportSave('before-descent-played.json');
   await tapPassage('shack','w','tower_platform','e');
   await tapPassage('tower_platform','d','tower_landing','u');

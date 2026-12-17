@@ -48,7 +48,7 @@ import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
 import {paperItems} from './ranch-paper-items.js';
 import {cupboardChoices} from './ranch-cupboard.js';
 import {caseChoices} from './tower-case.js';
-import {ladderChoices,TOWER_ENDING} from './tower-ladder.js';
+import {ladderChoices,TOWER_ENDING,guardedDescent,descentQuestion,descentDeclined,descendPastGuard} from './tower-ladder.js';
 import {landingPlate,headlightsPage,drawHeadlights} from './tower-lights-art.js';
 import {towerWatch,watchChoices} from './tower-watch.js';
 import {towerCue,drawTowerWatch} from './tower-watch-art.js';
@@ -520,10 +520,17 @@ function paintDialog() {
     const button = document.createElement('button');
     if(action.id)button.id=action.id;
     button.textContent = action.label;
+    if(action.id==='tower-descend-now'){
+      const key=keyLabel(preferences.bindings.interact);
+      button.onfocus=()=>{button.textContent=action.label+' '+key;$('#next').textContent='先不下去';};
+      button.onblur=()=>{button.textContent=action.label;$('#next').textContent='先不下去 '+key;};
+    }
     button.onclick = action.run;
     $('#choices').append(button);
   }
-  $('#next').textContent = `${ending.pending && language==='en'?'→':last && !ending.pending?'收起':'继续'} ${keyLabel(preferences.bindings.interact)}`;
+  const stay=last&&dialogSource===descentQuestion;
+  const label=stay?'先不下去':ending.pending&&language==='en'?'→':last&&!ending.pending?'收起':'继续';
+  $('#next').textContent = label+' '+keyLabel(preferences.bindings.interact);
   updateHud();
 }
 
@@ -567,6 +574,7 @@ function next() {
   if (!pages.length) return;
   if (inventoryOpen) { closeDialog(); return; }
   if (pageIndex < pages.length - 1) { pageIndex++; paintDialog(); }
+  else if(dialogSource===descentQuestion){show(descentDeclined);}
   else {
     closeDialog();
     if(ending.pending){director.skip();ending.advance();}
@@ -595,8 +603,15 @@ function visualSavePosition() {
   return {room:engine.state.room,x:player.x,y:player.y,face:player.face,
     knowledge:{observed:[...observedObjects],paper:discovery.snapshot()}};
 }
-async function command(input, actions = [], observedId = null) {
+async function command(input, actions = [], observedId = null, confirmedDescent = false) {
   if (busy || paused || ending.active) return;
+  if(input==='d'&&guardedDescent(engine.state)&&!confirmedDescent){
+    show(descentQuestion,[{id:'tower-descend-now',label:'现在下梯',run:()=>{
+      if(dialogSource!==descentQuestion||!guardedDescent(engine.state))return;
+      closeDialog();command('d',[],null,true);
+    }}]);
+    return;
+  }
   const travelDirection = runningHeading(input) ? engine.parser.parse(input)?.dir : input;
   lastCommand=input;
   busy = true;
@@ -614,7 +629,8 @@ async function command(input, actions = [], observedId = null) {
   try {
     // A command can move the engine before the current animation frame ends.
     applyingCommand = true;
-    await engine.processInput(input);
+    if(confirmedDescent)descendPastGuard(engine);
+    else await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
     if(input==='take ruby'&&before.room==='base_of_tower'&&roadrunnerView(destination).rubyOnBox)
@@ -727,6 +743,9 @@ async function command(input, actions = [], observedId = null) {
     const revelation=discovery.inspect(engine.state,{command:input,success:!engine.state.dead});
     if(revelation.text)output.push(revelation.text);
     if(observedId&&!engine.state.dead)observedObjects.add(observedId);
+    // The same paperback uses a different hotspot once moved off the
+    // shack floor. Re-examining it on the lit platform costs a vital turn.
+    if(observedId==='shack:paperback'&&!engine.state.dead)observedObjects.add('desert:item:paperback');
     if(heldItem&&!engine.state.has(heldItem))heldItem=null;
     if (moved) {
       const scene = activeSceneLayout(engine.state.room,engine.state);
@@ -1012,6 +1031,7 @@ async function restoreProgress(input) {
     lastArrival=null;
     cryptInspection.hide();
     discovery=createDiscovery(restored.visual.knowledge.paper);observedObjects=new Set(restored.visual.knowledge.observed);heldItem=null;
+    if(observedObjects.has('shack:paperback'))observedObjects.add('desert:item:paperback');
     player = {x:restored.visual.x,y:restored.visual.y,face:restored.visual.face,walk:0};
     motion = {moving:false,blend:0,action:'idle',elapsed:0,duration:0};
     exitLock = .5;
@@ -2195,6 +2215,11 @@ window.addEventListener('keydown', event => {
       if (event.shiftKey && (document.activeElement === first || !$('#pause-menu').contains(document.activeElement))) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }
+    return;
+  }
+  if(pages.length&&dialogSource===descentQuestion&&pageIndex===pages.length-1&&arrowKeys.includes(key)){
+    event.preventDefault();
+    if(!event.repeat)$(key==='ArrowLeft'||key==='ArrowUp'?'#tower-descend-now':'#next').focus();
     return;
   }
   if(pages.length && key===preferences.bindings.interact && event.target.matches('#choices button')){

@@ -284,6 +284,10 @@ async function reachLanding() {
   const reached = await isletGate('shack');
   assert.ok(!item(reached.state, 'ruby'));
   await shot('shack-after-white-door');
+  for(let beat=1;beat<=5;beat++){
+    const result=await run('wait','shack',()=>page.keyboard.press('r'));
+    assert.equal(result.state.towerWatch.beat,beat);
+  }
   const platform = await passage('w', 'tower_platform', 'e');
   assert.ok(!item(platform.state, 'ruby'));
   const landing = await passage('d', 'tower_landing', 'u');

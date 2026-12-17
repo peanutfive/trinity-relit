@@ -635,6 +635,11 @@ async function enterCrater() {
     assert.equal(first.engine.state.itemLoc.lemming,'cage');
   }
   await record('shack-from-islet');
+  for(let beat=1;beat<=5;beat++){
+    await page.keyboard.press('r');
+    await until(s=>s.towerWatch?.beat===beat&&!s.processing,'等候塔下的交谈结束');
+    await drain();
+  }
   for (const {from,dir,to,entrance} of shackPassages) {
     const object = (await state()).objects.find(item=>item.id===`${from}:passage:${dir}`);
     await pointerAction(object.id,pointerCenter(object),dir,to);

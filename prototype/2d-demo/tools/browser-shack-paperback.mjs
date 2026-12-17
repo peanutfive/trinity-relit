@@ -171,7 +171,7 @@ try {
 
   await page.setViewportSize({width:844,height:390});
   const point = pointerCenter(platformBook);
-  if (!(await state()).observed.includes(platformBook.id)) await action('examine book',()=>clickAt(point,true),'touch');
+  assert.ok((await state()).observed.includes(platformBook.id),'平台上仍认得刚在棚屋看过的平装书');
   assert.ok((await action('take book',()=>clickAt(point,true),'touch')).inventory.includes('paperback'));
   await page.setViewportSize({width:1440,height:900});
   await westernPassage('e','shack');

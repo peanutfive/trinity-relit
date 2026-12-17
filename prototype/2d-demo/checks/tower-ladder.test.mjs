@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createPrologueSession} from '../engine-adapter.js';
 import {setShadowSymbol} from '../islet-shadow.js';
 import {desertClockView,DESERT_ENDING} from '../desert-clock.js';
-import {TOWER_ENDING,ladderChoices} from '../tower-ladder.js';
+import {TOWER_ENDING,ladderChoices,guardedDescent,descendPastGuard} from '../tower-ladder.js';
 import {riverEndingResult,riverEndingLead} from '../river-ending-story.js';
 
 async function entry(){
@@ -30,6 +30,35 @@ async function base(){
   assert.equal(g.e.state.cnt('tower_exposure'),2);
   return g;
 }
+
+test('车未离开时确认下梯被宪兵拦住，拒绝和读档不扣回合，第六拍能安全离开',async()=>{
+  for(let beat=1;beat<=5;beat++){
+    const {e,act,save}=await entry();
+    await act(...Array(beat-1).fill('wait'),'w');
+    const before=e.state.serialize(),checkpoint=save();
+    assert.equal(guardedDescent(e.state),true);
+    await act('time');
+    assert.equal(guardedDescent(e.state),true);
+    assert.deepEqual(e.state.serialize(),before);
+    assert.equal(descendPastGuard(e),true);
+    assert.equal(e.state.room,'tower_landing');
+    assert.ok(e.state.dead);
+    const result=riverEndingResult(before,e.state);
+    assert.equal(result.cause,'tower_guard');
+    assert.match(result.intro,/boots stomping up the ladder/);
+    assert.doesNotMatch(result.intro,/Headlights/);
+    assert.equal(result.turns,before.turns);assert.equal(result.score,before.score);
+    assert.equal(descendPastGuard(e),false);
+    assert.deepEqual(save(),checkpoint);
+    await e.deserialize(checkpoint);
+    await act(...Array(6-beat).fill('wait'));
+    assert.equal(guardedDescent(e.state),false);
+    assert.equal(descendPastGuard(e),false);
+    await act('d','d');
+    assert.equal(e.state.room,'base_of_tower');assert.ok(!e.state.dead);
+    assert.equal(e.state.turns,209);
+  }
+});
 
 test('塔底两拍上梯，地面途中不算暴露。中段退下来后一拍落地，存读保留危险',async()=>{
   for(const cmd of ['u','climb the ladder','爬塔','climb up ladder']){

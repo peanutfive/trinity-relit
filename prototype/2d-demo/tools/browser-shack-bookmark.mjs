@@ -75,7 +75,8 @@ async function action(command, input, label, points = 0) {
   await input();
   const after = await until(s => !s.processing && s.turns > before.turns, `未完成 ${command}`);
   assert.equal(after.lastCommand, command);
-  assert.equal(after.turns, before.turns + 1);
+  const cost=before.room==='base_of_tower'&&command==='u'?2:1;
+  assert.equal(after.turns, before.turns + cost);
   assert.equal(after.score, before.score + points);
   receipts.push({ command, input: label, from: before.room, to: after.room, turn: after.turns, score: after.score });
   return after;
@@ -270,8 +271,19 @@ async function checkCarryAndReload() {
   await shot('book-reopened-card-at-tower-foot');
   await pickupNearbyBookmark();
   assert.equal((await state()).score, originalScore + 1);
+  // A second full ascent now leads to arrest. Test the lower ladder with
+  // the recovered card, and the upper flight from the earlier played save.
+  for (const [dir,room] of [['u','tower_landing'],['d','base_of_tower']]){
+    const after=await passage(dir,room);
+    assert.equal(has(after,'paperback'),1);
+    assert.equal(has(after,'slip'),1);
+  }
+  await importPlayedSave(join(output,'card-picked-restored.json'));
+  while((await state()).towerWatch?.beat<5){
+    await action('wait',()=>page.keyboard.press('r'),'wait');await drain();
+  }
   for (const [direction, destination] of [
-    ['u', 'tower_landing'], ['u', 'tower_platform'], ['e', 'shack'],
+    ['w', 'tower_platform'], ['d', 'tower_landing'], ['u', 'tower_platform'], ['e', 'shack'],
   ]) {
     const after = await passage(direction, destination);
     assert.equal(has(after, 'paperback'), 1);

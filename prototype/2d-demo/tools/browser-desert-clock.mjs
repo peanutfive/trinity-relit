@@ -12,13 +12,14 @@ const output=process.env.QA_OUTPUT || join(tmpdir(),'trinity-desert-clock');
 const url=process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
 const entryOnly=process.argv.includes('--entry-only');
 const towerVoices=process.argv.includes('--tower-voices');
+const towerGuard=process.argv.includes('--tower-guard');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=towerVoices?join(evidence,'t116-dual-accepted',device+'-shack-entry.json'):source;
+  const entry=towerVoices||towerGuard?join(evidence,'t116-dual-accepted',device+'-shack-entry.json'):source;
   results.push({device,source:entry,records});
   const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});
   page.setDefaultTimeout(5000);
@@ -144,6 +145,11 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(towerGuard){
+      const {playTowerGuard}=await import('./browser-tower-guard.mjs');
+      await playTowerGuard({page,touch,entry,load,checkpoint,clockShortcut,prop,until,click,state,tick,shot,records});
+      return;
+    }
     if(towerVoices){
       const {playTowerVoices}=await import('./browser-tower-voices.mjs');
       await playTowerVoices({page,touch,entry,load,checkpoint,file:name=>join(output,device+'-'+name+'.json'),watch,menu,clockShortcut,prop,
@@ -162,13 +168,36 @@ async function play(touch){
     const expected=s=>startSeconds+(s.turns-first.turns)*15;
     await watch(startSeconds,'first-watch');await checkpoint('shack-entry');await watch(startSeconds);
     assert.match(await inspectWornWatch(),/4:58:45/);await watch(expected(await state()));
+    // Wait for the jeep to leave. Calibrate the deadline tests with one
+    // full wait and another watch reading, then run the first road.
+    for(let beat=2;beat<=6;beat++)await perform('wait',()=>clockShortcut(true),{delta:1});
+    await perform('wait',()=>clockShortcut(true),{delta:4});
+    await inspectWornWatch();
     for(const {from,dir,to,entrance} of shackPassages){
       const {s}=await perform(dir,()=>prop(from+':passage:'+dir),{to,delta:1});
       assert.equal(s.navigation.arrival?.entrance,entrance);
     }
-    for(const [dir,to] of [['se','shallow_crater'],['se','nw_ranch'],['e','ne_ranch'],['w','nw_ranch'],['s','sw_ranch']]){
+    await tick(550);await point(411,258);
+    const near=await until(s=>!s.navigation.path.length&&s.routeMarker?.exit?.dir==='se','塔脚东南路标');
+    const marker=near.routeMarker;
+    await perform('run se',async()=>{
+      const b=await page.locator('canvas').boundingBox();
+      const x=b.x+(marker.left+marker.width/2)*b.width/480,y=b.y+(marker.top+marker.height/2)*b.height/288;
+      if(!touch){
+        await page.keyboard.down('Shift');
+        try{await page.mouse.click(x,y);}finally{await page.keyboard.up('Shift');}
+      }else{
+        const session=await page.context().newCDPSession(page);
+        try{
+          await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:0,x,y}]});
+          await page.waitForTimeout(620);
+          await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+        }finally{await session.detach();}
+      }
+    },{to:'shallow_crater',delta:10});
+    await watch(expected(await state()));await checkpoint('shallow-crater-first-arrival');
+    for(const [dir,to] of [['se','nw_ranch'],['e','ne_ranch'],['w','nw_ranch'],['s','sw_ranch']]){
       await road(dir,to,{to,delta:20});await watch(expected(await state()));
-      if(to==='shallow_crater')await checkpoint('shallow-crater-first-arrival');
     }
     await checkpoint('southwest-before-last-road');
     const southwest=join(output,device+'-southwest-before-last-road.json');
