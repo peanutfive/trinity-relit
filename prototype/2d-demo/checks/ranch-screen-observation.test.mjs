@@ -6,6 +6,10 @@ import {cornerChoices} from '../ranch-yard-observation.js';
 import {ranchDoorObservationChoices,ranchDoorDetailNoun,doorDetailPosition} from '../ranch-door-inspection.js';
 
 test('牧场铁门特写避让人物和两侧地点名',()=>{
+  for(const portrait of [true,false]){
+    const {x}=doorDetailPosition('back_yard',368,170,portrait);
+    assert.ok(x>130&&x+170<348,'纱门特写不能挡住西北门边的走鹃和门前的玩家');
+  }
   for(const room of ['nw_ranch','back_yard'])for(const portrait of [false,true]){
     for(const width of [125,167,206])for(const px of [120,142,205,236,251,308]){
       const {x,y}=doorDetailPosition(room,px,width,portrait);
@@ -13,6 +17,43 @@ test('牧场铁门特写避让人物和两侧地点名',()=>{
       assert.ok(x>0&&x+width<480);
       if(!portrait)assert.ok(y>40||(room==='nw_ranch'?x+width<400:x>80));
     }
+  }
+});
+
+test('在后院环顾时，西北通铁门，东侧是纱门，南侧能看见走廊',async()=>{
+  const {engine,act}=await fromBedroom(),yard='back_yard';
+  await act('open screen door','spare_room');await act('w',yard);
+  const s=engine.state,[nw,east,south]=cornerChoices(s,'look');
+  assert.match(await act(nw.command,yard),/iron gate that way/);
+  assert.match(await act(cornerChoices(s,nw.command)[0].command,yard),/gray finger/);
+  assert.match(await act(east.command,yard),/screen door that way/);
+  assert.match(await act(south.command,yard),/hallway that way/);
+  assert.match(await act('向西南看',yard),/stone wall that way/);
+  assert.match(await act('look northeast',yard),/ranch house that way/);
+  await act('s','hallway');await act('n',yard);
+  assert.equal(s.hasFlag('back_yard_screen_door_open'),true);
+  assert.equal(s.hasFlag('back_yard_iron_gate_open'),false);
+});
+
+test('纱门和铁门各自的门底与门后视野随门态变化，观察不改门闩',async()=>{
+  const {engine,act}=await fromBedroom(),yard='back_yard';
+  await act('open screen door','spare_room');await act('w',yard);
+  const screen='back_yard_screen_door_open',gate='back_yard_iron_gate_open';
+  const underDoor=ranchDoorObservationChoices(engine.state,'look through screen door').find(a=>a.id==='yard-screen-under');
+  assert.equal(underDoor.command,'look under screen door');
+  assert.equal(ranchDoorDetailNoun(engine.state,underDoor.command),'screen door');
+  assert.equal(ranchDoorDetailNoun(engine.state,'look under gate'),'iron gate');
+  for(const open of [true,false]){
+    if(!open){await act('close screen door',yard);await act('open gate',yard);}
+    assert.match(await act(underDoor.command,yard),/under the screen door/);
+    assert.match(await act('查看门底铁门',yard),/under the iron gate/);
+    assert.match(await act('look over screen door',yard),open?/screen door is open/:/screen door is closed/);
+    assert.match(await act('look behind screen door',yard),/Little can be seen/);
+    assert.match(await act('look behind iron gate',yard),open?/iron gate is closed/:/Little can be seen/);
+    assert.match(await act('climb gate',yard),/impossible/);
+    for(const cmd of ['pull gate','push gate'])assert.match(await act(cmd,yard),/iron gate wouldn't/);
+    await engine.deserialize(engine.serialize());
+    assert.equal(engine.state.hasFlag(screen),open);assert.equal(engine.state.hasFlag(gate),!open);
   }
 });
 
@@ -33,7 +74,8 @@ test('由浅坑抵达牧场，望向公路、远塔与门口只观察不走路',
   }
   assert.equal(s.hasFlag('back_yard_iron_gate_open'),false);
   assert.equal(parseRanchScreenObservation(s,'look behind screen door'),null);
-  assert.deepEqual(cornerChoices({room:'back_yard'},'look'),[]);
+  assert.deepEqual(cornerChoices({room:'hallway'},'look'),[]);
+  assert.equal(cornerChoices({room:'back_yard'},'look').length,3);
 });
 
 test('铁门两侧共用门态，门外推拉、俯视和看门后不自动开门',async()=>{

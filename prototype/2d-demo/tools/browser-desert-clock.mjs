@@ -22,13 +22,15 @@ const towerRoads=process.argv.includes('--tower-roads');
 const shallowCrater=process.argv.includes('--shallow-crater');
 const craterSpade=process.argv.includes('--crater-spade');
 const ranchCorner=process.argv.includes('--ranch-corner');
+const backyardViews=process.argv.includes('--backyard-views');
 const browser=await chromium.launch();
 const results=[],errors=[];
 await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[],flares=new Set();
-  const entry=ranchCorner?join(evidence,'t290-accepted',device+'-ranch-without-spade.json')
+  const entry=backyardViews?join(evidence,'t292-accepted',device+'-yard-from-corner.json')
+    :ranchCorner?join(evidence,'t290-accepted',device+'-ranch-without-spade.json')
     :craterSpade?join(evidence,'t288-accepted',device+'-after-search.json')
     :shallowCrater?join(evidence,'t286-roads',device+'-from-tower.json')
     :towerRoads?join(evidence,'t284-final',device+'-after-hanging-ropes.json')
@@ -162,6 +164,12 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(backyardViews){
+      const {playBackyardViews}=await import('./browser-backyard-views.mjs');
+      await playBackyardViews({page,touch,entry,load,checkpoint,perform,point,until,click,state,tick,shot,records,menu,
+        clockShortcut,finishEnding});
+      return;
+    }
     if(ranchCorner){
       const {playRanchCorner}=await import('./browser-ranch-corner.mjs');
       await playRanchCorner({page,touch,entry,load,checkpoint,perform,road,point,until,click,state,tick,shot,records,menu,finishEnding,

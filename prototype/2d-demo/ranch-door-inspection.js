@@ -45,6 +45,7 @@ function doorForInput(state, input) {
 }
 
 export function ranchDoorDetailNoun(state, input) {
+  if(input==='look under screen door'&&state.room==='back_yard')return 'screen door';
   if(input==='look under gate'&&['back_yard','nw_ranch'].includes(state.room))return 'iron gate';
   const door = doorForInput(state, input);
   return door && ['examine','look through'].includes(door.verb) ? door.noun : null;
@@ -85,6 +86,8 @@ export function ranchDoorObservationChoices(state, input) {
   }
   if(door.noun==='screen door'){
     actions.push({id:'room-screen-knock',label:'敲门',command:'knock on screen door'});
+    if(state.room==='back_yard'&&door.verb==='look through')
+      actions.push({id:'yard-screen-under',label:'俯看门底',command:'look under screen door'});
     if(door.verb==='look through')actions.push({id:'screen-mesh',label:'摸摸纱网',command:'touch screen'});
   }
   if(state.room==='se_room'&&door.noun==='front door')
@@ -99,6 +102,10 @@ export function doorDetailPosition(room,playerX,width,portrait){
   // the player's head on opposite sides, clear of the corner title.
   if(room==='nw_ranch'||room==='back_yard'){
     const right=playerX<240;
+    // From the screen door the companion may still be standing to
+    // the left by the gate. The open patch of yard is clear of both.
+    if(room==='back_yard'&&playerX-width>=158)
+      return {x:Math.min(160,playerX-width-22),y:portrait?17:9};
     return {x:right?462-width:18,y:portrait?17:right===(room==='nw_ranch')?43:9};
   }
   return {x:room==='hallway'?462-width:(480-width)/2,y:portrait?17:9};
@@ -113,7 +120,12 @@ export function drawRanchDoorDetail(ctx, loadImage, state, noun, portrait = fals
   const plate = loadImage(layout.image);
   const leaf = open ? loadImage('./assets/' + door.openOverlay + '-v1.png') : null;
   if (!plate?.naturalWidth || (open && !leaf?.naturalWidth)) return false;
-  const crop=under&&state.room==='nw_ranch'?(open?[230,127,40,31]:[209,119,44,36]):views[door.id].crop;
+  let crop=views[door.id].crop;
+  if(under){
+    if(door.id==='nw_ranch:iron-gate')crop=open?[230,127,40,31]:[209,119,44,36];
+    if(door.id==='back_yard:screen-door')crop=open?[380,136,41,38]:[390,143,37,42];
+    if(door.id==='back_yard:iron-gate')crop=open?[102,48,42,41]:[63,38,54,41];
+  }
   const [sx,sy,sw,sh] = crop;
   const h = portrait ? 157 : 123, w = h * sw / sh;
   const {x,y}=doorDetailPosition(state.room,playerX,w,portrait);

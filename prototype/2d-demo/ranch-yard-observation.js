@@ -80,7 +80,7 @@ const visibleTargets={[yard]:new Set([...perimeterViews,'ramp','deck','reservoir
   ...interiorViews,
   [northeast]:new Set([...perimeterViews,'reservoir','water']),
   [east]:southTargets,[west]:new Set([...southTargets,'tower']),[insideEast]:new Set([...eastViews,'gate']),
-  [back]:new Set(['house','wall','gate','screen door','hallway','mountains','ground','path']),
+  [back]:new Set(['house','wall','gate','screen door','hallway','mountains','ground','path','tower']),
   [north]:new Set([...eastViews,'ramp','outside door']),
   [insideWest]:new Set([...southTargets,'tower','hallway','ramp','deck'])};
 function getTarget(room,text){
@@ -116,7 +116,12 @@ const cornerDirections=new Map([
 ]);
 
 export function cornerChoices(s,input){
-  if(s.dead||s.room!==corner)return [];
+  if(s.dead||(s.room!==corner&&s.room!==back))return [];
+  if(s.room===back&&input==='look')return [
+    {id:'yard-nw',label:'望向西北',command:'look northwest'},
+    {id:'yard-e',label:'望向东',command:'look east'},
+    {id:'yard-s',label:'望向南',command:'look south'}
+  ];
   if(input==='look')return [
     {id:'corner-nw',label:'望向西北',command:'look northwest'},
     {id:'corner-se',label:'望向东南',command:'look southeast'}
@@ -133,8 +138,6 @@ export function parseRanchYardObservation(s,raw){
   if(s.room===northeast&&/^(?:open (?:the )?(?:iron )?gate|打开铁门)$/.test(input))
     return {type:'simple',verb:'yard_examine',noun:'gate'};
   if(s.room===back){
-    const facing=/^look (north|west)$/.exec(input);
-    if(facing)return {type:'simple',verb:'yard_direction',noun:facing[1][0]};
     if(/^(?:search (?:the )?ground|搜寻地面)$/.test(input))return {type:'simple',verb:'yard_examine',noun:'ground'};
     if(/^(?:touch (?:the )?ground|触摸地面)$/.test(input))return {type:'simple',verb:'yard_touch',noun:'ground'};
     if(/^(?:look (?:toward|in) (?:the )?hallway|望向走廊)$/.test(input))return {type:'simple',verb:'yard_inside',noun:'hallway'};
@@ -172,7 +175,7 @@ export function parseRanchYardObservation(s,raw){
     }
   }
   if(southernCorner(s.room)||sightlines[s.room]){
-    if(s.room===corner){
+    if(s.room===corner||s.room===back){
       const label=/^look ([a-z]+)$/.exec(input)?.[1]??/^向(.+)看$/.exec(input)?.[1];
       if(cornerDirections.has(label))return {type:'simple',verb:'yard_direction',noun:cornerDirections.get(label)};
     }

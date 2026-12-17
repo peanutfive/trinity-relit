@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T293、T294。t269-reclimb/backyard-views.json、backyard-screen-open-shut.json 核对原版。t294-final 和 t293t294-audit-integrated 桌面和触屏模拟各 37 条，实走后院、备用房、走廊。修复纱门特写遮住西北角的走鹃。第 336 回合查看门底后触发时限，恢复到 05:29:45、31 分。二维 1218 项、仓库 95 项、章节和 149 场景 362 热点 586 出口通过，真值仍有旧 42 项偏差。下一批由 t294-final/hallway-from-yard 第 319 回合接续。已用原版 t269-reclimb/yard-hallway-views.json 和 hallway-door-stairway.json 对照双端存档。t295-hallway-probe/check.mjs 可复现门后、楼梯下方等未匹配，查看不存在的地窖多走一拍。
+
 2026-12-18，T291、T292。原版 t269-reclimb/ranch-gate-open-shut.json、ranch-gate-directions.json。t292-accepted 与 t291t292-audit-verified 桌面和触屏各 37 条。首轮铁门特写盖住人，已按站位换边并复测。第 297 回合开门，301 进后院，303 返回关门。第 323 回合回浅坑，取铲后再出发时限在路上到达，恢复至 05:26:45。二维 1216 项，仓库 95 项，章节和 149 场景 362 热点 586 出口通过，真值仍有旧 42 项偏差。接续 t292-accepted/yard-from-corner 第 301 回合，原版记录 t269-reclimb/backyard-views.json 和 backyard-screen-open-shut.json。
 
 2026-12-18，T289、T290。t269-reclimb/crater-spade-time.json 核对试挖时钟。t290-accepted 与 t289t290-audit-clear 桌面各 25 条，触屏各 24 条。第 264 回合出发，经第 288 回合牧场、第 308 回合浅坑回到铲子旁。修正桌面第 311 回合低头查看时走鹃被挡，按实际位置避让对话框。二维 1213 项，仓库 95 项，章节及 149 场景 362 热点 586 出口通过，出口真值仍有旧 42 项偏差。接续 t290-accepted/ranch-without-spade 第 288 回合，以及 t288-accepted/ranch-return 第 291 回合。原版记录 t269-reclimb/approaching-ranch.json、ranch-gate-directions.json 和 ranch-gate-open-shut.json。

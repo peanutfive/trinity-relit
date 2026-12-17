@@ -70,7 +70,7 @@ import {bankChoices} from './reservoir-entry.js';
 import {wallChoice} from './ranch-wall.js';
 import {cornerChoices} from './ranch-yard-observation.js';
 import {wallArrival} from './ranch-wall-motion.js';
-import {ranchDoorDetailNoun,ranchDoorObservationChoices,drawRanchDoorDetail} from './ranch-door-inspection.js';
+import {ranchDoorDetailNoun,ranchDoorObservationChoices,drawRanchDoorDetail,doorDetailPosition} from './ranch-door-inspection.js';
 import {desertClockView,desertFlarePageStage} from './desert-clock.js';
 import {drawCraterDawn,drawDesertFlare,desertSkyPlate} from './desert-flare-art.js';
 import {drawDoorMarks,drawDoorWritingDetail} from './ranch-door-writing.js';
@@ -1977,11 +1977,12 @@ function render() {
   if(focusedItem==='ranch-wall-map' && renderRoom==='spare_room' && pages.length)
     drawRanchMapDetail(ctx,propImage,wallMapPortrait.matches);
   if(['screen door','iron gate','outer door','front door','left door'].includes(focusedItem) && pages.length && !crossing)
-    drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches,lastCommand==='look under gate',player.x);
-  if(renderRoom==='nw_ranch'&&pages.length&&!inventoryOpen&&!crossing&&lastCommand==='examine tower'&&!desertFlare){
+    drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches,
+      lastCommand==='look under gate'||lastCommand==='look under screen door',player.x);
+  if((renderRoom==='nw_ranch'||renderRoom==='back_yard')&&pages.length&&!inventoryOpen&&!crossing&&lastCommand==='examine tower'&&!desertFlare){
     const sand=propImage(scenes.shallow_crater.background.image);
     if(sand?.naturalWidth){
-      const x=player.x<240?255:17,y=x>240&&!wallMapPortrait.matches?43:13;
+      const {x,y}=doorDetailPosition(renderRoom,player.x,208,wallMapPortrait.matches);
       ctx.save();
       ctx.fillStyle='#282317';ctx.fillRect(x-2,y-2,212,120);
       ctx.strokeStyle='#b79b71';ctx.lineWidth=.75;ctx.strokeRect(x-1,y-1,210,118);

@@ -38,14 +38,14 @@ export function parseRanchScreenObservation(s,raw){
     return {type:'simple',verb:'screen_observe',noun:'gate',observation:'knock'};
   if(localTarget(s.room,'gate')){
     const move=/^(push|pull|climb) (?:the )?(?:iron )?gate$/.exec(input)||/^(推|拉|爬|攀爬)(?:铁门|大门)$/.exec(input);
-    if(move&&s.room==='nw_ranch')return {type:'simple',verb:'screen_observe',noun:'gate',
+    if(move)return {type:'simple',verb:'screen_observe',noun:'gate',
       observation:({推:'push',拉:'pull',爬:'climb',攀爬:'climb'})[move[1]]??move[1]};
     const glance=/^look (behind|over|under) (?:the )?(iron gate|gate|screen door)$/.exec(input)
       ||/^(探看门后|越过门看|查看门底)(铁门|纱门)$/.exec(input);
     if(glance){
       const noun=targets[glance[2]],observation=({behind:'through',over:'inspect',under:'under',
         '探看门后':'through','越过门看':'inspect','查看门底':'under'})[glance[1]];
-      if(noun==='gate'||(observation==='through'&&localTarget(s.room,noun)))
+      if(localTarget(s.room,noun))
         return {type:'simple',verb:'screen_observe',noun,observation};
     }
   }
@@ -90,7 +90,7 @@ export function handleRanchScreenObservation(s,e,cmd){
   const door=doors[cmd.noun], name=door?.name||'stone wall', cn=door?.cn||'石墙';
   let text;
   switch(cmd.observation){
-    case 'under':text=bil("You don't see anything unusual under the iron gate.",'铁门底下看不出什么异样。');break;
+    case 'under':text=bil("You don't see anything unusual under the "+name+".",cn+'底下看不出什么异样。');break;
     case 'knock':text=s.hasFlag(door.flag)?bil("It's already open.",'门已经开着了。'):bil("There's no answer.",'无人应门。');break;
     case 'push':text=door===ironGate?bil("Pushing around the iron gate wouldn't do anything useful.",'推这扇铁门也没什么用。'):
       bil('Pushing around the screen door would accomplish nothing.','推这扇纱门无济于事。');break;
