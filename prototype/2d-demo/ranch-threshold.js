@@ -101,6 +101,23 @@ export function parseThresholdView(s,t){
     if(t==='touch area')return answer(bil("Fiddling with the room wouldn't do anything useful.",'在房间里摸索也没什么用。'));
   }
   if(room==='spare_room'){
+    if(/^(?:examine|read) wall map$/.test(t))
+      return answer(bil('[Please try to express that another way.]','[请换个说法。]'),true);
+    if(/^(?:read (?:the )?map|阅读(?:挂图|地图)|读图)$/.test(t))
+      return {type:'simple',verb:'examine',noun:'map'};
+    if(/^(?:(?:pull|turn|push) (?:the )?map|(?:拉|翻动|推)挂图)$/.test(t))
+      return {type:'simple',verb:'take',noun:'map'};
+    if(/^(?:look behind (?:the )?map|查看挂图背面)$/.test(t))
+      return answer(bil("There's nothing behind the map.",'挂图背后什么也没有。'));
+    if(/^(?:look under (?:the )?map|查看挂图下方)$/.test(t))
+      return answer(bil("You don't see anything unusual under the map.",'挂图下方没有什么异样。'));
+    if(t==='look in map')return answer(bil("You can't look inside a map.",'挂图没有里面可看。'));
+    if(t==='search map'||t==='搜查挂图')return answer(plain);
+    if(t==='listen to map'||t==='倾听挂图')return answer(bil('At the moment, the map is silent.','此刻，挂图没有发出声音。'));
+    if(t==='touch map'||t==='触摸挂图')return answer(bil("Fiddling with the map wouldn't do anything useful.",'摆弄挂图也没什么用。'));
+    if(t==='knock on wall'||t==='敲墙')return answer(bil("The wall isn't affected.",'墙面毫无变化。'));
+    if(t==='examine wall'||t==='查看墙面')return answer(unavailable.wall,true);
+    if(t==='knock on glass'||t==='敲玻璃')return answer(futile);
     if(t==='look outside'||t==='往外看')return answer(smallRoomViews['look outside']);
     if(t==='examine mesh')return unknown('mesh');
     if(t==='look through mesh')return answer(bil('[You don\'t need to use the word "mesh" to complete this story.]','[这里用不着“mesh”这个词。]'),true);

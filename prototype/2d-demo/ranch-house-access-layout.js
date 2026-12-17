@@ -143,6 +143,8 @@ export const RANCH_HOUSE_ACCESS_LAYOUT = {
       [[407,131],[429,129],[435,144],[435,157],[410,163]],
     ],
     exitAnchors:{n:[228,45],s:[230,270],e:[423,146],w:[52,170]},
+    // Keep the bird's touch outline clear of the return path to the bathroom.
+    companionExclusion:{left:199,right:256,top:48,bottom:111,rest:[268,103]},
     exitApproaches:{e:[1,-0.09],w:[-1,0.22]},showUnmadeExits:true,hiddenExitDirs:['in','out'],omitSelfExitDirs:['w'],
     sourceArrivals:{
       bedroom:{x:383,y:148,face:'left',entrance:'e'},
@@ -159,7 +161,7 @@ export const RANCH_HOUSE_ACCESS_LAYOUT = {
       closedObstacles:[{x:41,y:176,w:7,h:5},{x:47,y:172,w:7,h:5},{x:53,y:168,w:7,h:5},{x:58,y:164,w:5,h:5}],
     },
     wallMapPlacement:{
-      id:'spare_room:wall-map',approach:[322,65],
+      id:'spare_room:wall-map',approach:[322,86],
       pointerShape:{kind:'polygon',points:[[295,16],[349,16],[348,48],[296,49]],priority:2},
     },
   },

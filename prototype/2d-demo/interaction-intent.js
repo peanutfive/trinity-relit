@@ -66,7 +66,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='ranch_window')return (seen && find('look through ')) || actions[0]?.command;
   if(object.kind==='ranch_floor_mark')return actions[0]?.command;
   if(object.kind==='ranch_cold_wall')return find('touch ');
-  if(object.kind==='ranch_wall_map')return seen?find('take '):find('examine ');
+  if(object.kind==='ranch_wall_map')return actions[0]?.command;
   if(object.kind==='cemetery_tomb'){
     if(find('look in crypt'))return 'look in crypt';
     if(heldItem==='spade' && find('open crypt with spade'))return 'open crypt with spade';

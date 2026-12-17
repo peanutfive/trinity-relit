@@ -161,8 +161,9 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   }
   if(layout.wallMapPlacement){
     const {id,approach,pointerShape}=layout.wallMapPlacement;
+    const focus=heldItem==='binoculars'&&state.has('binoculars');
     objects.push({id,kind:'ranch_wall_map',label:'墙上挂图',baked:true,x:approach[0],y:approach[1],radius:22,
-      pointerShape,actions:[{label:'查看',command:'examine map'},{label:'试着取下',command:'take map'}]});
+      pointerShape,actions:[focus?{label:'举镜观察',command:'look at map through binoculars'}:{label:'查看',command:'examine map'}]});
   }
   if(state.room==='underwater'){
     if(!reservoirBottomLit(state))return objects;

@@ -89,8 +89,13 @@ function settleNear(scene,player,hotspots){
       if(reachable.some(p=>clearance(p)>=18))break;
     }
   }
-  reachable.sort((a,b)=>clearance(b)-clearance(a));
-  const [x,y]=reachable[0]||scene.spawn;
+  // Prefer a natural landing outside the protected passage. The fixed rest
+  // position remains a fallback for old saves and confined terrain.
+  const box=scene.companionExclusion;
+  const available=box?reachable.filter(([x,y])=>x<box.left||x>box.right||y<box.top||y>box.bottom):reachable;
+  const candidates=available.length?available:reachable;
+  candidates.sort((a,b)=>clearance(b)-clearance(a));
+  const [x,y]=candidates[0]||scene.spawn;
   return clearPaintedProp(scene,x,y);
 }
 function fetched(before,state){

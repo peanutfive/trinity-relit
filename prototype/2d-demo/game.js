@@ -43,7 +43,7 @@ import { closetView } from './ranch-closet-story.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
 import {basinContents} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
-import {drawBedroomMarkDetail} from './ranch-bedroom-layout.js';
+import {drawBedroomMarkDetail,drawRanchMapDetail} from './ranch-bedroom-layout.js';
 import {bankChoices} from './reservoir-entry.js';
 import {wallChoice} from './ranch-wall.js';
 import {wallArrival} from './ranch-wall-motion.js';
@@ -238,7 +238,7 @@ const wallMapPortrait=window.matchMedia('(max-aspect-ratio: 3/4)');
 let focusedItem = null;
 let basinDrain=null;
 let desertFlare=null;
-const sceneDetails=new Set(['cottage-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate','outer door','front door','left door','snapshot']);
+const sceneDetails=new Set(['cottage-wall-map','ranch-wall-map','ranch-door-writing','bedroom-mark','ranch-basin','screen door','iron gate','outer door','front door','left door','snapshot']);
 let walkPath = [];
 let walkTarget = null;
 let walkExit = null;
@@ -387,7 +387,7 @@ function updateHud() {
   if (applyingCommand) return;
   const reading = pages.length > 0;
   const lensOpen=['ranch_focus','bird_optics'].includes(director.getState().currentEvent);
-  $('.location').hidden = lensOpen || (reading && (Boolean(desertFlare)||focusedItem==='bedroom-mark'));
+  $('.location').hidden = lensOpen || (reading && (Boolean(desertFlare)||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
   const hintOpen = !$('#quest').hidden;
   $('.game-shell').classList.toggle('is-reading', reading);
   $('.game-shell').classList.toggle('is-title', !started);
@@ -831,6 +831,12 @@ async function command(input, actions = [], observedId = null) {
           if(side==='right' && !isReading)actions.push({id:'yard-read',label:'辨认门上的字',run:()=>command('read right door')});
           if(side==='right')actions.push({id:'yard-listen',label:'贴门听听',run:()=>command('listen to '+side+' door')});
         }
+      }
+      if(destination.room==='spare_room' && ['examine map','read map'].includes(input)){
+        focusedItem='ranch-wall-map';
+        actions.push({id:'ranch-map-behind',label:'看看背面',run:()=>command('look behind map')},
+          {id:'ranch-map-under',label:'查看下方',run:()=>command('look under map')},
+          {id:'ranch-map-take',label:'试着取下',run:()=>command('take map')});
       }
       if(destination.room==='cottage' && ['examine map','read map'].includes(input) && destination.hasFlag('cottage_wall_map_studied')){
         focusedItem='cottage-wall-map';
@@ -1820,6 +1826,8 @@ function render() {
   }
   if(focusedItem==='bedroom-mark' && renderRoom==='bedroom' && pages.length)
     drawBedroomMarkDetail(ctx,propImage,wallMapPortrait.matches);
+  if(focusedItem==='ranch-wall-map' && renderRoom==='spare_room' && pages.length)
+    drawRanchMapDetail(ctx,propImage,wallMapPortrait.matches);
   if(['screen door','iron gate','outer door','front door','left door'].includes(focusedItem) && pages.length && !crossing)
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches);
   if(focusedItem==='ranch-basin' && renderRoom==='bathroom' && pages.length)

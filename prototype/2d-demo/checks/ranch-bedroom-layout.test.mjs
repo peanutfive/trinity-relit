@@ -75,3 +75,32 @@ test('近看按同一幅卧室原画的实际像素截取浅色板缝，竖屏�
     }
   }
 });
+
+test('备用房挂图可重复细看，举镜后挂图和墙分开命中，两个门框仍按原来方式观察',()=>{
+  const state=stateIn('spare_room');state.take('binoculars');
+  const map=pointerTarget(getHotspots(state),{x:322,y:32});
+  assert.equal(keyboardInteraction(state,map,{observed:new Set([map.id])}).command,'examine map');
+  const objects=getHotspots(state,{heldItem:'binoculars'});
+  for(const [x,y,command] of [[322,32,'look at map through binoculars'],[378,32,'look at wall through binoculars'],
+    [311,243,'look at floor through binoculars'],[252,31,'examine bathroom'],[414,116,'examine bedroom']]){
+    const hit=pointerTarget(objects,{x,y});
+    assert.equal(keyboardInteraction(state,hit,{heldItem:'binoculars'}).command,command);
+    assert.equal(isBlocked(SCENES.spare_room,hit.x,hit.y),false);
+  }
+});
+
+test('旧档走鹃停在浴室门前时仍可点通口，挂图前站位留出完整身高',async()=>{
+  const {createPrologueSession}=await import('../engine-adapter.js');
+  const e=createPrologueSession();
+  await e.transitionChapter({to:'ranch',roomCandidates:['front_deck']});
+  const s=e.state;
+  s.setFlag('roadrunner_at_your_side');s.setFlag('roadrunner_entered_white_door');
+  for(const cmd of ['n','open door','w','w','n','s'])await e.processInput(cmd);
+  assert.equal(s.room,'spare_room');
+  s.setCnt('runner_foot_x_spare_room',219);s.setCnt('runner_foot_y_spare_room',105);
+  const props=getHotspots(s);
+  assert.ok(props.some(o=>o.kind==='companion_bird'));
+  const map=props.find(o=>o.kind==='ranch_wall_map');
+  assert.ok(map.y>=49+36);
+  assert.notEqual(pointerTarget(props,{x:228,y:83},{padding:6})?.kind,'companion_bird');
+});

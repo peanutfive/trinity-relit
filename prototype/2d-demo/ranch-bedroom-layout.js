@@ -41,33 +41,41 @@ const views = {
 };
 
 export function bedroomViewHotspots(state,heldItem) {
-  const focus=state.room==='bedroom'&&heldItem==='binoculars'&&state.has('binoculars');
-  const label=focus?'举镜观察':'观察';
-  return (views[state.room] || []).map(view => ({
-    id: state.room + ':' + view.id, kind: 'ranch_yard_view', label: view.label,
-    baked: true, x: view.feet[0], y: view.feet[1], radius: 17,
-    physicalHint: label, pointerShape: {kind: 'polygons', polygons: view.polygons, priority: 0},
-    actions: [{label, command: focus?'look at floor through binoculars':view.command}],
-  }));
+  const glasses=heldItem==='binoculars'&&state.has('binoculars');
+  return (views[state.room] || []).map(view => {
+    const focus=glasses&&view.id==='floor'&&state.room!=='bathroom';
+    const label=focus?'举镜观察':'观察';
+    return {
+      id: state.room + ':' + view.id, kind: 'ranch_yard_view', label: view.label,
+      baked: true, x: view.feet[0], y: view.feet[1], radius: 17,
+      physicalHint: label, pointerShape: {kind: 'polygons', polygons: view.polygons, priority: 0},
+      actions: [{label, command: focus?'look at floor through binoculars':view.command}],
+    };
+  });
 }
 
 export function drawBedroomMarkDetail(ctx, loadImage, portrait = false) {
-  const plate = loadImage('./assets/ranch-bedroom-v1.png');
+  return drawRoomDetail(ctx,loadImage('./assets/ranch-bedroom-v1.png'),[46,43,162,84],portrait?288:270,portrait,false);
+}
+
+export function drawRanchMapDetail(ctx,loadImage,portrait=false){
+  return drawRoomDetail(ctx,loadImage('./assets/ranch-spare_room-v1.png'),[290,12,64,41],portrait?222:204,portrait,true);
+}
+
+function drawRoomDetail(ctx,plate,[sx,sy,sw,sh],width,portrait,left){
   if (!plate || !plate.naturalWidth || !plate.naturalHeight) return false;
 
-  // Include the adjoining darker boards and the base of the wall as scale cues.
+  // Keep the painting and traveller visible on the opposite side of the detail.
   const scaleX = plate.naturalWidth / 480, scaleY = plate.naturalHeight / 288;
-  // The inspection point is on the faded boards. Leave the player and the
-  // original patch visible to the left of the enlarged wood grain.
-  const width = portrait ? 288 : 270, height = width * 84 / 162;
-  const x = 468 - width, y = portrait ? 16 : 9;
+  const height=width*sh/sw;
+  const x = left?12:468 - width, y = portrait ? 16 : 9;
   ctx.save();
   ctx.fillStyle = '#25251c';
   ctx.fillRect(x - 2, y - 2, width + 4, height + 4);
   ctx.strokeStyle = '#b79b71';
   ctx.lineWidth = .7;
   ctx.strokeRect(x - 1, y - 1, width + 2, height + 2);
-  ctx.drawImage(plate, 46 * scaleX, 43 * scaleY, 162 * scaleX, 84 * scaleY, x, y, width, height);
+  ctx.drawImage(plate, sx * scaleX, sy * scaleY, sw * scaleX, sh * scaleY, x, y, width, height);
   ctx.restore();
   return true;
 }

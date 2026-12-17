@@ -105,3 +105,26 @@ test('卧室、备用房、浴室共用窗焦点，转看洗手池才换焦，�
   assert.equal(e.state.itemAt('binoculars'),'ranch_basin');
   await act('take binoculars from sink');assert.ok(e.state.carrying('binoculars'));
 });
+
+test('备用房墙图可反复查看，背面与下方没有暗格，推动或尝试取下都不改变位置',async()=>{
+  const {e,act}=await visit();
+  await act('open door');await act('w');await act('w');
+  assert.equal(e.state.room,'spare_room');
+  const inventory=e.state.inventoryList();
+  for(const cmd of ['examine map','read map','阅读挂图'])
+    assert.match(await act(cmd),/map included/);
+  assert.match(await act('look behind map'),/nothing behind/);
+  assert.match(await act('look under map'),/unusual under/);
+  for(const cmd of ['push map','turn map','take map'])assert.match(await act(cmd),/firmly attached/);
+  assert.match(await act('examine wall map',0),/another way/);
+  await act('look at map through binoculars');
+  assert.equal(e.state.cnt('binoculars_shore_target'),45);
+  await e.deserialize(e.serialize());
+  assert.doesNotMatch(await act('用望远镜看挂图'),/focus the binoculars/);
+  assert.match(await act('look at wall through binoculars'),/focus the binoculars on the wall/);
+  assert.equal(e.state.cnt('binoculars_shore_target'),28);
+  assert.match(await act('look at ground through binoculars'),/focus that closely/);
+  assert.match(await act('look at floor through binoculars'),/focus the binoculars on the floor/);
+  assert.equal(e.state.cnt('binoculars_shore_target'),24);
+  assert.deepEqual(e.state.inventoryList(),inventory);
+});

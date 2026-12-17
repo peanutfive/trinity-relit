@@ -147,20 +147,22 @@ async function road(dir, target, entrance, points, directions = keys[dir]) {
     entrance, foot: feet(after), turn:after.turns });
 }
 
-async function action(command, target, { point: hitPoint, touch = false, entrance, label, screenshot, take, place, score, animation } = {}) {
-  const before = await drain();
-  assert.ok(before.objects.some(object => object.actions.some(action => action.command === command)),
+async function action(command, target, { point: hitPoint, touch = false, entrance, label, screenshot, take, place, score, animation, next, choice } = {}) {
+  const before = choice?await state():await drain();
+  assert.ok(choice||before.objects.some(object => object.actions.some(action => action.command === command)),
     `${before.room} 缺少实际 ${command} 物件`);
   if (label) assert.equal(before.nearby, label);
-  if (hitPoint) await point(hitPoint, touch);
+  if (choice) await page.locator(choice).click();
+  else if (hitPoint) await point(hitPoint, touch);
   else await page.keyboard.press('f');
   const after = await until(s => !s.processing && s.turns > before.turns, `未执行 ${command}`);
   checkArrival(before, after, target, command, entrance, { take, place, score });
   const dialogue = after.dialogue?.text;
   if (animation) await captureStairs(animation);
-  await drain();
+  if(next)await page.locator(next).waitFor({state:'visible'});
+  else await drain();
   if (screenshot) await shot(screenshot);
-  steps.push({ from: before.room, to: target, command, input: touch ? 'touch' : hitPoint ? 'click' : 'F',
+  steps.push({ from: before.room, to: target, command, input: choice || (touch ? 'touch' : hitPoint ? 'click' : 'F'),
     point: hitPoint, entrance, foot: feet(after), dialogue, take, place, score });
   return after;
 }
@@ -464,8 +466,8 @@ async function testRearRooms() {
 
   await road('e', 'spare_room', 'w', [[377,155]]);
   await shot('spare-room-entry');
-  await action('examine map', 'spare_room', { point:[322,31],screenshot:'spare-room-chart' });
-  const fixed = await action('take map', 'spare_room', { point:[322,31] });
+  await action('examine map', 'spare_room', { point:[322,31],screenshot:'spare-room-chart',next:'#ranch-map-take' });
+  const fixed = await action('take map', 'spare_room', { choice:'#ranch-map-take' });
   assert.match(fixed.dialogue?.text, /墙上/);
   assert.ok(fixed.objects.some(object => object.id === 'spare_room:wall-map' && !object.itemId));
 

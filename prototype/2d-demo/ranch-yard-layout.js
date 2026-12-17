@@ -205,6 +205,7 @@ const shutGateViews={
   se_yard:{center:[366,191],regions:[[[347,178],[386,177],[386,204],[347,205]]]},
 };
 const interiorSubjects={
+  spare_room:{map:{center:[322,32],zoom:4.5},floor:{center:[311,243],zoom:3.8}},
   bathroom:{sink:{center:[199,78],zoom:5.5}},
   bedroom:{corner:{center:[121,85],zoom:2.05},floor:{center:[104,255],zoom:3.8},room:{center:[229,146],zoom:1.5}},
   kitchen:{'stove pipes':{center:[111,58],zoom:3.1}},
@@ -221,7 +222,9 @@ const viewsByRoom={front_yard:yardViews,front_deck:deckViews,nw_ranch:cornerView
   },
   bedroom:{window:roomWindows.bedroom},
   bathroom:{window:roomWindows.bathroom},
-  spare_room:{window:roomWindows.spare_room},
+  spare_room:{window:roomWindows.spare_room,
+    wall:{label:'墙面',at:[378,78],center:[378,32],zoom:3.3,requiresGlasses:true,
+      regions:[[[354,13],[401,13],[401,52],[354,52]]]}},
 
   nw_room:{window:roomWindows.nw_room,...floorView('木地板',[309,219],[309,237],[[288,234],[330,233],[333,240],[286,242]])},
   kitchen:{window:roomWindows.kitchen,...floorView('木地板',[160,226],[159,248],[[137,244],[180,243],[184,251],[137,253]])},
@@ -286,7 +289,7 @@ export function yardLensMotion(before,after,command){
   if(!views || after.room!==before.room || (after.turns<=before.turns&&!completedPendingView) ||
     !['inventory','worn'].includes(after.itemLoc?.binoculars))return null;
   const opticalCommand=before.room==='back_yard'?command.replace(/^look at (?:the )?(?:screen|door) through /,'look at screen door through '):command;
-  const target=/^look at (house|wall|reservoir|water|road|gate|path|ramp|deck|floor|outside door|hallway|screen door|left door|front door|outer door|stove pipes|stairway|window|sink|corner|room) through binoculars$/.exec(opticalCommand)?.[1];
+  const target=/^look at (house|wall|reservoir|water|road|gate|path|ramp|deck|floor|outside door|hallway|screen door|left door|front door|outer door|stove pipes|stairway|window|sink|corner|room|map) through binoculars$/.exec(opticalCommand)?.[1];
   if(!target)return null;
   const northwestGateView=after.room==='nw_ranch'&&target==='gate';
   const frontDoor=frontDoors[after.room];
