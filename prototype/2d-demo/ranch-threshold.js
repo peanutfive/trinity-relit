@@ -166,6 +166,8 @@ export function parseThresholdView(s,t){
     if(t==='examine dining room')return unknown('dining');
   }
   if(room==='bathroom'){
+    if(t==='wash hands')return unknown('wash');
+    if(t==='knock on wall'||t==='敲墙')return answer(bil("The wall isn't affected.",'墙面毫无变化。'));
     if(/^(?:knock on (?:the )?glass|敲(?:敲)?玻璃)$/.test(t))return answer(futile);
     if(t==='look out')return answer(smallRoomViews['look outside']);
     if(['examine bathroom','查看浴室'].includes(t))return answer(null);

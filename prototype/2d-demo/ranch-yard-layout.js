@@ -1,5 +1,6 @@
 import {completedOpenTurn} from './ranch-open-turn.js';
 import {roomWindows} from './ranch-windows.js';
+import {basinItemPlacements} from './ranch-basin-art.js';
 import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
 import {RANCH_HOUSE_ACCESS_LAYOUT} from './ranch-house-access-layout.js';
 import {RANCH_DECK_LAYOUT} from './ranch-deck-layout.js';
@@ -206,7 +207,7 @@ const shutGateViews={
 };
 const interiorSubjects={
   spare_room:{map:{center:[322,32],zoom:4.5},floor:{center:[311,243],zoom:3.8}},
-  bathroom:{sink:{center:[199,78],zoom:5.5}},
+  bathroom:{sink:{center:[199,78],zoom:5.5},floor:{center:[311,220],zoom:3.8}},
   bedroom:{corner:{center:[121,85],zoom:2.05},floor:{center:[104,255],zoom:3.8},room:{center:[229,146],zoom:1.5}},
   kitchen:{'stove pipes':{center:[111,58],zoom:3.1}},
   hallway:{stairway:{center:[121,154],zoom:3.1}},
@@ -221,7 +222,9 @@ const viewsByRoom={front_yard:yardViews,front_deck:deckViews,nw_ranch:cornerView
     window:roomWindows.se_room,
   },
   bedroom:{window:roomWindows.bedroom},
-  bathroom:{window:roomWindows.bathroom},
+  bathroom:{window:roomWindows.bathroom,
+    wall:{label:'墙面',at:[331,111],center:[331,51],zoom:3.8,requiresGlasses:true,
+      regions:[[[309,31],[352,31],[352,78],[309,78]]]}},
   spare_room:{window:roomWindows.spare_room,
     wall:{label:'墙面',at:[378,78],center:[378,32],zoom:3.3,requiresGlasses:true,
       regions:[[[354,13],[401,13],[401,52],[354,52]]]}},
@@ -289,11 +292,13 @@ export function yardLensMotion(before,after,command){
   if(!views || after.room!==before.room || (after.turns<=before.turns&&!completedPendingView) ||
     !['inventory','worn'].includes(after.itemLoc?.binoculars))return null;
   const opticalCommand=before.room==='back_yard'?command.replace(/^look at (?:the )?(?:screen|door) through /,'look at screen door through '):command;
-  const target=/^look at (house|wall|reservoir|water|road|gate|path|ramp|deck|floor|outside door|hallway|screen door|left door|front door|outer door|stove pipes|stairway|window|sink|corner|room|map) through binoculars$/.exec(opticalCommand)?.[1];
+  const requested=/^look at (house|wall|reservoir|water|road|gate|path|ramp|deck|floor|outside door|hallway|screen door|left door|front door|outer door|stove pipes|stairway|window|sink|corner|room|map|drain|mildew|bandage) through binoculars$/.exec(opticalCommand)?.[1];
+  const target=requested==='drain'||requested==='mildew'?'sink':requested;
   if(!target)return null;
   const northwestGateView=after.room==='nw_ranch'&&target==='gate';
   const frontDoor=frontDoors[after.room];
-  const view=frontDoor?.noun===target?doorLens(after,frontDoor):northwestGateView?doorLens(after,northwestGate):
+  const strip=target==='bandage'&&after.room==='bathroom'&&basinItemPlacements(after).find(p=>p.id==='bandage');
+  const view=strip?{center:[strip.x,strip.y],zoom:8}:frontDoor?.noun===target?doorLens(after,frontDoor):northwestGateView?doorLens(after,northwestGate):
     after.room==='back_yard'?backyardLens(after,target,before.visual.player):
     interiorSubjects[after.room]?.[target]??(views[target]&&positionedView(after,target,views[target]));
   if(!view)return null;

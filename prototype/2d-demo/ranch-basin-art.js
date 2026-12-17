@@ -23,13 +23,24 @@ export function drawBasinContents(c,state,paint){
   c.restore();
 }
 
-export function drawBasinDetail(c,state,image,paint,drain=null){
+function basinView(state,input){
+  if(input==='examine mildew')return [204,78,11];
+  if(input==='look under sink')return [199,86,7];
+  if(input==='examine bandage'){
+    const strip=basinItemPlacements(state).find(p=>p.id==='bandage');
+    if(strip)return [strip.x,strip.y,12];
+  }
+  return [199,76,4];
+}
+
+export function drawBasinDetail(c,state,image,paint,drain=null,input=''){
   if(!image)return;
   c.save();c.fillStyle='rgba(18,17,13,.58)';c.fillRect(0,0,480,288);
   const x=112,y=23,w=256,h=120;
   c.fillStyle='#725f40';c.fillRect(x-1,y-1,w+2,h+2);
   c.beginPath();c.rect(x,y,w,h);c.clip();
-  c.translate(x,y);c.scale(4,4);c.translate(-167,-61);
+  const [cx,cy,zoom]=basinView(state,input);
+  c.translate(x+w/2,y+h/2);c.scale(zoom,zoom);c.translate(-cx,-cy);
   c.drawImage(image,0,0,480,288);drawBasinContents(c,state,paint);
   if(drain && drain.elapsed>=0 && drain.elapsed<1.35){
     const t=Math.min(1,drain.elapsed/1.35);

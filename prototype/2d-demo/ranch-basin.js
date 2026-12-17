@@ -1,6 +1,7 @@
 import {basinItemMasses as weight,pickupTooHeavy} from './item-mass.js';
 import {ITEMS} from './exploration-items.js';
 import {CUPBOARD_ITEM_NAMES} from './ranch-story.js';
+import {bandageDescription} from './reservoir-salvage.js';
 
 const basin='ranch_basin';
 const bil=(en,cn)=>en+'\n\n'+cn;
@@ -21,6 +22,30 @@ const put=new RegExp('^(?:put|place) (?:the )?(.+?) (?:in|into|on) (?:the )?'+wa
 const take=new RegExp('^(?:take|get) (?:the )?(.+?)(?: (?:out of|from) (?:the )?'+washNouns+')?$');
 const empty=/^(?:empty (?:the )?(?:sink|basin)|倒空(?:洗手池|水池))$/;
 const takeAll=/^(?:(?:take|get) all (?:from|out of) (?:the )?(?:sink|basin)|从(?:洗手池|水池)(?:中|里)?全部取出|取出(?:洗手池|水池)里所有东西)$/;
+const surface=new RegExp('^(look behind|touch|smell|clean|turn on|push|pull|knock on) (?:the )?'+washNouns+'$');
+const surfaceCN=new RegExp('^(查看背面|触摸|闻闻|闻|擦洗|打开|推|拉|敲)'+washNouns+'$');
+const verbs={'查看背面':'look behind','触摸':'touch','闻闻':'smell','闻':'smell','擦洗':'clean','打开':'turn on','推':'push','拉':'pull','敲':'knock on',
+  '查看':'examine','观察':'examine','读':'read','缠上':'wear','x':'examine','look under':'examine','look at':'examine'};
+const fixed=bil('The sink is firmly attached to the wall.','洗手池牢牢固定在墙上。');
+const porcelain={
+  'look behind':bil("There's nothing behind the sink.",'洗手池背后什么也没有。'),
+  touch:bil("Fiddling with the sink wouldn't do anything useful.",'摆弄洗手池也没什么用。'),
+  smell:bil('It smells just like a sink.','闻起来就是普通洗手池的气味。'),
+  clean:bil("Cleaning the sink wouldn't do anything useful.",'擦洗这只洗手池也无济于事。'),
+  'turn on':bil("You couldn't turn that on.",'你没法把它打开。'),
+  push:fixed,pull:fixed,
+  'knock on':bil("There's no point in doing that.",'这样做没什么用。'),
+};
+const cloth={
+  examine:bandageDescription,
+  read:bil('How can you read a bandage?','绷带有什么可读的？'),
+  touch:bil("Fiddling with the bandage wouldn't do anything useful.",'摆弄绷带也没什么用。'),
+  wear:bil("You're not holding the bandage.",'绷带不在你手里。'),
+};
+function inspectPart(match,replies){
+  const action=verbs[match[1]]??match[1];
+  return {type:'simple',verb:'basin_detail',text:replies[action]};
+}
 export function parseBasin(s,raw){
   const t=raw.trim().toLowerCase();
   if(s.room!=='bathroom'){
@@ -29,6 +54,12 @@ export function parseBasin(s,raw){
     return null;
   }
   if(inspect.test(t)||/^(?:查看|观察|检查)(?:洗手池|水池|霉斑|排水口)$/.test(t))return {type:'simple',verb:'basin_inspect'};
+  const part=surface.exec(t)||surfaceCN.exec(t);
+  if(part)return inspectPart(part,porcelain);
+  if(s.itemAt('bandage')===basin){
+    const strip=/^(examine|x|look at|look under|read|touch|wear) (?:the )?bandage$/.exec(t)||/^(查看|观察|触摸|缠上|读)(?:绷带|布条)$/.exec(t);
+    if(strip)return inspectPart(strip,cloth);
+  }
   if(empty.test(t))return {type:'simple',verb:'basin_empty'};
   if(takeAll.test(t))return {type:'simple',verb:'basin_all'};
   if(/^(?:listen to (?:the )?sink|倾听洗手池)$/.test(t))return {type:'simple',verb:'basin_listen'};
@@ -67,10 +98,12 @@ function itemLoad(s,id){
   if(s.itemAt('dead_lemming')==='cage' || s.itemAt('lemming')==='cage' || s.hasFlag('cage_has_lemming'))return weight.cage+3;
   return weight.cage+(s.itemAt('skink')==='cage'?1:0);
 }
+const base='The porcelain is stained with big, disgusting patches of brown and green mildew.';
+const cn='瓷面布满棕绿色的大片霉斑，令人作呕。';
+export const porcelainDetail=bil(base,cn);
 function describe(s){
-  const contents=basinContents(s),base='The porcelain is stained with big, disgusting patches of brown and green mildew.';
-  const cn='瓷面布满棕绿色的大片霉斑，令人作呕。';
-  if(!contents.length)return bil(base,cn);
+  const contents=basinContents(s);
+  if(!contents.length)return porcelainDetail;
   const words=contents.map(id=>article(itemName(s,id))+(id==='splinter' || id==='lantern'&&s.hasFlag('lantern_on')?' (providing light)':''));
   const listing=words.length===1?words[0]:words.slice(0,-1).join(', ')+' and '+words.at(-1);
   return bil(base+' You see '+listing+' lying in the bowl.',cn+'池里放着'+contents.map(id=>ITEMS[id].cn).join('、')+'。');
@@ -91,6 +124,7 @@ export function handleBasin(s,e,cmd){
   if(s.room!=='bathroom'||!cmd?.verb?.startsWith('basin_'))return false;
   const id=cmd.noun;
   if(cmd.verb==='basin_inspect'){e.print(describe(s));return true;}
+  if(cmd.verb==='basin_detail'){e.print(cmd.text);return true;}
   if(cmd.verb==='basin_listen'){e.print(bil('At the moment, the sink is silent.','此刻，洗手池里没有动静。'));return true;}
   if(cmd.verb==='basin_under'){e.print(bil("You don't see anything unusual under the sink.",'池底下没有什么异样。'));return true;}
   if(cmd.verb==='basin_empty'||cmd.verb==='basin_all'){
@@ -130,4 +164,44 @@ export function handleBasin(s,e,cmd){
   if(occupied+itemLoad(s,id)>10){e.print(bil("There isn't enough room in the sink.",'洗手池里放不下了。'));return true;}
   s.moveItem(id,basin);s.setCnt('basin_order_'+id,s.turns+1);
   e.print(bil('You put the '+name+' in the sink.','你把'+cn+'放入洗手池。'));return true;
+}
+
+// Keep actions local to the part just examined. Never infer that looking
+// at the cloth means the player wants to remove it from the basin.
+export function basinChoices(s,input){
+  if(s.room!=='bathroom')return [];
+  const choices=[];
+  const add=(id,label,command)=>choices.push({id:'basin-'+id,label,command});
+  const lens=(id,label,noun)=>{
+    if(s.carrying('binoculars')||s.wearing('binoculars'))add(id,label,'look at '+noun+' through binoculars');
+  };
+  const takeItem=id=>add('take-'+id,'取回'+ITEMS[id].cn,'take '+ITEMS[id].aliases[0]+' from sink');
+  const listen=()=>add('listen','俯耳听听','listen to sink');
+  const lift=()=>add('lift','试着抬起','take sink');
+  if(input==='examine sink'||input==='look in sink'){
+    const contents=basinContents(s);
+    for(const id of contents)takeItem(id);
+    if(contents.length>1){
+      add('empty','取最上面一件','empty sink');
+      add('take-all','全部取出','take all from sink');
+    }
+    if(contents.includes('bandage'))add('inspect-bandage','细看绷带','examine bandage');
+    lens('focus','举镜细看','sink');
+    add('surface','查看霉斑','examine mildew');
+    add('under','俯身看池底','look under sink');
+    if(!contents.length){listen();lift();}
+  }else if(input==='look under sink'){
+    add('behind','探看背面','look behind sink');listen();lift();
+    add('knock','敲敲瓷盆','knock on sink');
+  }else if(input==='examine mildew'){
+    add('smell','凑近闻闻','smell mildew');
+    add('touch','摸摸瓷面','touch mildew');
+    add('clean','擦拭霉斑','clean sink');
+    lens('drain','举镜看排水口','drain');
+  }else if(input==='examine bandage'&&s.itemAt('bandage')===basin){
+    takeItem('bandage');
+    add('touch-bandage','摸摸布条','touch bandage');
+    lens('focus-bandage','举镜看布条','bandage');
+  }
+  return choices;
 }

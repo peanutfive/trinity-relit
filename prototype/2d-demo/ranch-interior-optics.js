@@ -4,7 +4,7 @@ const common=['floor','ground'];
 export const interiorViews={
   se_room:new Set([...common,'front door','window']),
   bedroom:new Set(['window','corner','floor','room']),spare_room:new Set([...common,'window','screen door','map','wall']),
-  bathroom:new Set(['window','sink']),
+  bathroom:new Set([...common,'window','sink','bandage','wall','ceiling']),
   nw_room:new Set([...common,'window']),
   kitchen:new Set([...common,'window','outer door','stove pipes','wall','ceiling']),
   hallway:new Set([...common,'outer door','stairway','wall','ceiling']),
@@ -17,6 +17,7 @@ export const indoorSubjects={
   corner:{en:'corner',cn:'角落',focus:43},
   room:{en:'room',cn:'房间',focus:44},
   map:{en:'map',cn:'挂图',focus:45},
+  bandage:{en:'bandage',cn:'绷带',focus:46},
   'screen door':{en:'screen door',cn:'纱门',focus:22},
   'front door':{en:'front door',cn:'前门',focus:23},
   floor:{en:'floor',cn:'地板',focus:24},
@@ -41,7 +42,7 @@ export function indoorTarget(room,name){
   if(room==='spare_room'&&name==='地图')return 'map';
   if(room==='bedroom'&&['area','区域'].includes(name))return 'room';
   if(room==='bedroom'&&['印迹','地板痕迹','痕迹'].includes(name))return 'corner';
-  if(room==='bathroom'&&['basin','水池'].includes(name))return 'sink';
+  if(room==='bathroom'&&['basin','drain','mildew','排水口','霉斑','水池'].includes(name))return 'sink';
   const id=names.get(name);
   if(['bedroom','spare_room','bathroom'].includes(room))return interiorViews[room].has(id)?id:undefined;
   if(id==='door'){

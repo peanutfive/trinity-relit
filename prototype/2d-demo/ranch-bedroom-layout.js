@@ -43,7 +43,7 @@ const views = {
 export function bedroomViewHotspots(state,heldItem) {
   const glasses=heldItem==='binoculars'&&state.has('binoculars');
   return (views[state.room] || []).map(view => {
-    const focus=glasses&&view.id==='floor'&&state.room!=='bathroom';
+    const focus=glasses&&view.id==='floor';
     const label=focus?'举镜观察':'观察';
     return {
       id: state.room + ':' + view.id, kind: 'ranch_yard_view', label: view.label,

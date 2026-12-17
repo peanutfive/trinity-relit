@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createPrologueSession} from '../engine-adapter.js';
 import {getHotspots} from '../interaction-catalog.js';
 import {resolveInteraction} from '../interaction-intent.js';
-import {basinContents} from '../ranch-basin.js';
+import {basinContents,basinChoices} from '../ranch-basin.js';
 
 async function enterWashroom(){
   const e=createPrologueSession(),lines=[];
@@ -109,3 +109,60 @@ for(const first of ['bandage','binoculars']){
     assert.ok(s.carrying(first));
   });
 }
+
+test('浴室瓷面与池底分层观察，试推、擦拭、敲击不改池中物，原版不识别洗手',async()=>{
+  const {e,play}=await enterWashroom();
+  const choices=cmd=>basinChoices(e.state,cmd).map(choice=>choice.command);
+  const first=choices('examine sink');
+  assert.ok(first.includes('examine mildew')&&first.includes('look under sink'));
+  assert.ok(!first.includes('examine bandage')&&!first.includes('smell mildew'));
+  assert.ok(choices('examine mildew').includes('smell mildew'));
+  assert.ok(choices('look under sink').includes('look behind sink'));
+  await play('put binoculars in sink');
+  assert.ok(!choices('examine mildew').includes('look at drain through binoculars'));
+  for(const [cmd,re]of [
+    ['看看池底',/unusual under/],['look behind sink',/nothing behind/],
+    ['触摸霉斑',/Fiddling/],['clean sink',/Cleaning/],['smell mildew',/smells just like/],
+    ['turn on sink',/turn that on/],['敲洗手池',/no point/],['敲墙',/affected/],
+    ['push sink',/firmly attached/],['pull sink',/firmly attached/],
+  ])assert.match(await play(cmd),re,cmd);
+  assert.match(await play('wash hands',0),/vocabulary/);
+  assert.deepEqual(basinContents(e.state),['binoculars']);
+});
+
+test('霉斑、排水口和瓷池共焦，池中布条单独对焦，读档及观察不会替玩家拾取',async()=>{
+  const {e,play}=await enterWashroom();
+  e.state.take('bandage');await play('put bandage in sink');
+  assert.match(await play('look at sink through binoculars'),/focus the binoculars on the sink/);
+  await e.deserialize(e.serialize());
+  for(const cmd of ['用望远镜看霉斑','look at drain through binoculars'])
+    assert.doesNotMatch(await play(cmd),/focus the binoculars/);
+  assert.equal(e.state.cnt('binoculars_shore_target'),42);
+  assert.match(await play('查看绷带'),/broad strip/);
+  assert.match(await play('look under bandage'),/gray cloth/);
+  assert.match(await play('read bandage'),/read a bandage/);
+  assert.match(await play('触摸绷带'),/Fiddling/);
+  assert.match(await play('wear bandage'),/not holding/);
+  const commands=()=>basinChoices(e.state,'examine bandage').map(c=>c.command);
+  assert.ok(commands().includes('look at bandage through binoculars'));
+  assert.match(await play('look at bandage through binoculars'),/focus the binoculars on the bandage/);
+  assert.equal(e.state.cnt('binoculars_shore_target'),46);
+  assert.doesNotMatch(await play('用望远镜看绷带'),/focus the binoculars/);
+  assert.deepEqual(basinContents(e.state),['bandage']);
+  await play('drop binoculars');
+  assert.ok(!commands().includes('look at bandage through binoculars'));
+  assert.match(await play('look at bandage through binoculars'),/holding the pair/);
+  await play('take bandage from sink');
+  assert.deepEqual(commands(),[]);assert.ok(e.state.carrying('bandage'));
+});
+
+test('经备用房折返，浴室墙面和地板保焦，近处地面不抢焦',async()=>{
+  const {e,play}=await enterWashroom();
+  assert.match(await play('用望远镜看墙面'),/focus the binoculars on the wall/);
+  await play('s');assert.doesNotMatch(await play('look at wall through binoculars'),/focus the binoculars/);
+  await play('look at floor through binoculars');await play('n');
+  assert.match(await play('look at ground through binoculars'),/focus that closely/);
+  assert.doesNotMatch(await play('用望远镜看地板'),/focus the binoculars/);
+  assert.equal(e.state.cnt('binoculars_shore_target'),24);
+  assert.match(await play('look at ceiling through binoculars'),/focus the binoculars on the ceiling/);
+});

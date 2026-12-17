@@ -178,6 +178,7 @@ export function parseRanchYardObservation(s,raw){
     else verb='examine';
   }
   if(!noun||interiorViews[s.room]&&verb!=='focus')return null;
+  if(noun==='bandage'&&s.itemAt('bandage')!=='ranch_basin')return null;
   if(through&&noun==='screen door'&&/^(?:the )?screen$/.test(through[1]))
     return {type:'simple',verb:'yard_focus',noun,implicit:true};
   if((s.room===yard||s.room===northeast)&&noun==='water'&&verb==='inside')verb='examine';

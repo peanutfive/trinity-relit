@@ -143,6 +143,11 @@ export async function playRoomWindow({device,evidence,load,saveReload,state,page
     return playScreenHall({towardBedroom,start,save,load,state,action,inspect,windowLens,equip,clear,
       click,shot,point,crossRooms});
   }
+  if(process.argv.includes('--basin-detail')){
+    const {playBasinDetail}=await import('./browser-basin-detail.mjs');
+    return playBasinDetail({start,save,load,state,action,inspect,equip,clear,click,shot,page,device,point,
+      crossRooms,menu,walkWithKeys});
+  }
   if(process.argv.includes('--wall-map')){
     const {playWallMap}=await import('./browser-wall-map.mjs');
     return playWallMap({start,save,load,state,action,inspect,equip,clear,click,shot,page,

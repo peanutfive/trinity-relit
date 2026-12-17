@@ -41,7 +41,7 @@ import { drawCemeteryTomb, renderCemeteryItem, cemeteryShroudAtlas } from './cem
 import { drawSwimmer, drawBottomVisibility, drawRanchProp, warmWindmillArt, drawClosetThreshold, drawClosetLight } from './ranch-art.js';
 import { closetView } from './ranch-closet-story.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
-import {basinContents} from './ranch-basin.js';
+import {basinChoices,porcelainDetail} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
 import {drawBedroomMarkDetail,drawRanchMapDetail} from './ranch-bedroom-layout.js';
 import {bankChoices} from './reservoir-entry.js';
@@ -797,19 +797,14 @@ async function command(input, actions = [], observedId = null) {
         actions.push({id:'room-check-ice',label:'找找冰',run:()=>{closeDialog();command('examine ice');}},
           {id:'room-listen-ceiling',label:'听听头顶',run:()=>{closeDialog();command('listen to ceiling');}});
       }
-      if(destination.room==='bathroom' && (input==='examine sink'||input==='look in sink')){
+      const basinActions=basinChoices(destination,input);
+      if(basinActions.length){
         focusedItem='ranch-basin';
-        if(destination.carrying('binoculars')||destination.wearing('binoculars'))
-          actions.push({id:'basin-focus',label:'举镜细看',run:()=>{closeDialog();command('look at sink through binoculars');}});
-        const contents=basinContents(destination);
-        for(const id of contents)
-          actions.push({id:'basin-take-'+id,label:'取回'+ITEMS[id].cn,run:()=>command('take '+ITEMS[id].aliases[0]+' from sink')});
-        if(contents.length>1)actions.push(
-          {id:'basin-empty',label:'取最上面一件',run:()=>command('empty sink')},
-          {id:'basin-take-all',label:'全部取出',run:()=>command('take all from sink')});
-        actions.push({id:'basin-under',label:'俯身看池底',run:()=>command('look under sink')});
-        actions.push({id:'basin-listen',label:'俯耳听听',run:()=>command('listen to sink')});
-        actions.push({id:'basin-lift',label:'试着抬起洗手池',run:()=>command('take sink')});
+        // The previous panel already listed everything in the bowl.
+        if(input==='examine mildew'&&output[0]?.startsWith(porcelainDetail.split('\n')[0]))
+          output[0]=porcelainDetail;
+        for(const choice of basinActions)
+          actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
       if(['ne_yard','bedroom'].includes(destination.room) && /^(?:open|close|examine) (?:outside )?door$/.test(input)){
         actions.push({id:'outside-listen',label:'贴门听听',run:()=>command('listen to door')});
@@ -1832,7 +1827,7 @@ function render() {
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches);
   if(focusedItem==='ranch-basin' && renderRoom==='bathroom' && pages.length)
     drawBasinDetail(ctx,engine.state,propImage('./assets/ranch-bathroom-v1.png'),drawStoryProp,
-      basinDrain && {id:basinDrain.id,elapsed:clock-basinDrain.start});
+      basinDrain && {id:basinDrain.id,elapsed:clock-basinDrain.start},lastCommand);
   if(focusedItem==='ranch-door-writing' && renderRoom==='front_deck' && pages.length)
     drawDoorWritingDetail(ctx,propImage('./assets/ranch-front-deck-v1.png'));
   if(focusedItem==='paper_bird'&&pages.length){
