@@ -1,7 +1,7 @@
 import { ITEMS } from './exploration-items.js';
 import { LOGICAL_SIZE, isSegmentWalkable } from './world.js';
 
-const interiors = new Set(['kitchen', 'se_room', 'nw_room', 'spare_room', 'bedroom', 'bathroom', 'hallway', 'icehouse','assembly_room','closet']);
+const interiors = new Set(['kitchen', 'se_room', 'nw_room', 'spare_room', 'bedroom', 'bathroom', 'hallway', 'icehouse','assembly_room','closet','edge_reservoir']);
 const possessions = new Set(['inventory', 'pocket', 'worn']);
 const catalogue = Object.keys(ITEMS);
 const direction = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] };

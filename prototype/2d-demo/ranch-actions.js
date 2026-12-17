@@ -1,6 +1,7 @@
 import {hallwayViews} from './hallway-observation.js';
 import {southeastHandle} from './southeast-gate.js';
 import {hasSubmergedCargo} from './reservoir-salvage.js';
+import {cargoAtWater} from './reservoir-cargo.js';
 import { RANCH_HOUSE_ACCESS_LAYOUT } from './ranch-house-access-layout.js';
 import { RANCH_KITCHEN_LAYOUT } from './ranch-kitchen-layout.js';
 import { RANCH_CLOSET_LAYOUT } from './ranch-closet-layout.js';
@@ -232,6 +233,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   const useOptics=(southBank||heldItem==='binoculars') &&
     (state.carrying('binoculars') || state.wearing('binoculars'));
   if(shore && (state.room!=='windmill'||lowerCage)){
+    const deposit=cargoAtWater(state,heldItem);
     const label=lowerCage?'把鸟笼放入水中':useOptics?'举镜看水面':'看水面';
     const pointerShape=northBank&&useOptics
       ?{kind:'polygons',polygons:[rim,shore.outline]}:{kind:'polygon',points:shore.outline};
@@ -239,8 +241,9 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
     objects.push({id:state.room+':view-water',kind:'ranch_water_view',baked:true,label:'水库',
       x:shore.at[0],y:shore.at[1],radius:surface?16:24,pointerShape,
       ...(northBank||southBank?{faceAt:northBank?[215,183]:[181,56]}:{}),
+      ...(deposit&&state.room==='edge_reservoir'?{faceAt:[150,86]}:{}),
       ...(underMill?{faceAt:[105,144]}:{}),
-      physicalHint:label,actions:[{label,command:lowerCage?'put cage in water':useOptics?'look at reservoir through binoculars':'examine water'}]});
+      physicalHint:deposit?.label??label,actions:[deposit??{label,command:lowerCage?'put cage in water':useOptics?'look at reservoir through binoculars':'examine water'}]});
   }
   if(underMill){
     if(!useOptics)objects.push({id:'under_windmill:sand',kind:'ranch_view',baked:true,label:'沙地',

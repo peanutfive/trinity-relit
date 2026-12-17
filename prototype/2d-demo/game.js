@@ -5,6 +5,7 @@ import {stairChoices} from './reservoir-stairs.js';
 import {hallwayChoices} from './hallway-observation.js';
 import {icehouseChoices} from './icehouse-observation.js';
 import {canLowerGlasses} from './ranch-carry-story.js';
+import {waterCast,drawWaterCast} from './reservoir-cast.js';
 import {skinkCaptureView} from './skink-capture.js';
 import {drawNorthBankWindmill,drawShoreDetail} from './north-bank-art.js';
 import {shoreChoices} from './reservoir-observation.js';
@@ -308,6 +309,7 @@ let dialogSource = '';
 let dialogActions = [];
 let inventoryOpen = false;
 let clock = 0;
+let castIntoPool=null;
 let pipeDrop=null;
 let craterSearchStart=-Infinity;
 let wipeStart=-Infinity;
@@ -756,6 +758,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       boatSelection='oarsman';
       stopMovement();
     }
+    castIntoPool=!moved&&preferences.video.effects?waterCast(before,destination,clock):null;
     if(!moved && destination.chapter==='ranch')rememberIndoorDrops(before,destination,navigationScene());
     if(!moved && destination.room==='shallow_crater')rememberCraterSpade(before,destination,navigationScene());
     if(!moved && before.itemLoc.coconut!==destination.itemAt('coconut')
@@ -1959,6 +1962,8 @@ function render() {
     drawBottomVisibility(ctx,player,reservoirBottomLit(renderState),bottomLight,lantern,preferences.video.effects?clock:0);
   }
   if(!submergedStroke)director.draw(ctx, renderRoom, engine.state, clock);
+  if(castIntoPool&&pages.length&&!inventoryOpen&&!crossing&&preferences.video.effects)
+    drawWaterCast(ctx,castIntoPool,renderState,clock,drawStoryProp);
   if(renderRoom==='top_of_arbor'){
     const light=arborLight(renderState);
     const floor=renderObjects.find(object=>object.itemId===light);

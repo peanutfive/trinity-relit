@@ -4,15 +4,15 @@ import {pickupTooHeavy} from './item-mass.js';
 // The order matters when a later object would put the swimmer over the limit.
 // Worn items and pocket contents never enter the list. Some older routes
 // still carry the paper from the park. Never create it after the flight.
-const names={cage:'birdcage',dead_lemming:'dead lemming',binoculars:'pair of binoculars',
+export const salvageNames={cage:'birdcage',dead_lemming:'dead lemming',binoculars:'pair of binoculars',
   watch:'wristwatch',spade:'spade',splinter:'splinter',shroud:'burial shroud',
   bandage:'bandage',ruby:'ruby',screwdriver:'screwdriver',credit_card:'credit card',paper_bird:'paper bird'};
 export const bandageDescription="It's a broad strip of gray cloth.\n\n这是一条宽宽的灰布。";
-const order=Object.keys(names);
+const order=Object.keys(salvageNames);
 const aliases=new Map([['piece of paper','paper_bird'],['纸片','paper_bird']]);
 for(const id of order){
   if(id==='dead_lemming')continue; // Opening the cage / reaching in has its own rules.
-  for(const word of [...ITEMS[id].aliases,names[id]])aliases.set(word,id);
+  for(const word of [...ITEMS[id].aliases,salvageNames[id]])aliases.set(word,id);
 }
 
 function available(s,id){
@@ -39,7 +39,7 @@ export function recoverBinoculars(s){
 
 function retrieve(s,id,batch){
   const sheet=id==='paper_bird'&&s.hasFlag('bird_unfolded');
-  const noun=sheet?'piece of paper':names[id],label=sheet?'纸片':ITEMS[id]?.cn??'溺死的旅鼠';
+  const noun=sheet?'piece of paper':salvageNames[id],label=sheet?'纸片':ITEMS[id]?.cn??'溺死的旅鼠';
   if(s.carrying(id)){
     return ["You're already holding the "+noun+'.','你已经拿着'+label+'了。'];
   }
@@ -48,10 +48,15 @@ function retrieve(s,id,batch){
     if(id==='binoculars')recoverBinoculars(s);
     else s.take(id);
   }
-  const brief=batch||sheet||['watch','credit_card','shroud','screwdriver'].includes(id);
+  const brief=batch||sheet||s.room==='edge_reservoir'||['watch','credit_card','shroud','screwdriver'].includes(id);
   const en=heavy?'Your load is too heavy.':brief?'Taken.':'You pick up the '+noun+'.';
   const cn=heavy?'负重太大，拿不动了。':batch?'已拿起。':'你拾起了'+(id==='binoculars'?'那副':'')+label+'。';
   return batch?['The '+noun+': '+en,label+' · '+cn]:[en,cn];
+}
+
+export function collectCargo(s,eng,targets,batch){
+  const lines=targets.map(id=>retrieve(s,id,batch));
+  eng.print(lines.map(([en])=>en).join(' ')+'\n\n'+lines.map(([,cn])=>cn).join(' '));
 }
 
 export function handleSalvage(s,eng,cmd){
@@ -63,10 +68,7 @@ export function handleSalvage(s,eng,cmd){
   if(cmd.noun==='all'||cmd.noun==='全部'){
     const targets=order.filter(id=>available(s,id));
     if(!targets.length)eng.print('[To what are you referring?]\n\n[你指的是什么？]');
-    else{
-      const lines=targets.map(id=>retrieve(s,id,true));
-      eng.print(lines.map(([en])=>en).join(' ')+'\n\n'+lines.map(([,cn])=>cn).join(' '));
-    }
+    else collectCargo(s,eng,targets,true);
     return true;
   }
   const id=aliases.get(cmd.noun);

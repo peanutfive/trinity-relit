@@ -1,5 +1,7 @@
 Original prompt: 做一个类似 Undertale 的 2D 场景探索＋文字叙事小片段。人类授权新增 prototype/2d-demo/ 并更新 TASKS.md、SHIP_PLAN.md。
 
+2026-12-18，T317、T318。原机 t269-reclimb/rim-317、rim-floor-317、water-time-317 和 silt-throws-317，t317-compare 84 项对照首句、计时、物位通过。t318-release 和独立 t317t318-audit-cast 两端各 45 条、8 次存读。脚边放下与向水面投入已分开，朝向和水花已目检。244 从南岸出发，经木片留岸黑暗往返后 260 返回，另一条木片投水 253 返回，273 携螺丝刀自组装室出发，投水再潜取回后 284 返回。二维 1257 项、仓库 95 项、章节和 149 场景 364 热点 586 出口通过，出口旧偏差 42 项不变。下批复用 t316-release/six-on-shore 与 t269-reclimb/slope-319，山麓连放三件仅隔 9 像素，走鹃位于正中。
+
 2026-12-18，T315、T316。原机 t269-reclimb/recovery-315、mixed-cargo-316、limit-316、tools-316、dive-dark-316。旧路线纸鸟的批量用词分别核过圆池塘取回后与去日本之前的纸片，未假设乘鸟后仍会带回。按原机 T187 负重档补齐夹具所穿裹尸布，保留六十四种组合和三项超重断言。t316-release、t315t316-audit-paper 每端 25 条，第 244 回合回南岸；t315t316-audit-legacy 每端 14 条；t316-compare/tool 自携工具的双端实档走明暗两线。对白遮脚与沉底位置过暗已复验。二维 1254 项、仓库 95 项、章节和 149 场景 364 热点 586 出口通过，出口旧偏差 42 项不变。下批从 t316-release/six-on-shore 及 t260-final/screwdriver-in-hand 接续，原机 t269-reclimb/rim-317、silt-throws-317、water-time-317。
 
 2026-12-18，T313、T314。t269-reclimb/landing-object-313、upper-strap-313、landing-pressure-314、landing-fatigue-314；t313-compare 160 项首句与时间一致。修复新视角与塔梯同名导致的启动冲突。t314-release 及独立 t313t314-audit-combined 各端 39 条，236 回合可直接伸手，细看挂带后第 238 回合伸手仍不额外走时。拾回后 243 回合回到南岸。二维 1251 项、仓库 95 项、章节及 149 场景 364 热点 586 出口通过，出口旧偏差 42 项不变。下批从 t314-release 的 optics-fall 和 direct-fall 接续，t313-reference/salvage 发现旧路线纸鸟只能单独拾取。t269-reclimb/recovery-315 与 cargo-*-316 为原机核对。
