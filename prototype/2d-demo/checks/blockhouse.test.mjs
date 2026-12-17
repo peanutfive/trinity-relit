@@ -10,7 +10,7 @@ import {desertClockView,DESERT_ENDING} from '../desert-clock.js';
 import {riverEndingResult,riverEndingLead} from '../river-ending-story.js';
 import {roadrunnerView} from '../roadrunner-story.js';
 import {BLOCKHOUSE as house,DOG_ENDING} from '../blockhouse-story.js';
-import {perchedPose,crossingBeam} from '../blockhouse-art.js';
+import {perchedPose,crossingBeam,drawBlockhouseInspection} from '../blockhouse-art.js';
 import {buildChapterMap} from '../chapter-map.js';
 
 const flat='junction_western_desert',sand='crossroads_southern_desert';
@@ -77,6 +77,62 @@ test('西南止步与看表不推进，停留一拍则惊动牧羊犬，存档�
     assert.equal(riverEndingLead([text],result).join().match(/lifts an eyelid/g).length,1);
   }
   assert.equal((await restore(start)).state.dead,false);
+});
+test('碉堡的无效目标不消耗唯一的行动机会，观察先反馈再惊醒',async()=>{
+  const g=await atFlat();await go(g,'run nw',house,20);
+  const start=g.serialize();
+  for(const cmd of ['examine collar','examine window','open door','examine chain','examine wall','examine leash',
+    '开门','查看链子','查看项圈','touch chain','examine fleas']){
+    assert.match(await act(g,cmd),/can't see|isn't in the vocabulary/,cmd);
+    assert.deepEqual(g.serialize().state,start.state,cmd);
+  }
+  for(const [pattern,commands] of [
+    [/hundred and ten pounds/,['examine dog']],
+    [/under the German shepherd/,['look under dog']],
+    [/nothing behind/,['look behind dog','look behind searchlight','look behind blockhouse']],
+    [/right here/,['go to dog']],
+    [/windows or entrances/,['examine blockhouse','examine roof','enter blockhouse','look inside blockhouse','往碉堡里看']],
+    [/powerful beam/,['examine searchlight','查看光束']],
+    [/rumbles at your touch/,['pet dog','touch dog','摸牧羊犬']],
+    [/roadrunner/i,['examine roadrunner']],
+    [/口水/,['listen','listen to dog','听牧羊犬']],
+    [/silent/,['listen to bird','listen to blockhouse','listen to searchlight']],
+    [/anything unusual/,['look up']],
+    [/roadrunner on the ground/,['look down','examine ground','低头看']],
+    [/southwest road/,['look northeast','向东北看']],
+    [/desert that way/,['southwest','south','west','east','north','southeast','northwest'].map(d=>'look '+d)],
+    [/road leads northeast/,['examine road']],
+  ])for(const cmd of commands){
+    const r=await restore(start),lines=(await act(r,cmd)).split('lifts an eyelid');
+    assert.equal(lines.length,2,cmd);assert.match(lines[0],pattern,cmd);
+    assert.ok(r.state.dead&&r.state.hasFlag(DOG_ENDING),cmd);
+    assert.equal(r.state.turns,start.state.turns);assert.equal(r.state.score,start.state.score);
+    assert.deepEqual(r.state.itemLoc,start.state.itemLoc);
+  }
+});
+test('碉堡七个近景的触点和脚下 F 对应一致，近景中只有一只走鹃',async()=>{
+  const g=await atFlat();await go(g,'run nw',house,20);
+  const objects=getHotspots(g.state),bird=objects.find(o=>o.kind==='companion_bird');
+  const plate={naturalWidth:1280},resolve=src=>({src,naturalWidth:384});
+  const noOp=()=>{},gradient={addColorStop:noOp};
+  for(const [x,y,command] of [[137,160,'examine dog'],[158,161,'touch dog'],[127,157,'listen to dog'],
+    [153,146,'examine roadrunner'],[104,119,'examine blockhouse'],[161,75,'examine searchlight'],[251,178,'examine road']]){
+    const hit=pointerTarget(objects,{x,y});
+    assert.equal(hit.actions[0].command,command);
+    assert.ok(!isBlocked(SCENES[house],hit.x,hit.y));
+    assert.ok(findPath(SCENES[house],{x:363,y:235},hit).length);
+    assert.equal(nearbyTarget(objects,{x:hit.x,y:hit.y,face:'up'})?.id,hit.id,command);
+    for(const elapsed of [null,.46,1]){
+      const images=[],poses=[];
+      const c=new Proxy({drawImage:image=>images.push(image.src),createLinearGradient:()=>gradient,
+        createRadialGradient:()=>gradient},{get:(o,k)=>o[k]??noOp});
+      assert.ok(drawBlockhouseInspection(c,resolve,plate,command,bird,(_,pose)=>poses.push(pose),elapsed,false));
+      assert.deepEqual(poses.map(p=>[p.x,p.y]),[[153,154]]);
+      assert.equal(images.filter(src=>src?.includes('lying')).length,1);
+      assert.equal(images.some(src=>src?.includes('hand')),command==='touch dog');
+    }
+  }
+  assert.equal(drawBlockhouseInspection(null,resolve,plate,'look'),false);
 });
 test('东、东南直接离开时鸟留下，跨档等三拍重聚，第二次抵达提早结算',async()=>{
   const g=await atFlat();await go(g,'run nw',house,20);

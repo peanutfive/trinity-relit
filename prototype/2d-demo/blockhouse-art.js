@@ -50,9 +50,22 @@ export function drawBlockhouse(c,resolve,wake,t){
   c.restore();
   if(!dog?.naturalWidth)return;
   c.save();
-  c.fillStyle='#281d1a6e';c.beginPath();c.ellipse(143,165,up?14:17,2.4,-.045,0,Math.PI*2);c.fill();
-  c.strokeStyle='#3e3636';c.lineWidth=.66;c.beginPath();c.moveTo(114,152);
-  c.quadraticCurveTo(118,up?156:167,up?153:150,up?151:160);c.stroke();
+  c.save();c.translate(143,up?164.7:163.6);c.rotate(-.045);c.scale(up?15:18,up?2.1:2.8);
+  const shade=c.createRadialGradient(0,0,0,0,0,1);
+  shade.addColorStop(0,'#251618c0');shade.addColorStop(.63,'#29181a8c');shade.addColorStop(1,'#29181a00');
+  c.fillStyle=shade;c.fillRect(-1,-1,2,2);c.restore();
+  // Space the links along the tether, taking up the slack as the dog rises.
+  const at=u=>[114+8*u+(up?31:28)*u*u,152+(up?8:30)*u-(up?9:22)*u*u];
+  let [px,py]=at(0),link=0;
+  for(let i=1;i<=128;i++){
+    const [x,y]=at(i/128);
+    if(Math.hypot(x-px,y-py)<1.04)continue;
+    const angle=Math.atan2(y-py,x-px);
+    c.beginPath();c.ellipse((x+px)/2,(y+py)/2,.83,link++%2?.36:.14,angle,0,2*Math.PI);
+    c.strokeStyle='#302729';c.lineWidth=.36;c.stroke();
+    c.strokeStyle='#ae9081';c.lineWidth=.095;c.stroke();
+    px=x;py=y;
+  }
   c.fillStyle='#3d3030';c.fillRect(113.3,151,1.5,1.5);
   const width=up?42:32;
   c.drawImage(dog,144-width/2,165-width/2,width,width/2);
@@ -68,4 +81,38 @@ export function perchedPose(elapsed,age){
   const hop=clamp(elapsed/.62);
   if(hop<1)return {x:180-27*hop,y:174-20*hop,lift:Math.sin(Math.PI*hop)*14,pose:'flutter',facing:'left'};
   return {x:153,y:154,pose:'offer',bend:Number.isFinite(elapsed)?Math.max(0,Math.sin((elapsed-.62)*6)):0,facing:'left'};
+}
+
+const inspections=new Map([
+  ['examine dog',[139,151.5,6.5]],['touch dog',[147,151.5,6.5]],
+  ['listen to dog',[142,151.5,6.5]],['examine roadrunner',[151,149.5,7.3]],
+  ['examine blockhouse',[121,120,1.92]],['examine searchlight',[174,77,4.4]],
+  ['examine road',[303,167,1.85]],
+]);
+const smooth=u=>clamp(u)**2*(3-2*clamp(u));
+// Draw a single first-person view from the same world anchors as the wide shot.
+export function drawBlockhouseInspection(c,resolve,plate,command,bird,drawBird,elapsed,topPanel){
+  const focus=inspections.get(command);
+  if(!focus||!plate?.naturalWidth||!resolve('./assets/shepherd-lying-v1.png')?.naturalWidth)return false;
+  const [x,y,z]=focus,cy=topPanel?190:111,t=elapsed??0;
+  const left=Math.max(480-480*z,Math.min(0,240-x*z));
+  const top=Math.max(288-288*z,Math.min(0,cy-y*z));
+  c.save();c.imageSmoothingEnabled=true;
+  c.translate(left,top);c.scale(z,z);
+  c.drawImage(plate,0,0,480,288);
+  drawBlockhouse(c,resolve,-1,t);
+  if(bird)drawBird(c,{...perchedPose(elapsed===null?Infinity:.62+t,-1),...bird.visualOptions},t,elapsed===null,resolve);
+  if(command==='touch dog'){
+    const hand=resolve('./assets/shepherd-hand-v1.png');
+    if(hand?.naturalWidth){
+      const gap=elapsed===null?0:20*(1-smooth(t/.42))+6*smooth((t-.68)/.23);
+      const k=26/512;
+      c.drawImage(hand,159.4+gap-11*k,160.25+gap*.42-44*k,512*k,288*k);
+    }
+  }
+  c.restore();
+  const shade=c.createRadialGradient(240,cy,95,240,cy,285);
+  shade.addColorStop(0,'#1f142000');shade.addColorStop(1,'#1f142085');
+  c.save();c.fillStyle=shade;c.fillRect(0,0,480,288);c.restore();
+  return true;
 }

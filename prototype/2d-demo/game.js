@@ -167,7 +167,7 @@ import { createAudio } from './audio.js';
 import {ROADSIDE_SHED,parseShedAction,shedChoices} from './roadside-shed-story.js';
 import {drawShedEntrance,drawPassingJeep,drawShedDetail,jeepPassingPage} from './shed-art.js';
 import {shedDisplayTurn} from './shed-clock.js';
-import {drawBlockhouse,perchedPose,crossingBeam,drawCrossingBeam} from './blockhouse-art.js';
+import {drawBlockhouse,drawBlockhouseInspection,perchedPose,crossingBeam,drawCrossingBeam} from './blockhouse-art.js';
 import {BLOCKHOUSE} from './blockhouse-story.js';
 import { drawScene, drawActor, drawOcclusion, artStatus, ensureSceneArt, requestedSceneArt, currentPlate, propImage } from './art.js';
 import { ITEMS } from './exploration-items.js';
@@ -322,7 +322,7 @@ let craterSearchStart=-Infinity;
 let wipeStart=-Infinity;
 let yardLookStart=0;
 let jeepStart=-Infinity;
-let dogHop=-Infinity,dogWake=Infinity;
+let dogHop=-Infinity,dogWake=Infinity,blockhouseLook=0;
 let roadBeam=null;
 let eastGateSwing = null;
 let coconutBreak=null;
@@ -546,6 +546,7 @@ function paintDialog() {
   roadBeam=sweep?{start:clock,direction:sweep}:null;
   if(engine.state.room===BLOCKHOUSE){
     const line=pages[pageIndex];
+    if(pageIndex===0)blockhouseLook=clock;
     if(dogHop===Infinity&&/走鹃发现了德国牧羊犬|走鹃惦记着|roadrunner (notices|remembers)/.test(line))dogHop=clock;
     if(dogWake===Infinity&&/牧羊犬掀起|shepherd lifts an eyelid/.test(line))dogWake=clock;
   }
@@ -1771,6 +1772,10 @@ function render() {
     return;
   }
   const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
+  if(renderRoom===BLOCKHOUSE&&!crossing&&ending.pending&&dogWake===Infinity&&pages.length&&!inventoryOpen&&!desertFlare&&
+    drawBlockhouseInspection(ctx,propImage,propImage(scenes[renderRoom].background.image),lastCommand,
+      renderObjects.find(o=>o.kind==='companion_bird'),drawRoadrunner,
+      preferences.video.effects?clock-blockhouseLook:null,$('.stage').classList.contains('watching-companion')))return;
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
   if(renderRoom==='tower_desert_crossroads'&&roadBeam)

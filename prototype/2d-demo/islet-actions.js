@@ -83,12 +83,12 @@ export function getIsletHotspots(state,options={}) {
       const optics=mountainOpticsCommand(state,noun,options.heldItem);
       const follow=room==='southern_dirt_road'&&noun==='road'&&!options.heldItem&&state.hasFlag('southern_track_seen');
       const digging=room==='shallow_crater'&&noun==='crater'&&options.heldItem==='spade'&&state.has('spade');
-      const verb=follow?'沿土路走':digging?'试着挖掘':optics?'举镜观察':spot.command==='listen'?'倾听':'观察';
+      const verb=follow?'沿土路走':digging?'试着挖掘':optics?'举镜观察':spot.verb||(spot.command==='listen'?'倾听':'观察');
       const actions=[action(verb,follow?'nw':digging?'dig in crater with spade':optics||spot.command||'examine '+noun)];
       if(!optics&&noun==='foothills')actions.push({id:'foothills-climb',label:'试着攀爬',command:'climb foothills'});
       objects.push({
         id:room+':'+noun.replaceAll(' ','-'), kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:spot.label||labels[noun], baked:true,
-        x,y,radius:16,...(spot.faceAt?{faceAt:spot.faceAt}:{}), pointerShape:{kind:'polygon',points:spot.points,priority:1,
+        x,y,radius:spot.radius??16,...(spot.faceAt?{faceAt:spot.faceAt}:{}), pointerShape:{kind:'polygon',points:spot.points,priority:1,
           touchPadding:['tower','lines','framework','barrel','shelters'].includes(noun)?4:0},
         physicalHint:verb, actions,
       });

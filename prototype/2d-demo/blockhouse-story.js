@@ -1,5 +1,6 @@
 import {haltEn,haltCn,detentionEn,detentionCn} from './desert-detention.js';
 import {roadrunnerView} from './roadrunner-story.js';
+import {observationEvents,parseDetail,missingDetail} from './blockhouse-observations.js';
 
 export const BLOCKHOUSE='desert_blockhouse';
 export const DOG_ENDING='blockhouse_terminal_river';
@@ -34,7 +35,7 @@ export function blockhouseRoom(road,horizonEvents,north,crossroads,south){
       sw:{to:BLOCKHOUSE,canRun:true,when:()=>false,fail:refusal},
       nw:{...north,walkTurns:1,text:bil('You skirt around the blockhouse.','你沿着墙根绕过碉堡。')},
     }),
-    events:[...horizonEvents(BLOCKHOUSE),
+    events:[...horizonEvents(BLOCKHOUSE),...observationEvents,
       inspect('dog',['dog','shepherd','german shepherd','狗','牧羊犬'],
         bil("You're looking at a hundred and ten pounds of hard, flea-bitten muscle, leashed to the blockhouse with a chain of the type used to moor ocean liners. Good thing it's sleeping.",
           '眼前这团长满跳蚤的结实肌肉重达一百一十磅，一条能拴住远洋轮船的粗链子把它拴在碉堡上。幸好它睡着了。')),
@@ -46,14 +47,17 @@ export function blockhouseRoom(road,horizonEvents,north,crossroads,south){
 }
 export function parseBlockhouse(s,text){
   if(s.room!==BLOCKHOUSE)return null;
-  if(['listen','listen to dog','listen to the dog','听听四周','倾听','听狗'].includes(text))
+  const detail=parseDetail(s,text);
+  if(detail)return detail;
+  if(['listen','听听四周','倾听'].includes(text))
     return {type:'simple',verb:'shepherd_sound',noun:'dog'};
   const target=/^(?:examine|look at|x) (?:the )?(dog|german shepherd|shepherd|searchlight|blockhouse|road)$/.exec(text);
   if(target)return {type:'simple',verb:'examine',noun:target[1]};
   return null;
 }
 export function blockhouseRefusal(s,command){
-  return s.room===BLOCKHOUSE&&command.type==='direction'&&command.dir==='sw'?refusal:null;
+  if(s.room!==BLOCKHOUSE)return null;
+  return command.type==='direction'&&command.dir==='sw'?refusal:missingDetail(command);
 }
 export function departingDog(s,e,cost){
   if(s.room!==BLOCKHOUSE||!roadrunnerView(s).visible)return;

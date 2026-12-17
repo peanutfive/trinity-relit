@@ -1,7 +1,7 @@
 export const BLOCKHOUSE_LAYOUT={
   desert_blockhouse:{
     chapter:'desert',objectId:174,image:'./assets/desert-blockhouse-v1.webp',
-    preloadArt:['./assets/shepherd-lying-v1.png','./assets/shepherd-alert-v1.png'],
+    preloadArt:['./assets/shepherd-lying-v1.png','./assets/shepherd-alert-v1.png','./assets/shepherd-hand-v1.png'],
     spawn:[251,199],looseAnchor:[239,218],
     walkablePolygons:[[[0,116],[480,116],[480,288],[0,288]]],
     blockedPolygons:[
@@ -28,7 +28,11 @@ export const BLOCKHOUSE_LAYOUT={
     },
     lookouts:{
       dog:{label:'牧羊犬',approach:[177,201],faceAt:[150,159],
-        points:[[127,153],[136,148],[148,150],[161,162],[153,166],[127,165]]},
+        points:[[132,152],[136,148],[148,150],[152,157],[150,166],[132,165]]},
+      muzzle:{label:'轻抚牧羊犬',verb:'轻抚',command:'touch dog',approach:[175,165],faceAt:[158,161],
+        points:[[151,157],[159,157],[163,162],[162,165],[151,165]]},
+      breathing:{label:'听呼吸声',command:'listen to dog',verb:'倾听',approach:[113,178],radius:7,faceAt:[131,157],
+        points:[[122,153],[132,151],[132,165],[122,165]]},
       blockhouse:{label:'碉堡',approach:[92,179],faceAt:[102,126],
         points:[[44,101],[98,94],[208,102],[208,149],[167,153],[129,146],[122,159],[43,151]]},
       searchlight:{label:'探照灯',approach:[204,175],faceAt:[161,75],
