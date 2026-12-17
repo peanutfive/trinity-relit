@@ -55,6 +55,7 @@ import {towerCue,drawTowerWatch} from './tower-watch-art.js';
 import {bulbChoices} from './shack-bulb.js';
 import {ropeChoices} from './shack-rope.js';
 import {landingChoices} from './tower-landing.js';
+import {towerRoadChoices} from './tower-roads.js';
 import {drawLanding} from './tower-landing-art.js';
 import {drawFrame} from './tower-frame-art.js';
 import {drawTangle,ropeMotion} from './shack-rope-art.js';
@@ -847,7 +848,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
         actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
       const contextChoices=[bankChoices,stairChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices];
+        benchChoices,cupboardChoices,caseChoices,ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }

@@ -54,6 +54,7 @@ import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
 import {parseShackRope} from './shack-rope.js';
 import {parseTowerView} from './tower-landing.js';
+import {towerRoadView} from './tower-roads.js';
 import {parseRanchBedroomObservation,freeRanchBedroomObservation,handleRanchBedroomObservation,floorDescription} from './ranch-bedroom-observation.js';
 import {parseRanchScreenObservation,freeRanchScreenObservation,handleRanchScreenObservation} from './ranch-screen-observation.js';
 import {parseBasin,freeBasin,handleBasin} from './ranch-basin.js';
@@ -571,6 +572,11 @@ class ExplorationEngine extends GameEngine {
   }
 
   _handleMetaCmd(command) {
+    if(command==='look'&&this.state.room==='base_of_tower'){
+      this.describeRoom();
+      this.print(towerRoadView);
+      return true;
+    }
     if(command==='look'&&this.state.room==='assembly_room'){
       const room=this.currentRoom();
       this.ui.location(room.name,room.cn);

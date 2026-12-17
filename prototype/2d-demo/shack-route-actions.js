@@ -27,6 +27,12 @@ export function shackRouteHotspots(state) {
     pointerShape:{kind:'polygon',priority:1,touchPadding:5,points:[[51,10],[70,10],[67,113],[42,113]]},
     actions:[{label:'观察',command:'examine ropes'}]
   },{
+    id:'tower:lines',kind:'tower_view',label:'线缆',inspectionHint:'看线缆',
+    baked:true,x:136,y:184,radius:13,faceAt:[109,201],
+    pointerShape:{kind:'polygon',priority:1,touchPadding:5,
+      points:[[82,197],[111,190],[132,194],[132,204],[107,211],[82,215]]},
+    actions:[{label:'观察',command:'examine lines'}]
+  },{
     id:'tower:case',kind:'tower_case',label:'木箱',baked:true,x:173,y:183,faceAt:[183,171],radius:14,
     pointerShape:{kind:'polygon',points:[[168,162],[174,157],[202,157],[202,167],[197,171],[168,171]],priority:1,touchPadding:4},
     actions:[{label:'查看',command:'examine box'}],

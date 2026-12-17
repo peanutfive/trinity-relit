@@ -1,3 +1,4 @@
+import {parseTowerRoads} from './tower-roads.js';
 const room='tower_landing',base='base_of_tower';
 const bil=(en,cn)=>en+'\n\n'+cn;
 const views={
@@ -37,8 +38,10 @@ const commands=new Map([
 export function parseTowerView(s,input){
   if(s.room!==room&&s.room!==base)return null;
   const atFoot=s.room===base;
-  const text=input.replace(/\bthe /g,'').replace(/^(?:look at|x) /,'examine ')
-    .replace(/\b(?:ropes?|cables?)$/,'cable').replace(/^查看平台$/,'examine platform').replace(/^查看钢梁$/,'examine girders');
+  const normalized=input.replace(/\bthe /g,'').replace(/^(?:look at|x) /,'examine ');
+  const road=parseTowerRoads(s,normalized);
+  if(road)return road;
+  const text=normalized.replace(/\b(?:ropes?|cables?)$/,'cable').replace(/^查看平台$/,'examine platform').replace(/^查看钢梁$/,'examine girders');
   const missing=text.match(/^(?:examine|look over) (.+)$/)?.[1];
   if(absent.has(missing))return {type:'simple',verb:'tower_missing',reply:absent.get(missing)};
   if(atFoot){

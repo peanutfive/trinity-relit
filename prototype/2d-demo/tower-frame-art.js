@@ -42,10 +42,34 @@ function footing(c,x,y,scale){
   c.restore();
 }
 
+// Short poles follow the strip of scrub between the west and southwest
+// approaches. A slack span casts a second, softer line on the ground.
+function instrumentLines(c){
+  const posts=[[-8,239,22],[36,226,20],[75,216,18],[109,208,17],[133,202,14]];
+  c.save();
+  c.lineCap='round';
+  for(let i=1;i<posts.length;i++){
+    const [x,y,h]=posts[i-1],[u,v,k]=posts[i];
+    for(const [offset,width,color] of [[0,1.25,'#201c21'],[-.52,.38,'#c08b57'],[3,.83,'#261b1b']]){
+      c.beginPath();c.moveTo(x,y-h+offset);
+      c.quadraticCurveTo((x+u)/2,(y+v-h-k)/2+offset+(u-x)*.23,u,v-k+offset);
+      c.lineWidth=width;c.strokeStyle=color;c.stroke();
+    }
+    segment(c,x-13,y+4,u-12,v+4,1,'#2013184d');
+    segment(c,u,v,u-15,v+5,2.6,'#27172280');
+    steel(c,u,v,u,v-k-1.5,2.6);
+    segment(c,u-2.5,v-k+.5,u+2.5,v-k+.5,1.9,'#302522');
+    segment(c,u-1.8,v-k-.7,u+1.2,v-k-.7,.85,'#e8bc84');
+    segment(c,u-2,v,u+2,v,1.7,'#3e2d1f');
+  }
+  c.restore();
+}
+
 function buildFrame(){
   const plate=document.createElement('canvas');
-  plate.width=180*3;plate.height=174*3;
+  plate.width=180*3;plate.height=249*3;
   const c=plate.getContext('2d');c.scale(3,3);
+  instrumentLines(c);
   for(const [x,y] of [[76,137],[149,139],[91,127],[133,128]]){
     c.save();c.translate(x,y);c.scale(1,.27);
     const g=c.createRadialGradient(-4,0,3,-4,0,23);
@@ -98,7 +122,7 @@ function buildFrame(){
 
 export function drawFrame(ctx,time){
   frame??=buildFrame();
-  ctx.drawImage(frame,0,0,180,174);
+  ctx.drawImage(frame,0,0,180,249);
   for(const [x,drop,phase,width] of [[57,104,0,2.25],[61,114,.7,1.1],[64,96,.88,1.4]]){
     const span=new Path2D();
     span.moveTo(x,13);
