@@ -45,8 +45,10 @@ export function easternFoothillRooms(westward,horizonEvents,southboundRidge){
         exits.s={to:southboundRidge.to,possibleTargets:[southboundRidge.to,northeast],walkTurns:30,canRun:source===0,
           act(state,engine,destination){if(destination===southboundRidge.to)southboundRidge.act(state);}};
       }
-      for(const dir of trackless)exits[dir]={to:EASTERN_FOOTHILLS,when:()=>false,fail:tracklessDesertRefusal};
-      for(const dir of steep)exits[dir]={to:EASTERN_FOOTHILLS,when:()=>false,fail:steepSlope};
+      // An attempted run also reaches the free refusal in handleFoothillSlope.
+      // The route stays locked, so the marker never advertises a journey.
+      for(const dir of trackless)exits[dir]={to:EASTERN_FOOTHILLS,when:()=>false,canRun:true,fail:tracklessDesertRefusal};
+      for(const dir of steep)exits[dir]={to:EASTERN_FOOTHILLS,when:()=>false,canRun:true,fail:steepSlope};
       return exits;
     },
     events:[...horizonEvents(EASTERN_FOOTHILLS),

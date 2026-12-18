@@ -7,6 +7,7 @@ const trails = [
   ['base_of_tower','east_of_tower'], ['base_of_tower','nw_of_tower'],
   ['north_of_tower','nw_of_tower'], ['north_of_tower','west_of_tower'],
   ['north_of_tower','ne_of_tower'], ['north_of_tower','east_of_tower'],
+  ['north_of_tower','tower_eastern_foothills'], ['ne_of_tower','tower_eastern_foothills'],
   ['east_of_tower','ne_of_tower'], ['east_of_tower','shallow_crater'],
   ['south_of_tower','east_of_tower'], ['south_of_tower','shallow_crater'],
   ['south_of_tower','sw_of_tower'], ['south_of_tower','west_of_tower'],
