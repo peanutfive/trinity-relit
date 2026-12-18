@@ -10,6 +10,7 @@ import {landingHotspots} from './tower-landing.js';
 import {mountainOpticsCommand} from './mountain-optics.js';
 
 const opticalTargets={
+  'tower:case':'box',
   'tower:frame':'tower','tower:ropes':'ropes','tower:lines':'lines','tower:ground':'ground',
   'landing:cables':'ropes','landing:below':'ground','landing:light':'searchlight',
 };
@@ -44,7 +45,9 @@ export function shackRouteHotspots(state,{heldItem}={}) {
     pointerShape:{kind:'ellipse',x:198,y:181,rx:11,ry:6,priority:-1},
     actions:[{label:'低头看',command:'look down'}]
   },{
-    id:'tower:case',kind:'tower_case',label:'木箱',baked:true,x:173,y:183,faceAt:[183,171],radius:14,
+    // Leave the right end of the lid visible even when approaching from
+    // the gem's side. Keep the former keyboard stance within reach.
+    id:'tower:case',kind:'tower_case',label:'木箱',baked:true,x:158,y:183,faceAt:[183,171],radius:16,closeReach:16,
     pointerShape:{kind:'polygon',points:[[168,162],[174,157],[202,157],[202,167],[197,171],[168,171]],priority:1,touchPadding:4},
     actions:[{label:'查看',command:'examine box'}],
   });

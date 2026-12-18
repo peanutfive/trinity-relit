@@ -16,6 +16,8 @@ import {drawSoutheastScrub} from './southeast-ranch-art.js';
 import {mountainLensMotion,drawHighwayDetails} from './mountain-optics-art.js';
 import {drawFrame} from './tower-frame-art.js';
 import {drawLanding} from './tower-landing-art.js';
+import {drawTowerBox,drawRoadrunnerRuby} from './roadrunner-art.js';
+import {TOWER_RUBY_BOX} from './roadrunner-story.js';
 import {northBankLensMotion} from './north-bank-art.js';
 import {findPath,isBlocked} from './world.js';
 import {wallVaultMotion,drawWallVault} from './ranch-wall-motion.js';
@@ -442,7 +444,12 @@ export function drawRanchMotion(c,m,t,state,paint) {
       if(m.from==='tower_landing'){
         c.save();c.translate(-cx,-cy);drawLanding(c,state,m.still?0:t*m.duration);c.restore();
       }else if(m.from==='base_of_tower'){
-        c.save();c.translate(-cx,-cy);drawFrame(c,m.still?0:t*m.duration);c.restore();
+        c.save();c.translate(-cx,-cy);drawFrame(c,m.still?0:t*m.duration);
+        if(['box','padlock','ruby'].includes(m.target)){
+          drawTowerBox(c,propImage);
+          if(state.itemLoc.ruby===TOWER_RUBY_BOX)drawRoadrunnerRuby(c,{x:190,y:161,groundY:161},propImage);
+        }
+        c.restore();
       }else if(m.target==='tower'||m.target==='lines'){
         c.save();c.translate(-cx,-cy);drawHighwayDetails(c,m.from,m.target);c.restore();
       }

@@ -121,6 +121,9 @@ export function createNarrativeDirector() {
     const added=[];
     const push=(type,options={})=>{if(add(type,before,after,options))added.push(type);};
     const ranch=ranchMotion(before,after,command);
+    // A choice inside the lens can start a second zoom before the first
+    // has settled. The new page and its new subject must appear together.
+    if(ranch?.kind==='focus')closeLens();
     const climb=towerClimb(before,after);
     if(climb)push('tower_climb',{id:`tower_climb:${after.turns}`,room:before.room,motion:climb,duration:climb.duration});
     // Keep the takeoff side visible until the traveller reaches the top.

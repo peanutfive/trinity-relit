@@ -15,6 +15,8 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   }
   if(state.room==='shallow_crater'&&object.itemId==='spade')return find('take ');
   if(object.itemId==='key_padlock')return find('take ');
+  if(heldItem==='binoculars'&&(object.kind==='tower_case'||object.kind==='tower_ruby')&&find('look at '))
+    return find('look at ');
   if(['shack_bulb','shack_chain','shack_tangle','tower_view'].includes(object.kind))return actions[0]?.command;
   if(object.id==='ranch:item:screwdriver')return find('take ');
   if(object.kind==='tower_case')return 'examine box';

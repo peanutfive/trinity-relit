@@ -1,5 +1,6 @@
 import {opticActions} from './binocular-strap.js';
 import {towerHandoffReply} from './tower-bird-wait.js';
+import {roadrunnerView} from './roadrunner-story.js';
 
 // The reservoir and ranch yard use values 1–9. A change of room does not
 // change the optical focus, so keep using the existing saved counter.
@@ -15,9 +16,9 @@ export const HIGHWAY_FOCUS=Object.freeze({mountains:10,tower:18,road:FORK_FOCUS[
 // silhouette. The line of posts is the same one seen from the highway.
 const base='base_of_tower';
 const landing='tower_landing';
-const frameFocus=Object.freeze({tower:66,ropes:67,ladder:68,lines:FORK_FOCUS.lines});
+const frameFocus=Object.freeze({tower:66,ropes:67,ladder:68,lines:FORK_FOCUS.lines,box:70,padlock:71,ruby:40});
 const landingFocus=Object.freeze({ropes:frameFocus.ropes,searchlight:69});
-const frameNames={tower:'钢塔',ropes:'绳索和缆线',ladder:'梯子',searchlight:'探照灯'};
+const frameNames={tower:'钢塔',ropes:'绳索和缆线',ladder:'梯子',searchlight:'探照灯',box:'木箱',padlock:'挂锁',ruby:'红宝石'};
 const subjectNames={road:'dirt road',trail:'dirt road',lines:'instrument lines',ropes:'ropes and cables'};
 const fork='tower_far_south_highway';
 const onHighway=room=>room==='tower_south_highway'||room==='south_of_tower';
@@ -73,6 +74,9 @@ export function parseMountainOptics(s,input){
     if(['ground','地面'].includes(noun))return focus('ground');
     if(s.room!==dirt&&['lines','instrument lines','仪器线缆','线缆'].includes(noun))return focus('lines');
     if(s.room===base){
+      if(['box','lid','box lid','木箱','箱子','箱盖'].includes(noun))return focus('box');
+      if(['padlock','steel padlock','lock','钢挂锁','挂锁'].includes(noun))return focus('padlock');
+      if(['ruby','gem','红宝石'].includes(noun))return focus('ruby');
       if(['ropes','ropes and cables','悬绳','绳索','绳索和缆线'].includes(noun))return focus('ropes');
       if(['ladder','梯子','爬梯'].includes(noun))return focus('ladder');
       return null;
@@ -99,6 +103,10 @@ export function parseMountainOptics(s,input){
 export function missingMountainOptics(s,cmd){
   if(cmd?.verb!=='mountain_focus')return null;
   const present=s.has('binoculars')||s.inRoom('binoculars');
+  if(cmd.noun==='ruby'&&!s.has('ruby')&&!s.inRoom('ruby')){
+    const bird=roadrunnerView(s);
+    if(!bird.rubyOnBox&&!(bird.visible&&bird.rubyInBeak))return "You can't see any ruby here.\n\n这里看不到红宝石。";
+  }
   if(cmd.noun==='north road'&&present)return "You can't see any north road here.\n\n这里看不到北路。";
   if(!targets(s.room).includes(cmd.noun)&&!(closeGround(s.room)&&cmd.noun==='ground')){
     return present?"You can't see any foothills here.\n\n这里看不到山麓。":"Those things aren't here.\n\n那两样东西都不在这里。";
@@ -117,7 +125,7 @@ export function mountainOpticsEvents(room){
         eng.print("You'd have to be holding the pair of binoculars to do that.\n\n得先把那副望远镜拿在手里，才能这么做。");
         return;
       }
-      if(target==='ground'){
+      if(target==='ground'||(target==='ruby'&&s.has('ruby'))){
         reply("The pair of binoculars won't focus that closely.\n\n望远镜没法在这么近的距离对焦。");
         return;
       }

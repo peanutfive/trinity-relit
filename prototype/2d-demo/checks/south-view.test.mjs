@@ -6,6 +6,8 @@ import {resolveInteraction} from '../interaction-intent.js';
 import {desertClockView} from '../desert-clock.js';
 import {ladderChoices} from '../tower-ladder.js';
 import {mountainLensMotion} from '../mountain-optics-art.js';
+import {caseChoices} from '../tower-case.js';
+import {createNarrativeDirector} from '../narrative.js';
 
 async function south(){
   const g=await retrieveGlasses();
@@ -130,4 +132,59 @@ test('塔脚举镜沿钢架移向梯子不会误爬，地面太近不清焦，�
     ['emits a brief squawk.','watches every move you make.','scoots between your legs.']);
   assert.equal(sights().find(o=>o.kind==='passage').actions[0].command,'u');
   assert.equal(getHotspots(g.state).find(o=>o.id==='tower:frame').actions[0].command,'examine tower');
+});
+
+test('举镜看箱子或宝石不会拾取。取下后，空箱与随身的红宝石分别处理',async()=>{
+  const g=await south();
+  await g.processInput('run n');
+  const held={heldItem:'binoculars'};
+  const spot=kind=>getHotspots(g.state,held).find(o=>o.kind===kind);
+  const box=resolveInteraction(g.state,spot('tower_case'),held);
+  const ruby=resolveInteraction(g.state,spot('tower_ruby'),held);
+  const stand=spot('tower_case');
+  assert.ok(stand.x+stand.radius+12<spot('tower_ruby').drawAt[0]);
+  assert.equal(box,'look at box through binoculars');
+  assert.equal(ruby,'look at ruby through binoculars');
+  assert.equal(resolveInteraction(g.state,spot('tower_ruby'),{...held,observed:new Set([spot('tower_ruby').id])}),ruby);
+  const initial=g.state.score;
+  const director=createNarrativeDirector();
+  const scene=()=>({...g.state.serialize(),visual:{player:{x:173,y:183},effects:true}});
+  async function focus(input,n,change=true){
+    const messages=[];
+    g.ui.text=t=>messages.push(t);
+    const before=g.state.turns,from=scene();
+    await g.processInput(input);
+    if(change&&input.startsWith('look at ')){
+      director.onCommand(from,scene(),input);
+      const view=director.getState(g.state);
+      assert.equal(view.currentEvent,'ranch_focus');
+      assert.equal(view.elapsed,0,'切换焦点不能继续播放上一个画面');
+      director.update(.3);
+    }
+    assert.equal(g.state.turns,before+1);
+    assert.equal(g.state.cnt('binoculars_shore_target'),n);
+    assert.equal(messages.join('').includes('You focus'),change);
+    return messages.join('');
+  }
+  await focus(box,70);
+  await focus('look at lid through binoculars',70,false);
+  const lock=caseChoices(g.state,box,'binoculars')[0].command;
+  await focus(lock,71);
+  await focus('用望远镜看挂锁',71,false);
+  await focus(ruby,40);
+  assert.equal(g.state.score,initial);
+  assert.equal(g.state.itemAt('ruby'),'tower_ruby_box');
+  await g.processInput('take ruby');
+  assert.equal(spot('tower_ruby'),undefined);
+  const before=g.state.serialize();
+  assert.match(await focus(ruby,40,false),/focus that closely/);
+  assert.equal(mountainLensMotion(before,g.state.serialize(),ruby),null);
+  await focus(box,70);
+  await g.deserialize(g.serialize());
+  assert.ok(g.state.carrying('ruby'));
+  await g.processInput('put ruby on box');
+  assert.ok(spot('tower_ruby'));
+  await focus(ruby,40);
+  await g.processInput('take ruby');
+  assert.equal(g.state.score,initial+1);
 });

@@ -51,6 +51,7 @@ const towerRing=process.argv.includes('--tower-ring');
 const southView=process.argv.includes('--south-view');
 const baseView=process.argv.includes('--base-view');
 const landingView=process.argv.includes('--landing-view');
+const caseView=process.argv.includes('--case-view');
 const blockhouse=process.argv.includes('--blockhouse');
 const blockhouseRoad=process.argv.includes('--blockhouse-road');
 const blockhouseSouth=process.argv.includes('--blockhouse-south');
@@ -79,6 +80,7 @@ async function play(touch){
     :blockhouse?join(evidence,'t328-clear',device+'-after-walk-w.json')
     :landingView&&process.env.PLAYED_LANDING_DIR?join(process.env.PLAYED_LANDING_DIR,device+'-landing-with-glass.json')
     :landingView?join(evidence,'t271t272-audit-first',device+'-shack-4.json')
+    :caseView?join(evidence,'t378-clear',device+'-direct-return.json')
     :baseView?join(evidence,'t372-final',device+'-tower-with-glass.json')
     :southView?join(evidence,'t372-final',device+'-south-with-glass.json')
     :towerJourney||towerRing?join(evidence,'t271t272-audit-first',device+'-base_of_tower-8.json')
@@ -316,6 +318,11 @@ async function play(touch){
       const {playLandingView}=await import('./browser-landing-view.mjs');
       await playLandingView({page,touch,entry,load,checkpoint,point,until,state,shot,records,perform,tick,watch,menu,click,press,
         finishEnding,prop,road,clockShortcut,drain});
+      return;
+    }
+    if(caseView){
+      const {playCaseView}=await import('./browser-case-view.mjs');
+      await playCaseView({page,touch,entry,load,checkpoint,point,until,state,shot,records,perform,tick,watch,menu,click,press,drain});
       return;
     }
     if(baseView){

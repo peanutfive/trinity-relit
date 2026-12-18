@@ -50,6 +50,8 @@ export function caseDescription(s,action){
 }
 export function caseChoices(s,input,heldItem){
   if(s.room!=='base_of_tower'||s.dead)return [];
+  if(input==='look at box through binoculars'&&(s.carrying('binoculars')||s.wearing('binoculars')))
+    return [{id:'case-lens-lock',label:'移向挂锁',command:'look at padlock through binoculars'}];
   if(input==='examine box')return [
     {id:'case-lock',label:'细看挂锁',command:'examine padlock'},
     {id:'case-open',label:'试着抬起箱盖',command:'open box'},
