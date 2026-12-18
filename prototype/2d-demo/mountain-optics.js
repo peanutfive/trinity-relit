@@ -12,6 +12,14 @@ export const FORK_FOCUS=Object.freeze({mountains:10,tower:18,trail:61,road:62,'s
 // The main road is the same target when viewed from either end. At the
 // fork "road" by itself refers to the other paved arm.
 export const HIGHWAY_FOCUS=Object.freeze({mountains:10,tower:18,road:FORK_FOCUS['south road'],lines:FORK_FOCUS.lines});
+// The dirt trail bends past the frame and the northwest junction. It
+// isn't the dirt road farther south. The two paved-road views do match.
+const northwest={mountains:10,tower:18,road:FORK_FOCUS.road,lines:FORK_FOCUS.lines};
+export const WEST_FOCUS={
+  west_of_tower:{mountains:10,tower:18,framework:72,barrel:73,trail:74},
+  nw_of_tower:{...northwest,trail:74},
+  tower_nw_road:northwest,
+};
 // The tower seen from its foot is a different subject from the distant
 // silhouette. The line of posts is the same one seen from the highway.
 const base='base_of_tower';
@@ -23,6 +31,7 @@ const subjectNames={road:'dirt road',trail:'dirt road',lines:'instrument lines',
 const fork='tower_far_south_highway';
 const onHighway=room=>room==='tower_south_highway'||room==='south_of_tower';
 export function trailFocus(room,target){
+  if(WEST_FOCUS[room])return WEST_FOCUS[room][target];
   if(room===base)return frameFocus[target];
   if(room===landing)return landingFocus[target];
   if(room===fork)return FORK_FOCUS[target];
@@ -39,6 +48,7 @@ const flats=new Set(['highway_eastern_desert','southern_dirt_road']);
 const horizon=new Set(['north_of_tower','ne_of_tower','east_of_tower','tower_eastern_desert']);
 export const usesTrailGround=room=>ridges.has(room)||flats.has(room)||roadside(room);
 function targets(room){
+  if(WEST_FOCUS[room])return Object.keys(WEST_FOCUS[room]);
   if(horizon.has(room))return ['mountains','tower'];
   if(room===base)return Object.keys(frameFocus);
   if(room===landing)return Object.keys(landingFocus);
@@ -56,7 +66,17 @@ export function mountainOpticsCommand(s,noun,held){
 }
 
 export function parseMountainOptics(s,input){
-  if(!usesTrailGround(s.room)&&!horizon.has(s.room)&&s.room!==base&&s.room!==landing)return null;
+  const west=WEST_FOCUS[s.room];
+  if(!west&&!usesTrailGround(s.room)&&!horizon.has(s.room)&&s.room!==base&&s.room!==landing)return null;
+  if(west){
+    const text=input.replace(/\bthe /g,'');
+    const match=/^(?:look at|observe|examine) (.+) (?:through|with) (?:pair of )?binoculars$/.exec(text)
+      ||/^look through (?:pair of )?binoculars at (.+)$/.exec(text)
+      ||/^(?:用|透过)(?:双筒)?望远镜(?:观察|看)(.+)$/.exec(text);
+    if(!match)return null;
+    const subject=westNames.get(match[1]);
+    return subject&&Object.hasOwn(west,subject)?{type:'simple',verb:'mountain_focus',noun:subject}:null;
+  }
   if(closeGround(s.room)){
     const t=input.replace(/\bthe /g,'');
     if(s.room===fork||s.room===dirt){
@@ -105,6 +125,16 @@ export function parseMountainOptics(s,input){
   return {type:'simple',verb:'mountain_focus',noun};
 }
 
+const westNames=new Map([
+  ['framework',['framework','frame','钢架','框架']],
+  ['barrel',['barrel','悬筒','巨筒']],
+  ['tower',['tower','distant tower','塔','高塔','远塔']],
+  ['mountains',['mountains','mountain','山脊','远山','群山','山脉']],
+  ['trail',['trail','dirt trail','土路','土径']],
+  ['road',['road','paved road','northwest road','公路','铺面公路','西北公路']],
+  ['lines',['lines','instrument lines','线缆','仪器线缆']],
+].flatMap(([key,names])=>names.map(name=>[name,key])));
+
 export function missingMountainOptics(s,cmd){
   if(cmd?.verb!=='mountain_focus')return null;
   const present=s.has('binoculars')||s.inRoom('binoculars');
@@ -134,13 +164,13 @@ export function mountainOpticsEvents(room){
         reply("The pair of binoculars won't focus that closely.\n\n望远镜没法在这么近的距离对焦。");
         return;
       }
-      const paved=room===fork&&target==='road',south=onHighway(room)&&target==='road';
-      const nearName=(room===base||room===landing)&&frameNames[target];
+      const paved=(room===fork||WEST_FOCUS[room])&&target==='road',south=onHighway(room)&&target==='road';
+      const nearName=room==='west_of_tower'?({framework:'钢架',barrel:'悬筒'})[target]:(room===base||room===landing)&&frameNames[target];
       const name=nearName||(paved?'西北公路':south?labels['south road']:labels[target]),focus=trailFocus(room,target);
       const changed=s.cnt('binoculars_shore_target')!==focus||s.hasFlag('binoculars_focused_on_roadrunner');
       s.setCnt('binoculars_shore_target',focus);
       s.clearFlag('binoculars_focused_on_roadrunner');
-      const noun=paved?'northwest road':south?'south road':subjectNames[target]??target;
+      const noun=paved?'northwest road':south?'south road':WEST_FOCUS[room]&&target==='trail'?'dirt trail':subjectNames[target]??target;
       const en=changed?'You focus the binoculars on the '+noun+'. ':'';
       const cn=changed?'你把望远镜对准'+name+'，调好焦距。':'';
       if(target==='searchlight')reply(en+'The searchlight appears very bright.\n\n'+cn+'探照灯看起来格外刺眼。');

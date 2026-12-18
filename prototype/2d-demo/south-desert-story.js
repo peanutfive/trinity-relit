@@ -1,5 +1,5 @@
 import {JUNCTION_WESTERN_DESERT,junctionDesertEntrance} from './junction-western-desert-story.js';
-import {parseMountainOptics,missingMountainOptics} from './mountain-optics.js';
+import {parseMountainOptics,missingMountainOptics,WEST_FOCUS} from './mountain-optics.js';
 import {RANCH_FOOTHILLS,SOUTHERN_FOOTHILLS} from './southern-foothills-story.js';
 import {SOUTHERN_DIRT_ROAD} from './southern-dirt-road-story.js';
 import {SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY} from './south-tower-story.js';
@@ -116,7 +116,7 @@ const quietGround=[...highwayFlats,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,RANCH_F
 const namedRoad=Object.values(roadNames).flat();
 
 export function parseSouthDesert(s,raw){
-  if(s.room==='base_of_tower'||s.room==='tower_landing')return parseMountainOptics(s,raw.trim().toLowerCase());
+  if(s.room==='base_of_tower'||s.room==='tower_landing'||WEST_FOCUS[s.room])return parseMountainOptics(s,raw.trim().toLowerCase());
   if(!local(s)&&s.room!=='tower_eastern_foothills'&&s.room!==SOUTHERN_FOOTHILLS&&s.room!==RANCH_FOOTHILLS&&!towerOutlooks.includes(s.room))return null;
   const text=raw.trim().toLowerCase();
   const lens=parseMountainOptics(s,text);

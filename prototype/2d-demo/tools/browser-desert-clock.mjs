@@ -57,6 +57,7 @@ const eastHills=process.argv.includes('--east-hills');
 const easternSandRun=process.argv.includes('--eastern-sand-run');
 const sandCrossing=process.argv.includes('--sand-crossing');
 const horizonLens=process.argv.includes('--horizon-lens');
+const westLens=process.argv.includes('--west-lens');
 const blockhouse=process.argv.includes('--blockhouse');
 const blockhouseRoad=process.argv.includes('--blockhouse-road');
 const blockhouseSouth=process.argv.includes('--blockhouse-south');
@@ -86,7 +87,7 @@ async function play(touch){
     :landingView&&process.env.PLAYED_LANDING_DIR?join(process.env.PLAYED_LANDING_DIR,device+'-landing-with-glass.json')
     :landingView?join(evidence,'t271t272-audit-first',device+'-shack-4.json')
     :sandCrossing?join(evidence,'t388-final',device+'-sand-from-north_of_tower.json')
-    :caseView||towerRidge||eastHills||easternSandRun||horizonLens?join(evidence,'t378-clear',device+'-direct-return.json')
+    :caseView||towerRidge||eastHills||easternSandRun||horizonLens||westLens?join(evidence,'t378-clear',device+'-direct-return.json')
     :baseView?join(evidence,'t372-final',device+'-tower-with-glass.json')
     :southView?join(evidence,'t372-final',device+'-south-with-glass.json')
     :towerJourney||towerRing?join(evidence,'t271t272-audit-first',device+'-base_of_tower-8.json')
@@ -324,6 +325,11 @@ async function play(touch){
       const {playLandingView}=await import('./browser-landing-view.mjs');
       await playLandingView({page,touch,entry,load,checkpoint,point,until,state,shot,records,perform,tick,watch,menu,click,press,
         finishEnding,prop,road,clockShortcut,drain});
+      return;
+    }
+    if(westLens){
+      const {playWestLens}=await import('./browser-west-lens.mjs');
+      await playWestLens({page,touch,entry,load,checkpoint,point,until,state,shot,records,perform,tick,watch,menu,click,press});
       return;
     }
     if(horizonLens){

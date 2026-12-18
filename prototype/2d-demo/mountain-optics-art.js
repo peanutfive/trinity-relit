@@ -2,6 +2,7 @@ import {trailFocus} from './mountain-optics.js';
 import {DESERT_ARRIVAL_LAYOUT} from './desert-arrival-layout.js';
 import {TOWER_ENDING} from './tower-ladder.js';
 import {DESERT_ENDING} from './desert-clock.js';
+import {westFramePlate} from './west-frame-art.js';
 import {TOWER_RUBY_BOX} from './roadrunner-story.js';
 
 // On the last two stretches the posts recede towards the same vanishing
@@ -45,13 +46,13 @@ function drawPoles(c,room){
   c.restore();
 }
 
-// The two closer towers are already painted on the horizon. Let the light
-// catch the cabin and the steel instead of drawing a second tower.
+// Light the painted cabins and steel without drawing a second tower.
 function lightSteel(c,room){
   const [x,y]=views[room].tower;
   c.save();
   c.translate(x,y);
-  if(room==='north_of_tower')c.scale(-.47,.47);
+  const scale=views[room].steelScale;
+  c.scale(scale,Math.abs(scale));
   const beam=c.createLinearGradient(-85,37,0,-22);
   beam.addColorStop(0,'#ffe3af00');beam.addColorStop(.6,'#ffe3af12');beam.addColorStop(1,'#ffedc562');
   c.fillStyle=beam;
@@ -64,11 +65,36 @@ function lightSteel(c,room){
   c.restore();
 }
 
+// The posts on the near shoulder stop at the dirt trail. Let the last
+// span sag to the ground there and keep its clamp visible through the lens.
+function drawJunctionLines(c){
+  const tops=[[9,80],[16,85],[24,92],[35,99],[47,106],[64,116],[94,136]];
+  c.save();
+  c.lineCap='round';
+  for(let i=1;i<tops.length;i++){
+    const [a,b]=tops[i-1],[x,y]=tops[i],gap=x-a;
+    c.beginPath();c.moveTo(a,b);c.quadraticCurveTo((a+x)/2,(b+y)/2+gap*.27,x,y);
+    c.strokeStyle='#382929df';c.lineWidth=.16+gap*.017;c.stroke();
+  }
+  c.beginPath();c.moveTo(95,136);c.bezierCurveTo(97,151,106,158,120,161);
+  c.lineWidth=.65;c.stroke();
+  c.strokeStyle='#493731';c.lineWidth=.48;
+  for(const y of [135.25,136.45]){
+    c.beginPath();c.moveTo(91.7,y);c.quadraticCurveTo(94,y+1,96.2,y-.1);c.stroke();
+  }
+  c.fillStyle='#51443c';c.fillRect(95,135,1.08,2.1);
+  c.fillStyle='#dfb47c';c.fillRect(95,135,.78,.32);
+  c.strokeStyle='#f7c997a8';c.lineWidth=.16;
+  c.beginPath();c.moveTo(92,135);c.lineTo(94,135.3);c.stroke();
+  c.restore();
+}
+
 export function drawHighwayDetails(c,room,target){
+  if(room==='nw_of_tower'&&(!target||target==='lines'))drawJunctionLines(c);
   if(views[room]?.poles&&(!target||target==='lines'))drawPoles(c,room);
   if(target&&target!=='tower')return;
   if(room==='base_of_tower'||!views[room]?.tower)return;
-  if(room==='north_of_tower'||room==='ne_of_tower')return lightSteel(c,room);
+  if(views[room].steelScale)return lightSteel(c,room);
   c.save();
   if(room==='south_of_tower'){c.translate(240,103.6);c.scale(1.86,1.97);}
   else if(room==='tower_south_highway'){c.translate(156.6,103.4);c.scale(1,1.23);}
@@ -115,8 +141,11 @@ export function drawHighwayDetails(c,room,target){
 }
 
 const views = {
-  north_of_tower:{tower:[265,89],mountains:[40,92],towerZoom:4.1},
-  ne_of_tower:{tower:[370,109],mountains:[44,132],towerZoom:2.05},
+  west_of_tower:{tower:[440,66],mountains:[67,65],trail:[176,231],towerZoom:6.7,steelScale:.22},
+  nw_of_tower:{tower:[385,65],mountains:[299,70],trail:[149,193],road:[142,148],lines:[94,140],towerZoom:7.1,steelScale:.19},
+  tower_nw_road:{tower:[370.5,79],mountains:[424,82],road:[173,168],lines:[237,125],towerZoom:8,steelScale:.13},
+  north_of_tower:{tower:[265,89],mountains:[40,92],towerZoom:4.1,steelScale:-.47},
+  ne_of_tower:{tower:[370,109],mountains:[44,132],towerZoom:2.05,steelScale:1},
   east_of_tower:{tower:[71.6,110],mountains:[440,105],towerZoom:11},
   tower_eastern_desert:{tower:[164.5,84],mountains:[428,80],towerZoom:11},
   tower_landing:{ropes:[96,93],searchlight:[173,85]},
@@ -132,6 +161,11 @@ const views = {
   tower_far_south_highway:{tower:[240,96],mountains:[391,94],road:[135,133],trail:[342,174],'south road':[274,220],lines:[318,132]},
 };
 
+const westDetails={
+  framework:{focusAt:[200,79],zoom:1.29,zoomTravel:.08},
+  barrel:{focusAt:[239,107],zoom:1.68},
+};
+
 export function mountainLensMotion(before,after,command) {
   const view = views[before.room];
   // Both clocks print the final observation before ending the visit,
@@ -140,7 +174,8 @@ export function mountainLensMotion(before,after,command) {
     ||after.flags?.includes(DESERT_ENDING));
   if (!view || before.room !== after.room || !(after.turns > before.turns||lastView)) return null;
   const target = /^look at (.+) through binoculars$/.exec(command)?.[1];
-  if (!Array.isArray(view[target])||!['inventory','worn'].includes(after.itemLoc?.binoculars))return null;
+  const detail=before.room==='west_of_tower'&&Object.hasOwn(westDetails,target)?westDetails[target]:null;
+  if ((!detail&&!Array.isArray(view[target]))||!['inventory','worn'].includes(after.itemLoc?.binoculars))return null;
   if(target==='ruby'&&after.itemLoc.ruby!==TOWER_RUBY_BOX)return null;
   const focus = trailFocus(before.room,target);
   if (after.counters?.binoculars_shore_target !== focus) return null;
@@ -148,8 +183,9 @@ export function mountainLensMotion(before,after,command) {
     !before.flags?.includes('binoculars_focused_on_roadrunner');
   return {
     kind:'focus', from:before.room, to:after.room, start:before.visual.player, end:after.visual.player,
-    target, plateURL:DESERT_ARRIVAL_LAYOUT[before.room].image,
-    focusAt:view[target], zoom:before.room==='base_of_tower'
+    target, plateURL:detail?westFramePlate:DESERT_ARRIVAL_LAYOUT[before.room].image,
+    zoomTravel:detail?.zoomTravel??.4,
+    focusAt:detail?.focusAt??view[target], zoom:detail?detail.zoom:before.room==='base_of_tower'
       ?({tower:3.1,ropes:4.2,lines:4.4,ladder:3.8,box:7,padlock:23,ruby:16})[target]
       :({mountains:4.6,foothills:3.8,road:3.2,tower:view.towerZoom??7.6,trail:3.4,'south road':3.1,lines:5.8,ropes:3.2,searchlight:2.7})[target],
     duration:2.25, still:retained || after.visual.effects === false,

@@ -272,6 +272,7 @@ export const TOWER_WEST_ROOMS={
     exits:()=>({n:enterEasternDesert(northwest),ne:enterEasternDesert(northwest),e:{to:northTower,walkTurns:20},s:west,se:'base_of_tower',nw:road,sw:enterSand,w:enterSand}),
     events:[
       ...landscapeEvents('nw_of_tower',northwesternTrail),
+      examine('nw_of_tower_lines',roadLines,linesView),
       examine('nw_of_tower_paved_road',roadNouns,pavedRoad),
     ],
   },

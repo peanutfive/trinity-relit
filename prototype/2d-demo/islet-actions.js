@@ -82,7 +82,10 @@ export function getIsletHotspots(state,options={}) {
       barrel:'悬筒', lines:'线缆', shelters:'远处的房舍', jeep:'吉普车'};
     for (const [noun, spot] of Object.entries(layout.lookouts)) {
       const [x,y] = spot.approach;
-      const optics=mountainOpticsCommand(state,noun,options.heldItem)||shelterLensCommand(state,noun,options.heldItem);
+      // With the glass raised, both uprights belong to the same frame.
+      // Bare hands still climb, listen and inspect the underside separately.
+      const subject=room==='west_of_tower'?({upright:'framework',girder:'framework',underside:'barrel'})[noun]:null;
+      const optics=mountainOpticsCommand(state,subject??noun,options.heldItem)||shelterLensCommand(state,noun,options.heldItem);
       const follow=room==='southern_dirt_road'&&noun==='road'&&!options.heldItem&&state.hasFlag('southern_track_seen');
       const digging=room==='shallow_crater'&&noun==='crater'&&options.heldItem==='spade'&&state.has('spade');
       const verb=follow?'沿土路走':digging?'试着挖掘':optics?'举镜观察':spot.verb||(spot.command==='listen'?'倾听':'观察');

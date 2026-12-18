@@ -437,7 +437,7 @@ export function drawRanchMotion(c,m,t,state,paint) {
     if(image){
       c.fillStyle='#0c1211';c.fillRect(0,0,480,288);
       c.beginPath();c.arc(185,140,91,0,2*Math.PI);c.moveTo(295+91,140);c.arc(295,140,91,0,2*Math.PI);c.clip();
-      const finalZoom=m.zoom??2.2,zoom=m.still?finalZoom:finalZoom-.4*(1-clamp(t/.32));
+      const finalZoom=m.zoom??2.2,zoom=m.still?finalZoom:finalZoom-(m.zoomTravel??.4)*(1-clamp(t/.32));
       c.translate(240,143);c.scale(zoom,zoom);
       const [cx,cy]=m.focusAt;
       c.drawImage(image,-cx,-cy,480,288);
