@@ -14,6 +14,7 @@ import {yardLensMotion} from './ranch-yard-layout.js';
 import {drawSoutheastGate} from './southeast-gate-art.js';
 import {drawSoutheastScrub} from './southeast-ranch-art.js';
 import {mountainLensMotion,drawHighwayDetails} from './mountain-optics-art.js';
+import {drawFrame} from './tower-frame-art.js';
 import {northBankLensMotion} from './north-bank-art.js';
 import {findPath,isBlocked} from './world.js';
 import {wallVaultMotion,drawWallVault} from './ranch-wall-motion.js';
@@ -437,7 +438,9 @@ export function drawRanchMotion(c,m,t,state,paint) {
       c.translate(240,143);c.scale(zoom,zoom);
       const [cx,cy]=m.focusAt;
       c.drawImage(image,-cx,-cy,480,288);
-      if(m.target==='tower'||m.target==='lines'){
+      if(m.from==='base_of_tower'){
+        c.save();c.translate(-cx,-cy);drawFrame(c,m.still?0:t*m.duration);c.restore();
+      }else if(m.target==='tower'||m.target==='lines'){
         c.save();c.translate(-cx,-cy);drawHighwayDetails(c,m.from,m.target);c.restore();
       }
       if(roomWindows[m.from]){

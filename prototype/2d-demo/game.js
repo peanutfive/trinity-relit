@@ -618,6 +618,7 @@ function paintDialog() {
   // The bird can stay by the entrance when the player returns for a tool.
   // Measure the actual panel: on portrait screens it usually clears the scene.
   const checkCrater=engine.state.room==='shallow_crater'&&['look down','take spade','drop spade'].includes(lastCommand);
+  const checkTowerGround=engine.state.room==='base_of_tower'&&lastCommand==='look at ground through binoculars';
   const checkMill=engine.state.room==='under_windmill'&&player.y>135&&/^(?:look |examine |touch |listen |push |pull )/.test(lastCommand);
   const checkSwimmer=engine.state.room==='underwater'&&player.y>160;
   // At the southern edge a refused crossing leaves the player at the marker.
@@ -640,7 +641,7 @@ function paintDialog() {
     }else if(low.length){
       $('.stage').classList.add('watching-companion');
     }
-  }else if(!flareStage&&(checkSand||(!ending.pending&&(checkCrater||checkMill||checkSwimmer)))){
+  }else if(!flareStage&&(checkSand||(!ending.pending&&(checkCrater||checkTowerGround||checkMill||checkSwimmer)))){
     clearTravelPanel(arrivingBird,checkSwimmer?15:4);
   }else if(!flareStage&&!ending.pending&&onKeyRoute(engine.state)&&player.y>175&&engine.state.room!=='base_of_tower'){
     clearTravelPanel();

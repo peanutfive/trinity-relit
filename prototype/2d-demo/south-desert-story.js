@@ -116,6 +116,7 @@ const quietGround=[...highwayFlats,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,RANCH_F
 const namedRoad=Object.values(roadNames).flat();
 
 export function parseSouthDesert(s,raw){
+  if(s.room==='base_of_tower')return parseMountainOptics(s,raw.trim().toLowerCase());
   if(!local(s)&&s.room!=='tower_eastern_foothills'&&s.room!==SOUTHERN_FOOTHILLS&&s.room!==RANCH_FOOTHILLS&&!towerOutlooks.includes(s.room))return null;
   const text=raw.trim().toLowerCase();
   const lens=parseMountainOptics(s,text);

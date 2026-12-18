@@ -7,8 +7,9 @@ import {bulbHotspots} from './shack-bulb.js';
 import {ropeHotspots} from './shack-rope.js';
 import {railHotspots} from './tower-watch.js';
 import {landingHotspots} from './tower-landing.js';
+import {mountainOpticsCommand} from './mountain-optics.js';
 
-export function shackRouteHotspots(state) {
+export function shackRouteHotspots(state,{heldItem}={}) {
   const layout=SHACK_ROUTE_LAYOUT[state.room];
   if (!layout) return [];
   const objects=passageHotspots(state,layout,DESERT_ROOMS[state.room]);
@@ -42,6 +43,17 @@ export function shackRouteHotspots(state) {
     pointerShape:{kind:'polygon',points:[[168,162],[174,157],[202,157],[202,167],[197,171],[168,171]],priority:1,touchPadding:4},
     actions:[{label:'查看',command:'examine box'}],
   });
+  if(state.room==='base_of_tower'&&heldItem==='binoculars'){
+    for(const spot of objects){
+      if(spot.kind!=='tower_view')continue;
+      const target=spot.id==='tower:frame'?'tower':spot.id.slice('tower:'.length);
+      const command=mountainOpticsCommand(state,target,heldItem);
+      if(command){
+        spot.inspectionHint='举镜观察';
+        spot.actions=[{label:spot.inspectionHint,command}];
+      }
+    }
+  }
   if (state.room!=='shack') return objects;
   objects.push(...bulbHotspots(),...ropeHotspots());
   const door=layout.eastDoor;

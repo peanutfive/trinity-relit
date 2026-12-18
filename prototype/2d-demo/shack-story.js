@@ -6,6 +6,7 @@ import {craterDesertEntrance} from './highway-desert-story.js';
 import {platformDescription,towerWatch} from './tower-watch.js';
 import {bulbOn} from './shack-bulb.js';
 import {shallowCraterDescription} from './shallow-crater.js';
+import {mountainOpticsEvents} from './mountain-optics.js';
 
 export function shackDoorOpen(state) {
   return !(state.hasFlag?.('shack_door_shut') ?? state.flags?.has?.('shack_door_shut') ?? state.flags?.includes?.('shack_door_shut'));
@@ -73,7 +74,8 @@ export const DESERT_ROOMS = {
     name:'Base of Tower',cn:'塔底',
     desc:()=>'A steel tower rises overhead, black against the cloudy sky. Your eyes follow the tapered frame up the ladder, past dangling ropes and cables, to the platform at its summit.\n\n钢塔高耸，在阴云下勾出黑色的轮廓。你的目光沿着逐渐变窄的塔架和梯子，越过垂下的绳缆，一直望到塔顶的平台。',
     exits:()=>({u:'tower_landing',n:{to:'north_of_tower',walkTurns:20},ne:{to:'ne_of_tower',walkTurns:20},
-      e:{to:'east_of_tower',walkTurns:20},se:'shallow_crater',s:{to:SOUTH_OF_TOWER,walkTurns:20},w:'west_of_tower',nw:'nw_of_tower',sw:'sw_of_tower'}),events:[],
+      e:{to:'east_of_tower',walkTurns:20},se:'shallow_crater',s:{to:SOUTH_OF_TOWER,walkTurns:20},w:'west_of_tower',nw:'nw_of_tower',sw:'sw_of_tower'}),
+    events:mountainOpticsEvents('base_of_tower'),
   },
   shallow_crater:{...DESERT.shallow_crater,desc:shallowCraterDescription,exits:s=>({...DESERT.shallow_crater.exits(s),w:westFromCrater(s),
     e:hasLegacyCraterEast(s)?'desert_6':towerSideRidgeEntrance,

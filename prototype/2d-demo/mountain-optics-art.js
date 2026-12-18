@@ -45,7 +45,7 @@ function drawPoles(c,room){
 export function drawHighwayDetails(c,room,target){
   if(views[room]?.poles&&(!target||target==='lines'))drawPoles(c,room);
   if(target&&target!=='tower')return;
-  if(!views[room]?.tower)return;
+  if(room==='base_of_tower'||!views[room]?.tower)return;
   c.save();
   if(room==='south_of_tower'){c.translate(240,103.6);c.scale(1.86,1.97);}
   else if(room==='tower_south_highway'){c.translate(156.6,103.4);c.scale(1,1.23);}
@@ -71,6 +71,7 @@ export function drawHighwayDetails(c,room,target){
 }
 
 const views = {
+  base_of_tower:{tower:[90,77],ropes:[58,67],lines:[109,198],ladder:[118,91]},
   southern_foothills: {mountains:[369,64], foothills:[390,143]},
   ranch_foothills: {mountains:[202,77], foothills:[267,97]},
   tower_eastern_foothills: {mountains:[412,60], foothills:[399,129]},
@@ -84,7 +85,7 @@ const views = {
 export function mountainLensMotion(before,after,command) {
   const view = views[before.room];
   if (!view || before.room !== after.room || !(after.turns > before.turns)) return null;
-  const target = /^look at (mountains|foothills|road|tower|trail|south road|lines) through binoculars$/.exec(command)?.[1];
+  const target = /^look at (mountains|foothills|road|tower|trail|south road|lines|ropes|ladder) through binoculars$/.exec(command)?.[1];
   if (!view[target] || !['inventory','worn'].includes(after.itemLoc?.binoculars)) return null;
   const focus = trailFocus(before.room,target);
   if (after.counters?.binoculars_shore_target !== focus) return null;
@@ -93,7 +94,9 @@ export function mountainLensMotion(before,after,command) {
   return {
     kind:'focus', from:before.room, to:after.room, start:before.visual.player, end:after.visual.player,
     target, plateURL:DESERT_ARRIVAL_LAYOUT[before.room].image,
-    focusAt:view[target], zoom:({mountains:4.6,foothills:3.8,road:3.2,tower:7.6,trail:3.4,'south road':3.1,lines:5.8})[target],
+    focusAt:view[target], zoom:before.room==='base_of_tower'
+      ?({tower:3.1,ropes:4.2,lines:4.4,ladder:3.8})[target]
+      :({mountains:4.6,foothills:3.8,road:3.2,tower:7.6,trail:3.4,'south road':3.1,lines:5.8})[target],
     duration:2.25, still:retained || after.visual.effects === false,
   };
 }

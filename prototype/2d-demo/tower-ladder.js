@@ -133,6 +133,8 @@ export function freeTowerDirection(s,command){
 }
 
 export function ladderChoices(s,input){
+  if(s.room===base&&!s.dead&&input==='look at tower through binoculars'&&(s.carrying('binoculars')||s.wearing('binoculars')))
+    return [{id:'tower-lens-ladder',label:'移向梯子',command:'look at ladder through binoculars'}];
   if(s.dead||input!=='look'||(!elevated(s)&&s.room!==base))return [];
   const choices=[{id:'tower-ladder',label:'细看梯子',command:'examine ladder'}];
   if(elevated(s))choices.push({id:'tower-below',label:'俯身往下看',command:'look down'});
