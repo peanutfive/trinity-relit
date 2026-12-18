@@ -19,6 +19,7 @@ const broadcast=new Map([
   [105,bil('A loudspeaker crackles to life. "Minus five minutes. Personnel, prepare to assume safe positions."','扩音器里响起一阵噼啪声。“还有五分钟。全体人员，准备就位。”')],
   [117,bil('A loudspeaker crackles to life. "Minus two minutes. All personnel whose duties do not specifically require otherwise will now assume a prone position, with face and eyes directed AWAY from Zero."','扩音器里响起一阵噼啪声。“还有两分钟。除职责另有明确要求的人员外，所有人现在卧倒，脸和眼睛背向零点。”')],
 ]);
+export const fiveMinuteWarning=broadcast.get(105),twoMinuteWarning=broadcast.get(117);
 const driversLeave=bil('The GIs hurry out of their jeeps and take cover in some trenches nearby.','士兵们匆忙跳下吉普车，在附近的壕沟里隐蔽起来。');
 const jeepTrip=bil('A pear-shaped man appears at the shelter\'s entrance. He strides up to one of the jeeps and taps the young driver on the shoulder. "General Groves, soldier. Take me back to Base Camp."','掩体门口出现了一个身形像梨的男人。他大步走到一辆吉普车旁，拍了拍年轻司机的肩膀。“我是格罗夫斯将军，士兵。送我回大本营。”');
 const passes=bil('Ill-disguised relief passes over the GI\'s face as the pear man clambers into the back seat. You duck behind the shed as the jeep roars past, and watch as it disappears (rather hastily) down the south road.','那人爬上后座，司机脸上流露出掩饰不住的轻松。吉普车轰鸣着驶过，你往棚后一缩，目送它沿南面的公路飞快地消失了。');

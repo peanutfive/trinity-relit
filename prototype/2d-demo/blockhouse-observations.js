@@ -56,7 +56,8 @@ export function parseDetail(s,raw){
   if(['listen to dog','听牧羊犬','听狗'].includes(text))return command('shepherd_sound','dog');
   if(['talk to dog','speak to dog','hello dog','dog, hello','call dog','ask dog about bird',
     '轻唤牧羊犬','轻唤狗','和狗说话','和牧羊犬说话'].includes(text))return command('shepherd_voice','soft');
-  if(['wake dog','shout','shout at dog','叫醒狗','叫醒牧羊犬','大喊'].includes(text))return command('shepherd_voice','loud');
+  if(['shout','大喊'].includes(text))return command('shepherd_voice','shout');
+  if(['wake dog','shout at dog','叫醒狗','叫醒牧羊犬'].includes(text))return command('shepherd_voice','loud');
   const id=views.get(text);
   if(!id)return null;
   if((id==='ground'||id==='listen_roadrunner')&&!roadrunnerView(s).visible)return null;

@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {atTower,restore} from './desert-road-fixture.mjs';
+import {activeSceneLayout,sceneExits} from '../scene-manifest.js';
+import {isBlocked} from '../world.js';
+import {desertClockView,DESERT_ENDING,shepherdPresent} from '../desert-clock.js';
+import {BLOCKHOUSE,DOG_ENDING} from '../blockhouse-story.js';
+import {getHotspots} from '../interaction-catalog.js';
+import {roadrunnerView} from '../roadrunner-story.js';
+import {riverEndingResult,riverEndingLead} from '../river-ending-story.js';
+
+async function act(game,text){
+  const lines=[];game.ui.system=game.ui.text=line=>lines.push(line);
+  await game.processInput(text);return lines.join('\n');
+}
+async function approach(elapsed,revisit=false){
+  const game=await atTower();
+  for(const text of ['run w','run sw','se'])await act(game,text);
+  if(revisit)for(const text of ['run sw','nw'])await act(game,text);
+  const road=revisit?30:10;
+  const seconds=4*3600+58*60+45+(elapsed-road)*15;
+  while(desertClockView(game.state).seconds<seconds)await act(game,'look');
+  assert.equal(desertClockView(game.state).seconds,seconds);
+  const before=game.state.serialize(),lines=await act(game,revisit?'se':'run sw');
+  assert.equal(game.state.room,BLOCKHOUSE);
+  return {game,before,lines};
+}
+test('贴墙抵达时先结算走鹃。五分钟提示后可行动，两分钟整点首次和重访的结局不同',async()=>{
+  const five=await approach(105);
+  assert.match(five.lines,/sand fleas.*Minus five minutes.*rocket flare/s);
+  assert.ok(!five.game.state.dead);
+  for(const revisit of [false,true]){
+    const {game,before,lines}=await approach(117,revisit);
+    const after=game.state.serialize(),result=riverEndingResult(before,after);
+    assert.equal(result.cause,'shepherd');assert.ok(game.state.hasFlag(DOG_ENDING));
+    assert.equal(desertClockView(game.state).display,'5:27:45 am');
+    assert.doesNotMatch(lines,/Another flare/);
+    if(revisit){
+      assert.match(lines,/remembers.*peeks up/s);
+      assert.doesNotMatch(lines,/Wolf!|Minus two/);
+    }else{
+      assert.match(lines,/perches.*Minus two.*Wolf!.*Hold it!/s);
+      assert.doesNotMatch(lines,/peeks up/);
+      assert.equal(riverEndingLead([lines],result).join(' ').match(/Wolf!/g).length,1);
+    }
+  }
+});
+test('整点前一拍仍有牧羊犬，留在原地会惊醒它，绕墙则能离开',async()=>{
+  const {game}=await approach(116);
+  const copy=await restore(game.serialize());
+  assert.ok(shepherdPresent(copy.state));
+  assert.ok(isBlocked(activeSceneLayout(BLOCKHOUSE,copy.state),135,157));
+  assert.match(await act(copy,'run sw'),/Another look/);
+  assert.match(await act(copy,'look'),/peeks up/);
+  assert.ok(copy.state.hasFlag(DOG_ENDING));
+  assert.match(await act(game,'nw'),/Another flare/);
+  assert.ok(!game.state.dead&&!roadrunnerView(game.state).visible);
+});
+test('晚到和晚归均移除狗、栖点与脚下碰撞，指定不存在的狗不收费，绕墙时鸟直接跟上',async()=>{
+  for(const revisit of [false,true]){
+    const {game,lines}=await approach(118,revisit);
+    assert.doesNotMatch(lines,/shepherd|牧羊犬/);assert.match(lines,/reappears at your side/);
+    const copy=await restore(game.serialize()),s=copy.state;
+    assert.equal(desertClockView(s).display,'5:28:15 am');
+    assert.ok(!isBlocked(activeSceneLayout(BLOCKHOUSE,s),135,157));
+    assert.equal(sceneExits(BLOCKHOUSE,s).find(e=>e.dir==='sw').locked,false);
+    const objects=getHotspots(s);
+    assert.ok(!objects.some(o=>o.actions.some(a=>a.command.includes('dog'))));
+    assert.notDeepEqual(objects.find(o=>o.kind==='companion_bird').drawAt,[153,154]);
+    const before=copy.state.serialize();
+    for(const command of ['examine dog','talk to dog','听牧羊犬','摸狗','wake dog','look under dog'])
+      assert.match(await act(copy,command),/can't (see|hear) any dog/);
+    assert.deepEqual(s.serialize(),before);
+    assert.match(await act(copy,'listen'),/hear anything unusual/);
+    assert.match(await act(copy,'nw'),/struts to your side/);
+    assert.ok(roadrunnerView(s).visible&&!s.dead);
+    for(const cmd of ['sw','run sw']){
+      const end=await restore(game.serialize());
+      assert.match(await act(end,cmd),/third flare.*flash/s);
+      assert.ok(end.state.hasFlag(DESERT_ENDING)&&!end.state.hasFlag(DOG_ENDING));
+      assert.equal(desertClockView(end.state).display,'5:29:45 am');
+    }
+  }
+});

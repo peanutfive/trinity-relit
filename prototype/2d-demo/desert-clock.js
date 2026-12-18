@@ -28,6 +28,16 @@ export function desertClockView(s,completedTurns=s.turns){
   return blocked?{...blocked,seconds}:watchAtTime(seconds);
 }
 
+// The arrival description precedes the two-minute broadcast. On that
+// exact beat the sleeper is still there, even if the watch is elsewhere.
+const recallTurn=117; // 05:28:00
+export function shepherdPresent(s,turn=s?.turns){
+  return !s || !anchored(s) || !Number.isSafeInteger(turn) || turn-initialTurn(s)<=recallTurn;
+}
+export function shepherdRecallDue(s){
+  return anchored(s)&&s.turns-initialTurn(s)===recallTurn;
+}
+
 // A saved local clock can be shown even after the watch has moved.
 // For old saves only the position is known; never show the London clock here.
 function localWatchReading(s,completedTurns=s.turns){

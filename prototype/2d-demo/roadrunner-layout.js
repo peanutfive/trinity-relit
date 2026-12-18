@@ -3,6 +3,7 @@ import {nearbyDrop} from './ranch-floor-items.js';
 import { rememberPossessionDrop,positionPossessionDrop } from './loose-items.js';
 import {exitDistance as distanceToExit,findPath,isSegmentWalkable} from './world.js';
 import {mountainOpticsCommand} from './mountain-optics.js';
+import {shepherdPresent} from './desert-clock.js';
 
 // Keep even the near edge of the touch approach clear of the gem.
 export const TOWER_BOX={x:185,y:171,width:34,height:14,perch:[178,161],gem:[190,161],stand:[214,180],sand:[164,179]};
@@ -149,11 +150,11 @@ export function recordCompanionArrival(before,state,scene,player,entrance,object
   if(!old.alreadyCrossed && now.alreadyCrossed)
     return {kind:'door',room:'islet',path:[islandPerch,[396,61],[405,88],[395,113],[375,139],[362,151]]};
   if(!now.joined || !now.visible || old.joined && old.birdRoom===now.birdRoom)return null;
-  if(scene.birdPerch)return null;
+  if(scene.birdPerch&&shepherdPresent(state))return null;
   const meeting=!old.joined;
   // On the third action the player can be far from the entrance, or
   // have saved and reloaded since arrival. The bird still takes its road.
-  const fromDog=old.birdRoom==='desert_blockhouse';
+  const fromDog=old.birdRoom==='desert_blockhouse'&&(shepherdPresent(before)||before.counters?.runner_leaves_dog>0);
   const corner=fromDog&&!(before.hasFlag?.('runner_long_road_from_dog')??before.flags?.includes?.('runner_long_road_from_dog'));
   if(fromDog&&before.room===state.room&&state.room==='tower_southern_desert')
     entrance=corner?'se':'s';

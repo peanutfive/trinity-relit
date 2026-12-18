@@ -1,4 +1,5 @@
 import {isletDoorView} from './islet-shadow.js';
+import {shepherdPresent} from './desert-clock.js';
 import {pickupTooHeavy} from './item-mass.js';
 
 export const TOWER_RUBY_BOX = 'tower_ruby_box';
@@ -115,7 +116,9 @@ export function advanceRoadrunner(s,e,openOnIsland) {
     return;
   }
   const previous=grounds[s.cnt(location)];
-  if(previous==='desert_blockhouse'&&s.room!==previous){
+  if(previous==='desert_blockhouse'&&s.room!==previous&&!shepherdPresent(s)&&!s.cnt('runner_leaves_dog')){
+    e.print('The roadrunner struts to your side.\n\n走鹃昂首阔步地来到你身旁。');
+  }else if(previous==='desert_blockhouse'&&s.room!==previous){
     const key='runner_leaves_dog';
     if(!s.cnt(key)){
       const crossing=s.room==='tower_desert_crossroads';

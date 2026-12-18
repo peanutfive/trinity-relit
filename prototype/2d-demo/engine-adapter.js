@@ -817,7 +817,10 @@ class ExplorationEngine extends GameEngine {
 
   _postTurn() {
     beginDesertClock(this.state,this._turnStartRoom);
-    if(finishDesertClock(this.state,this,this._shadowTurnStart,this._turnStartRoom))return;
+    // At the wall the bird and the shepherd act before the loudspeaker.
+    // Roadside warnings during travel have already run, up to the last step.
+    const atWall=this.state.room===BLOCKHOUSE;
+    if(!atWall&&finishDesertClock(this.state,this,this._shadowTurnStart,this._turnStartRoom))return;
     if(finishTowerTurn(this.state,this,this._turnStartRoom,this._shadowTurnStart))return;
     reportTowerWatch(this.state,this,this._shadowTurnStart);
     if (this.state.chapter==='wabe') initializeShadow(this.state);
@@ -839,6 +842,7 @@ class ExplorationEngine extends GameEngine {
     advanceRoadrunner(this.state,this,islandWasOpen);
     trackTowerBird(this.state,this._turnStartRoom,this._shadowTurnStart);
     if(finishBlockhouse(this.state,this,this._turnStartRoom,this._shadowTurnStart))return;
+    if(atWall&&finishDesertClock(this.state,this,this._shadowTurnStart,this._turnStartRoom))return;
     burnLantern(this.state,this,Math.max(0,this.state.turns-this._shadowTurnStart));
     advanceBarrow(this.state,this,this._barrowWasDark);
     reportCraterMagnet(this.state,this);

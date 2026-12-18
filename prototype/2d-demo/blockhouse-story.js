@@ -1,6 +1,8 @@
 import {haltEn,haltCn,detentionEn,detentionCn} from './desert-detention.js';
 import {roadrunnerView} from './roadrunner-story.js';
 import {observationEvents,parseDetail,missingDetail} from './blockhouse-observations.js';
+import {shepherdPresent,shepherdRecallDue} from './desert-clock.js';
+import {fiveMinuteWarning,twoMinuteWarning} from './shed-clock.js';
 
 export const BLOCKHOUSE='desert_blockhouse';
 export const DOG_ENDING='blockhouse_terminal_river';
@@ -24,16 +26,21 @@ const narration=bil('The roadrunner notices the German shepherd and perches on i
 const revisit=bil("The roadrunner remembers an especially tasty sand flea, returns to the dog's head and continues pecking where it left off.",
   '走鹃惦记着一只格外美味的沙蚤，跳回狗头上，继续在上次停下的地方啄起来。');
 
-const alarmEn='"Nice puppy," you mumble. The 110-pound "puppy" strains against its chain, opens its toothy maw and starts a commotion worthy of an American Kennel Club convention. You stumble backwards to hide as the searchlight sweeps across the road. '+haltEn+
+const recall='blockhouse_wolf_recalled';
+const arrestEn=haltEn+
     ' The figure near the blockhouse studies you in the searchlight\'s glare. "You... you some kinda spy or somethin\'?"'+detentionEn;
-const alarmCn='“乖狗狗。”你嘟囔着。这条一百一十磅的“狗狗”把链子绷得笔直，露出满口尖牙，闹出的动静足够开一场美国养犬俱乐部大会。探照灯扫过公路，你踉跄着后退，想躲起来。'+haltCn+
+const arrestCn=haltCn+
     '碉堡旁的人影借着刺眼的灯光打量你。“你……你是间谍还是什么人？”'+detentionCn;
+const alarmEn='"Nice puppy," you mumble. The 110-pound "puppy" strains against its chain, opens its toothy maw and starts a commotion worthy of an American Kennel Club convention. You stumble backwards to hide as the searchlight sweeps across the road. '+arrestEn;
+const alarmCn='“乖狗狗。”你嘟囔着。这条一百一十磅的“狗狗”把链子绷得笔直，露出满口尖牙，闹出的动静足够开一场美国养犬俱乐部大会。探照灯扫过公路，你踉跄着后退，想躲起来。'+arrestCn;
 const heard='shepherd_heard_voice',voice='shepherd_woke_to_voice',touch='shepherd_woke_to_touch';
 const growl=bil("The German shepherd curls its lip and rumbles at the sound of your voice. But you didn't wake it up... this time.",
   '德国牧羊犬听见你的声音，龇了龇牙，喉咙里发出低鸣。不过这一次……你没把它弄醒。');
 
 export function dogEndingIntro(s){
   const flag=id=>s.hasFlag?.(id)??s.flags?.includes?.(id);
+  if(flag(recall))return bil('A hinge squeaks on the far side of the blockhouse. "It\'s time, Wolf!" calls a voice. You stumble down the road, away from the crunch of footsteps. '+arrestEn,
+    '碉堡另一头的门轴吱呀一响。“到时间了，沃尔夫！”有人喊道。你踉踉跄跄地沿公路走开，想甩掉身后沙沙作响的脚步声。'+arrestCn);
   if(flag(voice)||flag(touch)){
     const tapped=flag(touch);
     return bil('The German shepherd lifts a heavy eyelid '+(tapped?'at your touch.':'at the sound of your voice.')+
@@ -66,15 +73,18 @@ export function blockhouseRoom(road,horizonEvents,north,crossroads,south){
   const overSand={to:south,canRun:true,text:road.text,walkTurns:20};
   return {
     name:'Outside Blockhouse',cn:'碉堡外',
-    desc:()=>bil('The military blockhouse by the roadside is squat and windowless. A powerful searchlight, mounted on the roof, directs an intense beam towards the northeast horizon. A great, big German shepherd is curled up against the blockhouse.',
-      '路边的军用碉堡低矮厚实，没有窗户。屋顶的探照灯射出一道强光，直指东北方的地平线。一条硕大的德国牧羊犬蜷卧在墙根。'),
+    desc:s=>bil('The military blockhouse by the roadside is squat and windowless. A powerful searchlight, mounted on the roof, directs an intense beam towards the northeast horizon.'+
+      (shepherdPresent(s)?' A great, big German shepherd is curled up against the blockhouse.':''),
+      '路边的军用碉堡低矮厚实，没有窗户。屋顶的探照灯射出一道强光，直指东北方的地平线。'+(shepherdPresent(s)?'一条硕大的德国牧羊犬蜷卧在墙根。':'')),
     exits:()=>({
       n:{...north,act(s){
         north.act(s);
-        if(roadrunnerView(s).visible)s.setFlag('runner_long_road_from_dog');
+        if(shepherdPresent(s)&&roadrunnerView(s).visible)s.setFlag('runner_long_road_from_dog');
       }},ne:{to:crossroads,walkTurns:20,canRun:true,text:road.text},e:road,se:road,
       s:overSand,w:overSand,
-      sw:{to:BLOCKHOUSE,canRun:true,when:()=>false,fail:refusal},
+      // After recall even a run runs out of time on the road, before
+      // reaching a destination. Keep the departure scene for that ending.
+      sw:{to:BLOCKHOUSE,canRun:true,walkTurns:20,text:road.text,when:s=>!shepherdPresent(s),fail:refusal},
       nw:{...north,walkTurns:1,text:bil('You skirt around the blockhouse.','你沿着墙根绕过碉堡。')},
     }),
     events:[...horizonEvents(BLOCKHOUSE),...observationEvents,
@@ -86,7 +96,8 @@ export function blockhouseRoom(road,horizonEvents,north,crossroads,south){
       inspect('structure',['blockhouse','碉堡'],bil("The blockhouse doesn't have any windows or entrances you can see from here.",'从这里看，碉堡上没有窗户，也看不到入口。')),
       inspect('light',['searchlight','探照灯'],bil("The searchlight's powerful beam slices over your head, towards a point on the northeast horizon.",'探照灯的强光从你头顶掠过，射向东北方地平线上的一点。')),
       inspect('road',['road','公路'],bil('The road leads northeast towards the tower, and southwest into the desert.','公路向东北通往高塔，向西南伸入荒漠。')),
-      {id:'blockhouse_listen',match:{verb:['shepherd_sound']},text:sleeping}],
+      {id:'blockhouse_listen',match:{verb:['shepherd_sound']},text:sleeping},
+      {id:'blockhouse_quiet',match:{verb:['blockhouse_quiet']},text:bil("You don't hear anything unusual.",'你没听见什么异样。')}],
   };
 }
 export function parseBlockhouse(s,text){
@@ -97,7 +108,7 @@ export function parseBlockhouse(s,text){
   const detail=parseDetail(s,text);
   if(detail)return detail;
   if(['listen','听听四周','倾听'].includes(text))
-    return {type:'simple',verb:'shepherd_sound',noun:'dog'};
+    return shepherdPresent(s)?{type:'simple',verb:'shepherd_sound',noun:'dog'}:{type:'simple',verb:'blockhouse_quiet'};
   const target=/^(?:examine|look at|x) (?:the )?(dog|german shepherd|shepherd|searchlight|blockhouse|road)$/.exec(text);
   if(target)return {type:'simple',verb:'examine',noun:target[1]};
   return null;
@@ -105,22 +116,40 @@ export function parseBlockhouse(s,text){
 export function blockhouseRefusal(s,command){
   if(s.room!==BLOCKHOUSE)return null;
   if(command.verb==='dog_offer'&&!s.has(command.noun))return bil("You're not holding that.",'你手里没有那样东西。');
+  if(!shepherdPresent(s)){
+    if(command.verb==='shepherd_sound')return bil("You can't hear any dog here.",'这里听不到狗的声音。');
+    if(command.verb==='dog_offer'||command.verb==='shepherd_voice'&&command.noun!=='shout'||
+      command.verb==='blockhouse_detail'&&['pet','near','under','back','inside'].includes(command.noun)||
+      ['dog','german shepherd','shepherd','狗','牧羊犬'].includes(command.noun)){
+      const noun=command.noun==='german shepherd'?'German shepherd':command.noun==='shepherd'?'shepherd':'dog';
+      return bil("You can't see any "+noun+" here.",'这里看不到牧羊犬。');
+    }
+    return missingDetail(command);
+  }
   return command.type==='direction'&&command.dir==='sw'?refusal:missingDetail(command);
 }
 export function departingDog(s,e,cost){
-  if(s.room!==BLOCKHOUSE||!roadrunnerView(s).visible)return;
+  if(s.room!==BLOCKHOUSE||!shepherdPresent(s)||!roadrunnerView(s).visible)return;
   e.print(bil('The German shepherd twitches. The German shepherd growls softly. The German shepherd turns over.'+
     (cost===20?' The German shepherd whines gently. The German shepherd snuffles.':''),
     '牧羊犬抽动了一下，低低地咕哝着，翻了个身。'+(cost===20?'它轻声呜咽，抽了抽鼻子。':'')));
 }
 export function finishBlockhouse(s,e,from,start){
   if(s.room!==BLOCKHOUSE||!roadrunnerView(s).visible||s.dead)return false;
+  if(!shepherdPresent(s,from===BLOCKHOUSE?start:s.turns)){
+    if(from!==BLOCKHOUSE)e.print(bil('The roadrunner reappears at your side.','走鹃又出现在你身旁。'));
+    return false;
+  }
   if(from!==BLOCKHOUSE){
     e.print(bil('The roadrunner hops into view.','走鹃一蹦一跳地出现了。'));
     if(!s.hasFlag(first)){
-      s.setFlag(first);e.print(narration);return false;
+      s.setFlag(first);e.print(narration);
+      if(s.turns-s.counters?.desert_clock_arrival_turn===105)e.print(fiveMinuteWarning);
+      if(!shepherdRecallDue(s))return false;
+      e.print(twoMinuteWarning);s.setFlag(recall);
+    }else{
+      s.setFlag(back);e.print(revisit);
     }
-    s.setFlag(back);e.print(revisit);
   }
   // The terminal interrupt precedes posting the last move. A timed look
   // costs no further turns; a return trip still costs all its earlier steps.

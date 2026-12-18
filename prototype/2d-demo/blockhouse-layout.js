@@ -1,3 +1,17 @@
+import {shepherdPresent} from './desert-clock.js';
+
+const emptyWall=new WeakMap();
+export function blockhouseLayout(scene,state){
+  if(!scene?.birdPerch||shepherdPresent(state))return scene;
+  if(!emptyWall.has(scene)){
+    const {dog,muzzle,voice,breathing,...lookouts}=scene.lookouts;
+    const [wall]=scene.blockedPolygons;
+    // Keep the building's footprint but remove the bulge at the dog's paws.
+    emptyWall.set(scene,{...scene,birdPerch:null,lookouts,blockedPolygons:[[...wall.slice(0,3),wall.at(-1)]]});
+  }
+  return emptyWall.get(scene);
+}
+
 export const BLOCKHOUSE_LAYOUT={
   desert_blockhouse:{
     chapter:'desert',objectId:174,image:'./assets/desert-blockhouse-v1.webp',

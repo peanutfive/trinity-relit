@@ -1,4 +1,5 @@
 import {closedSoutheastLayout} from './southeast-gate.js';
+import {blockhouseLayout} from './blockhouse-layout.js';
 import {GARLIC_ART,REFUSE_ART} from './cottage-cauldron-layout.js';
 import {cottageWallMap} from './cottage-wall-map-art.js';
 import {TOME_ART} from './cottage-tome-layout.js';
@@ -198,6 +199,7 @@ SCENES.vertex.obstacles=[{x:211,y:143,w:68,h:16}];
 // Only geometry is stored here. Conditions and destination truth stay in the engine.
 export function activeSceneLayout(roomId,state){
   const scene=SCENES[roomId];
+  if(roomId==='desert_blockhouse')return blockhouseLayout(scene,state);
   if(scene?.mesaArrival && mesaDoorView(state).modern)return scene.mesaArrival;
   return closedSoutheastLayout(roomId,scene,state)??scene;
 }

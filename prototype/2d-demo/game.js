@@ -83,7 +83,7 @@ import {wallChoice} from './ranch-wall.js';
 import {cornerChoices} from './ranch-yard-observation.js';
 import {wallArrival} from './ranch-wall-motion.js';
 import {ranchDoorDetailNoun,ranchDoorObservationChoices,drawRanchDoorDetail,doorDetailPosition} from './ranch-door-inspection.js';
-import {desertClockView,desertFlarePageStage} from './desert-clock.js';
+import {desertClockView,desertFlarePageStage,shepherdPresent} from './desert-clock.js';
 import {drawCraterDawn,drawDesertFlare,desertSkyPlate,skyFrame} from './desert-flare-art.js';
 import {drawDoorMarks,drawDoorWritingDetail} from './ranch-door-writing.js';
 import { rememberIndoorDrops } from './ranch-floor-items.js';
@@ -216,7 +216,7 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
   }
   if(object.kind==='companion_bird'){
     const [x,y]=object.drawAt||[object.x,object.y];
-    const pose=state.room===BLOCKHOUSE?perchedPose(preferences.video.effects?clock-dogHop:1,
+    const pose=state.room===BLOCKHOUSE&&shepherdPresent(state)?perchedPose(preferences.video.effects?clock-dogHop:1,
       preferences.video.effects?clock-dogWake:dogWake===Infinity?-1:2):{x,y};
     const waiting=state.room==='base_of_tower'&&preferences.video.effects&&pages.length
       ?birdWaitPose(pages[pageIndex],clock-towerWaitStart):null;
@@ -1840,7 +1840,7 @@ function render() {
   }
   if(renderRoom==='west_of_tower'&&!crossing&&!ending.pending&&pages.length&&!inventoryOpen&&!desertFlare&&
     drawWestFrame(ctx,propImage,lastCommand,preferences.video.effects?clock-westLookStart:null))return;
-  if(renderRoom===BLOCKHOUSE&&!crossing&&(ending.pending||lastCommand==='talk to dog')&&dogWake===Infinity&&pages.length&&!inventoryOpen&&!desertFlare&&
+  if(renderRoom===BLOCKHOUSE&&shepherdPresent(renderState)&&!crossing&&(ending.pending||lastCommand==='talk to dog')&&dogWake===Infinity&&pages.length&&!inventoryOpen&&!desertFlare&&
     drawBlockhouseInspection(ctx,propImage,propImage(scenes[renderRoom].background.image),lastCommand,
       renderObjects.find(o=>o.kind==='companion_bird'),drawRoadrunner,
       preferences.video.effects?clock-blockhouseLook:null,$('.stage').classList.contains('watching-companion'),
@@ -1851,7 +1851,7 @@ function render() {
     drawCrossingBeam(ctx,roadBeam.direction,preferences.video.effects?clock-roadBeam.start:1.3);
   if(renderRoom===BLOCKHOUSE){
     const age=preferences.video.effects?clock-dogWake:dogWake===Infinity?-1:2;
-    drawBlockhouse(ctx,propImage,age,preferences.video.effects?clock:0);
+    drawBlockhouse(ctx,propImage,age,preferences.video.effects?clock:0,null,shepherdPresent(renderState));
   }
   const shedTurn=renderRoom===ROADSIDE_SHED?shedDisplayTurn(renderState,pages,pageIndex):null;
   if(renderRoom===ROADSIDE_SHED){

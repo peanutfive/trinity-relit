@@ -6,6 +6,7 @@ import { ferryView } from './ferry-state.js';
 import { ferryShoreGeometry, FERRY_ABOARD_POINTS } from './ferry-visual-layout.js';
 import { ISLET_LAYOUT, ISLET_POINTS } from './islet-layout.js';
 import { DESERT_ARRIVAL_LAYOUT } from './desert-arrival-layout.js';
+import {blockhouseLayout} from './blockhouse-layout.js';
 import { companionHotspots } from './roadrunner-layout.js';
 import { outerJeepDoorOpen } from './parked-jeep-story.js';
 import {cabinHotspots} from './jeep-interior-view.js';
@@ -56,7 +57,7 @@ export function getRiverFerryHotspots(state) {
 
 export function getIsletHotspots(state,options={}) {
   const { room, chapter } = state;
-  const layout = ISLET_LAYOUT[room] || DESERT_ARRIVAL_LAYOUT[room];
+  const layout = ISLET_LAYOUT[room] || blockhouseLayout(DESERT_ARRIVAL_LAYOUT[room],state);
   if (!layout) return [];
   if(layout.cabin)return [...cabinHotspots(state,layout),...groundItems(state,layout.looseAnchor,['wallet'])];
   const objects = [];

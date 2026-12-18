@@ -24,9 +24,9 @@ export function drawCrossingBeam(c,direction,age){
   c.fillStyle=haze;c.beginPath();c.moveTo(-420,-129);c.lineTo(11,-34);c.lineTo(8,32);c.lineTo(-420,-106);c.fill();
   c.restore();
 }
-export function drawBlockhouse(c,resolve,wake,t,yawn=null){
+export function drawBlockhouse(c,resolve,wake,t,yawn=null,present=true){
   const up=wake>=.21;
-  const dog=yawn||resolve(up?'./assets/shepherd-alert-v1.png':'./assets/shepherd-lying-v1.png');
+  const dog=present&&(yawn||resolve(up?'./assets/shepherd-alert-v1.png':'./assets/shepherd-lying-v1.png'));
   c.save();c.translate(162,75);
   const turn=clamp((wake-.32)/1.52);
   c.rotate(-.208+.71*turn*turn*(3-2*turn));
