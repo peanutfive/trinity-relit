@@ -24,17 +24,22 @@ export function drawCrossingBeam(c,direction,age){
   c.fillStyle=haze;c.beginPath();c.moveTo(-420,-129);c.lineTo(11,-34);c.lineTo(8,32);c.lineTo(-420,-106);c.fill();
   c.restore();
 }
-export function drawBlockhouse(c,resolve,wake,t,yawn=null,present=true){
+// When the keeper calls, the searchlight finds the traveller, but the
+// sleeper never lunges. Keep the ordinary alarm's sweep independent.
+export function lampAim(wake,recall){
+  const start=Math.atan2(104-75,405-162),range=Math.hypot(405-162,104-75);
+  const step=recall?clamp((recall.elapsed-.18)/1.1):clamp((wake-.32)/1.52);
+  const sweep=step*step*(3-2*step);
+  const angle=recall?Math.atan2(recall.y-17-75,recall.x-162):.502;
+  const length=recall?Math.hypot(recall.x-162,recall.y-17-75)+15:range+132;
+  return {sweep,angle:start+(angle-start)*sweep,length:range+(length-range)*sweep};
+}
+export function drawBlockhouse(c,resolve,wake,t,yawn=null,present=true,recall=null){
   const up=wake>=.21;
   const dog=present&&(yawn||resolve(up?'./assets/shepherd-alert-v1.png':'./assets/shepherd-lying-v1.png'));
   c.save();c.translate(162,75);
-  const turn=clamp((wake-.32)/1.52);
-  // The beam lands on the distant gallery. On an alarm it sweeps down
-  // across the road instead of lighting a second spot above the tower.
-  const sweep=turn*turn*(3-2*turn);
-  const aim=Math.atan2(104-75,405-162);
-  const length=Math.hypot(405-162,104-75)+sweep*132;
-  c.rotate(aim+(.502-aim)*sweep);
+  const {angle,length,sweep}=lampAim(wake,recall);
+  c.rotate(angle);
   const cone=c.createLinearGradient(0,0,length,0);
   cone.addColorStop(0,'#fff5c9a4');cone.addColorStop(.19,'#fff2c84d');
   cone.addColorStop(.945,'#fcf1d32d');cone.addColorStop(1,'#fcf1d300');
@@ -56,6 +61,12 @@ export function drawBlockhouse(c,resolve,wake,t,yawn=null,present=true){
   halo.addColorStop(0,'#fff9e3');halo.addColorStop(.25,'#ffeebe87');halo.addColorStop(1,'#fcefc600');
   c.fillStyle=halo;c.fillRect(-26,-26,52,52);
   c.fillStyle='#fffbe1';c.beginPath();c.ellipse(0,0,4.9,7.3,0,0,Math.PI*2);c.fill();
+  if(recall&&sweep>.78){
+    c.globalAlpha=(sweep-.78)/.22;
+    const pool=c.createRadialGradient(length-15,0,3,length-15,0,34);
+    pool.addColorStop(0,'#fff6d9b0');pool.addColorStop(1,'#ffe6a500');
+    c.fillStyle=pool;c.fillRect(length-50,-35,70,70);
+  }
   c.restore();
   if(!dog?.naturalWidth)return;
   c.save();

@@ -342,7 +342,7 @@ let shedLookStart=0;
 let wipeStart=-Infinity;
 let yardLookStart=0;
 let jeepStart=-Infinity;
-let dogHop=-Infinity,dogWake=Infinity,blockhouseLook=0;
+let dogHop=-Infinity,dogWake=Infinity,keeperCall=Infinity,blockhouseLook=0;
 let roadBeam=null;
 let eastGateSwing = null;
 let coconutBreak=null;
@@ -580,6 +580,7 @@ function paintDialog() {
     if(pageIndex===0)blockhouseLook=clock;
     if(dogHop===Infinity&&/走鹃发现了德国牧羊犬|走鹃惦记着|roadrunner (notices|remembers)/.test(line))dogHop=clock;
     if(dogWake===Infinity&&/牧羊犬掀起|shepherd lifts an eyelid|咔嚓！两排|CLICK\. A set/.test(line))dogWake=clock;
+    if(keeperCall===Infinity&&/碉堡另一头的门轴|A hinge squeaks on the far side/.test(line))keeperCall=clock;
   }
   if(jeepStart===null&&jeepPassingPage(pages[pageIndex]))jeepStart=clock;
   let cue=towerCue(pages[pageIndex]);
@@ -780,7 +781,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     else await engine.processInput(input);
     const destination = engine.state;
     const moved = before.room !== destination.room;
-    if(moved){dogHop=destination.room===BLOCKHOUSE?Infinity:-Infinity;dogWake=Infinity;}
+    if(moved){dogHop=destination.room===BLOCKHOUSE?Infinity:-Infinity;dogWake=keeperCall=Infinity;}
     if(moved)jeepStart=destination.room===ROADSIDE_SHED&&preferences.video.effects&&
       !before.flags.includes('shed_jeep_departed')&&destination.hasFlag('shed_jeep_departed')?null:-Infinity;
     if(input==='take ruby'&&before.room==='base_of_tower'&&roadrunnerView(destination).rubyOnBox)
@@ -951,7 +952,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         companion=clearBirdSightline(destination,navigationScene(),player,objects());
       if(moved&&destination.room==='assembly_room')
         companion=standoffMotion(before,destination,navigationScene());
-      if(priorBird.birdRoom!==currentBird.birdRoom || priorBird.joined!==currentBird.joined || priorBird.alreadyCrossed!==currentBird.alreadyCrossed)
+      if(priorBird.visible!==currentBird.visible || priorBird.birdRoom!==currentBird.birdRoom ||
+          priorBird.joined!==currentBird.joined || priorBird.alreadyCrossed!==currentBird.alreadyCrossed)
         companion=recordCompanionArrival(before,destination,navigationScene(),player,moved?lastArrival?.entrance:null,objects());
       if(input==='look at roadrunner through binoculars' && currentBird.visible && destination.hasFlag('binoculars_focused_on_roadrunner')
         && (destination.carrying('binoculars') || destination.wearing('binoculars')) && destination.turns>before.turns)
@@ -1170,7 +1172,7 @@ async function restoreProgress(input) {
     const restored = await saveStore.restore(engine, input);
     if (!restored.ok) throw restored.error;
     jeepStart=-Infinity;
-    dogHop=-Infinity;dogWake=Infinity;
+    dogHop=-Infinity;dogWake=keeperCall=Infinity;
     if(desertClockView(engine.state))propImage(desertSkyPlate);
     coconutBreak=null;
     hiveMoment=null;honeyDip=null;flytrapMoment=null;tunnelMoment=null;gripMoment=null;
@@ -1859,7 +1861,9 @@ function render() {
     drawCrossingBeam(ctx,roadBeam.direction,preferences.video.effects?clock-roadBeam.start:1.3);
   if(renderRoom===BLOCKHOUSE){
     const age=preferences.video.effects?clock-dogWake:dogWake===Infinity?-1:2;
-    drawBlockhouse(ctx,propImage,age,preferences.video.effects?clock:0,null,shepherdPresent(renderState));
+    const recall=ending.pending&&keeperCall!==Infinity
+      ?{x:player.x,y:player.y,elapsed:preferences.video.effects?clock-keeperCall:2}:null;
+    drawBlockhouse(ctx,propImage,age,preferences.video.effects?clock:0,null,shepherdPresent(renderState),recall);
   }
   const shedTurn=renderRoom===ROADSIDE_SHED?shedDisplayTurn(renderState,pages,pageIndex):null;
   if(renderRoom===ROADSIDE_SHED){

@@ -66,6 +66,7 @@ const westernFlatsLens=process.argv.includes('--western-flats-lens');
 const lateBlockhouse=process.argv.includes('--late-blockhouse');
 const blockhouseLens=process.argv.includes('--blockhouse-lens');
 const wallCloth=process.argv.includes('--wall-cloth');
+const wallRecall=process.argv.includes('--wall-recall');
 const blockhouse=process.argv.includes('--blockhouse');
 const blockhouseRoad=process.argv.includes('--blockhouse-road');
 const blockhouseSouth=process.argv.includes('--blockhouse-south');
@@ -90,6 +91,7 @@ async function play(touch){
     :westDetail?join(evidence,'t346-release',device+'-direct-at-west.json')
     :blockhouseReturn?join(evidence,'t342-release',device+'-northwest-after-voice.json')
     :wallCloth?join(evidence,'t346-release',device+'-reunited-on-sand.json')
+    :wallRecall?join(evidence,'t328-release',device+'-after-run-w.json')
     :blockhouseSouth||blockhouseDetail||blockhouseVoice||blockhouseGift?join(evidence,'t334-release',device+'-sleeping-dog.json')
     :blockhouseRoad?join(evidence,'t168-junction-north-ui',device+'-north-draw-tower_desert_crossroads.json')
     :blockhouse?join(evidence,'t328-clear',device+'-after-walk-w.json')
@@ -336,6 +338,12 @@ async function play(touch){
       const {playLandingView}=await import('./browser-landing-view.mjs');
       await playLandingView({page,touch,entry,load,checkpoint,point,until,state,shot,records,perform,tick,watch,menu,click,press,
         finishEnding,prop,road,clockShortcut,drain});
+      return;
+    }
+    if(wallRecall){
+      const {playWallRecall}=await import('./browser-wall-recall.mjs');
+      await playWallRecall({page,touch,entry,load,checkpoint,point,until,state,shot,records,perform,tick,watch,click,finishEnding,
+        returnPath:join(evidence,'t342-release',device+'-northwest-after-voice.json')});
       return;
     }
     if(wallCloth){

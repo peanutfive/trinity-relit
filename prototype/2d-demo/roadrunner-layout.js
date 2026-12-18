@@ -152,12 +152,13 @@ export function recordCompanionArrival(before,state,scene,player,entrance,object
   const old=roadrunnerView(before),now=roadrunnerView(state);
   if(!old.alreadyCrossed && now.alreadyCrossed)
     return {kind:'door',room:'islet',path:[islandPerch,[396,61],[405,88],[395,113],[375,139],[362,151]]};
-  if(!now.joined || !now.visible || old.joined && old.birdRoom===now.birdRoom)return null;
+  const reunited=state.room==='desert_blockhouse'&&!old.visible&&old.birdRoom===state.room;
+  if(!now.joined || !now.visible || (old.joined&&old.birdRoom===now.birdRoom&&!reunited))return null;
   if(scene.birdPerch&&shepherdPresent(state))return null;
   const meeting=!old.joined;
   // On the third action the player can be far from the entrance, or
   // have saved and reloaded since arrival. The bird still takes its road.
-  const fromDog=old.birdRoom==='desert_blockhouse'&&(shepherdPresent(before)||before.counters?.runner_leaves_dog>0);
+  const fromDog=!reunited&&old.birdRoom==='desert_blockhouse'&&(shepherdPresent(before)||before.counters?.runner_leaves_dog>0);
   const corner=fromDog&&!(before.hasFlag?.('runner_long_road_from_dog')??before.flags?.includes?.('runner_long_road_from_dog'));
   if(fromDog&&before.room===state.room&&state.room==='tower_southern_desert')
     entrance=corner?'se':'s';

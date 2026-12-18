@@ -9,6 +9,8 @@ import {getHotspots} from '../interaction-catalog.js';
 import {resolveInteraction} from '../interaction-intent.js';
 import {birdChoices} from '../ranch-bird-offer.js';
 import {roadrunnerView} from '../roadrunner-story.js';
+import {recordCompanionArrival} from '../roadrunner-layout.js';
+import {lampAim} from '../blockhouse-art.js';
 import {riverEndingResult,riverEndingLead} from '../river-ending-story.js';
 
 async function act(game,text){
@@ -118,4 +120,37 @@ test('晚归后绷带与红宝石可由走鹃衔过墙角，口头索回和取�
       assert.equal(getHotspots(state).filter(o=>o.itemId===id).length,0);
     }
   }
+});
+
+test('初遇广播的光束停在来路上的人身上，惊醒犬时则扫过公路',()=>{
+  const aim=elapsed=>lampAim(-1,{x:363,y:235,elapsed});
+  assert.deepEqual(aim(0),lampAim(-1));
+  assert.ok(aim(.7).angle>aim(0).angle&&aim(.7).angle<aim(2).angle);
+  const {angle,length}=aim(2);
+  assert.ok(Math.abs(162+(length-15)*Math.cos(angle)-363)<.001);
+  assert.ok(Math.abs(75+(length-15)*Math.sin(angle)-218)<.001);
+  assert.equal(lampAim(2).angle,.502);
+});
+
+test('走鹃尚未追上就返回原处，同一鸟位从不可见变为可见，须按墙角入口重新落脚',async()=>{
+  const game=(await approach(85)).game;
+  for(const command of ['nw','examine dirt road','examine dirt road'])await act(game,command);
+  const before=game.state.serialize();
+  assert.ok(!roadrunnerView(before).visible&&before.counters.runner_leaves_dog>before.turns);
+  await act(game,'se');
+  const state=game.state,scene=activeSceneLayout(BLOCKHOUSE,state),player={x:19,y:158};
+  assert.equal(roadrunnerView(before).birdRoom,roadrunnerView(state).birdRoom);
+  assert.ok(roadrunnerView(state).visible);
+  assert.equal(state.cnt('runner_leaves_dog'),0);
+  const arrival=recordCompanionArrival(before,state,scene,player,'nw',getHotspots(state));
+  assert.equal(arrival.kind,'follow');
+  const [x,y]=arrival.path.at(-1);
+  assert.ok(Math.hypot(x-player.x,y-player.y)<50&&x>=19&&!isBlocked(scene,x,y));
+  const save=game.serialize();
+  save.state.counters.runner_leaves_dog=before.counters.runner_leaves_dog;
+  const restored=await restore(save);
+  assert.equal(restored.state.cnt('runner_leaves_dog'),0);
+  assert.deepEqual(getHotspots(restored.state).find(o=>o.kind==='companion_bird').drawAt,[x,y]);
+  await act(restored,'nw');
+  assert.ok(roadrunnerView(restored.state).visible);
 });

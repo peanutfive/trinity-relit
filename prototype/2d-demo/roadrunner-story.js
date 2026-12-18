@@ -73,7 +73,15 @@ function meetAtTower(s) {
   s.setCnt(location,grounds.indexOf('base_of_tower'));
   offerGem(s);
 }
+function cancelWallChase(s){
+  if(s.room!=='desert_blockhouse'||!s.cnt('runner_leaves_dog'))return;
+  // The traveller walked back to the waiting bird before it caught up.
+  // A new departure must not inherit a deadline from the previous road.
+  s.setCnt('runner_leaves_dog',0);
+  s.clearFlag('runner_long_road_from_dog');
+}
 export function restoreRoadrunner(s) {
+  cancelWallChase(s);
   if((s.room==='kitchen'||s.room==='icehouse')&&s.inRoom('binoculars')&&roadrunnerView(s).visible)
     s.setFlag('runner_followed_to_glasses');
   if(s.hasFlag(version)) return;
@@ -120,6 +128,7 @@ export function advanceRoadrunner(s,e,openOnIsland) {
     return;
   }
   const previous=grounds[s.cnt(location)];
+  cancelWallChase(s);
   if(previous==='desert_blockhouse'&&s.room!==previous&&!shepherdPresent(s)&&!s.cnt('runner_leaves_dog')){
     e.print('The roadrunner struts to your side.\n\n走鹃昂首阔步地来到你身旁。');
   }else if(previous==='desert_blockhouse'&&s.room!==previous){
