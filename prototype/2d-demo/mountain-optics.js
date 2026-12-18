@@ -17,7 +17,10 @@ export const HIGHWAY_FOCUS=Object.freeze({mountains:10,tower:18,road:FORK_FOCUS[
 const northwest={mountains:10,tower:18,road:FORK_FOCUS.road,lines:FORK_FOCUS.lines};
 const southwest={...northwest,road:75};
 const westernFlat={tower:18,mountains:10,path:78};
+const lampFocus=69;
+const wall='desert_blockhouse';
 export const WEST_FOCUS={
+  [wall]:{...southwest,blockhouse:79,searchlight:lampFocus},
   highway_western_desert:westernFlat,
   junction_western_desert:westernFlat,
   west_of_tower:{mountains:10,tower:18,framework:72,barrel:73,trail:74},
@@ -45,7 +48,7 @@ const roadSubjects={
 const base='base_of_tower';
 const landing='tower_landing';
 const frameFocus=Object.freeze({tower:66,ropes:67,ladder:68,lines:FORK_FOCUS.lines,box:70,padlock:71,ruby:40});
-const landingFocus=Object.freeze({ropes:frameFocus.ropes,searchlight:69});
+const landingFocus=Object.freeze({ropes:frameFocus.ropes,searchlight:lampFocus});
 const frameNames={tower:'钢塔',ropes:'绳索和缆线',ladder:'梯子',searchlight:'探照灯',box:'木箱',padlock:'挂锁',ruby:'红宝石'};
 const subjectNames={road:'dirt road',trail:'dirt road',lines:'instrument lines',ropes:'ropes and cables'};
 const fork='tower_far_south_highway';
@@ -60,7 +63,7 @@ export function trailFocus(room,target){
 const labels={mountains:'远山',foothills:'山麓',road:'土路',tower:'远塔',trail:'土路',path:'小径','dirt road':'土路','south road':'南北公路',lines:'线缆'};
 const dirt='southern_dirt_road';
 export const roadside=room=>room===fork||room===dirt||onHighway(room);
-const closeGround=room=>roadside(room)||room===base||room===landing||room==='tower_crossroads_highway'||WEST_FOCUS[room]===westernFlat;
+const closeGround=room=>roadside(room)||room===base||room===landing||room===wall||room==='tower_crossroads_highway'||WEST_FOCUS[room]===westernFlat;
 const ridges=new Set(['southern_foothills','ranch_foothills','tower_eastern_foothills']);
 const flats=new Set(['highway_eastern_desert','southern_dirt_road']);
 // Only horizon subjects are reachable here. Don't enable the dirt trail's
@@ -108,6 +111,13 @@ export function parseMountainOptics(s,input,roads){
       if(['dirt road','土路','土道'].includes(name)||(s.room==='tower_southern_desert'&&name==='road'))
         return {type:'simple',verb:'mountain_focus',noun:'dirt road'};
       if(['lines','线缆'].includes(name))return {type:'simple',verb:'mountain_focus',noun:'lines'};
+    }
+    if(s.room===wall){
+      const name=match[1];
+      if(['ground','地面','脚下'].includes(name))return {type:'simple',verb:'mountain_focus',noun:'ground'};
+      const noun=missingRoadSubjects.get(name);
+      if(noun&&['dirt road','southeast road','south road','northwest road'].includes(noun))
+        return {type:'simple',verb:'mountain_focus',noun};
     }
     if(s.room==='tower_crossroads_highway'||west===westernFlat){
       if(['ground','地面','脚下'].includes(match[1]))return {type:'simple',verb:'mountain_focus',noun:'ground'};
@@ -169,13 +179,15 @@ export function parseMountainOptics(s,input,roads){
 }
 
 const westNames=new Map([
+  ['blockhouse',['blockhouse','roof','碉堡','屋顶']],
+  ['searchlight',['searchlight','light','beam','探照灯','光束']],
   ['framework',['framework','frame','钢架','框架']],
   ['barrel',['barrel','悬筒','巨筒']],
   ['tower',['tower','distant tower','塔','高塔','远塔']],
   ['mountains',['mountains','mountain','山脊','远山','群山','山脉']],
   ['trail',['trail','dirt trail','土路','土径']],
   ['road',['road','paved road','公路','铺面公路']],
-  ['lines',['lines','instrument lines','线缆','仪器线缆']],
+  ['lines',['lines','instrument lines','线缆','仪器线缆','poles','矮杆']],
 ].flatMap(([key,names])=>names.map(name=>[name,key])));
 
 const missingNames={
@@ -194,7 +206,8 @@ export function missingMountainOptics(s,cmd){
     if(!bird.rubyOnBox&&!(bird.visible&&bird.rubyInBeak))return "You can't see any ruby here.\n\n这里看不到红宝石。";
   }
   if(cmd.noun==='north road'&&present)return "You can't see any north road here.\n\n这里看不到北路。";
-  if(present&&(s.room==='tower_crossroads_highway'||WEST_FOCUS[s.room]===westernFlat)&&Object.hasOwn(missingNames,cmd.noun))
+  const checkMissing=s.room==='tower_crossroads_highway'||WEST_FOCUS[s.room]===westernFlat||s.room===wall;
+  if(present&&checkMissing&&Object.hasOwn(missingNames,cmd.noun)&&!targets(s.room).includes(cmd.noun))
     return "You can't see any "+cmd.noun+" here.\n\n这里看不到"+missingNames[cmd.noun]+"。";
   if(present&&cmd.noun==='lines'&&!targets(s.room).includes('lines'))return "You can't see any lines here.\n\n这里看不到线缆。";
   if(present&&cmd.noun==='dirt road'&&s.room==='tower_southwest_desert')return "You can't see any dirt road here.\n\n这里看不到土路。";
@@ -221,7 +234,8 @@ export function mountainOpticsEvents(room){
       }
       const focus=trailFocus(room,target);
       const road=roadSubjects[focus];
-      const nearName=room==='west_of_tower'?({framework:'钢架',barrel:'悬筒'})[target]:(room===base||room===landing)&&frameNames[target];
+      const nearName=room===wall?({blockhouse:'碉堡',searchlight:'探照灯'})[target]:
+        room==='west_of_tower'?({framework:'钢架',barrel:'悬筒'})[target]:(room===base||room===landing)&&frameNames[target];
       const name=nearName||road?.[1]||labels[target];
       const changed=s.cnt('binoculars_shore_target')!==focus||s.hasFlag('binoculars_focused_on_roadrunner');
       s.setCnt('binoculars_shore_target',focus);

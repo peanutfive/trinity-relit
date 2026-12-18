@@ -9,6 +9,8 @@ import {TOWER_RUBY_BOX} from './roadrunner-story.js';
 // crossbar of a post as the road approaches the foreground.
 const southPosts=[.08,.11,.15,.21,.30,.45,.68,1].map(d=>[d*76,d*35,d]);
 const westernPosts={
+  desert_blockhouse:[[407,115,.16],[402,117,.23],[395,119,.33],[386,122,.46],
+    [374,125,.65],[359,131,.92],[338,140,1.38]],
   tower_desert_crossroads:[[437,72,.13],[424,76,.19],[408,80,.28],[391,85,.39],
     [370,91,.56],[349,97,.79],[327,104,1.04],[302,112,1.29]],
   sw_of_tower:[[445,75,.12],[442,78,.16],[436,83,.23],[425,90,.36],
@@ -152,10 +154,12 @@ export function drawHighwayDetails(c,room,target){
     c.translate(x,foot);c.scale(sx,sy);
   }
   else c.translate(24.6,102.2);
-  const beam=c.createLinearGradient(-19,0,0,-5);
-  beam.addColorStop(0,'#ced8ed00');beam.addColorStop(.56,'#e4e7f530');beam.addColorStop(1,'#fff8dc8a');
-  c.fillStyle=beam;
-  c.beginPath();c.moveTo(-21,.1);c.lineTo(-21,-.45);c.lineTo(.52,-6.55);c.lineTo(.42,-3.25);c.closePath();c.fill();
+  if(room!=='desert_blockhouse'){
+    const beam=c.createLinearGradient(-19,0,0,-5);
+    beam.addColorStop(0,'#ced8ed00');beam.addColorStop(.56,'#e4e7f530');beam.addColorStop(1,'#fff8dc8a');
+    c.fillStyle=beam;
+    c.beginPath();c.moveTo(-21,.1);c.lineTo(-21,-.45);c.lineTo(.52,-6.55);c.lineTo(.42,-3.25);c.closePath();c.fill();
+  }
   c.strokeStyle='#564f60';c.lineWidth=.12;
   for(let i=0;i<4;i++){
     const y=-i*1.4,b=1.15-.16*i,t=b-.16;
@@ -191,6 +195,8 @@ export function drawHighwayDetails(c,room,target){
 }
 
 const views = {
+  desert_blockhouse:{blockhouse:[121,125],searchlight:[161,75],road:[257,174],lines:[338,132],poles:true,
+    tower:[405,109],truss:[405,114.8,1.53,1.65],towerZoom:9,mountains:[284,106]},
   highway_western_desert:{tower:[354.5,98],truss:[354.5,103,1.36,1.48],towerZoom:8.5,
     mountains:[428,99],path:[204,195]},
   junction_western_desert:{tower:[283.5,101.5],truss:[283.5,107.7,2,1.78],towerZoom:8,
@@ -250,7 +256,8 @@ export function mountainLensMotion(before,after,command) {
     focusAt:detail?.focusAt??view[target], zoom:detail?detail.zoom:before.room==='base_of_tower'
       ?({tower:3.1,ropes:4.2,lines:4.4,ladder:3.8,box:7,padlock:23,ruby:16})[target]
       :({mountains:4.6,foothills:3.8,road:3.2,'dirt road':3.2,tower:view.towerZoom??7.6,trail:3.4,path:3.5,
-        'south road':3.1,'southeast road':3.1,'southwest road':3.1,lines:5.8,ropes:3.2,searchlight:2.7})[target],
+        'south road':3.1,'southeast road':3.1,'southwest road':3.1,lines:5.8,ropes:3.2,
+        blockhouse:2.1,searchlight:before.room==='desert_blockhouse'?4.4:2.7})[target],
     duration:2.25, still:retained || after.visual.effects === false,
   };
 }

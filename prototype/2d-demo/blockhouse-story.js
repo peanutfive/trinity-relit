@@ -95,7 +95,8 @@ export function blockhouseRoom(road,horizonEvents,north,crossroads,south){
           '眼前这团长满跳蚤的结实肌肉重达一百一十磅，一条能拴住远洋轮船的粗链子把它拴在碉堡上。幸好它睡着了。')),
       inspect('structure',['blockhouse','碉堡'],bil("The blockhouse doesn't have any windows or entrances you can see from here.",'从这里看，碉堡上没有窗户，也看不到入口。')),
       inspect('light',['searchlight','探照灯'],bil("The searchlight's powerful beam slices over your head, towards a point on the northeast horizon.",'探照灯的强光从你头顶掠过，射向东北方地平线上的一点。')),
-      inspect('road',['road','公路'],bil('The road leads northeast towards the tower, and southwest into the desert.','公路向东北通往高塔，向西南伸入荒漠。')),
+      inspect('road',['road','southwest road','paved road','公路','西南公路','铺面公路'],bil('The road leads northeast towards the tower, and southwest into the desert.','公路向东北通往高塔，向西南伸入荒漠。')),
+      inspect('lines',['lines','instrument lines','poles','线缆','仪器线缆','矮杆'],bil('You see nothing unusual about the instrument lines.','这些线缆看上去没什么特别。')),
       {id:'blockhouse_listen',match:{verb:['shepherd_sound']},text:sleeping},
       {id:'blockhouse_quiet',match:{verb:['blockhouse_quiet']},text:bil("You don't hear anything unusual.",'你没听见什么异样。')}],
   };
@@ -109,7 +110,7 @@ export function parseBlockhouse(s,text){
   if(detail)return detail;
   if(['listen','听听四周','倾听'].includes(text))
     return shepherdPresent(s)?{type:'simple',verb:'shepherd_sound',noun:'dog'}:{type:'simple',verb:'blockhouse_quiet'};
-  const target=/^(?:examine|look at|x) (?:the )?(dog|german shepherd|shepherd|searchlight|blockhouse|road)$/.exec(text);
+  const target=/^(?:examine|look at|x) (?:the )?(dog|german shepherd|shepherd|searchlight|blockhouse|road|southwest road|paved road|lines|instrument lines|poles)$/.exec(text);
   if(target)return {type:'simple',verb:'examine',noun:target[1]};
   return null;
 }

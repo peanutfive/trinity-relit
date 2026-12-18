@@ -29,21 +29,27 @@ export function drawBlockhouse(c,resolve,wake,t,yawn=null,present=true){
   const dog=present&&(yawn||resolve(up?'./assets/shepherd-alert-v1.png':'./assets/shepherd-lying-v1.png'));
   c.save();c.translate(162,75);
   const turn=clamp((wake-.32)/1.52);
-  c.rotate(-.208+.71*turn*turn*(3-2*turn));
-  const cone=c.createLinearGradient(0,0,364,0);
-  cone.addColorStop(0,'#fff5c9a4');cone.addColorStop(.19,'#fff2c84d');cone.addColorStop(1,'#fcf1d32d');
+  // The beam lands on the distant gallery. On an alarm it sweeps down
+  // across the road instead of lighting a second spot above the tower.
+  const sweep=turn*turn*(3-2*turn);
+  const aim=Math.atan2(104-75,405-162);
+  const length=Math.hypot(405-162,104-75)+sweep*132;
+  c.rotate(aim+(.502-aim)*sweep);
+  const cone=c.createLinearGradient(0,0,length,0);
+  cone.addColorStop(0,'#fff5c9a4');cone.addColorStop(.19,'#fff2c84d');
+  cone.addColorStop(.945,'#fcf1d32d');cone.addColorStop(1,'#fcf1d300');
   c.globalCompositeOperation='screen';
   // Nested cones blend into the dawn haze, widening with distance.
   c.save();c.globalAlpha=.085;c.fillStyle=cone;
   for(let i=0;i<13;i++){
-    const r=17+2.3*i;
-    c.beginPath();c.moveTo(-1,-6);c.lineTo(381,-r);c.lineTo(381,r);c.lineTo(1,7);c.closePath();
+    const r=4+.86*i+sweep*(13+1.44*i);
+    c.beginPath();c.moveTo(-1,-6);c.lineTo(length,-r);c.lineTo(length,r);c.lineTo(1,7);c.closePath();
     c.fill();
   }
   c.restore();c.save();c.clip();
   for(let i=1;i<48;i++){
     c.fillStyle='rgba(255,220,172,'+(.15+.1*Math.sin(t+i))+')';
-    c.fillRect((i*77+t*2)%350,18*Math.cos(i*14+t*.4),.78,.6);
+    c.fillRect((i*77+t*2)%length,12*Math.cos(i*14+t*.4),.78,.6);
   }
   c.restore();
   const halo=c.createRadialGradient(0,0,2,0,0,26);

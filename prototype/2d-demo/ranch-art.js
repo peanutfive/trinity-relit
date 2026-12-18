@@ -3,6 +3,8 @@ import { paintCharacter } from './character.js';
 import {drawRanchWindow} from './ranch-window-art.js';
 import {drawScrewdriver,drawPaperRoll,paperRollMotion} from './ranch-workbench-art.js';
 import {drawBasinContents} from './ranch-basin-art.js';
+import {drawBlockhouse} from './blockhouse-art.js';
+import {shepherdPresent} from './desert-clock.js';
 import { cemeteryShroudAtlas } from './cemetery-art.js';
 import { propImage } from './art.js';
 import { closetView } from './ranch-closet-story.js';
@@ -449,6 +451,11 @@ export function drawRanchMotion(c,m,t,state,paint) {
           drawTowerBox(c,propImage);
           if(state.itemLoc.ruby===TOWER_RUBY_BOX)drawRoadrunnerRuby(c,{x:190,y:161,groundY:161},propImage);
         }
+        c.restore();
+      }else if(m.from==='desert_blockhouse'){
+        c.save();c.translate(-cx,-cy);
+        drawBlockhouse(c,propImage,-1,m.still?0:t*m.duration,null,shepherdPresent(state));
+        drawHighwayDetails(c,m.from);
         c.restore();
       }else if(m.target==='tower'||m.target==='lines'||m.target==='path'){
         c.save();c.translate(-cx,-cy);drawHighwayDetails(c,m.from,m.target);c.restore();

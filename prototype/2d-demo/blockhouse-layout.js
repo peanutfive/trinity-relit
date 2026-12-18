@@ -17,12 +17,16 @@ export const BLOCKHOUSE_LAYOUT={
     chapter:'desert',objectId:174,image:'./assets/desert-blockhouse-v1.webp',
     preloadArt:['./assets/shepherd-lying-v1.png','./assets/shepherd-alert-v1.png',
       './assets/shepherd-hand-v1.png','./assets/shepherd-yawn-v1.png'],
-    spawn:[251,199],looseAnchor:[239,218],
+    spawn:[251,199],looseAnchor:[239,218],gravel:[304,216],
     walkablePolygons:[[[0,116],[480,116],[480,288],[0,288]]],
     blockedPolygons:[
       [[43,118],[208,118],[209,153],[161,158],[160,165],[131,166],[124,161],[102,161],[43,154]],
     ],
     birdPerch:{stand:[169,183],feet:[153,154]},
+    // The bird used to land over the last pole. Keep the line selectable
+    // on both new arrivals and saves from before the poles were drawn.
+    companionExclusion:{left:318,right:378,top:117,bottom:166,rest:[338,179]},
+    companionApproach:{entrance:'ne',offsets:[[-26,42]]},
     exitAnchors:{n:[260,123],ne:[399,123],e:[460,194],se:[395,264],
       s:[240,268],sw:[29,263],w:[18,192],nw:[18,127]},
     exitApproaches:{n:[0,-1],ne:[1,-.46],e:[1,0],se:[.9,1],sw:[-1,.4],nw:[-.36,-1],w:[-1,0],s:[0,1]},
@@ -54,7 +58,10 @@ export const BLOCKHOUSE_LAYOUT={
         points:[[44,101],[98,94],[208,102],[208,149],[167,153],[129,146],[122,159],[43,151]]},
       searchlight:{label:'探照灯',approach:[204,175],faceAt:[161,75],
         points:[[141,92],[140,74],[156,63],[167,67],[168,82],[153,94]]},
-      road:{label:'公路',approach:[268,174],points:[[213,182],[290,151],[342,143],[244,192],[217,197]]},
+      road:{label:'公路',approach:[268,174],closeReach:11,points:[[213,182],[290,151],[342,143],[244,192],[217,197]]},
+      lines:{approach:[313,167],faceAt:[338,132],points:[[330,121],[345,121],[345,140],[333,142],[330,138]]},
+      tower:{approach:[405,165],faceAt:[405,109],points:[[400,101],[410,101],[410,116],[400,116]]},
+      mountains:{approach:[279,136],faceAt:[284,106],points:[[219,105],[271,101],[302,105],[320,101],[353,107],[378,104],[378,115],[219,115]]},
     },
   },
 };

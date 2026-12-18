@@ -151,6 +151,59 @@ test('经钢架从西南到西北，仅换铺面公路需要重新调焦',async(
   }
 });
 
+test('从十字路口跑到碉堡外，西南公路、仪器线缆、山与塔四处保焦',async()=>{
+  const g=await fromSouth(),wall='desert_blockhouse';
+  await go(g,'run w',southern,10);
+  await go(g,'se',crossing,1);
+  // Reach the junction just before the two-minute call. Examine the
+  // chosen landmark here and again on the far side of the road.
+  for(let i=0;i<3;i++)await go(g,'look',crossing,1);
+  for(const [subject,target,id] of [['southwest road','road',75],['lines','lines',64],['tower','tower',18],['mountains','mountains',10]]){
+    const copy=await restore(g.serialize());
+    await focus(copy,subject);
+    await go(copy,'run sw',wall,10);
+    assert.equal(copy.state.cnt('binoculars_shore_target'),id);
+    const targets=getHotspots(copy.state,{heldItem:'binoculars'});
+    assert.equal(nearbyTarget(targets,{x:268,y:184,face:'left'}).id,wall+':road');
+    await copy.deserialize(copy.serialize());
+    await focus(copy,target,false);
+    await focus(copy,target,false);
+    assert.equal(action(copy,target,null),'examine '+target);
+    await go(copy,action(copy,target,null),wall,1);
+    assert.equal(copy.state.cnt('binoculars_shore_target'),id);
+  }
+});
+
+test('碉堡外依次对准建筑和灯，近地失焦、缺席物件、读档都不重设焦点',async()=>{
+  const g=await fromSouth(),wall='desert_blockhouse';
+  await go(g,'run w',southern,10);
+  await go(g,'se',crossing,1);
+  for(let i=0;i<4;i++)await go(g,'look',crossing,1);
+  await go(g,'run sw',wall,10);
+  // Both historical landings occupied the same strip as the nearest pole.
+  for(const [x,y] of [[339,146],[340,130]]){
+    const old=await restore(g.serialize());
+    old.state.setCnt('runner_foot_x_'+wall,x);old.state.setCnt('runner_foot_y_'+wall,y);
+    const targets=getHotspots(old.state,{heldItem:'binoculars'});
+    assert.equal(pointerTarget(targets,{x:338,y:139},{padding:5}).id,wall+':lines');
+    const [bx,by]=targets.find(o=>o.kind==='companion_bird').drawAt;
+    assert.equal(pointerTarget(targets,{x:bx,y:by-8}).kind,'companion_bird');
+  }
+  assert.equal(g.parser.parse('用望远镜看屋顶').noun,'blockhouse');
+  assert.equal(g.parser.parse('用望远镜看光束').noun,'searchlight');
+  assert.equal(g.parser.parse('用望远镜看西南公路').noun,'road');
+  assert.equal(g.parser.parse('用望远镜看线缆').noun,'lines');
+  assert.match(await focus(g,'blockhouse'),/on the blockhouse/);
+  assert.equal(g.state.cnt('binoculars_shore_target'),79);
+  await g.deserialize(g.serialize());
+  await focus(g,'blockhouse',false);
+  assert.match(await focus(g,'searchlight'),/very bright/);
+  assert.equal(g.state.cnt('binoculars_shore_target'),69);
+  await go(g,action(g,'gravel'),wall,1);
+  for(const target of ['dog','dirt road','south road'])await go(g,'look at '+target+' through binoculars',wall,0);
+  await focus(g,'searchlight',false);
+});
+
 test('南面土路进十字路口只花一拍，三条路分别对焦，泛指道路免费澄清',async()=>{
   const g=await fromSouth();
   await go(g,'run w',southern,10);

@@ -52,7 +52,7 @@ export function parseDetail(s,raw){
   if(missing.has(text))return command('blockhouse_missing',text);
   if(['examine roof','enter blockhouse','look in blockhouse','look inside blockhouse','查看屋顶','进入碉堡','往碉堡里看'].includes(text))
     return command('examine','blockhouse');
-  if(text==='examine beam'||text==='查看光束')return command('examine','searchlight');
+  if(['examine beam','examine light','查看光束'].includes(text))return command('examine','searchlight');
   if(['listen to dog','听牧羊犬','听狗'].includes(text))return command('shepherd_sound','dog');
   if(['talk to dog','speak to dog','hello dog','dog, hello','call dog','ask dog about bird',
     '轻唤牧羊犬','轻唤狗','和狗说话','和牧羊犬说话'].includes(text))return command('shepherd_voice','soft');
