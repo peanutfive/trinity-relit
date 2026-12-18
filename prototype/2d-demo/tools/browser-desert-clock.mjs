@@ -55,6 +55,7 @@ const caseView=process.argv.includes('--case-view');
 const towerRidge=process.argv.includes('--tower-ridge');
 const eastHills=process.argv.includes('--east-hills');
 const easternSandRun=process.argv.includes('--eastern-sand-run');
+const sandCrossing=process.argv.includes('--sand-crossing');
 const blockhouse=process.argv.includes('--blockhouse');
 const blockhouseRoad=process.argv.includes('--blockhouse-road');
 const blockhouseSouth=process.argv.includes('--blockhouse-south');
@@ -83,6 +84,7 @@ async function play(touch){
     :blockhouse?join(evidence,'t328-clear',device+'-after-walk-w.json')
     :landingView&&process.env.PLAYED_LANDING_DIR?join(process.env.PLAYED_LANDING_DIR,device+'-landing-with-glass.json')
     :landingView?join(evidence,'t271t272-audit-first',device+'-shack-4.json')
+    :sandCrossing?join(evidence,'t388-final',device+'-sand-from-north_of_tower.json')
     :caseView||towerRidge||eastHills||easternSandRun?join(evidence,'t378-clear',device+'-direct-return.json')
     :baseView?join(evidence,'t372-final',device+'-tower-with-glass.json')
     :southView?join(evidence,'t372-final',device+'-south-with-glass.json')
@@ -321,6 +323,13 @@ async function play(touch){
       const {playLandingView}=await import('./browser-landing-view.mjs');
       await playLandingView({page,touch,entry,load,checkpoint,point,until,state,shot,records,perform,tick,watch,menu,click,press,
         finishEnding,prop,road,clockShortcut,drain});
+      return;
+    }
+    if(sandCrossing){
+      const {playSandCrossing}=await import('./browser-sand-crossing.mjs');
+      await playSandCrossing({page,touch,entry,load,checkpoint,point,until,state,shot,records,perform,tick,watch,
+        outer:join(evidence,'t388-final',device+'-return-tower_outer_road.json'),
+        late:join(evidence,'t388-final',device+'-sand-with-glass.json')});
       return;
     }
     if(easternSandRun){

@@ -627,7 +627,10 @@ function paintDialog() {
   const arrivingBird=engine.state.room==='tower_southern_desert'&&
     director.getState().groundActors?.find(o=>o.id==='companion:arrival');
   const checkSand=arrivingBird||(['junction_western_desert','tower_desert_crossroads','tower_southern_desert',ROADSIDE_SHED,BLOCKHOUSE].includes(engine.state.room)&&player.y>175);
-  if(flareStage){
+  const desertRefusal = !ending.pending && lastCommand && ['tower_eastern_desert','tower_northern_desert',
+    'tower_southwest_desert','tower_eastern_foothills'].includes(engine.state.room)
+    && exits().some(exit=>exit.locked && (lastCommand===exit.dir || lastCommand==='run '+exit.dir));
+  if(flareStage || desertRefusal){
     // Measure this page independently. The previous page may have moved
     // the dialogue above the traveller and their companion.
     $('.stage').classList.remove('watching-companion');

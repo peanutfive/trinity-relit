@@ -55,7 +55,7 @@ export const DESERT_ARRIVAL_LAYOUT = {
         // The wandering route arrives across the southeast apron. Only the south exit leads back.
         nw:{x:335,y:247,face:'left',entrance:'s'},
       }},
-      tower_eastern_desert:{x:53,y:184,face:'right',entrance:'w'},
+      tower_eastern_desert:{x:46,y:189,face:'right',entrance:'w'},
       north_of_tower:{x:156,y:238,face:'up',entrance:'sw'},
       ne_of_tower:{x:235,y:237,face:'up',entrance:'s',byDirection:{
         ne:{x:156,y:238,face:'up',entrance:'sw'},

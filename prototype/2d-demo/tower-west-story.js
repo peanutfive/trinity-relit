@@ -38,7 +38,11 @@ const northTower='north_of_tower',northeastTower='ne_of_tower';
 // Saved indices identify the last non-desert ground. Append any new origins at the end.
 const approaches=[null,road,outerRoad,northwest,west,flank];
 const originCounter='southwest_desert_origin';
-export const southwestDesertOrigin=s=>approaches[s.counters?.[originCounter]]??null;
+function originIndex(s,key,origins){
+  const value=s.counters?.[key];
+  return Number.isInteger(value)&&value>=0&&value<origins.length?value:undefined;
+}
+export const southwestDesertOrigin=s=>approaches[originIndex(s,originCounter,approaches)]??null;
 const sandWalk='You amble for several minutes.\n\n你在荒漠中走了几分钟。';
 const enterSand={to:SOUTHWEST_DESERT,canRun:true,text:sandWalk,act(s){s.setCnt(originCounter,approaches.indexOf(s.room));}};
 export const NORTHERN_DESERT='tower_northern_desert';
@@ -52,10 +56,7 @@ const trudge='You trudge for several minutes.\n\n你在沙地里跋涉了几分�
 const easternRefusals=['n','ne','nw'];
 const easternOrigins=[null,outerRoad,road,northwest,northTower,northeastTower];
 const easternOriginCounter='eastern_desert_origin';
-export function easternDesertOrigin(s){
-  const origin=s.counters?.[easternOriginCounter];
-  return Number.isInteger(origin)?easternOrigins[origin]??null:null;
-}
+export const easternDesertOrigin=s=>easternOrigins[originIndex(s,easternOriginCounter,easternOrigins)]??null;
 function enterEasternDesert(from){
   const origin=Math.max(0,easternOrigins.indexOf(from));
   const text=[northTower,northeastTower].includes(from)?towerWalkText:from===EASTERN_FOOTHILLS?sandWalk:trudge;
@@ -75,6 +76,11 @@ function easternExits(s){
     w:from===outerRoad||from===road?{...sandRoute([from]),walkTurns:30}
       :{...sandRoute([outerRoad,NORTHERN_DESERT]),walkTurns:30,act:clearNorthRoadOnArrival},
   };
+  // Zero records a crossing from another stretch of sand. A missing field
+  // in an older save must not be mistaken for this known approach.
+  if(originIndex(s,easternOriginCounter,easternOrigins)!==undefined){
+    for(const route of Object.values(exits))if(route.possibleTargets)route.canRun=true;
+  }
   for(const dir of easternRefusals)exits[dir]={to:EASTERN_DESERT,when:()=>false,canRun:true,fail:tracklessDesertRefusal};
   return exits;
 }
@@ -83,7 +89,7 @@ function northernExits(s){
   const roadReturn={to:outerRoad,walkTurns:30};
   const exits={s:cameFromRoad?roadReturn:returnToWestSand,se:returnToWestSand};
   exits.e=cameFromRoad?roadReturn:enterEasternDesert(NORTHERN_DESERT);
-  for(const dir of northRefusals)exits[dir]={to:NORTHERN_DESERT,when:()=>false,fail:tracklessDesertRefusal};
+  for(const dir of northRefusals)exits[dir]={to:NORTHERN_DESERT,when:()=>false,canRun:true,fail:tracklessDesertRefusal};
   return exits;
 }
 const sandLand="Nothing breaks the monotony of the barren desert around you.\n\n四下里尽是荒漠，一眼望去，处处都是同样的景象。";
@@ -107,8 +113,8 @@ function sandExits(s){
   };
   // Crossing from another stretch of desert explicitly records zero. Older
   // saves with no approach still expose their walking routes.
-  const approach=s.counters?.[originCounter];
-  const canRun=Number.isInteger(approach) && approach>=0 && approach<approaches.length;
+  const canRun=originIndex(s,originCounter,approaches)!==undefined;
+  exits.n.canRun=canRun;
   for(const [heading,targets] of [['ne',northeast],['e',east],['se',southeast]]){
     exits[heading]={...sandRoute(targets),canRun};
   }
