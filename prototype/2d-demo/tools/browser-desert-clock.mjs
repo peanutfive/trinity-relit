@@ -46,6 +46,7 @@ const shedGlass=process.argv.includes('--shed-glass');
 const shedKey=process.argv.includes('--shed-key');
 const shedReturn=process.argv.includes('--shed-return');
 const highwayGlass=process.argv.includes('--highway-glass');
+const towerJourney=process.argv.includes('--tower-journey');
 const blockhouse=process.argv.includes('--blockhouse');
 const blockhouseRoad=process.argv.includes('--blockhouse-road');
 const blockhouseSouth=process.argv.includes('--blockhouse-south');
@@ -72,6 +73,7 @@ async function play(touch){
     :blockhouseSouth||blockhouseDetail||blockhouseVoice||blockhouseGift?join(evidence,'t334-release',device+'-sleeping-dog.json')
     :blockhouseRoad?join(evidence,'t168-junction-north-ui',device+'-north-draw-tower_desert_crossroads.json')
     :blockhouse?join(evidence,'t328-clear',device+'-after-walk-w.json')
+    :towerJourney?join(evidence,'t271t272-audit-first',device+'-base_of_tower-8.json')
     :highwayGlass?join(evidence,'t366-final',device+'-highway-with-key.json')
     :shedReturn?join(evidence,'t179-mountain-optics-clear',device+'-early-south-target.json')
     :shedGlass||shedKey?join(evidence,'t326-release',device+'-late-arrival.json')
@@ -300,6 +302,12 @@ async function play(touch){
       await playBlockhouse({page,touch,entry,load,checkpoint,point,until,state,tick,shot,records,click,finishEnding,
         menu,perform,file:name=>join(output,device+'-'+name+'.json'),
         late:join(evidence,'t328-clear',device+'-after-run-w.json')});
+      return;
+    }
+    if(towerJourney){
+      const {playTowerJourney}=await import('./browser-tower-journey.mjs');
+      await playTowerJourney({page,touch,entry,load,checkpoint,point,until,state,shot,records,click,press,perform,
+        menu,tick,watch,road,finishEnding});
       return;
     }
     if(highwayGlass){

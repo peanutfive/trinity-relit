@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {drawCraterDawn,drawDesertFlare,desertSkyPlate} from '../desert-flare-art.js';
+import {drawCraterDawn,drawDesertFlare,desertSkyPlate,skyFrame} from '../desert-flare-art.js';
+
+test('赶路时天空特写避开公路北口和对侧的旅客，南口仍居中',()=>{
+  for(const portrait of [false,true]){
+    for(const x of [154,240,326]){
+      const frame=skyFrame(portrait,{x,y:116});
+      assert.ok(frame.x>=x+17 || frame.x+frame.w<=x-17);
+    }
+    const south=skyFrame(portrait,{x:240,y:238});
+    assert.equal(south.x+south.w/2,240);
+    for(const top of [62,95,126]){
+      const below=skyFrame(portrait,{x:236,y:236},top);
+      assert.ok(below.y>=top&&below.y+below.h<288);
+      assert.ok(below.y+below.h<=191||below.x>=253);
+    }
+  }
+});
 
 test('浅坑晨光随当地时钟变化，停留在同一回合不变，未记录当地时间的旧档保留原貌',()=>{
   const colors=[];
@@ -23,7 +39,7 @@ function frame(stage,age,effects,portrait=false,loaded=true) {
   const shown=drawDesertFlare(ctx,url=>{
     assert.equal(url,desertSkyPlate);
     return loaded?image:null;
-  },stage,age,effects,portrait);
+  },stage,age,effects,skyFrame(portrait));
   return {shown,calls};
 }
 

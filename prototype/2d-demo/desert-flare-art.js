@@ -39,15 +39,16 @@ export function drawCraterDawn(ctx,state){
   ctx.restore();
 }
 
-export function skyFrame(portrait,observer){
-  const width=portrait?265:215,y=portrait?18:11;
+export function skyFrame(portrait,observer,clearTop=0){
+  const y=Math.min(210,Math.max(portrait?18:11,clearTop));
+  const width=Math.min(portrait?265:215,(288-y-8)*208/86);
   if(observer&&observer.y-45<y+width*86/208&&Math.abs(observer.x-240)<width/2+17){
     const w=Math.min(width,205);
     return {w,h:w*86/208,x:observer.x<=240?462-w:18,y};
   }
   return {w:width,h:width*86/208,x:(480-width)/2,y};
 }
-export function drawDesertFlare(ctx,loadImage,stage,age,effects=true,portrait=false,observer=null) {
+export function drawDesertFlare(ctx,loadImage,stage,age,effects=true,frame=skyFrame(false)) {
   const path=paths[stage];
   if(!path)return false;
   const sky=loadImage(desertSkyPlate);
@@ -63,7 +64,7 @@ export function drawDesertFlare(ctx,loadImage,stage,age,effects=true,portrait=fa
     ctx.globalAlpha=.25*Math.sin(Math.PI*t);
     ctx.fillStyle=glow;ctx.fillRect(0,0,480,288);ctx.restore();
   }
-  const {w,h,x,y}=skyFrame(portrait,observer);
+  const {w,h,x,y}=frame;
   ctx.save();
   ctx.fillStyle='#24271f';ctx.fillRect(x-2,y-2,w+4,h+4);
   ctx.strokeStyle='#ad9874';ctx.lineWidth=.75;ctx.strokeRect(x-1,y-1,w+2,h+2);

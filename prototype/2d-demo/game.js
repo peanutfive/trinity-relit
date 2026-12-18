@@ -84,7 +84,7 @@ import {cornerChoices} from './ranch-yard-observation.js';
 import {wallArrival} from './ranch-wall-motion.js';
 import {ranchDoorDetailNoun,ranchDoorObservationChoices,drawRanchDoorDetail,doorDetailPosition} from './ranch-door-inspection.js';
 import {desertClockView,desertFlarePageStage} from './desert-clock.js';
-import {drawCraterDawn,drawDesertFlare,desertSkyPlate} from './desert-flare-art.js';
+import {drawCraterDawn,drawDesertFlare,desertSkyPlate,skyFrame} from './desert-flare-art.js';
 import {drawDoorMarks,drawDoorWritingDetail} from './ranch-door-writing.js';
 import { rememberIndoorDrops } from './ranch-floor-items.js';
 import {rememberSkeletonKeyDrop} from './ossuary-key-layout.js';
@@ -624,9 +624,10 @@ function paintDialog() {
   const arrivingBird=engine.state.room==='tower_southern_desert'&&
     director.getState().groundActors?.find(o=>o.id==='companion:arrival');
   const checkSand=arrivingBird||(['junction_western_desert','tower_desert_crossroads','tower_southern_desert',ROADSIDE_SHED,BLOCKHOUSE].includes(engine.state.room)&&player.y>175);
-  if(flareStage&&onKeyRoute(engine.state)){
-    // The sky insert occupies the top. Leave the near shoulder clear
-    // instead of moving the text in front of the flare.
+  if(flareStage){
+    // Measure this page independently. The previous page may have moved
+    // the dialogue above the traveller and their companion.
+    $('.stage').classList.remove('watching-companion');
     const pane=$('#dialogue'),rect=canvas.getBoundingClientRect(),top=pane.getBoundingClientRect().top;
     const low=[player,...objects().filter(o=>o.kind==='companion_bird')]
       .filter(p=>rect.top+(p.y+4)*rect.height/288>top);
@@ -636,6 +637,8 @@ function paintDialog() {
       const right=Math.max(0,...low.filter(p=>p.x>330).map(p=>480-p.x+24));
       if(left)pane.style.left=100*(rect.left-bounds.left+rect.width*left/480)/bounds.width+'%';
       if(right)pane.style.right=100*(bounds.right-rect.right+rect.width*right/480)/bounds.width+'%';
+    }else if(low.length){
+      $('.stage').classList.add('watching-companion');
     }
   }else if(!flareStage&&(checkSand||(!ending.pending&&(checkCrater||checkMill||checkSwimmer)))){
     clearTravelPanel(arrivingBird,checkSwimmer?15:4);
@@ -2138,8 +2141,13 @@ function render() {
   }
   if(desertFlare && pages.length){
     const age=desertFlare.start===null?0:clock-desertFlare.start;
-    const observer=['north_reservoir','south_reservoir'].includes(renderRoom)?player:null;
-    if(drawDesertFlare(ctx,propImage,desertFlare.stage,age,preferences.video.effects,wallMapPortrait.matches,observer)){
+    let clearTop=0;
+    if($('.stage').classList.contains('watching-companion')){
+      const rect=canvas.getBoundingClientRect();
+      if(rect.height)clearTop=($('#dialogue').getBoundingClientRect().bottom-rect.top)*288/rect.height+6;
+    }
+    desertFlare.frame=skyFrame(wallMapPortrait.matches,player,clearTop);
+    if(drawDesertFlare(ctx,propImage,desertFlare.stage,age,preferences.video.effects,desertFlare.frame)){
       if(desertFlare.start===null)desertFlare.start=clock;
       return;
     }
@@ -2542,7 +2550,13 @@ window.addEventListener('keydown', event => {
       if ([preferences.bindings.down,'ArrowDown'].includes(key)) command('s');
       return;
     }
-    if (canMovePlayer()) keys.add(key);
+    if (canMovePlayer()) {
+      // A room change clears movement, including Shift. Sample the physical
+      // modifier on a fresh direction press without reviving held directions.
+      if (event.shiftKey) keys.add('Shift');
+      else keys.delete('Shift');
+      keys.add(key);
+    }
     return;
   }
   actionKey(key);
@@ -2677,6 +2691,7 @@ window.render_game_to_text = () => JSON.stringify({
   storyClock:prologueClock(engine.state),
   desertClock:desertClockView(engine.state),desertFlare:desertFlare?.stage||0,
   desertFlareDrawn:desertFlare?.start!=null,
+  desertFlareFrame:desertFlare?.frame??null,
   towerHeadlightsDrawn:headlights?.start!=null,
   shackBulb:engine.state.room==='shack'?(({on,swinging,pulling})=>({on,swinging,pulling}))(currentBulb(engine.state)):null,
   towerWatch:towerWatch(engine.state)&&{...towerWatch(engine.state),departing:towerMoment?.cue==='jeep'},

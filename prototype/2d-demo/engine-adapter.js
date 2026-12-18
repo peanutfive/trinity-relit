@@ -142,6 +142,13 @@ class ExplorationParser extends Parser {
       const command = super.parse(heading);
       return command?.type === 'direction' ? {...command, running:true} : null;
     }
+    if(state.chapter==='ranch'||state.chapter==='desert'){
+      const walk=/^(?:walk\s+([a-z]+)|步行(?:向|往)?([东西南北]{1,2}))$/.exec(text);
+      if(walk){
+        const command=super.parse(walk[1]||walk[2]);
+        if(command?.type==='direction'&&/^(?:[ns][ew]?|[ew])$/.test(command.dir))return command;
+      }
+    }
     if(state.room==='windmill'){
       const view=parseLandingObservation(text,state);
       if(view)return view;
