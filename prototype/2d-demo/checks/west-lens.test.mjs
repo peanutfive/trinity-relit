@@ -11,6 +11,13 @@ import {pointInPolygon} from '../world.js';
 import {westFramePlate} from '../west-frame-art.js';
 
 const west='west_of_tower',junction='nw_of_tower',paved='tower_nw_road';
+const crossing='tower_desert_crossroads',southern='tower_southern_desert';
+async function fromSouth(){
+  const g=await retrieveGlasses();
+  for(const cmd of ['nw','n','run w','run nw','run w','run w'])await g.processInput(cmd);
+  assert.equal(g.state.room,'sw_of_tower');
+  return g;
+}
 async function depart(dir){
   const g=await retrieveGlasses();
   for(const cmd of ['nw','n','run w','run nw','run w','run n','run '+dir])await g.processInput(cmd);
@@ -96,9 +103,7 @@ test('西南公路上继续观察同一目标保焦，土路向北弯回钢架',
 });
 
 test('经钢架从西南到西北，仅换铺面公路需要重新调焦',async()=>{
-  const game=await retrieveGlasses();
-  for(const cmd of ['nw','n','run w','run nw','run w','run w'])await game.processInput(cmd);
-  assert.equal(game.state.room,'sw_of_tower');
+  const game=await fromSouth();
   const start=game.serialize();
   for(const name of ['trail','road','lines']){
     const copy=await restore(start);
@@ -107,6 +112,47 @@ test('经钢架从西南到西北，仅换铺面公路需要重新调焦',async(
     await go(copy,'run n',junction,10);
     const text=await focus(copy,name,name==='road');
     if(name==='road')assert.match(text,/the northwest road/);
+  }
+});
+
+test('南面土路进十字路口只花一拍，三条路分别对焦，泛指道路免费澄清',async()=>{
+  const g=await fromSouth();
+  await go(g,'run w',southern,10);
+  await focus(g,'dirt road');
+  await go(g,'se',crossing,1);
+  await g.deserialize(g.serialize());
+  await focus(g,'dirt road',false);
+  for(const [noun,question] of [['road',/Which road/],['paved road',/Which paved road/]]){
+    const lines=[];
+    g.ui.text=line=>lines.push(line);
+    await go(g,'look at '+noun+' through binoculars',crossing,0);
+    assert.match(lines.join(''),question);
+    assert.equal(g.state.cnt('binoculars_shore_target'),61);
+  }
+  for(const [target,id] of [['southeast road',76],['southwest road',75],['dirt road',61]]){
+    const text=await focus(g,target);
+    assert.ok(text.includes('on the '+target+'.'));
+    assert.equal(g.state.cnt('binoculars_shore_target'),id);
+    await g.deserialize(g.serialize());
+    await focus(g,target,false);
+  }
+});
+
+test('西南公路到十字路口仍认得同一段铺面、线缆和远处地标',async()=>{
+  const g=await fromSouth();
+  await go(g,'run sw','tower_southwest_road',10);
+  const save=g.serialize();
+  for(const first of ['road','tower','mountains','lines']){
+    const game=await restore(save);
+    await focus(game,first);
+    await go(game,'run sw',crossing,10);
+    await game.deserialize(game.serialize());
+    await focus(game,first==='road'?'southwest road':first,false);
+    const spots=getHotspots(game.state);
+    const post=pointerTarget(spots,{x:302,y:101});
+    assert.equal(post.id,crossing+':lines');
+    assert.ok(Math.abs(post.x-post.faceAt[0])>10);
+    assert.equal(nearbyTarget(spots,{x:144,y:132,face:'down'}).id,crossing+':dirt-road');
   }
 });
 

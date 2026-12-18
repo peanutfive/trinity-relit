@@ -119,7 +119,7 @@ export function parseSouthDesert(s,raw){
   if(s.room==='base_of_tower'||s.room==='tower_landing'||(WEST_FOCUS[s.room]&&!local(s)))return parseMountainOptics(s,raw.trim().toLowerCase());
   if(!local(s)&&s.room!=='tower_eastern_foothills'&&s.room!==SOUTHERN_FOOTHILLS&&s.room!==RANCH_FOOTHILLS&&!towerOutlooks.includes(s.room))return null;
   const text=raw.trim().toLowerCase();
-  const lens=parseMountainOptics(s,text);
+  const lens=parseMountainOptics(s,text,s.room===DESERT_CROSSROADS?roadNames:null);
   if(lens)return lens;
   if(quietGround.includes(s.room)&&['listen','听听','倾听','听听四周'].includes(text)){
     return {type:'simple',verb:'highway_desert_listen',noun:'surroundings'};
@@ -221,7 +221,7 @@ export const SOUTH_DESERT_ROOMS={
       return {n:leaveRoad,ne:{to:SOUTHWEST_ROAD,walkTurns:20},e:westernHighwayDesertEntrance,se:{to:CROSSROADS_HIGHWAY,walkTurns:20},s:junctionDesertEntrance,
         sw:{to:BLOCKHOUSE,walkTurns:20,canRun:true,text:leaveRoadText},w:leaveRoad,nw:leaveRoad};
     },
-    events:[...landscape(DESERT_CROSSROADS,crossingView,{se:seeSoutheast,ne:seeSouthwest,sw:seeSouthwest}),
+    events:[...mountainOpticsEvents(DESERT_CROSSROADS),...landscape(DESERT_CROSSROADS,crossingView,{se:seeSoutheast,ne:seeSouthwest,sw:seeSouthwest}),
       observation('crossroads_dirt_road',roadNames.dirt,dirtNorthwest),
       observation('crossroads_southeast_road',roadNames.southeast,bil('The road bends southeast, into the desert.','这条公路向东南弯去，伸入沙漠。')),
       observation('crossroads_southwest_road',roadNames.southwest,southwestRoadView),

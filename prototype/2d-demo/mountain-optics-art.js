@@ -9,6 +9,8 @@ import {TOWER_RUBY_BOX} from './roadrunner-story.js';
 // crossbar of a post as the road approaches the foreground.
 const southPosts=[.08,.11,.15,.21,.30,.45,.68,1].map(d=>[d*76,d*35,d]);
 const westernPosts={
+  tower_desert_crossroads:[[437,72,.13],[424,76,.19],[408,80,.28],[391,85,.39],
+    [370,91,.56],[349,97,.79],[327,104,1.04],[302,112,1.29]],
   sw_of_tower:[[445,75,.12],[442,78,.16],[436,83,.23],[425,90,.36],
     [406,99,.56],[378,110,.78],[343,121,1.08],[301,134,1.45]],
   tower_southwest_road:[[451,78,.12],[443,81,.18],[431,85,.25],[416,91,.38],
@@ -149,6 +151,8 @@ export function drawHighwayDetails(c,room,target){
 }
 
 const views = {
+  tower_desert_crossroads:{tower:[428,64],truss:[428,68,1.15,1.17],towerZoom:9,mountains:[322,69],
+    'dirt road':[146,119],'southwest road':[132,179],'southeast road':[319,171],lines:[302,102],poles:true},
   tower_southern_desert:{tower:[424,67.5],mountains:[335,69],'dirt road':[332,181],towerZoom:9,truss:[424,72,1.03,1.47]},
   tower_southwest_desert:{tower:[326.65,79.85],mountains:[415,84],towerZoom:9,truss:[326.65,84.2,1.32,1.32]},
   sw_of_tower:{tower:[422,62],mountains:[355,67],trail:[216,131],road:[167,181],lines:[301,121],towerZoom:8,steelScale:.16,poles:true},
@@ -199,7 +203,8 @@ export function mountainLensMotion(before,after,command) {
     zoomTravel:detail?.zoomTravel??.4,
     focusAt:detail?.focusAt??view[target], zoom:detail?detail.zoom:before.room==='base_of_tower'
       ?({tower:3.1,ropes:4.2,lines:4.4,ladder:3.8,box:7,padlock:23,ruby:16})[target]
-      :({mountains:4.6,foothills:3.8,road:3.2,'dirt road':3.2,tower:view.towerZoom??7.6,trail:3.4,'south road':3.1,lines:5.8,ropes:3.2,searchlight:2.7})[target],
+      :({mountains:4.6,foothills:3.8,road:3.2,'dirt road':3.2,tower:view.towerZoom??7.6,trail:3.4,
+        'south road':3.1,'southeast road':3.1,'southwest road':3.1,lines:5.8,ropes:3.2,searchlight:2.7})[target],
     duration:2.25, still:retained || after.visual.effects === false,
   };
 }

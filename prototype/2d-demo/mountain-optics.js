@@ -24,10 +24,13 @@ export const WEST_FOCUS={
   tower_southwest_road:southwest,
   tower_southern_desert:{mountains:10,tower:18,'dirt road':TRAIL_FOCUS.road},
   tower_southwest_desert:{mountains:10,tower:18},
+  tower_desert_crossroads:{mountains:10,tower:18,lines:southwest.lines,
+    'dirt road':TRAIL_FOCUS.road,'southwest road':southwest.road,'southeast road':76},
 };
 const roadSubjects={
   [northwest.road]:['northwest road','西北公路'],
   [southwest.road]:['southwest road','西南公路'],
+  [WEST_FOCUS.tower_desert_crossroads['southeast road']]:['southeast road','东南公路'],
   [HIGHWAY_FOCUS.road]:['south road','南北公路'],
 };
 // The tower seen from its foot is a different subject from the distant
@@ -75,7 +78,7 @@ export function mountainOpticsCommand(s,noun,held){
   return 'look at '+noun+' through binoculars';
 }
 
-export function parseMountainOptics(s,input){
+export function parseMountainOptics(s,input,roads){
   const west=WEST_FOCUS[s.room];
   if(!west&&!usesTrailGround(s.room)&&!horizon.has(s.room)&&s.room!==base&&s.room!==landing)return null;
   if(west){
@@ -84,6 +87,15 @@ export function parseMountainOptics(s,input){
       ||/^look through (?:pair of )?binoculars at (.+)$/.exec(text)
       ||/^(?:用|透过)(?:双筒)?望远镜(?:观察|看)(.+)$/.exec(text);
     if(!match)return null;
+    if(roads){
+      const entry=Object.values(roads).find(names=>names.includes(match[1]));
+      if(entry){
+        // Only the named arms identify a focus. The generic nouns use
+        // the same free clarification as a bare-eye look at the junction.
+        const noun=entry[0];
+        return {type:'simple',verb:Object.hasOwn(west,noun)?'mountain_focus':'examine',noun};
+      }
+    }
     if(s.room==='tower_southern_desert'||s.room==='tower_southwest_desert'){
       const name=match[1];
       if(['dirt road','土路','土道'].includes(name)||(s.room==='tower_southern_desert'&&name==='road'))
@@ -184,7 +196,7 @@ export function mountainOpticsEvents(room){
         return;
       }
       const focus=trailFocus(room,target);
-      const road=target==='road'?roadSubjects[focus]:null;
+      const road=roadSubjects[focus];
       const nearName=room==='west_of_tower'?({framework:'钢架',barrel:'悬筒'})[target]:(room===base||room===landing)&&frameNames[target];
       const name=nearName||road?.[1]||labels[target];
       const changed=s.cnt('binoculars_shore_target')!==focus||s.hasFlag('binoculars_focused_on_roadrunner');
@@ -195,7 +207,7 @@ export function mountainOpticsEvents(room){
       const cn=changed?'你把望远镜对准'+name+'，调好焦距。':'';
       if(target==='searchlight')reply(en+'The searchlight appears very bright.\n\n'+cn+'探照灯看起来格外刺眼。');
       else if(target==='lines'||target==='ropes')reply(en+'They appear much closer now.\n\n'+cn+name+'仿佛一下子近了许多。');
-      else if(nearName||['road','trail','dirt road','south road'].includes(target))reply(en+'It appears much closer now.\n\n'+cn+name+'仿佛一下子近了许多。');
+      else if(nearName||road||['road','trail','dirt road'].includes(target))reply(en+'It appears much closer now.\n\n'+cn+name+'仿佛一下子近了许多。');
       else if(target==='tower')eng.print(en+'Peering closely, you can see that the searchlight is still shining on the tower.\n\n'+cn+'仔细望去，探照灯仍照在塔身上。');
       else eng.print(en+'Peering closely, you can see that the '+target+' are barren and featureless.\n\n'+cn+'仔细望去，'+name+'一片荒芜，看不出有什么特别之处。');
     },text:'',
