@@ -15,10 +15,17 @@ export async function playTowerRidge(context){
   async function run(dir,at,to,spot,moves=10){
     await tick(550);
     const before=await state();
-    const m=before.routeMarker;
-    if(m&&m.exit?.dir!==dir&&at[0]>m.left-12&&at[0]<m.left+m.width+12&&at[1]>m.top-12&&at[1]<m.top+m.height+12){
-      await point(243,190);
-      await until(s=>!s.navigation.path.length,'绕开来路标识');
+    if(before.room===east&&dir==='ne'){
+      assert.deepEqual(feet(before),[420,177]);
+      assert.equal(before.routeMarker?.exit.dir,'e');
+      await shot('east-before-turn');
+      await point(...at);
+      const ready=await until(s=>s.turns!==before.turns||(!s.navigation.path.length&&s.routeMarker?.exit.dir===dir),'塔东直接转向东北');
+      records.push({tap:at,feet:feet(ready),room:ready.room,turn:ready.turns,dir:ready.routeMarker?.exit.dir});
+      await shot('east-after-turn');
+      assert.equal(ready.room,east);assert.equal(ready.turns,before.turns);
+      assert.equal(ready.desertClock.seconds,before.desertClock.seconds);
+      assert.equal(ready.routeMarker?.exit.dir,dir);
     }
     const {s,lines}=await perform('run '+dir,()=>label(dir,at),{to,delta:moves});
     assert.equal(s.score,before.score);assert.deepEqual(s.inventory,before.inventory);

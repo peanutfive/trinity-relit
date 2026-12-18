@@ -162,6 +162,7 @@ import { createNarrativeDirector, drawStoryProp, setStorySpriteRenderer } from '
 import { isRepeatedItemDescription } from './text-output.js';
 import { isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryExit, nearestExitPoint, exitDistance, pointInPolygon } from './world.js';
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
+import { approachBoxes, placeRouteMarker } from './route-marker.js';
 import { canRunRanchDirection, runningHeading } from './ranch-running.js';
 import { heldRouteGesture } from './ranch-run-controls.js';
 import { DEFAULT_BINDINGS, loadPreferences, savePreferences, keyLabel } from './settings.js';
@@ -1788,15 +1789,8 @@ function visibleRouteMarker() {
   for (const other of routes) {
     if (other !== exit) obstacles.push({ left: other.x - 13, right: other.x + 13, top: other.y - 13, bottom: other.y + 13 });
   }
-  const positions = [[left, top]];
-  for (const obstacle of obstacles) {
-    positions.push([obstacle.left - width, top], [obstacle.right, top],
-      [left, obstacle.top - height], [left, obstacle.bottom]);
-  }
-  positions.sort((a, b) => Math.hypot(a[0] - left, a[1] - top) - Math.hypot(b[0] - left, b[1] - top));
-  const placement = positions.find(([px, py]) => px >= minEdge && px <= maxLeft && py >= minEdge && py <= maxTop
-    && obstacles.every(obstacle => px + width <= obstacle.left || px >= obstacle.right
-      || py + height <= obstacle.top || py >= obstacle.bottom));
+  const approaches = approachBoxes(activeSceneLayout(engine.state.room,engine.state), routes, dir);
+  const placement = placeRouteMarker({left, top, width, height, minEdge, maxLeft, maxTop}, obstacles, approaches);
   return placement ? { exit, text, left: placement[0], top: placement[1], width, height } : null;
 }
 
