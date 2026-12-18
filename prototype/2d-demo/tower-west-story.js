@@ -249,6 +249,7 @@ export const TOWER_WEST_ROOMS={
     desc:()=>"A paved road leads northeast towards the tower, and southwest into the desert. There's also a dirt trail bearing north.\n\n铺面公路朝东北通往高塔，朝西南伸入沙漠。另有一条土路通向北面。",
     exits:()=>({n:west,ne:'base_of_tower',e:{to:SOUTH_OF_TOWER,walkTurns:20},se:westernHighwayDesertEntrance,s:westernHighwayDesertEntrance,sw:{to:SOUTHWEST_ROAD,walkTurns:20},nw:enterSand,w:enterSouthernDesert(flank)}),
     events:[...horizonEvents(flank),
+      examine('tower_flank_lines',roadLines,linesView),
       examine('tower_flank_paved_road',roadNouns,'The road leads northeast towards the tower, and southwest into the desert.\n\n公路向东北通往高塔，向西南伸入沙漠。'),
       examine('tower_flank_dirt_trail',['trail','dirt trail','土路','小径'],'The dirt trail bends north around the tower.\n\n土路向北弯去，绕着高塔延伸。')],
   },

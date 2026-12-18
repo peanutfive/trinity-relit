@@ -3,7 +3,7 @@ import test from 'node:test';
 import {retrieveGlasses,restore,go} from './desert-road-fixture.mjs';
 import {getHotspots} from '../interaction-catalog.js';
 import {resolveInteraction} from '../interaction-intent.js';
-import {pointerTarget} from '../interaction-targets.js';
+import {nearbyTarget,pointerTarget} from '../interaction-targets.js';
 import {mountainLensMotion} from '../mountain-optics-art.js';
 import {WEST_FOCUS} from '../mountain-optics.js';
 import {SCENES} from '../scene-manifest.js';
@@ -14,7 +14,7 @@ const west='west_of_tower',junction='nw_of_tower',paved='tower_nw_road';
 async function depart(dir){
   const g=await retrieveGlasses();
   for(const cmd of ['nw','n','run w','run nw','run w','run n','run '+dir])await g.processInput(cmd);
-  assert.equal(g.state.room,dir==='nw'?junction:west);
+  assert.equal(g.state.room,({nw:junction,w:west,sw:'sw_of_tower'})[dir]);
   return g;
 }
 function action(game,spot,heldItem='binoculars'){
@@ -79,4 +79,54 @@ test('塔西北能点中线缆，裸眼观察和镜中观察分开',async()=>{
   assert.match(lines.join(''),/这些线缆看上去没什么特别/);
   const start=game.serialize();
   for(const name of Object.keys(WEST_FOCUS[junction]))await focus(await restore(start),name);
+});
+
+test('西南公路上继续观察同一目标保焦，土路向北弯回钢架',async()=>{
+  const start=(await depart('sw')).serialize();
+  for(const name of ['tower','mountains','trail','lines','road']){
+    const game=await restore(start);
+    const response=await focus(game,name);
+    if(name==='road')assert.match(response,/the southwest road/);
+    const trail=name==='trail';
+    await go(game,trail?'run n':'run sw',trail?west:'tower_southwest_road',10);
+    await game.deserialize(game.serialize());
+    await focus(game,name,false);
+    if(!trail)assert.equal(action(game,'lines',null),'examine lines');
+  }
+});
+
+test('经钢架从西南到西北，仅换铺面公路需要重新调焦',async()=>{
+  const game=await retrieveGlasses();
+  for(const cmd of ['nw','n','run w','run nw','run w','run w'])await game.processInput(cmd);
+  assert.equal(game.state.room,'sw_of_tower');
+  const start=game.serialize();
+  for(const name of ['trail','road','lines']){
+    const copy=await restore(start);
+    await focus(copy,name);
+    await go(copy,'run n',west,10);
+    await go(copy,'run n',junction,10);
+    const text=await focus(copy,name,name==='road');
+    if(name==='road')assert.match(text,/the northwest road/);
+  }
+});
+
+test('塔西南和下一段公路均能直接点线缆，裸眼不切焦',async()=>{
+  const g=await depart('sw');
+  // A click on the mountain approach ends on the nearest walkable grid
+  // point, not necessarily at the exact authored position.
+  const targets=getHotspots(g.state,{heldItem:'binoculars'});
+  for(const face of ['left','right','up','down']){
+    assert.equal(nearbyTarget(targets,{x:308,y:148,face}).id,'sw_of_tower:mountains');
+    assert.equal(nearbyTarget(targets,{x:276,y:164,face}).id,'sw_of_tower:lines');
+  }
+  for(const [x,y] of [[301,120],[278,129]]){
+    if(x===278)await go(g,'run sw','tower_southwest_road',10);
+    const hit=pointerTarget(getHotspots(g.state),{x,y});
+    assert.equal(hit.id,g.state.room+':lines');
+    const lines=[],previous=g.state.cnt('binoculars_shore_target');
+    g.ui.text=text=>lines.push(text);
+    await go(g,action(g,'lines',null),g.state.room,1);
+    assert.match(lines.join(''),/这些线缆看上去没什么特别/);
+    assert.equal(g.state.cnt('binoculars_shore_target'),previous);
+  }
 });

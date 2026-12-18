@@ -5,23 +5,29 @@ import {DESERT_ENDING} from './desert-clock.js';
 import {westFramePlate} from './west-frame-art.js';
 import {TOWER_RUBY_BOX} from './roadrunner-story.js';
 
-// On the last two stretches the posts recede towards the same vanishing
-// point as the tarmac. Keep the silhouettes and cables in the lens too.
+// Follow each painted shoulder. The last value scales the height and
+// crossbar of a post as the road approaches the foreground.
+const southPosts=[.08,.11,.15,.21,.30,.45,.68,1].map(d=>[d*76,d*35,d]);
+const westernPosts={
+  sw_of_tower:[[445,75,.12],[442,78,.16],[436,83,.23],[425,90,.36],
+    [406,99,.56],[378,110,.78],[343,121,1.08],[301,134,1.45]],
+  tower_southwest_road:[[451,78,.12],[443,81,.18],[431,85,.25],[416,91,.38],
+    [395,99,.53],[365,109,.77],[327,122,1.08],[278,139,1.47]],
+};
 function drawPoles(c,room){
-  const [vx,vy]=room==='south_of_tower'?[240,104]:[156.6,104];
   c.save();
-  c.translate(vx,vy);
+  if(!westernPosts[room])c.translate(room==='south_of_tower'?240:156.6,104);
   let prev;
-  for(const depth of [.08,.11,.15,.21,.30,.45,.68,1]){
-    const x=depth*76, y=depth*35, top=y-depth*12;
-    c.globalAlpha=.25+.75*depth;
+  for(const [x,y,depth] of westernPosts[room]??southPosts){
+    const top=y-depth*12;
+    c.globalAlpha=Math.min(1,.25+.75*depth);
     if(prev){
-      const [px,py]=prev;
+      const [px,py,previousDepth]=prev;
       c.strokeStyle='#3c3435';
       c.lineWidth=.19+.26*depth;
       for(const offset of [-1.35,1.35]){
-        c.beginPath();c.moveTo(px+offset*px/76,py);
-        c.quadraticCurveTo((px+x)/2+offset*depth,(py+top)/2+(x-px)*.17,x+offset*depth,top);
+        c.beginPath();c.moveTo(px+offset*previousDepth,py);
+        c.quadraticCurveTo((px+x)/2+offset*depth,(py+top)/2+Math.abs(x-px)*.17,x+offset*depth,top);
         c.stroke();
       }
     }
@@ -41,7 +47,7 @@ function drawPoles(c,room){
       c.fillStyle='#c2b294';c.fillRect(offset-.19,-12.8,.45,.32);
     }
     c.restore();
-    prev=[x,top];
+    prev=[x,top,depth];
   }
   c.restore();
 }
@@ -141,6 +147,8 @@ export function drawHighwayDetails(c,room,target){
 }
 
 const views = {
+  sw_of_tower:{tower:[422,62],mountains:[355,67],trail:[216,131],road:[167,181],lines:[301,121],towerZoom:8,steelScale:.16,poles:true},
+  tower_southwest_road:{tower:[430,68],mountains:[386,70],road:[188,187],lines:[278,129],towerZoom:8,steelScale:.15,poles:true},
   west_of_tower:{tower:[440,66],mountains:[67,65],trail:[176,231],towerZoom:6.7,steelScale:.22},
   nw_of_tower:{tower:[385,65],mountains:[299,70],trail:[149,193],road:[142,148],lines:[94,140],towerZoom:7.1,steelScale:.19},
   tower_nw_road:{tower:[370.5,79],mountains:[424,82],road:[173,168],lines:[237,125],towerZoom:8,steelScale:.13},

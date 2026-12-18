@@ -1,5 +1,5 @@
 import {JUNCTION_WESTERN_DESERT,junctionDesertEntrance} from './junction-western-desert-story.js';
-import {parseMountainOptics,missingMountainOptics,WEST_FOCUS} from './mountain-optics.js';
+import {parseMountainOptics,missingMountainOptics,mountainOpticsEvents,WEST_FOCUS} from './mountain-optics.js';
 import {RANCH_FOOTHILLS,SOUTHERN_FOOTHILLS} from './southern-foothills-story.js';
 import {SOUTHERN_DIRT_ROAD} from './southern-dirt-road-story.js';
 import {SOUTH_HIGHWAY,FAR_SOUTH_HIGHWAY,CROSSROADS_HIGHWAY} from './south-tower-story.js';
@@ -116,7 +116,7 @@ const quietGround=[...highwayFlats,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,RANCH_F
 const namedRoad=Object.values(roadNames).flat();
 
 export function parseSouthDesert(s,raw){
-  if(s.room==='base_of_tower'||s.room==='tower_landing'||WEST_FOCUS[s.room])return parseMountainOptics(s,raw.trim().toLowerCase());
+  if(s.room==='base_of_tower'||s.room==='tower_landing'||(WEST_FOCUS[s.room]&&!local(s)))return parseMountainOptics(s,raw.trim().toLowerCase());
   if(!local(s)&&s.room!=='tower_eastern_foothills'&&s.room!==SOUTHERN_FOOTHILLS&&s.room!==RANCH_FOOTHILLS&&!towerOutlooks.includes(s.room))return null;
   const text=raw.trim().toLowerCase();
   const lens=parseMountainOptics(s,text);
@@ -209,7 +209,7 @@ export const SOUTH_DESERT_ROOMS={
       const leavePavement=enterSouthernDesert(SOUTHWEST_ROAD);
       return {n:leavePavement,ne:{to:flank,walkTurns:20},e:westernHighwayDesertEntrance,se:westernHighwayDesertEntrance,s:westernHighwayDesertEntrance,sw:{to:DESERT_CROSSROADS,walkTurns:20},w:leavePavement,nw:leavePavement};
     },
-    events:[...landscape(SOUTHWEST_ROAD,highwayView,{ne:seeTower,sw:seeSouthwest}),
+    events:[...mountainOpticsEvents(SOUTHWEST_ROAD),...landscape(SOUTHWEST_ROAD,highwayView,{ne:seeTower,sw:seeSouthwest}),
       observation('southwest_highway_pavement',[...roadNames.general,...roadNames.paved,...roadNames.southwest],southwestRoadView),
       observation('southwest_highway_lines',lines,instrumentLinesView),
       observation('southwest_highway_trail',['trail'],highwayView)],
