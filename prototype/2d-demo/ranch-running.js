@@ -28,6 +28,10 @@ const trails = [
   ['north_reservoir','under_windmill'], ['south_reservoir','under_windmill'],
   ['se_ranch','highway_eastern_desert'], ['nw_ranch','highway_eastern_desert'],
   ['nw_ranch',RANCH_FOOTHILLS], ['ne_ranch',RANCH_FOOTHILLS],
+  // The fixed tower-side approaches cost 20 moves out and 30 back.
+  // Branching exits still check their own source-dependent canRun flag.
+  ['shallow_crater',RANCH_FOOTHILLS], ['east_of_tower',RANCH_FOOTHILLS],
+  ['ne_of_tower',RANCH_FOOTHILLS],
   ['north_reservoir',RANCH_FOOTHILLS], ['under_windmill',RANCH_FOOTHILLS],
   ['southern_dirt_road',SOUTHERN_FOOTHILLS], ['highway_eastern_desert',SOUTHERN_FOOTHILLS],
   ['southern_dirt_road','highway_eastern_desert'],

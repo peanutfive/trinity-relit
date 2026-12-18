@@ -4,8 +4,43 @@ import {createPrologueSession} from '../engine-adapter.js';
 import {setShadowSymbol} from '../islet-shadow.js';
 import {desertClockView} from '../desert-clock.js';
 import {roadrunnerView} from '../roadrunner-story.js';
+import {canRunRanchDirection} from '../ranch-running.js';
 
 const ridge='ranch_foothills', east='east_of_tower',crater='shallow_crater';
+
+test('塔区七个入口可赶路，读档后固定返程各回原路，反向耗时多十拍',async()=>{
+  const g=await tower(),start=g.serialize();
+  for(const [dir,origin,approaches,returns] of [
+    ['e',east,['ne','e','se'],['sw','w','nw']],
+    ['se',crater,['e','ne'],['sw','w']],
+    ['ne','ne_of_tower',['e','se'],['w','nw']],
+  ]){
+    await g.deserialize(start);
+    await walk(g,'run '+dir,origin,10);
+    const atRoad=g.serialize();
+    for(const heading of approaches)for(const pace of ['run ','walk ']){
+      await g.deserialize(atRoad);
+      const cost=pace==='run '?10:20;
+      await walk(g,pace+heading,ridge,cost);
+      const arrival=g.serialize();
+      for(const back of returns){
+        await g.deserialize(arrival);
+        assert.ok(canRunRanchDirection(g.state,g.currentRoom(),back));
+        await walk(g,pace+back,origin,cost+10);
+      }
+    }
+  }
+});
+
+test('旧浅坑东路通向旧沙地，不能套用北麓赶路规则',async()=>{
+  const g=await tower();
+  await walk(g,'run se',crater,10);
+  const saved=g.serialize();
+  delete saved.state.counters.crater_west_route;
+  await g.deserialize(saved);
+  assert.equal(canRunRanchDirection(g.state,g.currentRoom(),'e'),false);
+  assert.equal(canRunRanchDirection(g.state,g.currentRoom(),'ne'),true);
+});
 async function tower() {
   const game=createPrologueSession();
   await game.transitionChapter({to:'islet',roomCandidates:['islet']});
