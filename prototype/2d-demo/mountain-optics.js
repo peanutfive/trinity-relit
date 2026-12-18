@@ -16,7 +16,10 @@ export const HIGHWAY_FOCUS=Object.freeze({mountains:10,tower:18,road:FORK_FOCUS[
 // isn't the dirt road farther south. The two paved-road views do match.
 const northwest={mountains:10,tower:18,road:FORK_FOCUS.road,lines:FORK_FOCUS.lines};
 const southwest={...northwest,road:75};
+const westernFlat={tower:18,mountains:10,path:78};
 export const WEST_FOCUS={
+  highway_western_desert:westernFlat,
+  junction_western_desert:westernFlat,
   west_of_tower:{mountains:10,tower:18,framework:72,barrel:73,trail:74},
   nw_of_tower:{...northwest,trail:74},
   tower_nw_road:northwest,
@@ -54,10 +57,10 @@ export function trailFocus(room,target){
   if(room===fork)return FORK_FOCUS[target];
   return (onHighway(room)?HIGHWAY_FOCUS:TRAIL_FOCUS)[target];
 }
-const labels={mountains:'远山',foothills:'山麓',road:'土路',tower:'远塔',trail:'土路','dirt road':'土路','south road':'南北公路',lines:'线缆'};
+const labels={mountains:'远山',foothills:'山麓',road:'土路',tower:'远塔',trail:'土路',path:'小径','dirt road':'土路','south road':'南北公路',lines:'线缆'};
 const dirt='southern_dirt_road';
 export const roadside=room=>room===fork||room===dirt||onHighway(room);
-const closeGround=room=>roadside(room)||room===base||room===landing||room==='tower_crossroads_highway';
+const closeGround=room=>roadside(room)||room===base||room===landing||room==='tower_crossroads_highway'||WEST_FOCUS[room]===westernFlat;
 const ridges=new Set(['southern_foothills','ranch_foothills','tower_eastern_foothills']);
 const flats=new Set(['highway_eastern_desert','southern_dirt_road']);
 // Only horizon subjects are reachable here. Don't enable the dirt trail's
@@ -106,10 +109,12 @@ export function parseMountainOptics(s,input,roads){
         return {type:'simple',verb:'mountain_focus',noun:'dirt road'};
       if(['lines','线缆'].includes(name))return {type:'simple',verb:'mountain_focus',noun:'lines'};
     }
-    if(s.room==='tower_crossroads_highway'){
+    if(s.room==='tower_crossroads_highway'||west===westernFlat){
       if(['ground','地面','脚下'].includes(match[1]))return {type:'simple',verb:'mountain_focus',noun:'ground'};
-      const noun=missingBendSubjects.get(match[1]);
-      if(noun)return {type:'simple',verb:'mountain_focus',noun};
+      if(west===westernFlat&&['path','trail','road','小径','路','道路'].includes(match[1]))
+        return {type:'simple',verb:'mountain_focus',noun:'path'};
+      const noun=missingRoadSubjects.get(match[1]);
+      if(noun&&!(noun==='paved road'&&west.road))return {type:'simple',verb:'mountain_focus',noun};
     }
     const road=roadSubjects[west.road];
     const subject=road?.includes(match[1])?'road':westNames.get(match[1]);
@@ -173,12 +178,13 @@ const westNames=new Map([
   ['lines',['lines','instrument lines','线缆','仪器线缆']],
 ].flatMap(([key,names])=>names.map(name=>[name,key])));
 
-const bendNames={
+const missingNames={
+  'paved road':'铺面公路',
   'southeast road':'东南公路','southwest road':'西南公路','northwest road':'西北公路',
   'dirt road':'土路','dirt trail':'土径',lines:'线缆','instrument lines':'仪器线缆',
   'south road':'南面的公路',poles:'矮杆',foothills:'山麓',sand:'沙子',canyon:'峡谷',
 };
-const missingBendSubjects=new Map(Object.entries(bendNames).flatMap(([en,cn])=>[[en,en],[cn,en]]));
+const missingRoadSubjects=new Map(Object.entries(missingNames).flatMap(([en,cn])=>[[en,en],[cn,en]]));
 
 export function missingMountainOptics(s,cmd){
   if(cmd?.verb!=='mountain_focus')return null;
@@ -188,8 +194,8 @@ export function missingMountainOptics(s,cmd){
     if(!bird.rubyOnBox&&!(bird.visible&&bird.rubyInBeak))return "You can't see any ruby here.\n\n这里看不到红宝石。";
   }
   if(cmd.noun==='north road'&&present)return "You can't see any north road here.\n\n这里看不到北路。";
-  if(present&&s.room==='tower_crossroads_highway'&&Object.hasOwn(bendNames,cmd.noun))
-    return "You can't see any "+cmd.noun+" here.\n\n这里看不到"+bendNames[cmd.noun]+"。";
+  if(present&&(s.room==='tower_crossroads_highway'||WEST_FOCUS[s.room]===westernFlat)&&Object.hasOwn(missingNames,cmd.noun))
+    return "You can't see any "+cmd.noun+" here.\n\n这里看不到"+missingNames[cmd.noun]+"。";
   if(present&&cmd.noun==='lines'&&!targets(s.room).includes('lines'))return "You can't see any lines here.\n\n这里看不到线缆。";
   if(present&&cmd.noun==='dirt road'&&s.room==='tower_southwest_desert')return "You can't see any dirt road here.\n\n这里看不到土路。";
   if(!targets(s.room).includes(cmd.noun)&&!(closeGround(s.room)&&cmd.noun==='ground')){
@@ -225,7 +231,7 @@ export function mountainOpticsEvents(room){
       const cn=changed?'你把望远镜对准'+name+'，调好焦距。':'';
       if(target==='searchlight')reply(en+'The searchlight appears very bright.\n\n'+cn+'探照灯看起来格外刺眼。');
       else if(target==='lines'||target==='ropes')reply(en+'They appear much closer now.\n\n'+cn+name+'仿佛一下子近了许多。');
-      else if(nearName||road||['road','trail','dirt road'].includes(target))reply(en+'It appears much closer now.\n\n'+cn+name+'仿佛一下子近了许多。');
+      else if(nearName||road||['road','trail','dirt road','path'].includes(target))reply(en+'It appears much closer now.\n\n'+cn+name+'仿佛一下子近了许多。');
       else if(target==='tower')eng.print(en+'Peering closely, you can see that the searchlight is still shining on the tower.\n\n'+cn+'仔细望去，探照灯仍照在塔身上。');
       else eng.print(en+'Peering closely, you can see that the '+target+' are barren and featureless.\n\n'+cn+'仔细望去，'+name+'一片荒芜，看不出有什么特别之处。');
     },text:'',

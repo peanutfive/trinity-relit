@@ -77,6 +77,42 @@ test('塔西的土路保焦至塔西北，铺面公路、仪器线缆和远景�
   }
 });
 
+test('西侧两处荒地可以观察小径，远景、脚下和不可见的铺面路分别计时',async()=>{
+  for(const [room,path] of [['highway_western_desert',['run sw']],
+    ['junction_western_desert',['run w','run w','se','run s']]]){
+    const game=await retrieveGlasses();
+    for(const cmd of ['nw','n','run w','run nw','run w',...path])await game.processInput(cmd);
+    assert.equal(game.state.room,room);
+    const sights=getHotspots(game.state,{heldItem:'binoculars'});
+    assert.equal(pointerTarget(sights,{x:204,y:195}).id,room+':path');
+    assert.equal(pointerTarget(sights,{x:306,y:211}).id,room+':gravel');
+    assert.equal(action(game,'path',null),'examine path');
+    const start=game.serialize(),lines=[];
+    game.ui.text=line=>lines.push(line);
+    await go(game,action(game,'path',null),room,1);
+    assert.ok(lines[0].includes(game.currentRoom().desc(game.state).split('\n')[0]));
+    for(const noun of ['tower','mountains','path']){
+      const copy=await restore(start);
+      await focus(copy,noun);
+      await copy.deserialize(copy.serialize());
+      await focus(copy,noun,false);
+    }
+    await focus(game,'path');
+    for(const name of ['road','trail','小径']){
+      const text=name==='小径'?'用望远镜看小径':'look at '+name+' through binoculars';
+      assert.equal(game.parser.parse(text).noun,'path');
+    }
+    const log=[];game.ui.text=line=>log.push(line);
+    await go(game,action(game,'gravel'),room,1);
+    assert.match(log[0],/这么近/);
+    for(const missing of ['lines','paved road','dirt road','dirt trail','south road','foothills','sand']){
+      await go(game,'look at '+missing+' through binoculars',room,0);
+      assert.ok(log.at(-1).includes("can't see any "+missing));
+    }
+    assert.equal(game.state.cnt('binoculars_shore_target'),78);
+  }
+});
+
 test('塔西北能点中线缆，裸眼观察和镜中观察分开',async()=>{
   const game=await depart('nw'),lines=[];
   const o=pointerTarget(getHotspots(game.state),{x:94,y:142});

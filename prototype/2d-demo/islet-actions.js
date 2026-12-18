@@ -60,7 +60,7 @@ export function getIsletHotspots(state,options={}) {
   if (!layout) return [];
   if(layout.cabin)return [...cabinHotspots(state,layout),...groundItems(state,layout.looseAnchor,['wallet'])];
   const objects = [];
-  const lensGround=room==='tower_crossroads_highway'&&mountainOpticsCommand(state,'ground',options.heldItem);
+  const lensGround=layout.gravel&&mountainOpticsCommand(state,'ground',options.heldItem);
   if(usesTrailGround(room)||lensGround){
     const id=room+':gravel';
     const gather=options.observed?.has(id)&&state.roomItems().length>0;

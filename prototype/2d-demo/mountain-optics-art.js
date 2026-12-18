@@ -97,7 +97,47 @@ function drawJunctionLines(c){
   c.restore();
 }
 
+// Fixed surface detail never consumes the random draw that selects an exit.
+const grains=Array.from({length:94},(_,i)=>{
+  const x=i*41%103-51,edge=i%3!==0;
+  const width=5-x*.021+Math.sin(x*.14)*1.35;
+  const y=Math.sin(i*21.2)*(edge?width+1.4:width*.7);
+  return {x,y,edge,size:.28+Math.abs(Math.sin(i*13.5))*.84};
+});
+function paintGravel(c,rocky){
+  for(let i=-8;i<=8;i++){
+    const y=1.6*Math.sin(i*4.3);
+    const x=i*5.6,w=5.3-i*.24+Math.cos(i*.82);
+    c.save();c.translate(x,y);c.scale(14,w*1.45);
+    const wash=c.createRadialGradient(0,0,.18,0,0,1);
+    wash.addColorStop(0,rocky?'#ebc39d3d':'#dbb48938');wash.addColorStop(1,'#edc99d00');
+    c.globalAlpha=1-(i/9)**2;c.fillStyle=wash;c.fillRect(-1,-1,2,2);
+    c.restore();
+  }
+  for(const {x,y,edge,size} of grains){
+    c.globalAlpha=(edge ? .48 : .21)*(1-Math.abs(x)/52);
+    c.fillStyle='#573e39';c.fillRect(x,y,size*1.56,size*.7);
+    c.fillStyle='#ffdfaf';c.fillRect(x+size*.42,y-size*.34,size,size*.37);
+  }
+}
+
+const paths=new Map();
+function drawWornPath(c,room){
+  const rocky=room==='junction_western_desert';
+  c.save();c.translate(204,195);c.rotate(rocky ? .32 : -.34);
+  if(typeof OffscreenCanvas==='function'){
+    if(!paths.has(room)){
+      const tile=new OffscreenCanvas(480,112),brush=tile.getContext('2d');
+      brush.scale(4,4);brush.translate(60,14);paintGravel(brush,rocky);
+      paths.set(room,tile);
+    }
+    c.drawImage(paths.get(room),-60,-14,120,28);
+  }else paintGravel(c,rocky);
+  c.restore();
+}
+
 export function drawHighwayDetails(c,room,target){
+  if(views[room]?.path&&(!target||target==='path'))drawWornPath(c,room);
   if(room==='nw_of_tower'&&(!target||target==='lines'))drawJunctionLines(c);
   if(views[room]?.poles&&(!target||target==='lines'))drawPoles(c,room);
   if(target&&target!=='tower')return;
@@ -151,6 +191,10 @@ export function drawHighwayDetails(c,room,target){
 }
 
 const views = {
+  highway_western_desert:{tower:[354.5,98],truss:[354.5,103,1.36,1.48],towerZoom:8.5,
+    mountains:[428,99],path:[204,195]},
+  junction_western_desert:{tower:[283.5,101.5],truss:[283.5,107.7,2,1.78],towerZoom:8,
+    mountains:[410,101],path:[204,195]},
   tower_crossroads_highway:{tower:[291.1,102],truss:[291.1,108.6,2.38,1.84],towerZoom:7.2,
     mountains:[407,101],road:[273,201]},
   tower_desert_crossroads:{tower:[428,64],truss:[428,68,1.15,1.17],towerZoom:9,mountains:[322,69],
@@ -205,7 +249,7 @@ export function mountainLensMotion(before,after,command) {
     zoomTravel:detail?.zoomTravel??.4,
     focusAt:detail?.focusAt??view[target], zoom:detail?detail.zoom:before.room==='base_of_tower'
       ?({tower:3.1,ropes:4.2,lines:4.4,ladder:3.8,box:7,padlock:23,ruby:16})[target]
-      :({mountains:4.6,foothills:3.8,road:3.2,'dirt road':3.2,tower:view.towerZoom??7.6,trail:3.4,
+      :({mountains:4.6,foothills:3.8,road:3.2,'dirt road':3.2,tower:view.towerZoom??7.6,trail:3.4,path:3.5,
         'south road':3.1,'southeast road':3.1,'southwest road':3.1,lines:5.8,ropes:3.2,searchlight:2.7})[target],
     duration:2.25, still:retained || after.visual.effects === false,
   };

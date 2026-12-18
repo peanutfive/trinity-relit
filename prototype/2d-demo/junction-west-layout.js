@@ -1,7 +1,7 @@
 export const JUNCTION_WEST_LAYOUT={
   junction_western_desert:{
     chapter:'desert',objectId:132,image:'./assets/desert-junction-west-v1.webp',
-    spawn:[235,178],looseAnchor:[245,188],
+    spawn:[235,178],looseAnchor:[245,188],gravel:[306,211],
     walkablePolygons:[[[0,109],[480,109],[480,288],[0,288]]],
     blockedPolygons:[
       // Feet may pass behind the boulders or around their apron of loose rock.
@@ -41,6 +41,7 @@ export const JUNCTION_WEST_LAYOUT={
       tower_desert_crossroads:{x:224,y:153,face:'down',entrance:'n'},
     },
     lookouts:{
+      path:{label:'小径',approach:[207,207],closeReach:11,points:[[175,182],[197,186],[235,200],[239,211],[206,202],[179,193]]},
       tower:{approach:[282,142],points:[[281,95],[286,95],[286,99],[288,107],[279,107],[282,99]]},
       mountains:{approach:[386,142],points:[[309,105],[329,102],[345,102],[366,99],
         [379,96],[394,98],[411,95],[424,94],[437,95],[450,92],[463,93],[479,91],[479,108],[309,108]]},

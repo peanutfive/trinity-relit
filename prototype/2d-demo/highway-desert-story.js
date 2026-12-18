@@ -28,7 +28,7 @@ export function highwayDesertEvents(id,towerDirection,horizonEvents){
       ...(towerDirection?[{id:id+'_look_tower',match:{verb:['southern_look_direction'],noun:[towerDirection]},text:'You see the tower that way.\n\n朝那个方向能望见高塔。'}]:[]),
       {id:id+'_look_desert',match:{verb:['southern_look_direction']},text:'You see the desert that way.\n\n往那边看去，是一片荒漠。'},
       {id:id+'_horizon',match:{verb:['examine'],noun:['horizon','地平线']},text:"Little can be seen from where you're standing.\n\n从你站的地方望去，看不清多少东西。"},
-      {id:id+'_ground',match:{verb:['examine'],noun:['desert','road','trail','荒地','沙漠','路','公路','小径']},act(s,e){e.describeRoom();},text:''}];
+      {id:id+'_ground',match:{verb:['examine'],noun:['desert','road','path','trail','荒地','沙漠','路','公路','小径']},act(s,e){e.describeRoom();},text:''}];
 }
 
 function mixedHighwayRoute(candidates,origin){

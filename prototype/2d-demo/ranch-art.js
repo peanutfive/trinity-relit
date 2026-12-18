@@ -450,7 +450,7 @@ export function drawRanchMotion(c,m,t,state,paint) {
           if(state.itemLoc.ruby===TOWER_RUBY_BOX)drawRoadrunnerRuby(c,{x:190,y:161,groundY:161},propImage);
         }
         c.restore();
-      }else if(m.target==='tower'||m.target==='lines'){
+      }else if(m.target==='tower'||m.target==='lines'||m.target==='path'){
         c.save();c.translate(-cx,-cy);drawHighwayDetails(c,m.from,m.target);c.restore();
       }
       if(roomWindows[m.from]){
