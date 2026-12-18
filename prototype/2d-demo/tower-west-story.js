@@ -52,7 +52,10 @@ const trudge='You trudge for several minutes.\n\n你在沙地里跋涉了几分�
 const easternRefusals=['n','ne','nw'];
 const easternOrigins=[null,outerRoad,road,northwest,northTower,northeastTower];
 const easternOriginCounter='eastern_desert_origin';
-export const easternDesertOrigin=s=>easternOrigins[s.counters?.[easternOriginCounter]]??null;
+export function easternDesertOrigin(s){
+  const origin=s.counters?.[easternOriginCounter];
+  return Number.isInteger(origin)?easternOrigins[origin]??null:null;
+}
 function enterEasternDesert(from){
   const origin=Math.max(0,easternOrigins.indexOf(from));
   const text=[northTower,northeastTower].includes(from)?towerWalkText:from===EASTERN_FOOTHILLS?sandWalk:trudge;
@@ -72,7 +75,7 @@ function easternExits(s){
     w:from===outerRoad||from===road?{...sandRoute([from]),walkTurns:30}
       :{...sandRoute([outerRoad,NORTHERN_DESERT]),walkTurns:30,act:clearNorthRoadOnArrival},
   };
-  for(const dir of easternRefusals)exits[dir]={to:EASTERN_DESERT,when:()=>false,fail:tracklessDesertRefusal};
+  for(const dir of easternRefusals)exits[dir]={to:EASTERN_DESERT,when:()=>false,canRun:true,fail:tracklessDesertRefusal};
   return exits;
 }
 function northernExits(s){

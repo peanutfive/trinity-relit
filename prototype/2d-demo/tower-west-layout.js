@@ -79,7 +79,7 @@ export const TOWER_WEST_LAYOUT = {
       north_of_tower:{x:413,y:146,face:'left',entrance:'e'},
       tower_southwest_desert:{x:62,y:195,face:'right',entrance:'sw'},
       tower_eastern_desert:{x:228,y:143,face:'down',entrance:'n',byDirection:{
-        sw:{x:255,y:139,face:'down',entrance:'ne'},
+        sw:{x:266,y:135,face:'down',entrance:'ne'},
       }},
       west_of_tower:{x:175,y:239,face:'up',entrance:'s'},
       base_of_tower:{x:407,y:212,face:'left',entrance:'se'},
@@ -116,7 +116,7 @@ export const TOWER_WEST_LAYOUT = {
       tower_southwest_desert:{x:252,y:234,face:'up',entrance:'s'},
       tower_eastern_desert:{x:309,y:146,face:'down',entrance:'n',byDirection:{
         sw:{x:355,y:138,face:'down',entrance:'ne'},
-        w:{x:414,y:116,face:'left',entrance:'e'},
+        w:{x:428,y:121,face:'left',entrance:'e'},
       }},
     },
     lookouts:{
