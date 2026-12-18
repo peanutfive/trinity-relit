@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {MOUNTAIN_FOCUS,TRAIL_FOCUS,FORK_FOCUS,HIGHWAY_FOCUS} from '../mountain-optics.js';
+import {MOUNTAIN_FOCUS,TRAIL_FOCUS,FORK_FOCUS,HIGHWAY_FOCUS,WEST_FOCUS} from '../mountain-optics.js';
 import {DESERT_ARRIVAL_LAYOUT} from '../desert-arrival-layout.js';
 import {pointInPolygon} from '../world.js';
 
@@ -16,14 +16,14 @@ function frame(m,t) {
   drawRanchMotion(canvas,m,t);
   return log;
 }
-const horizon=['north_of_tower','ne_of_tower','east_of_tower','tower_eastern_desert'];
+const horizon=['north_of_tower','ne_of_tower','east_of_tower','tower_eastern_desert','tower_southern_desert','tower_southwest_desert'];
 for(const room of [...horizon,'ranch_foothills','southern_foothills','tower_eastern_foothills','highway_eastern_desert','southern_dirt_road','tower_far_south_highway','tower_south_highway','south_of_tower']) {
   const layout=DESERT_ARRIVAL_LAYOUT[room];
   test(room+' 从实景取景，保留已调好的焦距和关闭动效设置',()=>{
     const before={room,chapter:'desert',turns:21,counters:{},flags:[],
       itemLoc:{binoculars:'inventory'},visual:{player:{x:192,y:208},effects:true}};
     const centers=[];
-    const subjects=horizon.includes(room)?{tower:18,mountains:10}
+    const subjects=horizon.includes(room)?WEST_FOCUS[room]??{tower:18,mountains:10}
       :['tower_south_highway','south_of_tower'].includes(room)?HIGHWAY_FOCUS:room==='tower_far_south_highway'?FORK_FOCUS:room==='southern_dirt_road'?TRAIL_FOCUS:MOUNTAIN_FOCUS;
     for(const [target,focus] of Object.entries(subjects)){
       const command='look at '+target+' through binoculars';
@@ -37,6 +37,9 @@ for(const room of [...horizon,'ranch_foothills','southern_foothills','tower_east
       assert.equal(motion.plateURL,layout.image);
       const first=frame(motion,0),last=frame(motion,1);
       assert.equal(first.some(call=>call[0]==='createLinearGradient'),target==='tower');
+      if(target==='tower'&&room.endsWith('_desert')){
+        assert.ok(first.filter(call=>call[0]==='lineTo').length>=30,'镜中应保留塔身钢架与梯子');
+      }
       assert.notDeepEqual(first,last);
       const draw=first.find(call=>call[0]==='drawImage');
       assert.ok(draw[1].url.endsWith(layout.image.slice(1)));

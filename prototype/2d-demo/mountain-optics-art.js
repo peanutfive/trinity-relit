@@ -105,8 +105,10 @@ export function drawHighwayDetails(c,room,target){
   if(room==='south_of_tower'){c.translate(240,103.6);c.scale(1.86,1.97);}
   else if(room==='tower_south_highway'){c.translate(156.6,103.4);c.scale(1,1.23);}
   else if(room==='tower_far_south_highway')c.translate(240,99.5);
-  else if(room==='east_of_tower')c.translate(71.6,113.2);
-  else if(room==='tower_eastern_desert')c.translate(164.5,87);
+  else if(views[room].truss){
+    const [x,foot,sx,sy]=views[room].truss;
+    c.translate(x,foot);c.scale(sx,sy);
+  }
   else c.translate(24.6,102.2);
   const beam=c.createLinearGradient(-19,0,0,-5);
   beam.addColorStop(0,'#ced8ed00');beam.addColorStop(.56,'#e4e7f530');beam.addColorStop(1,'#fff8dc8a');
@@ -118,7 +120,7 @@ export function drawHighwayDetails(c,room,target){
     c.beginPath();c.moveTo(-b,y);c.lineTo(b,y);c.lineTo(-t,y-1.4);c.moveTo(-b,y);c.lineTo(t,y-1.4);c.stroke();
   }
   c.beginPath();c.moveTo(-1.15,0);c.lineTo(-.51,-5.6);c.lineTo(.51,-5.6);c.lineTo(1.15,0);c.stroke();
-  if(room==='east_of_tower'||room==='tower_eastern_desert'){
+  if(views[room].truss){
     // At this distance the painted silhouette is only six pixels tall.
     // Separate the receding legs, ladder, guy wires and gallery in the lens.
     c.strokeStyle='#49435990';c.lineWidth=.065;
@@ -147,6 +149,8 @@ export function drawHighwayDetails(c,room,target){
 }
 
 const views = {
+  tower_southern_desert:{tower:[424,67.5],mountains:[335,69],'dirt road':[332,181],towerZoom:9,truss:[424,72,1.03,1.47]},
+  tower_southwest_desert:{tower:[326.65,79.85],mountains:[415,84],towerZoom:9,truss:[326.65,84.2,1.32,1.32]},
   sw_of_tower:{tower:[422,62],mountains:[355,67],trail:[216,131],road:[167,181],lines:[301,121],towerZoom:8,steelScale:.16,poles:true},
   tower_southwest_road:{tower:[430,68],mountains:[386,70],road:[188,187],lines:[278,129],towerZoom:8,steelScale:.15,poles:true},
   west_of_tower:{tower:[440,66],mountains:[67,65],trail:[176,231],towerZoom:6.7,steelScale:.22},
@@ -154,8 +158,8 @@ const views = {
   tower_nw_road:{tower:[370.5,79],mountains:[424,82],road:[173,168],lines:[237,125],towerZoom:8,steelScale:.13},
   north_of_tower:{tower:[265,89],mountains:[40,92],towerZoom:4.1,steelScale:-.47},
   ne_of_tower:{tower:[370,109],mountains:[44,132],towerZoom:2.05,steelScale:1},
-  east_of_tower:{tower:[71.6,110],mountains:[440,105],towerZoom:11},
-  tower_eastern_desert:{tower:[164.5,84],mountains:[428,80],towerZoom:11},
+  east_of_tower:{tower:[71.6,110],mountains:[440,105],towerZoom:11,truss:[71.6,113.2,1,1]},
+  tower_eastern_desert:{tower:[164.5,84],mountains:[428,80],towerZoom:11,truss:[164.5,87,1,1]},
   tower_landing:{ropes:[96,93],searchlight:[173,85]},
   base_of_tower:{tower:[90,77],ropes:[58,67],lines:[109,198],ladder:[118,91],
     box:[185,164],padlock:[182.7,165.6],ruby:[190,159.7]},
@@ -195,7 +199,7 @@ export function mountainLensMotion(before,after,command) {
     zoomTravel:detail?.zoomTravel??.4,
     focusAt:detail?.focusAt??view[target], zoom:detail?detail.zoom:before.room==='base_of_tower'
       ?({tower:3.1,ropes:4.2,lines:4.4,ladder:3.8,box:7,padlock:23,ruby:16})[target]
-      :({mountains:4.6,foothills:3.8,road:3.2,tower:view.towerZoom??7.6,trail:3.4,'south road':3.1,lines:5.8,ropes:3.2,searchlight:2.7})[target],
+      :({mountains:4.6,foothills:3.8,road:3.2,'dirt road':3.2,tower:view.towerZoom??7.6,trail:3.4,'south road':3.1,lines:5.8,ropes:3.2,searchlight:2.7})[target],
     duration:2.25, still:retained || after.visual.effects === false,
   };
 }

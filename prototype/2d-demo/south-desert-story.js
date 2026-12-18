@@ -200,7 +200,7 @@ export function freeSouthDesertObservation(s,cmd){
 export const SOUTH_DESERT_ROOMS={
   [SOUTHERN_DESERT]:{
     name:'Desert',cn:'南面荒地',desc:()=>sandView,exits:southernExits,
-    events:[...landscape(SOUTHERN_DESERT,sandView,{se:seeDirt}),
+    events:[...mountainOpticsEvents(SOUTHERN_DESERT),...landscape(SOUTHERN_DESERT,sandView,{se:seeDirt}),
       observation('southern_desert_dirt_road',[...roadNames.general,...roadNames.dirt],dirtSoutheast)],
   },
   [SOUTHWEST_ROAD]:{

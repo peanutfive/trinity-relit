@@ -19,7 +19,7 @@ async function depart(dir){
 }
 function action(game,spot,heldItem='binoculars'){
   const s=game.state,options={heldItem};
-  const o=getHotspots(s,options).find(o=>o.id===s.room+':'+spot);
+  const o=getHotspots(s,options).find(o=>o.id===s.room+':'+spot.replaceAll(' ','-'));
   return resolveInteraction(s,o,options);
 }
 async function focus(game,spot,refocus=true){
@@ -128,5 +128,35 @@ test('塔西南和下一段公路均能直接点线缆，裸眼不切焦',async(
     await go(g,action(g,'lines',null),g.state.room,1);
     assert.match(lines.join(''),/这些线缆看上去没什么特别/);
     assert.equal(g.state.cnt('binoculars_shore_target'),previous);
+  }
+});
+
+test('南面荒地土路和塔西小径单独调焦，西南荒漠没有同样的土路',async()=>{
+  const southern='tower_southern_desert',sand='tower_southwest_desert';
+  for(const [first,second,to] of [['w','sw',southern],['sw','w',southern],['sw','nw',sand],['w','w',sand]]){
+    const g=await depart(first);
+    await focus(g,'trail');
+    await go(g,'run '+second,to,10);
+    const save=g.serialize();
+    for(const noun of Object.keys(WEST_FOCUS[to])){
+      const copy=await restore(save);
+      if(noun==='dirt road'){
+        assert.equal(action(copy,noun,null),'examine dirt road');
+        assert.equal(copy.parser.parse('用望远镜看土路').noun,noun);
+        assert.equal(copy.parser.parse('look at road through binoculars').noun,noun);
+      }
+      const text=await focus(copy,noun);
+      if(noun==='dirt road')assert.match(text,/the dirt road/);
+      await copy.deserialize(copy.serialize());
+      await focus(copy,noun,false);
+    }
+    for(const missing of to===sand?['lines','dirt road']:['lines']){
+      const lines=[];
+      g.ui.text=text=>lines.push(text);
+      await go(g,'look at '+missing+' through binoculars',to,0);
+      assert.ok(lines[0].includes("can't see any "+missing));
+      assert.equal(g.state.cnt('binoculars_shore_target'),74);
+      assert.ok(!getHotspots(g.state,{heldItem:'binoculars'}).some(o=>o.id===to+':'+missing.replace(' ','-')));
+    }
   }
 });
