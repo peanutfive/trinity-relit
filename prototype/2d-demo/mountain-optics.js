@@ -34,8 +34,12 @@ export const roadside=room=>room===fork||room===dirt||onHighway(room);
 const closeGround=room=>roadside(room)||room===base||room===landing;
 const ridges=new Set(['southern_foothills','ranch_foothills','tower_eastern_foothills']);
 const flats=new Set(['highway_eastern_desert','southern_dirt_road']);
+// Only horizon subjects are reachable here. Don't enable the dirt trail's
+// ground actions or its dropped-item layout on these open flats.
+const horizon=new Set(['north_of_tower','ne_of_tower','east_of_tower','tower_eastern_desert']);
 export const usesTrailGround=room=>ridges.has(room)||flats.has(room)||roadside(room);
 function targets(room){
+  if(horizon.has(room))return ['mountains','tower'];
   if(room===base)return Object.keys(frameFocus);
   if(room===landing)return Object.keys(landingFocus);
   if(onHighway(room))return Object.keys(HIGHWAY_FOCUS);
@@ -52,7 +56,7 @@ export function mountainOpticsCommand(s,noun,held){
 }
 
 export function parseMountainOptics(s,input){
-  if(!usesTrailGround(s.room)&&s.room!==base&&s.room!==landing)return null;
+  if(!usesTrailGround(s.room)&&!horizon.has(s.room)&&s.room!==base&&s.room!==landing)return null;
   if(closeGround(s.room)){
     const t=input.replace(/\bthe /g,'');
     if(s.room===fork||s.room===dirt){
@@ -92,10 +96,11 @@ export function parseMountainOptics(s,input){
       if(noun==='north road')return focus('north road');
     }
   }
-  const match=/^(?:look at|observe|examine) (?:the )?(mountains?|foothills?) (?:through|with) (?:the )?(?:pair of )?binoculars$/.exec(input)
-    ||/^look through (?:the )?(?:pair of )?binoculars at (?:the )?(mountains?|foothills?)$/.exec(input)
-    ||/^(?:用|透过)(?:双筒)?望远镜(?:观察|看)(远山|山脊|群山|山脉|山麓|山脚)$/.exec(input);
+  const match=/^(?:look at|observe|examine) (?:the )?(mountains?|foothills?|(?:distant )?tower) (?:through|with) (?:the )?(?:pair of )?binoculars$/.exec(input)
+    ||/^look through (?:the )?(?:pair of )?binoculars at (?:the )?(mountains?|foothills?|(?:distant )?tower)$/.exec(input)
+    ||/^(?:用|透过)(?:双筒)?望远镜(?:观察|看)(远山|山脊|群山|山脉|山麓|山脚|远塔|高塔|钢塔|塔)$/.exec(input);
   if(!match)return null;
+  if(/(?:tower|塔)$/.test(match[1]))return horizon.has(s.room)?{type:'simple',verb:'mountain_focus',noun:'tower'}:null;
   const noun=/^(?:foothills?|山麓|山脚)$/.test(match[1])?'foothills':'mountains';
   return {type:'simple',verb:'mountain_focus',noun};
 }
