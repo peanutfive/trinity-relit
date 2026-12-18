@@ -151,6 +151,8 @@ export function drawHighwayDetails(c,room,target){
 }
 
 const views = {
+  tower_crossroads_highway:{tower:[291.1,102],truss:[291.1,108.6,2.38,1.84],towerZoom:7.2,
+    mountains:[407,101],road:[273,201]},
   tower_desert_crossroads:{tower:[428,64],truss:[428,68,1.15,1.17],towerZoom:9,mountains:[322,69],
     'dirt road':[146,119],'southwest road':[132,179],'southeast road':[319,171],lines:[302,102],poles:true},
   tower_southern_desert:{tower:[424,67.5],mountains:[335,69],'dirt road':[332,181],towerZoom:9,truss:[424,72,1.03,1.47]},

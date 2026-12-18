@@ -156,6 +156,49 @@ test('西南公路到十字路口仍认得同一段铺面、线缆和远处地�
   }
 });
 
+const bend='tower_crossroads_highway';
+test('从十字路口向东南看同一座塔与山仍保焦，抵达铺面路要重新调焦',async()=>{
+  const g=await fromSouth();
+  await go(g,'run w',southern,10);
+  await go(g,'se',crossing,1);
+  const save=g.serialize();
+  for(const target of ['southeast road','mountains','tower']){
+    const copy=await restore(save);
+    await focus(copy,target);
+    await go(copy,'run se',bend,10);
+    await copy.deserialize(copy.serialize());
+    const newRoad=target==='southeast road';
+    const text=await focus(copy,newRoad?'road':target,newRoad);
+    if(newRoad){
+      assert.match(text,/the paved road/);
+      await focus(copy,'road',false);
+      assert.equal(copy.state.cnt('binoculars_shore_target'),77);
+    }
+  }
+});
+
+test('南部岔口西北行时切换路面焦点，无线缆时不耗时，脚下无法调焦仍用一拍',async()=>{
+  const game=await retrieveGlasses();
+  for(const cmd of ['nw','n','run w','run nw','run w','run s','run s'])await game.processInput(cmd);
+  assert.equal(game.state.room,'tower_far_south_highway');
+  await game.processInput('look at road through binoculars');
+  assert.equal(game.state.cnt('binoculars_shore_target'),62);
+  await go(game,'run nw',bend,10);
+  for(const noun of ['southeast road','northwest road','southwest road','south road','lines','instrument lines',
+    'poles','dirt road','dirt trail','foothills','canyon','sand']){
+    const lines=[];
+    game.ui.text=line=>lines.push(line);
+    await go(game,'look at '+noun+' through binoculars',bend,0);
+    assert.ok(lines[0].includes("can't see any "+noun));
+  }
+  assert.equal(game.state.cnt('binoculars_shore_target'),62);
+  await focus(game,'road');
+  assert.equal(action(game,'gravel'),'look at ground through binoculars');
+  await go(game,action(game,'gravel'),bend,1);
+  assert.equal(game.state.cnt('binoculars_shore_target'),77);
+  await focus(game,'road',false);
+});
+
 test('塔西南和下一段公路均能直接点线缆，裸眼不切焦',async()=>{
   const g=await depart('sw');
   // A click on the mountain approach ends on the nearest walkable grid

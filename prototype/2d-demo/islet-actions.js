@@ -60,10 +60,11 @@ export function getIsletHotspots(state,options={}) {
   if (!layout) return [];
   if(layout.cabin)return [...cabinHotspots(state,layout),...groundItems(state,layout.looseAnchor,['wallet'])];
   const objects = [];
-  if(usesTrailGround(room)){
+  const lensGround=room==='tower_crossroads_highway'&&mountainOpticsCommand(state,'ground',options.heldItem);
+  if(usesTrailGround(room)||lensGround){
     const id=room+':gravel';
     const gather=options.observed?.has(id)&&state.roomItems().length>0;
-    const close=roadside(room)&&options.heldItem==='binoculars'&&state.has('binoculars');
+    const close=lensGround||(roadside(room)&&options.heldItem==='binoculars'&&state.has('binoculars'));
     const label=close?'举镜看地面':gather?'拾起散物':'低头看';
     const [x,y]=layout.gravel??[153,223];
     objects.push({id,kind:'ridge_ground',x,y,radius:16,label:'砂砾地',

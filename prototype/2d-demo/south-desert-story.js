@@ -116,9 +116,10 @@ const quietGround=[...highwayFlats,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,RANCH_F
 const namedRoad=Object.values(roadNames).flat();
 
 export function parseSouthDesert(s,raw){
-  if(s.room==='base_of_tower'||s.room==='tower_landing'||(WEST_FOCUS[s.room]&&!local(s)))return parseMountainOptics(s,raw.trim().toLowerCase());
-  if(!local(s)&&s.room!=='tower_eastern_foothills'&&s.room!==SOUTHERN_FOOTHILLS&&s.room!==RANCH_FOOTHILLS&&!towerOutlooks.includes(s.room))return null;
   const text=raw.trim().toLowerCase();
+  if(!local(s)&&s.room!=='tower_eastern_foothills'&&s.room!==SOUTHERN_FOOTHILLS&&s.room!==RANCH_FOOTHILLS&&!towerOutlooks.includes(s.room)){
+    return s.room==='base_of_tower'||s.room==='tower_landing'||WEST_FOCUS[s.room]?parseMountainOptics(s,text):null;
+  }
   const lens=parseMountainOptics(s,text,s.room===DESERT_CROSSROADS?roadNames:null);
   if(lens)return lens;
   if(quietGround.includes(s.room)&&['listen','听听','倾听','听听四周'].includes(text)){

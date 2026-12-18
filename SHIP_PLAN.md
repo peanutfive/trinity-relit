@@ -919,8 +919,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T402 在西南荒漠重新辨认高塔。[双端实走](prototype/2d-demo/tools/browser-sand-lens.mjs)
 - [x] T403 从南面荒地到十字路口辨认三条路。
 - [x] T404 沿西南公路赶往十字路口观察。[双端实走](prototype/2d-demo/tools/browser-crossroads-lens.mjs)
-- [ ] T405 从十字路口东南行至铺面公路。
-- [ ] T406 从南部岔口西北行至同一段路。
+- [x] T405 从十字路口东南行至铺面公路。
+- [x] T406 从南部岔口西北行至同一段路。[双端实走](prototype/2d-demo/tools/browser-bend-lens.mjs)
+- [ ] T407 从塔南到公路西侧荒地。
+- [ ] T408 从十字路口南行至岔口西侧荒地。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

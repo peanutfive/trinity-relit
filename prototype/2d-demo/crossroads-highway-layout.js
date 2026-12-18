@@ -2,7 +2,7 @@
 export const CROSSROADS_HIGHWAY_LAYOUT={
   tower_crossroads_highway:{
     chapter:'desert',objectId:293,image:'./assets/desert-crossroads-highway-v1.webp',
-    spawn:[238,186],looseAnchor:[244,195],
+    spawn:[238,186],looseAnchor:[244,195],gravel:[209,211],
     walkablePolygons:[[[0,109],[480,109],[480,288],[0,288]]],
     blockedPolygons:[[[27,212],[37,204],[50,202],[67,208],[72,216],[56,222],[34,220]]],
     exitAnchors:{nw:[108,123],se:[426,271],n:[229,121],ne:[378,123],

@@ -61,6 +61,7 @@ const westLens=process.argv.includes('--west-lens');
 const southwestLens=process.argv.includes('--southwest-lens');
 const sandLens=process.argv.includes('--sand-lens');
 const crossroadsLens=process.argv.includes('--crossroads-lens');
+const bendLens=process.argv.includes('--bend-lens');
 const blockhouse=process.argv.includes('--blockhouse');
 const blockhouseRoad=process.argv.includes('--blockhouse-road');
 const blockhouseSouth=process.argv.includes('--blockhouse-south');
@@ -91,6 +92,7 @@ async function play(touch){
     :landingView?join(evidence,'t271t272-audit-first',device+'-shack-4.json')
     :sandCrossing?join(evidence,'t388-final',device+'-sand-from-north_of_tower.json')
     :caseView||towerRidge||eastHills||easternSandRun||horizonLens||westLens||southwestLens||sandLens?join(evidence,'t378-clear',device+'-direct-return.json')
+    :bendLens?join(evidence,'t404-final',device+'-crossing-from-dirt.json')
     :crossroadsLens?join(evidence,'t372-final',device+'-south-with-glass.json')
     :baseView?join(evidence,'t372-final',device+'-tower-with-glass.json')
     :southView?join(evidence,'t372-final',device+'-south-with-glass.json')
@@ -329,6 +331,12 @@ async function play(touch){
       const {playLandingView}=await import('./browser-landing-view.mjs');
       await playLandingView({page,touch,entry,load,checkpoint,point,until,state,shot,records,perform,tick,watch,menu,click,press,
         finishEnding,prop,road,clockShortcut,drain});
+      return;
+    }
+    if(bendLens){
+      const {playBendLens}=await import('./browser-bend-lens.mjs');
+      await playBendLens({page,touch,entry,load,checkpoint,point,until,state,shot,records,perform,tick,watch,menu,click,press,
+        southern:join(evidence,'t322-release',device+'-direct-at-fork.json'),focused:join(output,device+'-crossing-road-287.json')});
       return;
     }
     if(crossroadsLens){
