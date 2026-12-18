@@ -4,6 +4,8 @@ export const SOUTH_HIGHWAY_LAYOUT={
     chapter:'desert',objectId:382,image:'./assets/desert-south-highway-v1.webp',
     spawn:[166,180],looseAnchor:[174,194],
     walkablePolygons:[[[0,109],[480,109],[480,288],[0,288]]],
+    gravel:[307,200],
+    blockedPolygons:[[[230,137],[236,137],[236,141],[230,141]]],
     exitAnchors:{n:[154,117],ne:[350,121],e:[462,181],se:[394,261],
       s:[89,273],sw:[29,258],w:[16,176],nw:[65,122]},
     exitApproaches:{n:[0,-1],ne:[.8,-1],e:[1,0],se:[.8,1],
@@ -23,6 +25,7 @@ export const SOUTH_HIGHWAY_LAYOUT={
     },
     lookouts:{
       tower:{approach:[163,149],points:[[152,94],[160,94],[161,104],[151,104]]},
+      lines:{approach:[253,164],faceAt:[227,130],points:[[206,118],[212,117],[236,125],[236,140],[229,140],[208,130]]},
       mountains:{approach:[385,152],points:[[341,99],[370,92],[392,96],[444,92],[479,92],[479,105],[341,105]]},
       road:{approach:[146,230],points:[[136,216],[163,218],[166,242],[137,242]]},
     },

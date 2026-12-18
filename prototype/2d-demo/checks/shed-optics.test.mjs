@@ -165,6 +165,12 @@ test('带着钢钥匙北返，岔口存入口袋，南部公路取出，读档�
   const checkpoint=e.serialize();
   assert.match((await act(e,'drop steel key')).join(' '),/Dropped/);
   assert.equal(getHotspots(e.state).filter(o=>o.itemId===steelKey).length,1);
+  const older=e.serialize();
+  older.state.counters.steel_key_x_tower_south_highway=102;
+  older.state.counters.steel_key_y_tower_south_highway=224;
+  const legacy=await restore(older);
+  const key=getHotspots(legacy.state).find(o=>o.itemId===steelKey);
+  assert.deepEqual(key.drawAt,[102,224]);
   assert.match((await act(e,'take steel key')).join(' '),/Taken/);
   assert.equal(e.state.score,score+7);
   await e.processInput('run n');

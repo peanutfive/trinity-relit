@@ -8,7 +8,7 @@ import {canLowerGlasses} from './ranch-carry-story.js';
 import {waterCast,drawWaterCast} from './reservoir-cast.js';
 import {skinkCaptureView} from './skink-capture.js';
 import {drawNorthBankWindmill,drawShoreDetail} from './north-bank-art.js';
-import {drawDistantSearchlight} from './mountain-optics-art.js';
+import {drawHighwayDetails} from './mountain-optics-art.js';
 import {shoreChoices} from './reservoir-observation.js';
 import {millFootChoices,drawMillFoot} from './windmill-foot.js';
 import {millDeckChoices,drawLandingDetail} from './landing-glass.js';
@@ -1769,7 +1769,7 @@ function visibleRouteMarker() {
   // Tapping a route label commits a trip. Keep the skyline available for
   // inspection even when the player is standing at a neighbouring exit.
   const views=scenes[engine.state.room].lookouts;
-  for(const view of [views?.mountains,views?.foothills,views?.tower,views?.shelter,views?.jeeps,views?.ambient]){
+  for(const view of [views?.mountains,views?.foothills,views?.tower,views?.lines,views?.shelter,views?.jeeps,views?.ambient]){
     if(!view?.points?.length)continue;
     const xs=view.points.map(p=>p[0]),ys=view.points.map(p=>p[1]);
     obstacles.push({left:Math.min(...xs)-4,right:Math.max(...xs)+4,
@@ -1860,7 +1860,7 @@ function render() {
     drawShedEntrance(ctx,renderState,preferences.video.effects?clock:0,shedTurn);
     if(jeepStart!==null&&preferences.video.effects)drawPassingJeep(ctx,clock-jeepStart);
   }
-  if(renderState.chapter==='desert')drawDistantSearchlight(ctx,renderRoom);
+  if(renderState.chapter==='desert')drawHighwayDetails(ctx,renderRoom);
   if(renderRoom==='tower_landing')drawLanding(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='base_of_tower')drawFrame(ctx,preferences.video.effects?clock:0);
   // The beam travels from the horizon onto the deck, behind the traveller.

@@ -16,13 +16,13 @@ function frame(m,t) {
   drawRanchMotion(canvas,m,t);
   return log;
 }
-for(const room of ['ranch_foothills','southern_foothills','tower_eastern_foothills','highway_eastern_desert','southern_dirt_road','tower_far_south_highway','tower_south_highway']) {
+for(const room of ['ranch_foothills','southern_foothills','tower_eastern_foothills','highway_eastern_desert','southern_dirt_road','tower_far_south_highway','tower_south_highway','south_of_tower']) {
   const layout=DESERT_ARRIVAL_LAYOUT[room];
   test(room+' 从实景取景，保留已调好的焦距和关闭动效设置',()=>{
     const before={room,chapter:'desert',turns:21,counters:{},flags:[],
       itemLoc:{binoculars:'inventory'},visual:{player:{x:192,y:208},effects:true}};
     const centers=[];
-    const subjects=room==='tower_south_highway'?HIGHWAY_FOCUS:room==='tower_far_south_highway'?FORK_FOCUS:room==='southern_dirt_road'?TRAIL_FOCUS:MOUNTAIN_FOCUS;
+    const subjects=['tower_south_highway','south_of_tower'].includes(room)?HIGHWAY_FOCUS:room==='tower_far_south_highway'?FORK_FOCUS:room==='southern_dirt_road'?TRAIL_FOCUS:MOUNTAIN_FOCUS;
     for(const [target,focus] of Object.entries(subjects)){
       const command='look at '+target+' through binoculars';
       const after={...before,turns:22,counters:{binoculars_shore_target:focus}};

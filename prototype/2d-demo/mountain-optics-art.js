@@ -1,12 +1,54 @@
 import {trailFocus} from './mountain-optics.js';
 import {DESERT_ARRIVAL_LAYOUT} from './desert-arrival-layout.js';
 
-// Shared plate coordinates keep the lit side of the tower in place when
-// the traveller raises the binoculars. The light cuts through dusty air.
-export function drawDistantSearchlight(c,room){
+// On the last two stretches the posts recede towards the same vanishing
+// point as the tarmac. Keep the silhouettes and cables in the lens too.
+function drawPoles(c,room){
+  const [vx,vy]=room==='south_of_tower'?[240,104]:[156.6,104];
+  c.save();
+  c.translate(vx,vy);
+  let prev;
+  for(const depth of [.08,.11,.15,.21,.30,.45,.68,1]){
+    const x=depth*76, y=depth*35, top=y-depth*12;
+    c.globalAlpha=.25+.75*depth;
+    if(prev){
+      const [px,py]=prev;
+      c.strokeStyle='#3c3435';
+      c.lineWidth=.19+.26*depth;
+      for(const offset of [-1.35,1.35]){
+        c.beginPath();c.moveTo(px+offset*px/76,py);
+        c.quadraticCurveTo((px+x)/2+offset*depth,(py+top)/2+(x-px)*.17,x+offset*depth,top);
+        c.stroke();
+      }
+    }
+    c.save();c.translate(x,y);c.scale(depth,depth);
+    c.fillStyle='#362e334d';c.beginPath();c.ellipse(-2.4,.2,4,.83,-.1,0,Math.PI*2);c.fill();
+    c.fillStyle='#493c37';c.fillRect(-.72,-12.7,1.44,13);
+    c.fillStyle='#8f725b';c.fillRect(.1,-12.7,.5,12.5);
+    c.fillStyle='#d1a47788';c.fillRect(.43,-10.7,.14,4.3);c.fillRect(.28,-5.7,.16,3.8);
+    c.fillStyle='#2a242580';c.fillRect(-.52,-9.2,.18,6.4);c.fillRect(-.7,-11.3,1.25,.36);
+    for(const [offset,height] of [[-1,.28],[-.25,.52],[.38,.2],[.86,.39]]){
+      c.fillStyle=offset>0?'#97816b':'#61504a';
+      c.fillRect(offset-.42,-height,.85,height+.25);
+    }
+    c.fillStyle='#3d3736';c.fillRect(-2.2,-12,4.4,.73);
+    for(const offset of [-1.35,1.35]){
+      c.fillStyle='#514a43';c.fillRect(offset-.33,-12.75,.66,1);
+      c.fillStyle='#c2b294';c.fillRect(offset-.19,-12.8,.45,.32);
+    }
+    c.restore();
+    prev=[x,top];
+  }
+  c.restore();
+}
+
+export function drawHighwayDetails(c,room,target){
+  if(views[room]?.poles&&(!target||target==='lines'))drawPoles(c,room);
+  if(target&&target!=='tower')return;
   if(!views[room]?.tower)return;
   c.save();
-  if(room==='tower_south_highway'){c.translate(156.6,103.4);c.scale(1,1.23);}
+  if(room==='south_of_tower'){c.translate(240,103.6);c.scale(1.86,1.97);}
+  else if(room==='tower_south_highway'){c.translate(156.6,103.4);c.scale(1,1.23);}
   else if(room==='tower_far_south_highway')c.translate(240,99.5);
   else c.translate(24.6,102.2);
   const beam=c.createLinearGradient(-19,0,0,-5);
@@ -34,7 +76,8 @@ const views = {
   tower_eastern_foothills: {mountains:[412,60], foothills:[399,129]},
   highway_eastern_desert: {mountains:[433,99]},
   southern_dirt_road: {mountains:[437,98],road:[84,143],tower:[25,99]},
-  tower_south_highway:{tower:[156.6,99],mountains:[389,98],road:[146,230]},
+  south_of_tower:{tower:[240,97],mountains:[392,98],road:[281,229],lines:[310,130],poles:true},
+  tower_south_highway:{tower:[156.6,99],mountains:[389,98],road:[146,230],lines:[227,130],poles:true},
   tower_far_south_highway:{tower:[240,96],mountains:[391,94],road:[135,133],trail:[342,174],'south road':[274,220],lines:[318,132]},
 };
 

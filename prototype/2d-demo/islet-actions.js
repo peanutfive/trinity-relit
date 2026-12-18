@@ -1,5 +1,5 @@
 import { isletDoorView } from './islet-shadow.js';
-import {mountainOpticsCommand,usesTrailGround} from './mountain-optics.js';
+import {mountainOpticsCommand,usesTrailGround,roadside} from './mountain-optics.js';
 import {shelterLensCommand} from './shed-optics.js';
 import { groundItems, carriedItemActions } from './loose-items.js';
 import { ferryView } from './ferry-state.js';
@@ -63,10 +63,11 @@ export function getIsletHotspots(state,options={}) {
   if(usesTrailGround(room)){
     const id=room+':gravel';
     const gather=options.observed?.has(id)&&state.roomItems().length>0;
-    const close=['southern_dirt_road','tower_far_south_highway'].includes(room)&&options.heldItem==='binoculars'&&state.has('binoculars');
+    const close=roadside(room)&&options.heldItem==='binoculars'&&state.has('binoculars');
     const label=close?'举镜看地面':gather?'拾起散物':'低头看';
-    objects.push({id,kind:'ridge_ground',x:153,y:223,radius:16,label:'砂砾地',
-      pointerShape:{kind:'ellipse',x:153,y:223,rx:15,ry:9,priority:-1},
+    const [x,y]=layout.gravel??[153,223];
+    objects.push({id,kind:'ridge_ground',x,y,radius:16,label:'砂砾地',
+      pointerShape:{kind:'ellipse',x,y,rx:15,ry:9,priority:-1},
       physicalHint:label,actions:[action(label,close?'look at ground through binoculars':gather?'take all':'look down')]});
   }
   if (chapter === 'desert' && layout.lookouts) {

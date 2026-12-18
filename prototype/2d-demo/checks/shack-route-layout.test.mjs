@@ -45,8 +45,8 @@ test('西侧地标可从路上站定观察，点中远景和在出口行走不�
   for(const [id,marks] of Object.entries({
     north_of_tower:{tower:[265,90],mountains:[51,96]},
     east_of_tower:{tower:[72,110],mountains:[438,104]},
-    south_of_tower:{tower:[240,97],mountains:[448,98],road:[282,231]},
-    tower_south_highway:{tower:[156,99],mountains:[445,97],road:[149,229]},
+    south_of_tower:{tower:[240,97],mountains:[448,98],road:[282,231],lines:[316,130]},
+    tower_south_highway:{tower:[156,99],mountains:[445,97],road:[149,229],lines:[233,130]},
     tower_far_south_highway:{tower:[240,96],mountains:[452,94],road:[139,133],
       'south road':[275,223],trail:[344,174],lines:[294,130]},
     west_of_tower:{tower:[439,66],mountains:[54,65],trail:[177,231],framework:[118,87],barrel:[140,110]},

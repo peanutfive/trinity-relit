@@ -56,6 +56,9 @@ export function getHotspots(state,options={}) {
   }
   if(usesTrailGround(state.room))for(const o of placed){
     if(!o.itemId||!state.inRoom(o.itemId))continue;
+    // Older roadside saves already record some drops (watch, steel key)
+    // with item-specific coordinates. Don't replace them with a fallback.
+    if(o.drawAt&&!state.cnt('ranch_floor_'+state.room+'_'+o.itemId+'_x'))continue;
     const p=indoorFloorPoint(state,o.itemId,[220,215]);
     const wood=o.itemId==='splinter';
     Object.assign(o,p,{depthY:p.y,drawAt:[p.x,p.y],radius:15,
