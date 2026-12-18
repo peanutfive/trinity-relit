@@ -1,4 +1,4 @@
-import { birdGifts,carriedByRoadrunner,roadrunnerView } from './roadrunner-story.js';
+import { birdGifts,carriedByRoadrunner,roadrunnerView,wallBirdArea } from './roadrunner-story.js';
 import {nearbyDrop} from './ranch-floor-items.js';
 import { rememberPossessionDrop,positionPossessionDrop } from './loose-items.js';
 import {exitDistance as distanceToExit,findPath,isSegmentWalkable} from './world.js';
@@ -79,6 +79,9 @@ function settleNear(scene,player,hotspots,entrance=null){
     }
   }
   function clearance([x,y]){
+    // On the short turn beside the wall the traveller can stand only a
+    // few paces from the picture edge. Reserve the bird's entire tail.
+    if(scene.roomId==='desert_blockhouse'&&(x<19||x>461))return -100;
     // A scenery inspection point marks where the traveller can stand.
     // It is less important than the actual footprint of a loose object.
     const clearance=Math.min(40,exitDistance([x,y]),
@@ -115,7 +118,7 @@ function fetched(before,state){
 // F can be pressed on the exact footprint of the bird. After the exchange,
 // leave enough space to distinguish it from the traveller and the gifts.
 export function settleAfterExchange(before,state,scene,player,objects,showing=false){
-  if(before.room!==state.room||(state.chapter!=='ranch'&&state.room!=='base_of_tower'))return;
+  if(before.room!==state.room||(state.chapter!=='ranch'&&state.room!=='base_of_tower'&&!wallBirdArea(state)))return;
   if(!showing&&carriedByRoadrunner(before)===carriedByRoadrunner(state)&&!fetched(before,state))return;
   const bird=objects.find(o=>o.id===birdId);
   if(!bird)return;
@@ -184,7 +187,9 @@ export function recordCompanionArrival(before,state,scene,player,entrance,object
 }
 
 function deliveryPoint(player,scene,occupied,bird){
-  const clear=o=>o&&(Math.abs(o.x-player.x)>=12||o.y>player.y+8||o.y<player.y-43);
+  const clear=o=>o&&(Math.abs(o.x-player.x)>=12||o.y>player.y+8||o.y<player.y-43)
+    &&(scene.roomId!=='desert_blockhouse'||(
+      (o.x<39||o.x>212||o.y>=171)&&(!bird||Math.hypot(o.x-bird.x,o.y-bird.y)>=18)));
   const exitDistance=distanceToPassage(scene);
   // Leave room for the player to approach from either side without
   // brushing the neighbouring passage or clicking its route marker.
@@ -208,7 +213,7 @@ function deliveryPoint(player,scene,occupied,bird){
 export function rememberCompanionDrops(before,state,scene){
   if(state.room==='underwater')return;
   const requested=fetched(before,state),prior=carriedByRoadrunner(before);
-  if(requested||(prior&&state.inRoom(prior)&&(state.chapter==='ranch'||state.room==='base_of_tower'))){
+  if(requested||(prior&&state.inRoom(prior)&&(state.chapter==='ranch'||state.room==='base_of_tower'||wallBirdArea(state)))){
     // Re-fetching an object changes its position even though its room ID
     // stays the same. Reserve both footprints in this single command.
     const {player,hotspots}=before.visual;

@@ -927,8 +927,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T410 沿十字路口西南方向再次实走。[双端实走](prototype/2d-demo/tools/browser-late-blockhouse.mjs)
 - [x] T411 在碉堡外举镜查看建筑和探照灯。
 - [x] T412 从十字路口沿西南公路保焦至碉堡外。[双端实走](prototype/2d-demo/tools/browser-blockhouse-lens.mjs)
-- [ ] T413 在碉堡外把信用卡交给走鹃。
-- [ ] T414 带衔卡的走鹃绕墙到南面荒地。
+- [x] T413 在碉堡外把绷带交给走鹃。
+- [x] T414 带衔着绷带的走鹃绕墙到南面荒地。[双端实走](prototype/2d-demo/tools/browser-wall-cloth.mjs)
+- [ ] T415 沿西侧荒地核对碉堡广播的三种到达时间。
+- [ ] T416 走鹃还没跟上时从南面荒地重返碉堡。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

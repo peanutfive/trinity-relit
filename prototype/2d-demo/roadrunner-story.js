@@ -6,6 +6,10 @@ export const TOWER_RUBY_BOX = 'tower_ruby_box';
 const beak = 'roadrunner_beak';
 export const birdGifts=['ruby','bandage','credit_card'];
 export const towerGift=(s,id)=>s.room==='base_of_tower'&&(id==='ruby'||id==='bandage');
+// The bird stands on the ground after the keeper has called the dog
+// away. The one-step turn round the wall keeps the same exchange open.
+export const wallBirdArea=s=>(s.room==='desert_blockhouse'||s.room==='tower_southern_desert')&&!shepherdPresent(s);
+export const wallGift=(s,id)=>wallBirdArea(s)&&(id==='ruby'||id==='bandage');
 export const carriedByRoadrunner=s=>[...birdGifts,'dead_lemming'].find(id=>s.itemLoc?.[id]===beak);
 const version = 'roadrunner_story';
 const crossed = 'roadrunner_entered_white_door';
@@ -221,7 +225,7 @@ export function performRoadrunnerAction(s,e,action,cmd) {
         e.print('[Your score just went up by 1 point. The total is now '+s.score+' out of 100.]\n\n[你得了1分，现在共'+s.score+'分，满分100分。]');
       }
     } else if(source==='pocket') e.print('You take the ruby out of your pocket.\n\n你从口袋里取出红宝石。');
-    else if(s.chapter==='ranch'&&s.room!=='bedroom')e.print('You pick up the ruby.\n\n你拾起了红宝石。');
+    else if(wallBirdArea(s)||s.chapter==='ranch'&&s.room!=='bedroom')e.print('You pick up the ruby.\n\n你拾起了红宝石。');
     else e.print('Taken.\n\n你拿起了红宝石。');
     return;
   }

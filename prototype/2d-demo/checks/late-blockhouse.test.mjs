@@ -6,6 +6,8 @@ import {isBlocked} from '../world.js';
 import {desertClockView,DESERT_ENDING,shepherdPresent} from '../desert-clock.js';
 import {BLOCKHOUSE,DOG_ENDING} from '../blockhouse-story.js';
 import {getHotspots} from '../interaction-catalog.js';
+import {resolveInteraction} from '../interaction-intent.js';
+import {birdChoices} from '../ranch-bird-offer.js';
 import {roadrunnerView} from '../roadrunner-story.js';
 import {riverEndingResult,riverEndingLead} from '../river-ending-story.js';
 
@@ -79,6 +81,41 @@ test('晚到和晚归均移除狗、栖点与脚下碰撞，指定不存在的�
       assert.match(await act(end,cmd),/third flare.*flash/s);
       assert.ok(end.state.hasFlag(DESERT_ENDING)&&!end.state.hasFlag(DOG_ENDING));
       assert.equal(desertClockView(end.state).display,'5:29:45 am');
+    }
+  }
+});
+
+test('晚归后绷带与红宝石可由走鹃衔过墙角，口头索回和取回分开计时',async()=>{
+  for(const id of ['bandage','ruby']){
+    const {game}=await approach(118,true),s=game.state,score=s.score;
+    s.take(id);
+    const interact=(state,gift)=>resolveInteraction(state,getHotspots(state).find(o=>o.kind==='companion_bird'),{heldItem:gift});
+    const give=interact(s,id);
+    assert.equal(give,'give '+id+' to roadrunner');
+    assert.match(await act(game,give),/snatches/);
+    const snapshot=game.serialize();
+    for(const turnCorner of [false,true]){
+      const copy=await restore(snapshot),state=copy.state;
+      if(turnCorner)await act(copy,'nw');
+      assert.equal(state.itemAt(id),'roadrunner_beak');
+      assert.equal(interact(state),'examine roadrunner');
+      assert.match(await act(copy,interact(state)),/holding .* in its beak/);
+      const commands=birdChoices(state,'examine roadrunner').map(o=>o.command);
+      const take='take '+id+' from roadrunner',ask='ask roadrunner for '+id;
+      assert.ok(commands.includes(ask)&&commands.includes(take));
+      const direct=await restore(copy.serialize()),now=state.turns;
+      assert.match(await act(direct,take),/from the roadrunner/);
+      assert.equal(direct.state.turns,now+1);
+      assert.ok(direct.state.carrying(id));
+      assert.match(await act(copy,ask),/at your feet/);
+      assert.equal(state.turns,now);assert.ok(state.inRoom(id));
+      const loose=getHotspots(state).filter(o=>o.itemId===id);
+      assert.equal(loose.length,1);
+      assert.equal(resolveInteraction(state,loose[0]),'take '+id);
+      assert.match(await act(copy,'take '+id),/You pick up/);
+      assert.equal(state.turns,now+1);
+      assert.ok(state.carrying(id));assert.equal(state.score,score);
+      assert.equal(getHotspots(state).filter(o=>o.itemId===id).length,0);
     }
   }
 });

@@ -1,4 +1,4 @@
-import {birdGifts,towerGift} from './roadrunner-story.js';
+import {birdGifts,towerGift,wallGift} from './roadrunner-story.js';
 import {pipeCommand} from './kitchen-pipes.js';
 import {coconutToolCommand} from './coconut-controls.js';
 import {lanternSwitchCommand} from './lantern-story.js';
@@ -9,6 +9,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(!object)return null;
   const actions=object.actions||[],find=prefix=>actions.find(a=>a.command.startsWith(prefix))?.command;
   const seen=observed.has(object.id);
+  if(wallGift(state,object.itemId)&&state.inRoom(object.itemId))return find('take ');
   if(state.room==='desert_blockhouse'&&['ruby','bandage'].includes(heldItem)&&state.has(heldItem)){
     if(object.id==='desert_blockhouse:muzzle')return 'give '+heldItem+' to dog';
     if(object.kind==='companion_bird')return 'give '+heldItem+' to roadrunner';
@@ -51,10 +52,10 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.id==='south_bog:log')return seen?find('move log'):find('examine log');
   if(object.kind==='companion_bird'){
     const beakItem=object.visualOptions?.beakItem;
-    const gift=towerGift(state,heldItem)||heldItem==='dead_lemming'||(state.chapter==='ranch'&&birdGifts.includes(heldItem)) || ((state.room==='front_deck'||beakItem==='dead_lemming') && ['ruby','credit_card'].includes(heldItem));
+    const gift=towerGift(state,heldItem)||wallGift(state,heldItem)||heldItem==='dead_lemming'||(state.chapter==='ranch'&&birdGifts.includes(heldItem)) || ((state.room==='front_deck'||beakItem==='dead_lemming') && ['ruby','credit_card'].includes(heldItem));
     if(gift && ['ranch','desert'].includes(state.chapter) && state.has(heldItem))return 'give '+ITEMS[heldItem].aliases[0]+' to roadrunner';
     if(heldItem==='binoculars')return 'look at roadrunner through binoculars';
-    if(birdGifts.includes(beakItem)&&state.chapter==='ranch')return 'examine roadrunner';
+    if(wallGift(state,beakItem)||birdGifts.includes(beakItem)&&state.chapter==='ranch')return 'examine roadrunner';
     if(beakItem)return 'take '+ITEMS[beakItem].aliases[0]+' from roadrunner';
     return 'examine roadrunner';
   }

@@ -97,7 +97,7 @@ import {animateBookmark,resetBookmarkMotion,renderIsletSprite,renderFerryAboard,
 import {ferryView} from './ferry-state.js';
 import {isletDoorView,vertexShadowView} from './islet-shadow.js';
 import {shackDoorOpen} from './shack-story.js';
-import { roadrunnerView } from './roadrunner-story.js';
+import { roadrunnerView,wallBirdArea } from './roadrunner-story.js';
 import { clearBirdSightline, recordCompanionArrival, rememberCompanionDrops, settleAfterExchange, TOWER_BOX } from './roadrunner-layout.js';
 import { drawExchangeItem, drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox, drawCaseDetail } from './roadrunner-art.js';
 import {riverEndingResult,riverEndingLead} from './river-ending-story.js';
@@ -224,6 +224,8 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
       ?shelterBirdPose(preferences.video.effects?clock-shedLookStart:Infinity):null;
     drawRoadrunner(ctx,{...pose,...object.visualOptions,...waiting,...peering},time,!preferences.video.effects,propImage);return true;
   }
+  if(wallBirdArea(state)&&object.kind==='bandage'&&object.itemId==='bandage')
+    return drawExchangeItem(ctx,{...object,width:14,groundY:object.y},propImage);
   if(state.room==='base_of_tower'&&object.itemId==='bandage')return drawExchangeItem(ctx,object,propImage);
   if(state.room===BLOCKHOUSE&&['ruby','bandage'].includes(object.itemId))
     return drawExchangeItem(ctx,{...object,width:object.itemId==='ruby'?3.4:5,groundY:object.y},propImage);
@@ -552,6 +554,12 @@ function show(text, actions = []) {
   dialogSource = text;
   dialogActions = actions;
   pages = paginate(text);
+  // If a flare interrupts the last line, finish the sky cutaway first.
+  // Return to the bird with its actions, without repeating the inspection
+  // or charging the player for another look.
+  if(!ending.pending&&desertFlarePageStage(pages.at(-1))&&actions.some(a=>a.id?.startsWith('bird-'))){
+    pages.push(language==='en'?'roadrunner':language==='both'?'走鹃 · roadrunner':'走鹃');
+  }
   pageIndex = 0;
   inventoryOpen = false;
   stopMovement();
@@ -933,7 +941,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(bogMotion)flytrapMoment={kind:bogMotion,time:clock,from:beePoint(player,clock)};
     let companion=null;
     if(['desert','ranch','islet'].includes(destination.chapter)){
-      if(!moved&&(destination.chapter==='ranch'||destination.room==='base_of_tower'))
+      if(!moved&&(destination.chapter==='ranch'||destination.room==='base_of_tower'||wallBirdArea(destination)))
         settleAfterExchange(before,destination,navigationScene(),player,objects(),
           destination.turns>before.turns&&(input==='show bandage to roadrunner'||
             destination.room==='base_of_tower'&&input==='show ruby to roadrunner'||

@@ -1,6 +1,7 @@
 import {activeSceneLayout} from './scene-manifest.js';
 import {findPath,isBlocked,isSegmentWalkable} from './world.js';
 import {parseGesture} from './ranch-bird-offer.js';
+import {wallBirdArea} from './roadrunner-story.js';
 import {basinItemPlacements} from './ranch-basin-art.js';
 import {shackRouteCharacterScale} from './shack-route-layout.js';
 
@@ -163,8 +164,8 @@ function greeting(before,after,mode,subject){
 export function rubyExchange(before,after,command){
   if(before.room!==after.room||after.visual?.effects===false)return null;
   // The bird stays perched. The close-up handles the handoff at its beak.
-  if(before.room==='desert_blockhouse'&&after.dead)return null;
-  const gesture=before.chapter==='ranch'||before.room==='base_of_tower'?parseGesture(String(command).trim().toLowerCase()):null;
+  if(before.room==='desert_blockhouse'&&after.dead&&!wallBirdArea(before))return null;
+  const gesture=before.chapter==='ranch'||before.room==='base_of_tower'||wallBirdArea(before)?parseGesture(String(command).trim().toLowerCase()):null;
   const action=gesture?.action,subject=gesture?.noun;
   const held=['inventory','pocket'].includes(before.itemLoc?.[subject])&&after.itemLoc?.[subject]==='inventory';
   if(action==='pet'||action==='call'||held&&(action==='point'||action==='show'))
