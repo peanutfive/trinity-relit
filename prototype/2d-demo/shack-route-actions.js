@@ -9,6 +9,11 @@ import {railHotspots} from './tower-watch.js';
 import {landingHotspots} from './tower-landing.js';
 import {mountainOpticsCommand} from './mountain-optics.js';
 
+const opticalTargets={
+  'tower:frame':'tower','tower:ropes':'ropes','tower:lines':'lines','tower:ground':'ground',
+  'landing:cables':'ropes','landing:below':'ground','landing:light':'searchlight',
+};
+
 export function shackRouteHotspots(state,{heldItem}={}) {
   const layout=SHACK_ROUTE_LAYOUT[state.room];
   if (!layout) return [];
@@ -43,10 +48,10 @@ export function shackRouteHotspots(state,{heldItem}={}) {
     pointerShape:{kind:'polygon',points:[[168,162],[174,157],[202,157],[202,167],[197,171],[168,171]],priority:1,touchPadding:4},
     actions:[{label:'查看',command:'examine box'}],
   });
-  if(state.room==='base_of_tower'&&heldItem==='binoculars'){
+  if(heldItem==='binoculars'){
     for(const spot of objects){
-      if(spot.kind!=='tower_view')continue;
-      const target=spot.id==='tower:frame'?'tower':spot.id.slice('tower:'.length);
+      const target=opticalTargets[spot.id];
+      if(!target)continue;
       const command=mountainOpticsCommand(state,target,heldItem);
       if(command){
         spot.inspectionHint='举镜观察';

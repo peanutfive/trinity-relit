@@ -5,6 +5,9 @@ import {setShadowSymbol} from '../islet-shadow.js';
 import {desertClockView,DESERT_ENDING} from '../desert-clock.js';
 import {TOWER_ENDING,ladderChoices,guardedDescent,descendPastGuard} from '../tower-ladder.js';
 import {riverEndingResult,riverEndingLead} from '../river-ending-story.js';
+import {getHotspots} from '../interaction-catalog.js';
+import {mountainLensMotion} from '../mountain-optics-art.js';
+import {createNarrativeDirector} from '../narrative.js';
 
 async function entry(){
   let saved;
@@ -30,6 +33,61 @@ async function base(){
   assert.equal(g.e.state.cnt('tower_exposure'),2);
   return g;
 }
+
+test('同一时刻落地的两条路线，取镜重登后保留各自的梯台时间',async()=>{
+  for(const outside of [false,true]){
+    const {e,act}=await entry();
+    e.state.take('splinter');
+    const waits=Array(5).fill('wait');
+    await act(...(outside?['w',...waits]:[...waits,'w']),'d','d');
+    assert.equal(desertClockView(e.state).display,'5:00:45 am');
+    assert.equal(e.state.cnt('tower_exposure'),outside?3:2);
+    await act('run se','run se','run e','s','se','run ne','u','take binoculars',
+      'd','take binoculars','u','s','d','nw','n','run w','run nw','run w','run n');
+    assert.equal(e.state.room,'base_of_tower');
+    assert.ok(e.state.carrying('binoculars'));
+    assert.equal(desertClockView(e.state).display,'5:23:15 am');
+    await act('u');
+    assert.equal(e.state.hasFlag(TOWER_ENDING),outside);
+    if(outside)continue;
+    assert.equal(e.state.room,'tower_landing');
+    assert.equal(desertClockView(e.state).display,'5:23:45 am');
+    const save=e.serialize();
+    const snap=()=>({...e.state.serialize(),visual:{player:{x:216,y:184},effects:true}});
+    for(const [id,target,focus,reply] of [
+      ['cables','ropes',67,/ropes and cables/],['light','searchlight',69,/very bright/],
+      ['below','ground',0,/focus that closely/],
+    ]){
+      await e.deserialize(save);
+      const marker=getHotspots(e.state,{heldItem:'binoculars'}).find(o=>o.id==='landing:'+id);
+      const command=marker.actions[0].command;
+      assert.equal(command,'look at '+target+' through binoculars');
+      const before=snap(),text=await act(command);
+      assert.match(text,reply);
+      assert.ok(text.indexOf('A faint rumble')>text.search(reply));
+      assert.equal(e.state.cnt('binoculars_shore_target'),focus);
+      assert.ok(e.state.hasFlag(TOWER_ENDING));
+      assert.equal(e.state.turns,before.turns);
+      const view=mountainLensMotion(before,snap(),command);
+      if(focus){
+        assert.equal(view.target,target);
+        const director=createNarrativeDirector();
+        director.onCommand(before,snap(),command);
+        director.update(.1);
+        assert.equal(director.getState().currentEvent,'ranch_focus');
+        director.closeLens();
+        assert.equal(director.getState().currentEvent,'death');
+        director.closeLens();
+        assert.equal(director.getState().currentEvent,'death');
+      }else assert.equal(view,null);
+    }
+    await e.deserialize(save);
+    await act('d');
+    assert.equal(e.state.dead,false);
+    assert.equal(e.state.room,'base_of_tower');
+    assert.equal(desertClockView(e.state).display,'5:24:00 am');
+  }
+});
 
 test('车未离开时确认下梯被宪兵拦住，拒绝和读档不扣回合，第六拍能安全离开',async()=>{
   for(let beat=1;beat<=5;beat++){

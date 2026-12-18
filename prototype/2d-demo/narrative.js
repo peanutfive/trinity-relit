@@ -211,6 +211,11 @@ export function createNarrativeDirector() {
     while(active&&remaining>0){const step=Math.min(remaining,active.duration-active.elapsed);active.elapsed+=step;remaining-=step;if(active.elapsed>=active.duration-.00001)finish();else break;}
   }
   function skip() { while(active)finish(true); }
+  // A new story page may need the full scene before the zoom has elapsed.
+  // Advance only the lens, retaining any subsequent ending animation.
+  function closeLens() {
+    if(active?.type==='ranch_focus'||active?.type==='bird_optics')finish(true);
+  }
   function getState(state=latest||{}) {
     const type=active?.type||null;
     const japanFrame=sampleJapanMotion(active);
@@ -341,7 +346,7 @@ export function createNarrativeDirector() {
     latest=snapshot;lastRoom=snapshot.room;
     return add('umbrella_gust',copy,snapshot,{id:`umbrella_gust:replay:${++replaySerial}`});
   }
-  return {onCommand,update,draw,skip,getState,replayUmbrella};
+  return {onCommand,update,draw,skip,closeLens,getState,replayUmbrella};
 }
 
 function windSpeed(changed,reversal) {

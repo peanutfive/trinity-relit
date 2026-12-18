@@ -68,7 +68,7 @@ export const DESERT_ROOMS = {
   tower_landing:{
     name:'Tower Landing',cn:'塔梯中段',
     desc:()=>'A spiderweb of steel rises from the desert floor below, tapering up to the platform fifty feet overhead. Thick ropes and cables dangle around the ladder that continues downward.\n\n钢架像蛛网一般从沙地升起，越往上越窄，一直延伸到头顶五十英尺高的平台。粗绳和缆线悬在梯子旁，梯子继续向下。',
-    exits:()=>({u:'tower_platform',d:'base_of_tower'}),events:[],
+    exits:()=>({u:'tower_platform',d:'base_of_tower'}),events:mountainOpticsEvents('tower_landing'),
   },
   base_of_tower:{
     name:'Base of Tower',cn:'塔底',

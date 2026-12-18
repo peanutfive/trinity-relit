@@ -14,25 +14,29 @@ export const HIGHWAY_FOCUS=Object.freeze({mountains:10,tower:18,road:FORK_FOCUS[
 // The tower seen from its foot is a different subject from the distant
 // silhouette. The line of posts is the same one seen from the highway.
 const base='base_of_tower';
+const landing='tower_landing';
 const frameFocus=Object.freeze({tower:66,ropes:67,ladder:68,lines:FORK_FOCUS.lines});
-const frameNames={tower:'钢塔',ropes:'绳索和缆线',ladder:'梯子'};
+const landingFocus=Object.freeze({ropes:frameFocus.ropes,searchlight:69});
+const frameNames={tower:'钢塔',ropes:'绳索和缆线',ladder:'梯子',searchlight:'探照灯'};
 const subjectNames={road:'dirt road',trail:'dirt road',lines:'instrument lines',ropes:'ropes and cables'};
 const fork='tower_far_south_highway';
 const onHighway=room=>room==='tower_south_highway'||room==='south_of_tower';
 export function trailFocus(room,target){
   if(room===base)return frameFocus[target];
+  if(room===landing)return landingFocus[target];
   if(room===fork)return FORK_FOCUS[target];
   return (onHighway(room)?HIGHWAY_FOCUS:TRAIL_FOCUS)[target];
 }
 const labels={mountains:'远山',foothills:'山麓',road:'土路',tower:'远塔',trail:'土路','south road':'南北公路',lines:'线缆'};
 const dirt='southern_dirt_road';
 export const roadside=room=>room===fork||room===dirt||onHighway(room);
-const closeGround=room=>roadside(room)||room===base;
+const closeGround=room=>roadside(room)||room===base||room===landing;
 const ridges=new Set(['southern_foothills','ranch_foothills','tower_eastern_foothills']);
 const flats=new Set(['highway_eastern_desert','southern_dirt_road']);
 export const usesTrailGround=room=>ridges.has(room)||flats.has(room)||roadside(room);
 function targets(room){
   if(room===base)return Object.keys(frameFocus);
+  if(room===landing)return Object.keys(landingFocus);
   if(onHighway(room))return Object.keys(HIGHWAY_FOCUS);
   if(room===fork)return Object.keys(FORK_FOCUS);
   if(room===dirt)return ['mountains','road','tower'];
@@ -47,7 +51,7 @@ export function mountainOpticsCommand(s,noun,held){
 }
 
 export function parseMountainOptics(s,input){
-  if(!usesTrailGround(s.room)&&s.room!==base)return null;
+  if(!usesTrailGround(s.room)&&s.room!==base&&s.room!==landing)return null;
   if(closeGround(s.room)){
     const t=input.replace(/\bthe /g,'');
     if(s.room===fork||s.room===dirt){
@@ -59,6 +63,12 @@ export function parseMountainOptics(s,input){
     const subject=/^(?:(?:look at|observe|examine) (.+) (?:with|through) (?:pair of )?binoculars|look through binoculars at (.+))$/.exec(t);
     const noun=subject?.[1]||subject?.[2]||/^(?:用|透过)(?:双筒)?望远镜(?:看|观察)(.+)$/.exec(t)?.[1];
     const focus=noun=>({type:'simple',verb:'mountain_focus',noun});
+    if(s.room===landing){
+      if(['ground','地面','下方'].includes(noun))return focus('ground');
+      if(['ropes','ropes and cables','cables','缆绳','悬绳','绳索和缆线'].includes(noun))return focus('ropes');
+      if(['searchlight','探照灯'].includes(noun))return focus('searchlight');
+      return null;
+    }
     if(['塔','高塔','远塔','钢塔','tower'].includes(noun))return focus('tower');
     if(['ground','地面'].includes(noun))return focus('ground');
     if(s.room!==dirt&&['lines','instrument lines','仪器线缆','线缆'].includes(noun))return focus('lines');
@@ -112,7 +122,7 @@ export function mountainOpticsEvents(room){
         return;
       }
       const paved=room===fork&&target==='road',south=onHighway(room)&&target==='road';
-      const nearName=room===base&&frameNames[target];
+      const nearName=(room===base||room===landing)&&frameNames[target];
       const name=nearName||(paved?'西北公路':south?labels['south road']:labels[target]),focus=trailFocus(room,target);
       const changed=s.cnt('binoculars_shore_target')!==focus||s.hasFlag('binoculars_focused_on_roadrunner');
       s.setCnt('binoculars_shore_target',focus);
@@ -120,7 +130,8 @@ export function mountainOpticsEvents(room){
       const noun=paved?'northwest road':south?'south road':subjectNames[target]??target;
       const en=changed?'You focus the binoculars on the '+noun+'. ':'';
       const cn=changed?'你把望远镜对准'+name+'，调好焦距。':'';
-      if(target==='lines'||target==='ropes')reply(en+'They appear much closer now.\n\n'+cn+name+'仿佛一下子近了许多。');
+      if(target==='searchlight')reply(en+'The searchlight appears very bright.\n\n'+cn+'探照灯看起来格外刺眼。');
+      else if(target==='lines'||target==='ropes')reply(en+'They appear much closer now.\n\n'+cn+name+'仿佛一下子近了许多。');
       else if(nearName||['road','trail','south road'].includes(target))reply(en+'It appears much closer now.\n\n'+cn+name+'仿佛一下子近了许多。');
       else if(target==='tower')eng.print(en+'Peering closely, you can see that the searchlight is still shining on the tower.\n\n'+cn+'仔细望去，探照灯仍照在塔身上。');
       else eng.print(en+'Peering closely, you can see that the '+target+' are barren and featureless.\n\n'+cn+'仔细望去，'+name+'一片荒芜，看不出有什么特别之处。');

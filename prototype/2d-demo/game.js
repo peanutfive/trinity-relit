@@ -583,6 +583,7 @@ function paintDialog() {
     headlights={start:null};
   }
   const flareStage=desertFlarePageStage(pages[pageIndex]);
+  if(headlights||flareStage)director.closeLens();
   if(!flareStage)desertFlare=null;
   else if(desertFlare?.stage!==flareStage){
     propImage(desertSkyPlate);

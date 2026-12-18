@@ -4,8 +4,7 @@ const shed='tower_roadside_shed',fork='tower_far_south_highway',highway='tower_s
 const clock=turn=>18045+15*(turn-173);
 const key='key_padlock';
 
-export async function playTowerJourney({page,touch,entry,load,checkpoint,point,until,state,shot,records,click,
-  press,perform,menu,tick,watch,road,finishEnding}){
+export function journeyActions({page,touch,checkpoint,point,until,state,shot,records,perform,tick,watch,road}){
   async function check(room,turn,score,name){
     const s=await state();
     assert.equal(s.room,room);assert.equal(s.turns,turn);assert.equal(s.score,score);
@@ -43,6 +42,39 @@ export async function playTowerJourney({page,touch,entry,load,checkpoint,point,u
     else await road(dir,room);
     await check(room,turn,score,name);
   }
+  async function retrieveGlasses(){
+    await travel('e',[426,88],'ne_ranch',203,29);
+    await travel('s',null,'front_yard',204,29);
+    await travel('se',null,'south_reservoir',205,29);
+    await travel('ne',[430,56],'under_windmill',215,29,'windmill-foot');
+
+    async function pool(command,at,room,turn,score,name){
+      await tick(560);
+      await perform(command,async()=>{
+        await point(...at);
+        if(room==='reservoir'&&command==='take binoculars'){
+          await until(v=>v.narrative.currentEvent==='ranch_fall'&&v.narrative.elapsed>=.9,'翻板');
+          await shot('fall');
+        }
+      });
+      await check(room,turn,score,name);
+    }
+    await pool('u',[274,110],'windmill',216,29);
+    await pool('take binoculars',[174,110],'reservoir',216,29);
+    await pool('d',[333,141],'underwater',217,29);
+    await pool('take binoculars',[320,161],'underwater',218,30);
+    await shot('glasses-recovered');
+    await point(357,181);await until(s=>!s.navigation.path.length,'离开淤泥');
+    await pool('u',[357,181],'reservoir',219,30);
+    await pool('s',[236,222],'edge_reservoir',220,30);
+    await pool('d',[234,222],'south_reservoir',221,30,'south-with-glasses');
+  }
+  return {check,label,travel,retrieveGlasses};
+}
+
+export async function playTowerJourney(context){
+  const {page,touch,entry,load,point,until,state,shot,records,click,press,perform,menu,tick,finishEnding}=context;
+  const {check,label,travel,retrieveGlasses}=journeyActions(context);
   async function north(at,stage){
     const [result,handle]=await Promise.all([
       perform('run n',()=>label('n',at)),
@@ -105,31 +137,7 @@ export async function playTowerJourney({page,touch,entry,load,checkpoint,point,u
   // No time, bag, save or other command between the two movements.
   await firstRoads(false);
   await firstRoads(true);
-  await travel('e',[426,88],'ne_ranch',203,29);
-  await travel('s',null,'front_yard',204,29);
-  await travel('se',null,'south_reservoir',205,29);
-  await travel('ne',[430,56],'under_windmill',215,29,'windmill-foot');
-
-  async function pool(command,at,room,turn,score,name){
-    await tick(560);
-    await perform(command,async()=>{
-      await point(...at);
-      if(room==='reservoir'&&command==='take binoculars'){
-        await until(v=>v.narrative.currentEvent==='ranch_fall'&&v.narrative.elapsed>=.9,'翻板');
-        await shot('fall');
-      }
-    });
-    await check(room,turn,score,name);
-  }
-  await pool('u',[274,110],'windmill',216,29);
-  await pool('take binoculars',[174,110],'reservoir',216,29);
-  await pool('d',[333,141],'underwater',217,29);
-  await pool('take binoculars',[320,161],'underwater',218,30);
-  await shot('glasses-recovered');
-  await point(357,181);await until(s=>!s.navigation.path.length,'离开淤泥');
-  await pool('u',[357,181],'reservoir',219,30);
-  await pool('s',[236,222],'edge_reservoir',220,30);
-  await pool('d',[234,222],'south_reservoir',221,30,'south-with-glasses');
+  await retrieveGlasses();
   await travel('sw',[121,226],'southern_foothills',231,30);
   await travel('s',[237,240],'southern_dirt_road',251,30);
   await travel('nw',null,fork,252,30);

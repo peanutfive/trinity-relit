@@ -891,8 +891,10 @@ ranch 的 99 条非直连出口里，84 条是例程，但只对应 **19 个不�
 - [x] T374 沿南北公路追踪线缆。[双端实走](prototype/2d-demo/tools/browser-south-view.mjs)
 - [x] T375 在塔底举镜辨认钢架和悬绳。
 - [x] T376 从塔南带着焦点回到塔底。[双端实走](prototype/2d-demo/tools/browser-base-view.mjs)
-- [ ] T377 走通棚屋内等候后持镜重登梯台。
-- [ ] T378 在梯台举镜观察。
+- [x] T377 走通棚屋内等候后持镜重登梯台。
+- [x] T378 在梯台举镜观察。[双端实走](prototype/2d-demo/tools/browser-landing-view.mjs)
+- [ ] T379 从梯台返回塔底后观察木箱。
+- [ ] T380 箱盖上红宝石的近景与物位。
 - [x] T108 前平台北侧的东北院可沿围墙探索，外门两侧的看、听、经过与返回按原版核对。[外门与石墙](prototype/2d-demo/checks/ranch-bedroom-observation.test.mjs)
 - [x] T109 卧室可以近看浅色木板，再观察周围地面。落地的物品与随行走鹃按当前状态出现。[卧室和浴室实走](prototype/2d-demo/tools/browser-ranch-bedroom.mjs)
 - [x] T110 备用房间北侧的洗手池可放入与取回随身物，池内物品随游戏保存。已核对装有旅鼠的鸟笼、空笼、望远镜及排水口。[洗手池规则](prototype/2d-demo/checks/ranch-basin.test.mjs)

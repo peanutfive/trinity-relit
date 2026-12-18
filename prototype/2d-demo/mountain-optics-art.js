@@ -1,5 +1,6 @@
 import {trailFocus} from './mountain-optics.js';
 import {DESERT_ARRIVAL_LAYOUT} from './desert-arrival-layout.js';
+import {TOWER_ENDING} from './tower-ladder.js';
 
 // On the last two stretches the posts recede towards the same vanishing
 // point as the tarmac. Keep the silhouettes and cables in the lens too.
@@ -71,6 +72,7 @@ export function drawHighwayDetails(c,room,target){
 }
 
 const views = {
+  tower_landing:{ropes:[96,93],searchlight:[173,85]},
   base_of_tower:{tower:[90,77],ropes:[58,67],lines:[109,198],ladder:[118,91]},
   southern_foothills: {mountains:[369,64], foothills:[390,143]},
   ranch_foothills: {mountains:[202,77], foothills:[267,97]},
@@ -84,8 +86,11 @@ const views = {
 
 export function mountainLensMotion(before,after,command) {
   const view = views[before.room];
-  if (!view || before.room !== after.room || !(after.turns > before.turns)) return null;
-  const target = /^look at (mountains|foothills|road|tower|trail|south road|lines|ropes|ladder) through binoculars$/.exec(command)?.[1];
+  // The last observation is printed before the terminal interrupt. The
+  // tower timer then rolls back that move in the visible turn counter.
+  const lastView=before.room==='tower_landing'&&!before.dead&&after.dead&&after.flags?.includes(TOWER_ENDING);
+  if (!view || before.room !== after.room || !(after.turns > before.turns||lastView)) return null;
+  const target = /^look at (mountains|foothills|road|tower|trail|south road|lines|ropes|ladder|searchlight) through binoculars$/.exec(command)?.[1];
   if (!view[target] || !['inventory','worn'].includes(after.itemLoc?.binoculars)) return null;
   const focus = trailFocus(before.room,target);
   if (after.counters?.binoculars_shore_target !== focus) return null;
@@ -96,7 +101,7 @@ export function mountainLensMotion(before,after,command) {
     target, plateURL:DESERT_ARRIVAL_LAYOUT[before.room].image,
     focusAt:view[target], zoom:before.room==='base_of_tower'
       ?({tower:3.1,ropes:4.2,lines:4.4,ladder:3.8})[target]
-      :({mountains:4.6,foothills:3.8,road:3.2,tower:7.6,trail:3.4,'south road':3.1,lines:5.8})[target],
+      :({mountains:4.6,foothills:3.8,road:3.2,tower:7.6,trail:3.4,'south road':3.1,lines:5.8,ropes:3.2,searchlight:2.7})[target],
     duration:2.25, still:retained || after.visual.effects === false,
   };
 }
