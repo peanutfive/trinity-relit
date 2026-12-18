@@ -8,6 +8,10 @@ test('赶路时天空特写避开公路北口和对侧的旅客，南口仍居�
       const frame=skyFrame(portrait,{x,y:116});
       assert.ok(frame.x>=x+17 || frame.x+frame.w<=x-17);
     }
+    for(const x of [187,240,293]){
+      const frame=skyFrame(portrait,{x,y:145},0,1.78);
+      assert.ok(frame.x>=x+22||frame.x+frame.w<=x-22);
+    }
     const south=skyFrame(portrait,{x:240,y:238});
     assert.equal(south.x+south.w/2,240);
     for(const top of [62,95,126]){

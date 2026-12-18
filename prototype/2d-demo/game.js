@@ -1745,7 +1745,7 @@ function visibleRouteMarker() {
   const y = anchor?.[1] ?? ({ ne: Math.max(49, route.y - 10), nw: Math.max(49, route.y - 10),
     n: Math.max(27, route.y - 10), s: Math.min(268, route.y - 7) }[dir] ?? route.y - 10);
   const screenDir=scenes[engine.state.room].northAtBottom?({n:'s',s:'n',e:'w',w:'e'}[dir]||dir):dir;
-  const touchRun = !exit?.locked && matchMedia('(pointer: coarse)').matches && runnableExit(exit);
+  const touchRun = !exit?.locked && (navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches) && runnableExit(exit);
   const text = exit ? `${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${exit.label}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${touchRun?' · 长按赶路':''}` : '前方场景制作中';
   ctx.save();
   ctx.font = '8px serif';
@@ -2146,7 +2146,7 @@ function render() {
       const rect=canvas.getBoundingClientRect();
       if(rect.height)clearTop=($('#dialogue').getBoundingClientRect().bottom-rect.top)*288/rect.height+6;
     }
-    desertFlare.frame=skyFrame(wallMapPortrait.matches,player,clearTop);
+    desertFlare.frame=skyFrame(wallMapPortrait.matches,player,clearTop,playerSceneScale(renderRoom,player.y));
     if(drawDesertFlare(ctx,propImage,desertFlare.stage,age,preferences.video.effects,desertFlare.frame)){
       if(desertFlare.start===null)desertFlare.start=clock;
       return;

@@ -39,11 +39,12 @@ export function drawCraterDawn(ctx,state){
   ctx.restore();
 }
 
-export function skyFrame(portrait,observer,clearTop=0){
+export function skyFrame(portrait,observer,clearTop=0,scale=1){
   const y=Math.min(210,Math.max(portrait?18:11,clearTop));
   const width=Math.min(portrait?265:215,(288-y-8)*208/86);
-  if(observer&&observer.y-45<y+width*86/208&&Math.abs(observer.x-240)<width/2+17){
-    const w=Math.min(width,205);
+  const halfWidth=Math.max(17,10*scale+5);
+  if(observer&&observer.y-Math.max(45,36*scale+6)<y+width*86/208&&Math.abs(observer.x-240)<width/2+halfWidth){
+    const w=Math.min(width,222-halfWidth);
     return {w,h:w*86/208,x:observer.x<=240?462-w:18,y};
   }
   return {w:width,h:width*86/208,x:(480-width)/2,y};

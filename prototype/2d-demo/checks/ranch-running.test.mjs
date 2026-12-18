@@ -79,7 +79,7 @@ test('沿西南围墙绕入东南荒地后读档，入荒地十拍，沿实际�
 
 test('跑步意图只属于单次已证实的出行，未接入处和垂直方向不动、不收费', async () => {
   const game = await arriveAtTower();
-  for (const input of ['run u','run n','run inventory','run','run se now']) {
+  for (const input of ['run u','run in','run inventory','run','run se now']) {
     await travel(game,input,'base_of_tower',0);
   }
   await travel(game,'se','shallow_crater',20);
