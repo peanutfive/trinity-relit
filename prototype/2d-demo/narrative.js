@@ -180,7 +180,7 @@ export function createNarrativeDirector(initialState={}) {
     if(gained('wind_changed'))push('wind_reversal');
     if(gained('gnomon_unscrewed'))push('gnomon_unscrew');
     if((gained('seen_paper_bird')&&after.visual?.paperIdentified!==false)
-      || (before.visual?.paperIdentified===false&&after.visual?.paperIdentified===true))push('paper_approach',{busy:false});
+      || (before.visual?.paperIdentified===false&&after.visual?.paperIdentified===true))push('paper_approach',{busy:false,west:has(after,'wind_changed')});
     if(gained('bird_unfolded'))push('paper_unfold');
     if(gained('umbrella_woman_done'))push('umbrella_gust');
     // These are the actual source flags/locations, not invented convenience flags.
@@ -202,7 +202,9 @@ export function createNarrativeDirector(initialState={}) {
     else if(after.room==='inverness_terrace'&&!has(after,'boy_scared')&&cycleChanged)push('bubble_cycle',{
       id:cycleId,busy:false,phase:boyPhase(after),fromPhase:boyPhase(before),targetPhase:boyPhase(after)});
     const opensUmbrella=/(?:open\s+(?:the\s+)?umbrella|撑伞|打开雨伞)/i.test(String(command));
-    if(opensUmbrella&&!gained('pram_broken')){
+    if(command==='walk on the grass' && before.room==='lancaster_walk' && before.room===after.room && !has(before,'in_pram')){
+      push('lawn_rebuff',{id:`lawn_rebuff:${after.turns}`,duration:2.25});
+    }else if(opensUmbrella&&!gained('pram_broken')){
       if(before.room===after.room&&after.room==='lancaster_walk'&&!has(before,'in_pram')&&has(before,'wind_changed')){
         push('lawn_rebuff',{id:`lawn_rebuff:${after.turns}`,duration:2.25});
       }else if(has(before,'in_pram')&&!has(after,'in_pram'))push('pram_tumble',{id:`pram_tumble:${after.turns}`,room:after.room});
@@ -438,7 +440,11 @@ function renderEvent(c,event,state,time) {
     case 'gnomon_unscrew': {
       const origin={x:a.sundial.x,y:a.sundial.y-30};c.save();c.translate(origin.x,origin.y);c.rotate(Math.sin(t*24)*(1-t)*.24+t*.12);prop('gnomon',0,t>.65?Math.sin((t-.65)/.35*Math.PI)*-3:0);c.restore();break;
     }
-    case 'paper_approach': {const p=smooth(t);prop('paper_bird',a.paper.x+lerp(35,0,p),a.paper.y+Math.sin(t*4)*.8);arc(c,a.paper.x+lerp(35,0,p),a.paper.y+3,11,2,.2*(1-t));break;}
+    case 'paper_approach': {
+      const x=a.paper.x+lerp(event.west?-35:35,0,smooth(t));
+      prop('paper_bird',x,a.paper.y+Math.sin(t*4)*.8);
+      arc(c,x,a.paper.y+3,11,2,.2*(1-t));break;
+    }
     case 'paper_unfold': {c.save();c.globalAlpha=Math.min(1,t*5,(1-t)*5);prop('paper_bird',a.player.x,a.player.y-35,{unfold:smooth(t)});c.restore();break;}
     case 'umbrella_gust': {
       const {woman,umbrella}=umbrellaGustActors(event);

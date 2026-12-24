@@ -43,6 +43,7 @@ import { GameState } from '../js/engine.js';
 import { ITEMS } from './exploration-items.js';
 import { getHotspots } from './interaction-catalog.js';
 import { applyRemainingTerrain } from './terrain.js';
+import { gardenApproaches } from './garden-approach.js';
 export const SCENE_SCHEMA_VERSION = 2;
 export { LOGICAL_SIZE } from './world.js';
 export const BACKGROUND_ATLAS = './assets/gardens-hd2d.png';
@@ -147,10 +148,11 @@ Object.assign(SCENES.broad_walk, {
   walkablePolygons: [
     [[219,0],[263,0],[270,96],[283,190],[299,288],[173,288],[195,183],[207,88]],
     [[104,171],[207,166],[225,190],[196,203],[109,197]],
-    [[269,178],[398,178],[413,206],[338,213],[279,210]],
+    [[269,180],[480,180],[480,216],[271,216]],
   ],
   obstacles: [{ x: 339, y: 140, w: 48, h: 34 }, { x: 108, y: 147, w: 65, h: 15 }],
-  exitAnchors: { n:[240,16], s:[240,275], e:[291,198], ne:[246,68], se:[267,246] },
+  sourceArrivals:{round_pond:{entrance:'e',x:306,y:198,face:'left'}},
+  exitAnchors: { n:[240,16], s:[240,275], e:[463,198], ne:[246,68], se:[267,246] },
 });
 Object.assign(SCENES.flower_walk, {
   footprint: { ...foot },
@@ -254,6 +256,7 @@ export function sceneBoundaries(roomId,state,rooms=DEFAULT_ROOMS){
   }));
 }
 applyRemainingTerrain(SCENES);
+for(const [room,outlines] of Object.entries(gardenApproaches))SCENES[room].exitPointerPolygons=outlines;
 for(const [id,layout] of Object.entries({...CLIFF_ROUTE_LAYOUT,...UG_ROUTE_LAYOUT,...ARBOR_ROUTE_LAYOUT,...ORBIT_ROUTE_LAYOUT,...WABE_COMPLETION_LAYOUT,...WABE_MESA_LAYOUT,...PACIFIC_LAYOUT,...TUNDRA_LAYOUT,...ISLET_LAYOUT,...DESERT_ARRIVAL_LAYOUT,...RANCH_PERIMETER_LAYOUT,...RANCH_RESERVOIR_LAYOUT,...RANCH_WINDMILL_LANDING_LAYOUT,...RANCH_WATER_LAYOUT,...RANCH_DECK_LAYOUT,...RANCH_EAST_YARDS_LAYOUT,...RANCH_HOUSE_ACCESS_LAYOUT,...RANCH_KITCHEN_LAYOUT,...RANCH_CLOSET_LAYOUT}))SCENES[id]={
   ...SCENES[id],...layout,roomId:id,label:DEFAULT_ROOMS[id].cn,
   background:{image:layout.image,panelIndex:0,panels:1,layout:'single-scene'},

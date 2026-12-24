@@ -24,7 +24,7 @@ export function gardenFeedback(item,target) {
 export function drawGardenFocus(ctx,target,time) {
   const offset={woman:33,boy:24,headphones:4,birds:9,ruby:10,ball:12,gnomon:11,
     umbrella:29,pram:32,sundial:34,tree:43,sign:35,door:49,boats:12,dish:7};
-  const x=target.x, y=target.y-(target.id==='lancaster_gate:umbrella-tree'?22:offset[target.kind]??14);
+  const [x,y]=target.focusPoint??[target.x,target.y-(target.id==='lancaster_gate:umbrella-tree'?22:offset[target.kind]??14)];
   ctx.save();
   ctx.translate(x,Math.max(6,y-2+Math.sin(time*3)*.7));
   ctx.beginPath();ctx.moveTo(-3,-2);ctx.lineTo(0,1);ctx.lineTo(3,-2);
@@ -36,7 +36,7 @@ export function drawGardenFocus(ctx,target,time) {
 
 // The angry lawn releases the traveller back at the same legal foot position.
 // This visual path does not run a second command or move the actual collider.
-export function drawLawnRebuff(c,player,state,progress,drawActor,drawProp){
+export function drawLawnRebuff(c,player,state,progress,drawActor,drawProp,withUmbrella=true){
   const t=Math.min(1,progress);
   const ease=n=>{const v=Math.max(0,Math.min(1,n));return v*v*(3-2*v);};
   const travel=ease((t-.12)/.37)-ease((t-.61)/.32);
@@ -46,7 +46,7 @@ export function drawLawnRebuff(c,player,state,progress,drawActor,drawProp){
   c.translate(x,y);
   c.rotate(-.22*travel+.96*caught);
   drawActor(c,0,0,'#bca071','right',t*28,false,{moving:true,blend:travel,time:t*2.25});
-  drawProp(c,{kind:'umbrella',x:6,y:-19,visualOptions:{
+  if(withUmbrella)drawProp(c,{kind:'umbrella',x:6,y:-19,visualOptions:{
     openness:ease(t/.14)-ease((t-.81)/.18),gripAnchor:true,rotation:.55*travel-.38*caught,
   }},state,t);
   c.restore();

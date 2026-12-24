@@ -89,6 +89,9 @@ import {drawDoorMarks,drawDoorWritingDetail} from './ranch-door-writing.js';
 import { rememberIndoorDrops } from './ranch-floor-items.js';
 import {rememberSkeletonKeyDrop} from './ossuary-key-layout.js';
 import { restoreKitchenState, restoreWindmillState, reservoirBottomLit, reservoirLanternLit } from './ranch-story.js';
+import {canSelectNearby,wabeClue,dialFocus,meadowGustLine,threadDetail} from './wabe-exploration.js';
+import {drawThreadDetail} from './wabe-thread-art.js';
+import {gardenClue,gardenPassage,facesRoad} from './garden-clues.js';
 import {keyboardInteraction,chapterObjective} from './interaction-context.js';
 import {createNavigationSceneCache} from './navigation-scene.js';
 import {renderCompletionSprite,completionArtStatus,completionBoyMotion} from './wabe-completion-art.js';
@@ -127,6 +130,7 @@ import { leavingAfterTheft,trailSpent,drawTrail } from './garden-trail.js';
 import { frameGarden,finishGardenShot } from './garden-camera.js';
 import { drawGardenBreeze } from './garden-breeze.js';
 import { drawGardenDoorWash, gardenFrameObjects } from './garden-cinematic.js';
+import { drawPondRoad } from './garden-approach.js';
 import { drawLancasterLawn, lancasterSlope } from './lancaster-paths.js';
 import { drawLawnRebuff, cycleGardenTarget, gardenTargets, gardenFeedback, drawGardenFocus } from './garden-interaction.js';
 import { nearbyTarget, pointerTarget, withinReach } from './interaction-targets.js';
@@ -134,7 +138,7 @@ import {JEEP_CABIN,SNAPSHOT_ART,cabinFocus,drawCabinFocus,drawSnapshot,snapshotL
 import {parkedWalletOpen} from './parked-jeep-story.js';
 import { createChapterMapView } from './chapter-map.js';
 import { renderStorySprite, drawStoryPortrait, spriteArtStatus } from './story-atlas.js';
-import { animateVertexMount, renderWabeSprite, resetWabeArt, wabeArtStatus } from './wabe-art.js';
+import { animateMeadowGust, animateVertexMount, renderWabeSprite, resetWabeArt, wabeArtStatus } from './wabe-art.js';
 import { heroArtStatus } from './character.js';
 import {prologueClock} from '../js/prologue-time.js';
 import {renderJapanSprite,japanArtStatus} from './japan-art.js';
@@ -256,7 +260,7 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
     visualOptions:{scale:object.visualOptions.scale,flying:true}},state,time);
   if(object.kind==='cemetery_tomb'){drawCemeteryTomb(ctx,tombArtView(state));return true;}
   if(renderCemeteryItem(ctx,object))return true;
-  return drawCageObject(ctx,object,state,time,preferences.video.effects,propImage)||drawIceItem(ctx,object,state,time)||drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock)||renderStorySprite(ctx,object,state,time);
+  return drawCageObject(ctx,object,state,time,preferences.video.effects,propImage)||drawIceItem(ctx,object,state,time)||drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock,preferences.video.effects)||renderStorySprite(ctx,object,state,time);
 });
 const cryptInspection = createCryptInspection($('#crypt-inspection'), input => {
   if (!busy && !paused && !pages.length) command(input);
@@ -305,6 +309,7 @@ let discovery = createDiscovery();
 let observedObjects = new Set();
 let heldItem = null;
 let gardenFocus=null;
+let threadStart=0;
 let responseUntil=0;
 function clearResponse(){
   responseUntil=0;
@@ -523,7 +528,7 @@ function updateHud() {
   updateDarkRoutes();
   const control=near?.actorRelative && matchMedia('(pointer: coarse)').matches ? '轻触人物' : keyLabel(preferences.bindings.interact);
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
-  if(engine.state.chapter==='prologue' && near && decision?.type==='target' &&
+  if(canSelectNearby(engine.state) && near && decision?.type==='target' &&
       !matchMedia('(pointer: coarse)').matches && gardenTargets(objects(),player).length>1)
     $('#hint').textContent+='　Tab 切换';
   if(decision?.command==='open closet door' && unlitCloset())
@@ -548,6 +553,8 @@ function paginate(text) {
   const blocks = [];
   for (const line of lines) {
     if (line.startsWith('>') && blocks.at(-1)?.startsWith('>')) blocks[blocks.length-1] += '\n' + line;
+    else if(engine.state.chapter==='prologue' && /^\[\+\d+分\]$/.test(line)
+        && blocks.length && blocks.at(-1).length+line.length<105) blocks[blocks.length-1]+='　'+line;
     else blocks.push(line);
   }
   const result = [];
@@ -606,6 +613,8 @@ function atGardenThreshold(){
 function paintDialog() {
   $('#dialogue').style.removeProperty('left');
   $('#dialogue').style.removeProperty('right');
+  if(engine.state.room==='meadow' && preferences.video.effects && meadowGustLine(pages[pageIndex]))
+    animateMeadowGust(clock);
   if(engine.state.room===ROADSIDE_SHED)shedLookStart=clock;
   if(engine.state.room==='base_of_tower')towerWaitStart=clock;
   if(engine.state.room==='west_of_tower'&&pageIndex===0)westLookStart=clock;
@@ -735,6 +744,14 @@ function toggleQuest() {
   if (!$('#quest').hidden) closeQuest();
   else {
     closeDialog();
+    const s=engine.state;
+    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):wabeClue(s,observedObjects);
+    $('#objective').textContent=clue||chapterObjective(s.chapter);
+    const key=id=>keyLabel(preferences.bindings[id]);
+    $('.quest-note').textContent=matchMedia('(pointer: coarse)').matches
+      ? '点路面行走，点物件靠近。可从菜单打开背包。'
+      : [key('interact')+' 互动',key('inventory')+' 背包',key('look')+' 环顾',
+         ...(canSelectNearby(s)?['Tab 切换目标']:[]),key('hint')+' 收起'].join(' · ');
     $('#quest').hidden = false;
   }
   stopMovement();
@@ -792,7 +809,9 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   }
   const travelDirection = runningHeading(input) ? engine.parser.parse(input)?.dir : input;
   clearResponse();
-  gardenFocus=null;
+  // Keep an explicit selection while the player stands still. Movement,
+  // travel and a disappearing target invalidate it independently.
+  if(canSelectNearby(engine.state) && observedId)gardenFocus=observedId;
   lastCommand=input;
   if(['front_yard','north_reservoir','south_reservoir'].includes(engine.state.room))yardLookStart=clock;
   if(engine.state.room==='front_deck'&&input==='wipe feet')wipeStart=clock;
@@ -938,11 +957,20 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     const revelation=discovery.inspect(engine.state,{command:input,success:!engine.state.dead});
     if(revelation.text)output.push(revelation.text);
     if(observedId&&!engine.state.dead)observedObjects.add(observedId);
+    if(destination.room==='vertex' && threadDetail(destination,input)){
+      threadStart=clock;
+      if(input==='put gnomon in hole')observedObjects.add('vertex:threads-mismatch');
+    }
+    if(input==='read paper bird' && destination.room==='round_pond' && destination.hasFlag('bird_unfolded'))
+      observedObjects.add('round_pond:paper-read');
     // The same paperback uses a different hotspot once moved off the
     // shack floor. Re-examining it on the lit platform costs a vital turn.
     if(observedId==='shack:paperback'&&!engine.state.dead)observedObjects.add('desert:item:paperback');
     if(heldItem&&!engine.state.has(heldItem))heldItem=null;
+    if(heldItem==='umbrella' && destination.room==='long_water' && before.room==='lancaster_walk')
+      heldItem=null;
     if (moved) {
+      gardenFocus=null;
       const scene = activeSceneLayout(engine.state.room,engine.state);
       if (scene) [player.x, player.y] = scene.spawn;
       const arrivalDirection=before.chapter==='japan'&&engine.state.room==='moor'?'out':travelDirection;
@@ -1319,7 +1347,7 @@ function pendingObject(){
 
 function nearby() {
   const targets=objects();
-  if(engine.state.chapter==='prologue'){
+  if(canSelectNearby(engine.state)){
     if(engine.state.hasFlag('in_pram'))return targets.find(o=>o.kind==='pram');
     const selected=gardenFocus && targets.find(o=>o.id===gardenFocus && withinReach(player,o));
     if(selected)return selected;
@@ -1343,8 +1371,18 @@ function interact() {
   if (!$('#quest').hidden) { back(); return; }
   const object = nearby();
   const decision=keyboardInteraction(engine.state,object,{heldItem,observed:observedObjects});
-  if(!decision)return;
-  if(decision.type==='self'){if(decision.command)command(decision.command);else useHeldItem();return;}
+  if(!decision){
+    if(engine.state.chapter==='prologue' && !heldItem && !exitLock){
+      const exit=visibleRouteMarker()?.exit;
+      if(facesRoad(player,exit))walkToRoad(exit,player);
+    }
+    return;
+  }
+  if(decision.type==='self'){
+    if(heldItem==='paper_bird' && engine.state.room==='round_pond')focusedItem=heldItem;
+    if(decision.command)command(decision.command);else useHeldItem();
+    return;
+  }
   interactWith(decision.target);
 }
 
@@ -1485,7 +1523,7 @@ function inventory() {
   $('#text').textContent = matchMedia('(pointer: coarse)').matches
     ? '选中物品后轻触目标。轻触手中物品可单独使用，× 收起。'
     : '方向键选择，'+keyLabel(preferences.bindings.interact)+' 确认。'+(Object.values(preferences.bindings).includes('x')?'':'X 收起。')+
-      (engine.state.chapter==='prologue'?'靠近多个目标时按 Tab 切换。':'');
+      (canSelectNearby(engine.state)?'靠近多个目标时按 Tab 切换。':'');
   $('#choices').replaceChildren();
   for (const { id } of engine.state.inventoryList()) {
     const button = document.createElement('button');
@@ -1648,7 +1686,9 @@ async function transition(exit, running = false) {
   if (busy) return;
   const target = exit.target;
   if (!scenes[target]) return;
-  await command(running && runnableExit(exit) ? `run ${exit.dir}` : (exit.command||exit.dir));
+  const attempt=gardenPassage(engine.state,exit,observedObjects);
+  if(attempt){stopMovement();exitLock=.5;}
+  await command(attempt || (running && runnableExit(exit) ? `run ${exit.dir}` : (exit.command||exit.dir)));
   if (engine.state.room === target || exit.possibleTargets?.includes(engine.state.room)) {
     stopMovement();
     motion.blend = 0;
@@ -1846,7 +1886,10 @@ function visibleRouteMarker() {
     n: Math.max(27, route.y - 10), s: Math.min(268, route.y - 7) }[dir] ?? route.y - 10);
   const screenDir=scenes[engine.state.room].northAtBottom?({n:'s',s:'n',e:'w',w:'e'}[dir]||dir):dir;
   const touchRun = !exit?.locked && (navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches) && runnableExit(exit);
-  const text = engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? `${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${exit.label}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${touchRun?' · 长按赶路':''}` : '前方场景制作中';
+  const follow=engine.state.chapter==='prologue' && !heldItem && !exitLock && facesRoad(player,exit)
+    && !matchMedia('(pointer: coarse)').matches && !nearby();
+  const prefix=follow ? keyLabel(preferences.bindings.interact)+' · ' : '';
+  const text = engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? prefix+`${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${exit.label}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${touchRun?' · 长按赶路':''}` : '前方场景制作中';
   ctx.save();
   ctx.font = '8px serif';
   const width = ctx.measureText(text).width + 14, height = 14;
@@ -1950,6 +1993,7 @@ function render() {
   if(shot)frameGarden(ctx,shot);
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='broad_walk')drawPondRoad(ctx,propImage(scenes[renderRoom].background.image));
   if(renderRoom==='lancaster_walk')drawLancasterLawn(ctx,propImage(scenes[renderRoom].background.image));
   drawGardenBreeze(ctx,renderRoom,renderState,story,clock,preferences.video.effects);
   if(renderState.chapter==='prologue')drawTrail(ctx,renderRoom,engine.state,story);
@@ -2246,7 +2290,7 @@ function render() {
     drawBottomVisibility(ctx,player,reservoirBottomLit(renderState),bottomLight,lantern,preferences.video.effects?clock:0);
   }
   if(story.currentEvent==='lawn_rebuff')
-    drawLawnRebuff(ctx,player,engine.state,story.elapsed/story.duration,drawActor,drawStoryProp);
+    drawLawnRebuff(ctx,player,engine.state,story.elapsed/story.duration,drawActor,drawStoryProp,lastCommand!=='walk on the grass');
   if(!submergedStroke)director.draw(ctx, renderRoom, engine.state, clock);
   if(shot){
     ctx.setTransform(scale,0,0,scale,0,0);
@@ -2374,11 +2418,15 @@ function render() {
     if(engine.state.hasFlag('bird_unfolded')){ctx.fillStyle='#59472d';ctx.font='italic 2px Georgia,serif';ctx.textAlign='center';ctx.fillText('Long Water,',0,-6);ctx.fillText("Four O’Clock",0,-3.4);}
     ctx.restore();
   }
-  if(!crossing && engine.state.chapter==='prologue' && !pages.length && !story.busy && !paused &&
+  if(renderRoom==='vertex' && !crossing && pages.length && !inventoryOpen){
+    const detail=threadDetail(engine.state,lastCommand);
+    if(detail)drawThreadDetail(ctx,detail,preferences.video.effects?clock-threadStart:2);
+  }
+  if(!crossing && canSelectNearby(engine.state) && !pages.length && !story.busy && !paused &&
      !busy && started && !engine.state.hasFlag('in_pram') && $('#quest').hidden && !motion.moving){
     const target=nearby();
     if(target && (heldItem || gardenFocus || gardenTargets(renderObjects,player).length>1))
-      drawGardenFocus(ctx,target,preferences.video.effects?clock:0);
+      drawGardenFocus(ctx,dialFocus(target),preferences.video.effects?clock:0);
   }
   const marker = crossing ? null : visibleRouteMarker();
   if (marker) {
@@ -2414,6 +2462,16 @@ canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&!director.getState().busy;
   canvas.style.cursor=active&&(pages.length?(pointedPaperDetail(p)||pointedSnapshot(p)):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
+function walkToRoad(exit,point,running=false){
+  const landing=nearestExitPoint(exit,point);
+  walkPath=findPath(navigationScene(),player,landing,{nearest:true});
+  walkTarget=null;
+  walkExit=walkPath.length?exit.dir:null;
+  runToExit=Boolean(walkExit && running && runnableExit(exit));
+  if(!walkExit && engine.state.chapter==='prologue' && exitDistance(exit,player)<exit.radius)
+    transition(exit,running);
+}
+
 function activateCanvasPoint(event,heldLabel=null){
   if(ending.open)return;
   if(!started||paused||busy||chapterMap.isOpen()||event.button!==0)return;
@@ -2424,6 +2482,7 @@ function activateCanvasPoint(event,heldLabel=null){
     next();return;
   }
   if(director.getState().busy)return;
+  if(canSelectNearby(engine.state) && !$('#quest').hidden)closeQuest();
   if(darkTunnel(engine.state)){
     const point=pointerPoint(event),directions=darkDirections();
     const exit=exits().find(e=>directions.includes(e.dir) && exitDistance(e,point)<13);
@@ -2454,9 +2513,7 @@ function activateCanvasPoint(event,heldLabel=null){
   const requestedExit = labelExit || (!target && (pointedOpenPassage(point) || exits().find(exit =>
     !propOnlyDirs.includes(exit.dir) && exitDistance(exit,point) < 13)));
   if(requestedExit&&!engine.state.hasFlag('in_pram')){
-    const navigation=navigationScene(), landing=nearestExitPoint(requestedExit,labelExit?player:point);
-    walkPath=findPath(navigation,player,landing,{nearest:true});walkTarget=null;walkExit=walkPath.length?requestedExit.dir:null;
-    runToExit=Boolean(walkExit && runnableExit(requestedExit) && (event.shiftKey || heldLabel===walkExit));
+    walkToRoad(requestedExit,labelExit?player:point,event.shiftKey || heldLabel===requestedExit.dir);
     canvas.focus({preventScroll:true});return;
   }
   if(target&&withinReach(player,target)){interactWith(target);return;}
@@ -2525,7 +2582,7 @@ function paintBindings() {
     row.append(name, button);
     $('#binding-list').append(row);
   }
-  $('.keys').textContent = `${keyLabel(preferences.bindings.inventory)} 背包 · 方向键 / ${['up', 'left', 'down', 'right'].map(key => keyLabel(preferences.bindings[key])).join('')} 行走 · ${keyLabel(preferences.bindings.interact)} 互动 · ${keyLabel(preferences.bindings.watch)} 看表 · ${keyLabel(preferences.bindings.wait)} 等待 · M 地图 · Esc 暂停设置 · ${keyLabel(preferences.bindings.fullscreen)} 全屏`;
+  $('.keys').textContent = `${keyLabel(preferences.bindings.inventory)} 背包 · 方向键 / ${['up', 'left', 'down', 'right'].map(key => keyLabel(preferences.bindings[key])).join('')} 行走 · ${keyLabel(preferences.bindings.interact)} 互动 · ${keyLabel(preferences.bindings.watch)} 看表 · ${keyLabel(preferences.bindings.wait)} 等待 · M 地图 · ${keyLabel(preferences.bindings.hint)} 提示 · ${keyLabel(preferences.bindings.look)} 环顾 · Esc 暂停设置 · ${keyLabel(preferences.bindings.fullscreen)} 全屏`;
   canvas.setAttribute('aria-label',`方向键行走，${keyLabel(preferences.bindings.interact)}互动和继续对话，Esc暂停与设置`);
 }
 
@@ -2655,6 +2712,10 @@ window.addEventListener('keydown', event => {
   if(chapterMap.isOpen())return;
   if (key === 'Escape') {
     event.preventDefault();
+    if(!paused && (inventoryOpen || !$('#quest').hidden)){
+      if(!event.repeat)back();
+      return;
+    }
     if (!event.repeat) setPaused(!paused);
     return;
   }
@@ -2681,7 +2742,7 @@ window.addEventListener('keydown', event => {
     if(key==='x' && heldItem && !Object.values(preferences.bindings).includes(key)){
       event.preventDefault();if(!event.repeat)stow();return;
     }
-    if(key==='Tab' && engine.state.chapter==='prologue' && !engine.state.hasFlag('in_pram')){
+    if(key==='Tab' && canSelectNearby(engine.state) && !engine.state.hasFlag('in_pram')){
       const choice=cycleGardenTarget(objects(),player,nearby()?.id,event.shiftKey?-1:1);
       if(choice){
         event.preventDefault();stopMovement();gardenFocus=choice.id;faceObject(choice);
@@ -2707,6 +2768,7 @@ window.addEventListener('keydown', event => {
   if (event.repeat) return;
   if (key==='Shift' && canMovePlayer()) { keys.add(key); return; }
   if (isMovementKey(key)) {
+    if(canSelectNearby(engine.state) && !$('#quest').hidden)closeQuest();
     if(engine.state.room===JEEP_CABIN && !busy && !pages.length && !director.getState().busy && $('#quest').hidden){
       const backward=['ArrowLeft','ArrowUp',preferences.bindings.left,preferences.bindings.up].includes(key);
       cabinSelection=cabinFocus(objects(),cabinSelection,backward?-1:1)?.id;

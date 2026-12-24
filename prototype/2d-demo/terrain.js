@@ -152,6 +152,9 @@ export const TERRAIN_HOTSPOT_ADJUSTMENTS = Object.freeze({
   lancaster_walk:{'lancaster_walk:sculpture':{radius:105}},
   long_water:{'long_water:statue':{radius:108},'long_water:missile':{radius:112},'long_water:door':{radius:145},'pram:long_water':{x:175,y:232}},
   wading:{'wading:door':{x:278,y:225,radius:42}},
+  // The stone base stops feet 45 pixels from the centre when approaching
+  // from the white door. Reach it without stepping on the plinth.
+  meadow:{'meadow:sundial':{radius:57}},
   south_bog:{'south_bog:log':{radius:56}},
   vertex:{
     'vertex:sundial':{radius:60,pointerShape:{kind:'ellipse',x:245,y:132,rx:37,ry:24,priority:1}},

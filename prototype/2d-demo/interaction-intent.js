@@ -179,6 +179,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='ossuary_opening')return (heldItem && find('put '+heldItem+' in opening')) || (seen ? 's' : find('examine '));
   if(state.chapter==='prologue' && !heldItem){
     if(object.id==='broad_walk:ruby')return find('take ruby');
+    if(state.room==='long_water' && object.id?.startsWith('item:') && find('take '))return find('take ');
     if(object.id?.startsWith('item:') && !['gnomon','paper_bird'].includes(object.itemId) && find('take '))return find('take ');
     // A cart in transit has no inspection text. Don't substitute a room recap.
     if(object.kind==='pram' && !find('examine '))return find('exit pram')||find('open pram')||find('enter pram')||find('push pram')||find('look');

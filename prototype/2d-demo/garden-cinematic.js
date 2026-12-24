@@ -1,3 +1,5 @@
+import {HANGING_UMBRELLA} from './umbrella-motion.js';
+
 // All times are fractions of a presentation beat. The game clock is never read here.
 const clamp = value => Math.max(0, Math.min(1, value));
 const mix = (a, b, amount) => a + (b - a) * amount;
@@ -6,17 +8,17 @@ const ease = value => { const t = clamp(value); return t * t * (3 - 2 * t); };
 export function sampleCanopyImpact(progress, thrower, hook, ground) {
   const t = clamp(progress), contact = .43, release = .54, landing = .90;
   const shot = clamp(t / contact);
-  // The ball stamps at its base. Aim its centre at the canopy beside the hook.
+  // The ball stamps at its base. Aim its centre at the branch beside the hook.
   const ball = {x:mix(thrower.x,hook.x-3,shot),
     y:mix(thrower.y-15,hook.y-5,shot)-27*Math.sin(shot*Math.PI)};
   const fall = clamp((t-release)/(landing-release));
   const ripple = Math.sin(clamp((t-contact)/(release-contact))*Math.PI);
   const bounce = Math.sin(clamp((t-landing)/(1-landing))*Math.PI);
-  // The closed world sprite uses a grip 22 pixels above its ground anchor.
-  const umbrella = {x:mix(hook.x,ground.x,ease(fall))+ripple*2,
+  // The hook shakes free. Keep the ribs folded all the way to the ground.
+  const umbrella = {...HANGING_UMBRELLA,x:mix(hook.x,ground.x,ease(fall))+ripple*2,
     y:mix(hook.y,ground.y-22,fall*fall)-bounce*2,
-    openness:1-ease((fall-.43)/.52),
-    rotation:ripple*.19+Math.sin(fall*Math.PI)*.64-bounce*.09};
+    suspended:1-fall*fall,
+    rotation:HANGING_UMBRELLA.rotation*(1-fall)+ripple*.19+Math.sin(fall*Math.PI)*.64-bounce*.09};
   return {ball,umbrella,contact:t>=contact,falling:t>release&&t<landing,landed:t>=landing};
 }
 

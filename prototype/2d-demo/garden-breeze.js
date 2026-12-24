@@ -1,7 +1,7 @@
 // Root points in the planted borders of each 480 × 288 garden panel.
 // The sweep across Broad Walk leaves the runner and the birds unobstructed.
 const gardens={
-  broad_walk:{beds:[[96,125,17],[121,126,14],[305,181,17],[337,184,15],[76,230,20]],
+  broad_walk:{beds:[[96,125,17],[121,126,14],[305,179,17],[337,179,15],[76,230,20]],
     lanes:[93,114,120,218,232,240]},
   round_pond:{beds:[[42,131,12],[158,149,17],[347,179,14],[358,183,18],[138,223,18]],
     lanes:[68,84,112,198,207,230]},

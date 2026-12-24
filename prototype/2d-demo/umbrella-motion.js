@@ -3,6 +3,9 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const ease=x=>{const t=clamp(x);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
 export const UMBRELLA_DURATION=13.2;
+// The branch catches the crook, leaving the folded shaft hanging below it.
+// Shared by the last gust frame, skipped/restored scenes and the first throw frame.
+export const HANGING_UMBRELLA=Object.freeze({openness:0,suspended:1,rotation:.09});
 export const UMBRELLA_CUES=Object.freeze([
   ['prepare',0,.9],['raise',.9,1.9],['open',1.9,3.1],['hold',3.1,4.0],
   ['brace',4.0,4.9],['released',4.9,7.1],['settle',7.1,7.8],
@@ -61,6 +64,14 @@ export function umbrellaScene(seconds,anchors){
       openness:1,rotation:.32*(1-q)+Math.sin(p*Math.PI*2)*.6,
       attached:false,flight:p};
     if(time>=7.1){const settle=clamp((time-7.1)/.7);umbrella.rotation=Math.sin(settle*Math.PI*3)*.14*(1-settle);}
+    if(time>=7.8){
+      // She walks around the trunk as the ribs fold. The hook turns up, then
+      // the ferrule swings back under it like a short, damped pendulum.
+      const fold=ease((time-7.8)/.82),swing=clamp((time-8.62)/.92);
+      umbrella.openness=1-fold;
+      umbrella.suspended=fold;
+      umbrella.rotation=HANGING_UMBRELLA.rotation*fold+.26*Math.sin(swing*Math.PI*3)*(1-swing)**2;
+    }
   }
   return {action,progress,body:{x,y,...v,standing:true,walking:action==='circle'||action==='leave'},umbrella};
 }

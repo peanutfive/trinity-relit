@@ -1,5 +1,6 @@
 // Presentation-only Wabe props. The engine owns the selected symbol and items.
 import { vertexShadowView, vertexGnomonView } from './islet-shadow.js';
+import {meadowWobble} from './wabe-exploration.js';
 const atlas = new Image();
 atlas.src = new URL('./assets/wabe-props.png', import.meta.url).href;
 const regions = {
@@ -15,7 +16,9 @@ function stamp(ctx,key,x,y,w,h) {
   ctx.drawImage(atlas,sx,sy,sw,sh,x-w/2,y-h,w,h);
   return true;
 }
-export function resetWabeArt(){ringMotion=null;mountMotion=null;}
+let meadowGust=-Infinity;
+export function animateMeadowGust(time){meadowGust=time;}
+export function resetWabeArt(){ringMotion=null;mountMotion=null;meadowGust=-Infinity;}
 export function animateVertexMount(before,after,time){
   if(before.room!=='vertex'||after.room!=='vertex'){mountMotion=null;return;}
   const was=vertexGnomonView(before),now=vertexGnomonView(after);
@@ -44,7 +47,7 @@ function ringAngle(symbol,time) {
   }
   return angle;
 }
-export function renderWabeSprite(ctx,object,state,time) {
+export function renderWabeSprite(ctx,object,state,time,effects=true) {
   if(state.chapter!=='wabe' && !(['ranch','desert'].includes(state.chapter) && object.kind==='splinter'))return false;
   const {kind,x,y}=object;
   if(kind==='sundial_lever')return true;
@@ -55,7 +58,11 @@ export function renderWabeSprite(ctx,object,state,time) {
   if(kind==='sundial'){
     const vertex=state.room==='vertex';
     if(!stamp(ctx,'dial',vertex?245:x,vertex?173:y+9,vertex?116:44,vertex?76:30))return false;
-    if(!vertex)stamp(ctx,'pointer',x,y,24,20);
+    if(!vertex){
+      const lean=effects&&state.room==='meadow'?meadowWobble(time-meadowGust):0;
+      ctx.save();ctx.translate(x,y);ctx.rotate(lean);
+      stamp(ctx,'pointer',0,0,24,20);ctx.restore();
+    }
     return true;
   }
   if(kind==='ring'&&state.room==='vertex'){

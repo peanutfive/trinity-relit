@@ -1,4 +1,5 @@
-import {resolveInteraction} from './interaction-intent.js';
+import {resolveInteraction,resolveHeldSelf} from './interaction-intent.js';
+import {dialWalk} from './wabe-exploration.js';
 import {lemmingCageControl} from './cottage-cage-layout.js';
 import {closetView} from './ranch-closet-story.js';
 const navigation=/^(?:n|ne|e|se|s|sw|w|nw|u|d|in|out|enter (?:white |front |back )?door|enter water|enter dory|exit dory)$/;
@@ -53,6 +54,10 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
     return {type:'target',target,command,hint:target.actions.find(action=>action.command===command).label};
   }
   if(state.chapter==='prologue' && !['door','water_edge'].includes(target?.kind)){
+    if(state.room==='round_pond' && heldItem==='paper_bird' && state.has(heldItem)){
+      const command=resolveHeldSelf(heldItem,state);
+      return {type:'self',command,hint:command==='open paper bird'?'展开纸鸟':'读纸条'};
+    }
     if(state.hasFlag('in_pram') && heldItem==='umbrella' && state.has('umbrella'))
       return {type:'self',command:'open umbrella',hint:'撑开雨伞'};
     if(!target && heldItem==='umbrella' && state.has(heldItem) && ['lancaster_gate','lancaster_walk'].includes(state.room))
@@ -65,6 +70,8 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
       return {type:'target',target,command,hint};
     }
   }
+  if(state.room==='vertex' && heldItem==='gnomon' && !target && state.has('gnomon'))
+    return {type:'self',command:'examine bolt',hint:'细看指针底端'};
   if(state.room==='japan_thin_air' && heldItem==='umbrella' && state.has('umbrella'))
     return {type:'self',command:'open umbrella',hint:'撑开雨伞'};
   const passage=['passage','mushroom_gate','pacific_gate','tundra_gate','islet_gate','islet_ferry','japan_door','japan_air_threshold','giant_paper_bird','stairs','door','water_edge'].includes(target?.kind);
@@ -81,6 +88,12 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
   const inspecting=/^(examine |read |look$)/.test(command||'');
   if(command==='give ruby to dog'||command==='give bandage to dog')
     return {type:'target',target,command,hint:'递出手中物'};
+  if(dialWalk(state) && !passage && command){
+    const action=target.actions?.find(a=>a.command===command);
+    const label={'examine sundial':'查看日晷','examine splinter':'查看木片','examine shadow':'查看影尖',
+      'turn ring':'转动符号环','move log':'搬动朽木'}[command];
+    if(label||action?.label)return {type:'target',target,command,hint:label||action.label};
+  }
   const physical=physicalHint(command,target);
   const hint=command==='read tome'?'阅读书页':target.physicalHint|| (navigation.test(command||'')?target.navigationHint||'通行':command==='wait'?'等候':inspecting?target.inspectionHint||'观察':physical|| (heldItem?'使用手中物品':observed.has(target.id)?target.label:'观察'));
   return {type:'target',target,command,hint};

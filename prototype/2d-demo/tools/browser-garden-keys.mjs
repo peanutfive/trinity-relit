@@ -33,7 +33,22 @@ const shot = async id => {
 };
 // --trail takes the optional detour, reloads the save and waits for the log.
 // The default checks an earlier white-door crossing, with the ruby still in flight.
-const follow=process.argv.includes('--trail');
+const clues=process.argv.includes('--clues');
+const follow=clues||process.argv.includes('--trail');
+async function hint(pattern,name){
+  const before=await state();
+  await key('h');
+  const open=await state();
+  assert.equal(open.mode,'hint');
+  assert.match(open.hint,pattern);
+  if(name)await shot(name);
+  await key('Escape');
+  const after=await state();
+  assert.equal(after.mode,'exploring');
+  for(const field of ['turns','inventory','flags','storyClock','heldItem','nearby'])
+    assert.deepEqual(after[field],before[field]);
+  record('H '+open.hint,after);
+}
 const beats=new Set();
 const count=(s,type)=>s.narrative.history.filter(e=>e.type===type&&!e.skipped).length;
 async function checkWind(direction){
@@ -210,7 +225,19 @@ try {
   const start=await settle();
   assert.equal(start.room,'palace_gate');
   record('Start',start);
-  await y(158); await road('d','flower_walk');
+  await y(158);
+  if(clues){
+    await hint(/路口/,'gate-help');
+    await x(425);
+    assert.match((await state()).routeMarker.text,/F.*花径/);
+    await shot('follow-sign');
+    await key('f');await tick(1200);
+    const flower=await settle();
+    assert.equal(flower.room,'flower_walk');
+    await tick(650);await key('f');
+    assert.equal((await settle()).room,'flower_walk');
+    record('F at east road',flower);
+  }else await road('d','flower_walk');
   await x(288);
   assert.ok((await act('item:ball','take ball')).inventory.includes('ball'));
   await road('a','palace_gate'); await x(248);
@@ -229,6 +256,7 @@ try {
   await stow(); await x(189);
   assert.ok((await act('broad_walk:ruby','take ruby')).flags.includes('wind_changed'));
   await checkWind(1);
+  if(clues)await shot('footprints');
   if(follow){
     await shot('avenue-trail');
     const start=(await state()).turns;
@@ -250,6 +278,21 @@ try {
         assert.equal(count(loaded,'pond_dash'),0);
         record('reload',loaded);
         await checkWind(1);await shot('pond-resume');
+      }
+      if(clues && i===2){
+        await hint(/白帆/);
+        const shore=[[76,158],[132,158],[132,171],[164,171],[164,183],[202,183],
+          [202,193],[252,193],[252,203],[283,203]];
+        for(const [a,b] of shore){await x(a);await y(b);}
+        await act('round_pond:paper-craft','examine boats');
+        await act('round_pond:paper-craft','take paper bird');
+        await equip('paper_bird');await hint(/折痕/);
+        await act(null,'open paper bird');
+        await hint(/有字/);
+        await act(null,'read paper bird');
+        await hint(/手表/,'pond-help');await stow();
+        for(const [a,b] of shore.reverse()){await x(a);await y(b);}
+        await y(168);
       }
       await road('a','broad_walk');await x(238);
     }
@@ -284,6 +327,7 @@ try {
   assert.ok(onGround.some((channel,i)=>Math.abs(channel-pickedUp[i])>35),'No visible coin on the ground');
   await y(157); await x(255);
   await equip('small_coin');
+  if(clues)await hint(/树枝/,'tree-help');
   await tryWrong('lancaster_gate:tree',/硬币/,'wrong-tree');
   await stow();
   await equip('ball');
@@ -292,6 +336,15 @@ try {
   await y(179);
   assert.ok((await act('item:umbrella','take umbrella')).inventory.includes('umbrella'));
   assert.equal((await act('pram:lancaster_gate','push pram')).room,'lancaster_walk');
+  if(clues){
+    await hint(/小牌子/);await x(299);await act('lancaster_walk:notice','read notice');
+    await hint(/用脚/,'notice-help');
+    const before=await state(),refused=await move('d',1200);
+    assert.equal(refused.room,'lancaster_walk');
+    assert.equal(refused.lastCommand,'walk on the grass');
+    assert.equal(refused.turns,before.turns+1);
+    await x(240);
+  }
   await equip('umbrella');
   await tryWrong('pram:lancaster_walk',/车外/,'wrong-umbrella');
   await tick(550);await shot('try-handle');
@@ -316,6 +369,11 @@ try {
   assert.equal(shore.room,'long_water');
   assert.equal(shore.storyClock.elapsed,1785);
   assert.equal(shore.storyClock.phase,0);
+  assert.equal(shore.heldItem,null);
+  if(clues){
+    await hint(/散落/);
+    assert.notEqual(shore.nearby,'损坏的婴儿车');
+  }
   await stow();
   assert.equal((await act('long_water:water','enter water')).room,'wading');
   await key('r');record('r',await settle());
@@ -338,6 +396,13 @@ try {
   assert.equal(finish.room,'meadow');
   assert.equal(finish.chapter,'wabe');
   await shot('meadow');
+  if(clues){
+    await hint(/草地中央/,'meadow-help');
+    await y(198);
+    assert.match(await page.locator('#hint').innerText(),/查看日晷/);
+    await act('meadow:sundial','examine sundial');
+    await hint(/石阶/);
+  }
   for(const beat of [...expectedBeats,'pram_arriving','threshold','collapse','end'])
     assert.ok(beats.has(beat),'Missing story beat '+beat);
   assert.deepEqual(errors,[]);

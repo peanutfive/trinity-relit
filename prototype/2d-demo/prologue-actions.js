@@ -123,6 +123,9 @@ export function getHotspots(state) {
   if (pramRoom(state) === room) {
     const eventId = { black_lion_gate: 'examine_pram_blg', inverness_terrace: 'push_pram_it', lancaster_gate: 'push_pram_lg', lancaster_walk: 'enter_pram_lw' }[room];
     add(`pram:${room}`, 240, 195, state.hasFlag('pram_broken') ? '损坏的婴儿车' : '婴儿车', 'pram', eventId, pramActions(state));
+    // The wreck has no interaction of its own. A generic look here used up
+    // one of the few lake turns when trying to retrieve scattered items.
+    if(state.hasFlag('pram_broken'))Object.assign(result.at(-1),{visualOnly:true,actions:[]});
   }
   const loose = state.roomItems();
   loose.forEach((id, index) => {

@@ -80,7 +80,11 @@ export function createDiscovery(saved) {
     observed.add(PAPER_CRAFT_ID);
     const newlyIdentified = !identified.has(PAPER_CRAFT_ID);
     identified.add(PAPER_CRAFT_ID);
-    return { ok: true, newlyIdentified, id: PAPER_CRAFT_ID, text: newlyIdentified ? DISCOVERY_TEXT : '' };
+    // The original pond observation has a separate west-wind reading after the theft.
+    const text = state.hasFlag?.('wind_changed')
+      ? DISCOVERY_TEXT.replace('The east wind blows', 'The west wind blows').replace('东风把它', '西风把它')
+      : DISCOVERY_TEXT;
+    return { ok: true, newlyIdentified, id: PAPER_CRAFT_ID, text: newlyIdentified ? text : '' };
   }
 
   if (saved !== undefined) restore(saved);

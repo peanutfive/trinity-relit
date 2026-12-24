@@ -127,6 +127,8 @@ class ExplorationParser extends Parser {
   parse(input){
     const text=input.trim().toLowerCase();
     const state=this.currentState();
+    if(state?.room==='lancaster_walk' && text==='walk on the grass' && !state.hasFlag('in_pram'))
+      return {type:'simple',verb:'walk',noun:'grass'};
     const keyAction=parseShedKey(state,text);
     if(keyAction)return keyAction;
     const waterCargo=parseWaterCargo(state,text);

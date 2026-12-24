@@ -12,7 +12,7 @@ const mix = (a,b,t)=>a+(b-a)*t;
 
 // A hop over the edging behind the statue, then a run along the near bank.
 // Keep the bend, prints and the traveller's east exit on the same strip of sand.
-const avenue=[[205,192],[227,195],[249,185],[271,196],[295,199],[322,193],[348,198],[373,197],[401,203]];
+const avenue=[[205,192],[227,195],[249,185],[271,196],[295,199],[322,193],[348,198],[373,197],[401,203],[442,199],[470,195]];
 const pond=[[91,153],[129,163],[158,178],[196,187],[229,197],[266,202],[320,213],[374,214],[416,209],[462,210],[505,210]];
 function onPath(path,x){
   const i=path.findIndex(([px])=>px>=x);
@@ -30,12 +30,12 @@ export function runnerPose(type,t,ruby={x:205,y:192}){
   const reach=smooth((t-.05)/.335);
   const run=smooth((t-.445)/.535);
   const x=mix(81,ruby.x-13,reach)+(508-ruby.x+13)*run;
-  const jump=clamp((x-378)/82);
+  const jump=clamp((x-400)/75);
   const y=mix(178,ruby.y,reach)+onPath(avenue,x)-192;
   const headDip=smooth((t-.31)/.08)*(1-smooth((t-.415)/.08));
   return {x,y:y-18*Math.sin(Math.PI*jump),ruby:t>=bite,stride:x,
     dip:headDip,glint:smooth((t-bite)/.07)*(1-smooth((t-.55)/.08)),
-    visible:smooth((t-.05)/.07)*(1-smooth((x-403)/62))};
+    visible:smooth((t-.05)/.07)*(1-smooth((x-450)/40))};
 }
 
 export function drawRunner(c,bird,prop){
