@@ -32,7 +32,7 @@ function pramActions(state) {
 
 function itemPosition(id, room, index) {
   if (id === 'ball' && room === 'flower_walk') return [307, 139];
-  if (id === 'gnomon' && room === 'the_wabe') return [252, 166];
+  if (id === 'gnomon' && room === 'the_wabe') return [245, 127];
   if (id === 'paper_bird' && room === 'round_pond') return [300, 176];
   if (id === 'umbrella' && room === 'lancaster_gate') return [315, 195];
   return [170 + (index % 5) * 35, 220 + Math.floor(index / 5) * 14];
@@ -81,7 +81,7 @@ export function getHotspots(state) {
   }
   if (room === 'inverness_terrace' && !state.hasFlag('boy_scared')) {
     add('inverness_terrace:boy', 300, 145, '吹泡泡的男孩', 'boy', 'examine_boy', [action('查看男孩', 'examine boy')]);
-    add('inverness_terrace:headphones', 300, 132, '耳机', 'headphones', 'examine_headphones', [action('查看耳机', 'examine headphones')]);
+    add('inverness_terrace:headphones', 304, 129, '耳机', 'headphones', 'examine_headphones', [action('查看耳机', 'examine headphones')]);
     add('inverness_terrace:dish', 293.5, 143.5, '肥皂水碟子', 'dish', 'examine_dish', [action('查看碟子', 'examine dish'), action('尝试拿碟子', 'take dish')]);
   }
   if (room === 'lancaster_gate') {
@@ -129,6 +129,10 @@ export function getHotspots(state) {
       : id === 'paper_bird' && room === 'round_pond' ? 'take_paper_bird'
       : id === 'umbrella' && room === 'lancaster_gate' ? 'take_umbrella_ground' : undefined;
     add(`item:${id}`, x, y, ITEMS[id].cn, id, eventId, looseItemActions(id, state), id);
+    if(id==='gnomon' && room==='the_wabe'){
+      // Aim at the brass tip, but draw the detached piece over the stone.
+      Object.assign(result.at(-1),{depthY:149,radius:48});
+    }
   });
   return result;
 }

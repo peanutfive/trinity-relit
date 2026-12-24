@@ -177,6 +177,13 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='barrow_fitted_key')return seen ? find('turn key') : find('examine ');
   if(object.kind==='barrow_slope')return seen ? 'd' : find('examine ');
   if(object.kind==='ossuary_opening')return (heldItem && find('put '+heldItem+' in opening')) || (seen ? 's' : find('examine '));
+  if(state.chapter==='prologue' && !heldItem){
+    if(object.id==='broad_walk:ruby')return find('take ruby');
+    if(object.id?.startsWith('item:') && !['gnomon','paper_bird'].includes(object.itemId) && find('take '))return find('take ');
+    // A cart in transit has no inspection text. Don't substitute a room recap.
+    if(object.kind==='pram' && !find('examine '))return find('exit pram')||find('open pram')||find('enter pram')||find('push pram')||find('look');
+    if(object.id==='lancaster_gate:umbrella-tree' && seen)return find('take ');
+  }
   if(heldItem){
     if(object.kind==='japan_girl') {
       if(heldItem==='umbrella')return find('give umbrella');

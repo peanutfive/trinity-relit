@@ -52,6 +52,19 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
     const command=resolveInteraction(state,target,{heldItem,observed});
     return {type:'target',target,command,hint:target.actions.find(action=>action.command===command).label};
   }
+  if(state.chapter==='prologue' && !['door','water_edge'].includes(target?.kind)){
+    if(state.hasFlag('in_pram') && heldItem==='umbrella' && state.has('umbrella'))
+      return {type:'self',command:'open umbrella',hint:'撑开雨伞'};
+    if(!target && heldItem==='umbrella' && state.has(heldItem) && ['lancaster_gate','lancaster_walk'].includes(state.room))
+      return {type:'self',command:'open umbrella',hint:'撑开雨伞'};
+    if(target){
+      const command=resolveInteraction(state,target,{heldItem,observed});
+      const action={'open pram':'打开车篷','push pram':'推车','enter pram':'坐进车里','exit pram':'下车',
+        'unscrew gnomon':'拧下指针','open umbrella':'撑开雨伞'}[command];
+      const hint=heldItem&&!action?'尝试 · '+target.label:action||(/^take /.test(command||'')?'拿取 · ':'')+target.label;
+      return {type:'target',target,command,hint};
+    }
+  }
   if(state.room==='japan_thin_air' && heldItem==='umbrella' && state.has('umbrella'))
     return {type:'self',command:'open umbrella',hint:'撑开雨伞'};
   const passage=['passage','mushroom_gate','pacific_gate','tundra_gate','islet_gate','islet_ferry','japan_door','japan_air_threshold','giant_paper_bird','stairs','door','water_edge'].includes(target?.kind);

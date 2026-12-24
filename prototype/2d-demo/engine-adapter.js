@@ -97,6 +97,7 @@ import {arborLight} from './arbor-light-state.js';
 import {freeArborAction,unlitArbor} from './arbor-story.js';
 import { Parser } from '../js/parser.js';
 import { ITEMS, restorePaperback, paperbackAction, unavailablePaperback, handlePaperback } from './exploration-items.js';
+import { gardenRooms } from './garden-rooms.js';
 import { ROOMS, TIMERS } from '../js/data/prologue.js';
 
 const VISUAL_CHAPTER_LOADERS = Object.freeze({
@@ -871,7 +872,7 @@ export function createPrologueSession({ ui, onAutosave } = {}) {
   const quietUi = Object.fromEntries(['text', 'system', 'inventory', 'location', 'userInput'].map(name => [name, () => {}]));
   let engine;
   engine = new ExplorationEngine({
-    rooms: { ...ROOMS }, items: ITEMS, parser: new ExplorationParser(()=>engine?.state), embedding: null,
+    rooms: gardenRooms(ROOMS), items: ITEMS, parser: new ExplorationParser(()=>engine?.state), embedding: null,
     ui: ui || quietUi, onAutosave, preloadedChapters: ['prologue'],
     chapterLoader: async chapterId => {
       // Keep chapter imports lazy and register timer callbacks before exposing

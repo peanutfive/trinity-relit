@@ -1,0 +1,279 @@
+// Normal fresh game. Keyboard only, including title, inventory and all dialogue.
+// Freeze browser RAF for reproducible walking distances. Only the game's public
+// frame clock advances movement. Do not load a fixture or dispatch game commands.
+import assert from 'node:assert/strict';
+import { mkdir, writeFile } from 'node:fs/promises';
+
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const out = process.env.QA_OUTPUT || '/tmp/trinity-garden-keys';
+const demoUrl = process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
+await mkdir(out, {recursive:true});
+const browser = await chromium.launch({headless:true});
+const page = await browser.newPage({viewport:{width:1280,height:800}});
+const errors = [], steps = [], hostWarnings = [];
+page.on('pageerror', error => errors.push(error.stack||error.message));
+page.on('console', msg => {
+  if(msg.type()!=='error')return;
+  const url=msg.location().url;
+  // Bare static hosts may lack Chromium's implicit site icon outside /2d-demo/.
+  // Actual page requests, including explicit icons, are checked below.
+  if(url===new URL('/favicon.ico',demoUrl).href && msg.text().includes('404')){
+    hostWarnings.push(url+' '+msg.text());
+    return;
+  }
+  errors.push(url+' '+msg.text());
+});
+page.on('response', r => { if(r.status()>=400) errors.push(r.status()+' '+r.url()); });
+const key = k => page.keyboard.press(k);
+const state = () => page.evaluate(() => JSON.parse(window.render_game_to_text()));
+const tick = ms => page.evaluate(ms => window.advanceTime(ms), ms);
+const shot = async id => {
+  await tick(1);
+  await page.screenshot({path:out+'/'+id+'.png'});
+};
+const beats=new Set();
+const expectedBeats=['ruby_snatch','umbrella_gust','umbrella_dislodged','lawn_rebuff','pram_runaway','door_cross'];
+const spot = s => [s.room,s.player.x,s.player.y,s.player.facing,s.nearby].join(' ');
+function record(input,s) {
+  const {room,turns,heldItem,lastCommand,nearby,storyClock,inventory,flags} = s;
+  steps.push({input,room,x:s.player.x,y:s.player.y,facing:s.player.facing,nearby,
+    heldItem,lastCommand,turns,storyClock,inventory,flags});
+  console.log(input,spot(s),s.lastCommand,s.heldItem);
+}
+async function settle() {
+  for(let i=0; i<70; i++) {
+    const s = await state();
+    assert.ok(!s.dead,spot(s));
+    if(s.processing) await page.waitForTimeout(30);
+    else if(s.narrative.busy) {
+      const beat=s.narrative.currentEvent;
+      if(beat==='pram_runaway'){
+        const room=s.narrative.sceneRoom;
+        if(room==='long_water' && !beats.has('pram_arriving') && s.narrative.elapsed>=s.narrative.duration*.65){
+          assert.ok(beats.has('pram_runaway'),'Missing departure on Lancaster Walk');
+          beats.add('pram_arriving');
+          await shot('pram_arriving');
+        }
+      }
+      if(expectedBeats.includes(beat)
+          && !beats.has(beat) && s.narrative.elapsed>=s.narrative.duration*(beat==='pram_runaway'?.31:beat==='lawn_rebuff'?.5:.4)) {
+        assert.equal(s.mode,'exploring','Dialogue revealed the result during '+beat);
+        if(beat==='pram_runaway') assert.equal(s.narrative.sceneRoom,'lancaster_walk');
+        beats.add(beat);
+        await shot(beat);
+      }
+      await tick(300);
+    } else if(s.mode==='dialogue') {
+      if(s.dialogue.text.includes('序章完')){
+        beats.add('end');
+        await shot('end');
+        assert.doesNotMatch(await page.locator('#speaker').innerText(),/草地|Meadow/);
+      }
+      await key('f');
+    }
+    else { assert.equal(s.mode,'exploring'); return s; }
+  }
+  throw new Error('Game did not return to exploration');
+}
+async function focus(selector) {
+  for(let i=0; i<28; i++){
+    if(await page.evaluate(sel=>document.activeElement.matches(sel),selector)) return;
+    await key('Tab');
+  }
+  throw new Error('Unreachable via Tab: '+selector);
+}
+async function equip(id){
+  const before = await state();
+  const index = before.inventory.indexOf(id);
+  assert.ok(index>=0,'Missing '+id);
+  await key('i');
+  for(let n=0;n<index;n++) await key('ArrowRight');
+  await key('f');
+  const s=await state();
+  record('i Arrows F '+id,s);
+  assert.equal(s.heldItem,id);
+  assert.equal(s.turns,before.turns);
+}
+async function stow(){
+  const before=await state();
+  if(!before.heldItem) return;
+  await key('x');
+  const after=await state();
+  assert.equal(after.heldItem,null);
+  assert.deepEqual(after.inventory,before.inventory);
+  assert.equal(after.turns,before.turns);
+  record('x',after);
+}
+async function move(k,ms){
+  await page.keyboard.down(k);
+  try { await tick(ms); } finally { await page.keyboard.up(k); }
+  const s=await settle();
+  record(k+' '+Math.round(ms)+'ms',s);
+  return s;
+}
+// Waypoints are on painted paths in the 480x288 garden, never teleport points.
+async function approach(axis,value){
+  const s=await state(), delta=value-s.player[axis];
+  if(Math.abs(delta)<2)return;
+  const next=await move(axis==='x'?(delta>0?'d':'a'):(delta>0?'s':'w'),Math.abs(delta)*1000/92);
+  assert.equal(next.room,s.room);
+  assert.ok(Math.abs(next.player[axis]-value)<4,'Blocked before '+axis+'='+value+' at '+spot(next));
+}
+const x=value=>approach('x',value), y=value=>approach('y',value);
+async function road(k,room){
+  await tick(550);
+  const s=await move(k,5300);
+  assert.equal(s.room,room,spot(s));
+}
+async function target(id){
+  let s=await state();
+  const object=s.objects.find(o=>o.id===id);
+  assert.ok(object,'Missing '+id+' at '+spot(s));
+  for(let n=0;n<6 && s.nearby!==object.label;n++){
+    await key('Tab');
+    s=await state();
+    record('Tab',s);
+  }
+  assert.equal(s.nearby,object.label,spot(s)+' wanted '+id);
+}
+async function tryWrong(id,expected,shotName){
+  await target(id);
+  const before=await state();
+  await key('f');
+  const after=await settle();
+  assert.equal(after.turns,before.turns);
+  assert.equal(after.heldItem,before.heldItem);
+  assert.deepEqual(after.inventory,before.inventory);
+  assert.deepEqual(after.flags,before.flags);
+  const status=page.locator('#hand-status');
+  assert.ok(await status.isVisible());
+  assert.match(await status.innerText(),expected);
+  record('F '+id+' declined',after);
+  await shot(shotName);
+}
+async function act(id,command,allowedFirst=[]){
+  for(let i=0;i<=allowedFirst.length;i++){
+    if(id) await target(id);
+    const before=await state();
+    await key('f');
+    const after=await settle();
+    record('F '+(id||before.heldItem),after);
+    if(after.lastCommand===command) {
+      assert.ok(after.turns>before.turns,'Stale interaction result '+command);
+      return after;
+    }
+    assert.ok(allowedFirst.includes(after.lastCommand) && after.turns>before.turns,
+      spot(before)+' expected '+command+' got '+after.lastCommand);
+  }
+  throw new Error('Could not perform '+command);
+}
+
+let pass=false;
+try {
+  const time=Date.now();
+  await page.clock.install({time:new Date(time)});
+  await page.goto(demoUrl);
+  await page.waitForFunction(()=>{
+    const s=window.render_game_to_text && JSON.parse(window.render_game_to_text());
+    return s?.art==='loaded' && s.sprites==='loaded' && s.heroArt==='loaded';
+  });
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now())+1500));
+  await focus('#start');
+  await key('Enter');
+  const start=await settle();
+  assert.equal(start.room,'palace_gate');
+  record('Start',start);
+  await y(158); await road('d','flower_walk');
+  await x(288);
+  assert.ok((await act('item:ball','take ball')).inventory.includes('ball'));
+  await road('a','palace_gate'); await x(248);
+  await road('w','broad_walk'); await y(184); await x(169);
+  await equip('coin');
+  await tryWrong('broad_walk:birds',/鸽子/,'wrong-coin');
+  await target('broad_walk:woman');
+  await shot('coin');
+  assert.ok((await act('broad_walk:woman','buy crumbs')).inventory.includes('bag'));
+  await equip('bag');
+  await tryWrong('broad_walk:woman',/面包屑/,'wrong-bag');
+  await target('broad_walk:birds');
+  await shot('bag');
+  assert.ok((await act('broad_walk:birds','feed birds')).flags.includes('ruby_visible'));
+  await stow(); await x(189);
+  assert.ok((await act('broad_walk:ruby','take ruby')).flags.includes('wind_changed'));
+  await x(240); await road('w','black_lion_gate');
+  await y(186); await x(211);
+  await act('pram:black_lion_gate','open pram',['examine pram']);
+  for(const room of ['black_lion_gate','inverness_terrace']){
+    await act('pram:'+room,'push pram');
+  }
+  assert.equal((await state()).room,'lancaster_gate');
+  await key('r'); record('r',await settle());
+  await equip('small_coin');
+  await key('i'); await focus('#inventory-drop'); await key('f');
+  const dropped=await settle();
+  assert.ok(!dropped.inventory.includes('small_coin'));
+  assert.equal(dropped.heldItem,null);
+  record('i Tab F drop',dropped);
+  await target('item:small_coin');
+  await shot('small-coin');
+  // A target and a working F prompt alone don't mean the dropped item is drawn.
+  const coin=dropped.objects.find(o=>o.id==='item:small_coin');
+  const coinPixels=()=>page.evaluate(({x,y})=>{
+    const canvas=document.querySelector('canvas');
+    const sx=canvas.width/480, sy=canvas.height/288;
+    return Array.from(canvas.getContext('2d').getImageData((x-4)*sx,(y-6)*sy,8*sx,6*sy).data);
+  },coin);
+  const onGround=await coinPixels();
+  assert.ok((await act('item:small_coin','take small coin')).inventory.includes('small_coin'));
+  await tick(1);
+  const pickedUp=await coinPixels();
+  assert.ok(onGround.some((channel,i)=>Math.abs(channel-pickedUp[i])>35),'No visible coin on the ground');
+  await y(157); await x(255);
+  await equip('small_coin');
+  await tryWrong('lancaster_gate:tree',/硬币/,'wrong-tree');
+  await stow();
+  await equip('ball');
+  await act('lancaster_gate:tree','throw ball at tree');
+  await stow();
+  await y(179);
+  assert.ok((await act('item:umbrella','take umbrella')).inventory.includes('umbrella'));
+  assert.equal((await act('pram:lancaster_gate','push pram')).room,'lancaster_walk');
+  await equip('umbrella');
+  await tryWrong('pram:lancaster_walk',/车外/,'wrong-umbrella');
+  await key('i');await focus('#inventory-use');await key('f');
+  const returned=await settle();
+  record('i Tab F open on foot',returned);
+  assert.equal(returned.room,'lancaster_walk');
+  assert.equal(returned.lastCommand,'open umbrella');
+  assert.ok(returned.inventory.includes('umbrella')&&!returned.flags.includes('in_pram'));
+  assert.ok(!returned.flags.includes('pram_broken'));
+  await stow();
+  assert.ok((await act('pram:lancaster_walk','enter pram')).flags.includes('in_pram'));
+  await equip('umbrella');
+  await shot('seated');
+  const shore=await act(null,'open umbrella');
+  assert.equal(shore.room,'long_water');
+  assert.equal(shore.storyClock.elapsed,1785);
+  assert.equal(shore.storyClock.phase,0);
+  await stow();
+  assert.equal((await act('long_water:water','enter water')).room,'wading');
+  await key('r');record('r',await settle());
+  await key('r');const lake=await settle(); record('r',lake);
+  assert.equal(lake.storyClock.phase,3);
+  assert.ok(lake.flags.includes('missile_visible'));
+  assert.ok(lake.flags.includes('white_door_visible'));
+  await shot('wading');
+  await x(250);
+  const finish=await act('wading:door','enter door',['examine door']);
+  assert.equal(finish.room,'meadow');
+  assert.equal(finish.chapter,'wabe');
+  await shot('meadow');
+  for(const beat of [...expectedBeats,'pram_arriving','end'])
+    assert.ok(beats.has(beat),'Missing story beat '+beat);
+  assert.deepEqual(errors,[]);
+  pass=true;
+} finally {
+  if(!pass) await shot('failure').catch(()=>{});
+  await writeFile(out+'/result.json',JSON.stringify({pass,browser:browser.version(),steps,errors,hostWarnings,beats:[...beats]},null,2));
+  await browser.close();
+}

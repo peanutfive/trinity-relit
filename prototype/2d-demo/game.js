@@ -120,6 +120,9 @@ import {hullContact} from './orbit-return-layout.js';
 import {COMPLETION_POINTS} from './wabe-completion-points.js';
 import {filterVisualPresence} from './visual-text-policy.js';
 import {renderNotice,noticeArtStatus} from './notice-art.js';
+import { drawGardenDoorWash, gardenFrameObjects } from './garden-cinematic.js';
+import { drawLancasterLawn, lancasterSlope } from './lancaster-paths.js';
+import { drawLawnRebuff, cycleGardenTarget, gardenTargets, gardenFeedback, drawGardenFocus } from './garden-interaction.js';
 import { nearbyTarget, pointerTarget, withinReach } from './interaction-targets.js';
 import {JEEP_CABIN,SNAPSHOT_ART,cabinFocus,drawCabinFocus,drawSnapshot,snapshotLayout,snapshotContains} from './jeep-interior-view.js';
 import {parkedWalletOpen} from './parked-jeep-story.js';
@@ -295,6 +298,19 @@ let started = false;
 let discovery = createDiscovery();
 let observedObjects = new Set();
 let heldItem = null;
+let gardenFocus=null;
+let responseUntil=0;
+function clearResponse(){
+  responseUntil=0;
+  $('#hand-status').textContent='';
+}
+function stow(){
+  heldItem=null;
+  clearResponse();
+  if(cryptInspection.open)cryptInspection.update(engine.state,null);
+  updateHud();
+  canvas.focus({preventScroll:true});
+}
 let boatSelection = 'oarsman';
 let cabinSelection=null;
 const wallMapPortrait=window.matchMedia('(max-aspect-ratio: 3/4)');
@@ -424,7 +440,7 @@ function reset() {
   metalCoolingTime = -Infinity;
   orbitContactTime = -Infinity;
   cryptInspection.hide();
-  discovery = createDiscovery(); observedObjects = new Set(); heldItem = null;
+  discovery = createDiscovery(); observedObjects = new Set(); heldItem = null;gardenFocus=null;clearResponse();
   pipeDrop=null;
   previousScene = null;
   ferryDeparture = null;
@@ -469,44 +485,54 @@ function hasLocalWatchControls(state) {
 
 function updateHud() {
   if (applyingCommand) return;
+  if(responseUntil && clock>=responseUntil)clearResponse();
   const reading = pages.length > 0;
-  const lensOpen=['ranch_focus','bird_optics'].includes(director.getState().currentEvent);
+  const frame=director.getState();
+  const lensOpen=['ranch_focus','bird_optics'].includes(frame.currentEvent);
   $('.location').hidden = lensOpen || (reading && (Boolean(desertFlare||headlights)||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
   const hintOpen = !$('#quest').hidden;
   $('.game-shell').classList.toggle('is-reading', reading);
   $('.game-shell').classList.toggle('is-title', !started);
   $('.game-shell').classList.toggle('is-paused', paused);
   $('#menu-bag').disabled = !started || busy;
-  $('#menu-look').disabled = !started || busy || !!pages.length || director.getState().busy || cryptInspection.open;
+  $('#menu-look').disabled = !started || busy || !!pages.length || frame.busy || cryptInspection.open;
   $('#menu-help').disabled = !started || busy;
   $('#menu-map').disabled = !started || busy;
   const watchMenu=started && paused && hasLocalWatchControls(engine.state);
   for(const id of ['menu-time','menu-wait']){
     const button=document.getElementById(id);
     button.hidden=!watchMenu;
-    button.disabled=busy || !!pages.length || director.getState().busy;
+    button.disabled=busy || !!pages.length || frame.busy;
   }
   $('#return-to-ferry-shore').hidden = !(started && ferryDeparture && engine.state.room==='islet'
     && observedObjects.has('islet:gate') && !isletDoorView(engine.state).open);
   $('#replay-umbrella').hidden = !started || engine.state.room!=='lancaster_gate'||!engine.state.hasFlag('umbrella_woman_done');
-  const near = started && !cryptInspection.open && !reading && !hintOpen && !paused && !director.getState().busy ? nearby() : null;
-  $('#skip-event').hidden = !director.getState().busy || paused || Boolean(headlights);
-  const decision=started&&!reading&&!hintOpen&&!paused&&!director.getState().busy?keyboardInteraction(engine.state,near,{heldItem,observed:observedObjects}):null;
+  const near = started && !cryptInspection.open && !reading && !hintOpen && !paused && !frame.busy ? nearby() : null;
+  $('#skip-event').textContent=frame.busy&&gardenBeat(frame)&&!matchMedia('(pointer: coarse)').matches?'跳过演出 · '+keyLabel(preferences.bindings.interact):'跳过演出';
+  $('#skip-event').hidden = !frame.busy || paused || Boolean(headlights);
+  const decision=started&&!reading&&!hintOpen&&!paused&&!frame.busy?keyboardInteraction(engine.state,near,{heldItem,observed:observedObjects}):null;
   const darkTouch=decision?.command==='u' && engine.state.room==='underwater'
     && navigator.maxTouchPoints>0 && !reservoirBottomLit(engine.state);
   $('#surface-water').hidden=!darkTouch;
   updateDarkRoutes();
   const control=near?.actorRelative && matchMedia('(pointer: coarse)').matches ? '轻触人物' : keyLabel(preferences.bindings.interact);
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
+  if(engine.state.chapter==='prologue' && near && decision?.type==='target' &&
+      !matchMedia('(pointer: coarse)').matches && gardenTargets(objects(),player).length>1)
+    $('#hint').textContent+='　Tab 切换';
   if(decision?.command==='open closet door' && unlitCloset())
     $('#hint').textContent=navigator.maxTouchPoints>0?'':`${control} · 推开门　${keyLabel(preferences.bindings.look)} · 摸索四周`;
   if(engine.state.room===JEEP_CABIN && decision)
     $('#hint').textContent=matchMedia('(pointer: coarse)').matches?'':`← → 环顾 · ${control} ${decision.hint}`;
-  $('#hand-kit').hidden = !heldItem || !started || paused || reading || cryptInspection.open || lensOpen;
+  $('#hand-kit').hidden = frame.busy || !heldItem || !started || paused || reading || cryptInspection.open || lensOpen;
   const watchPlace=heldItem==='watch' && hasLocalWatchControls(engine.state) && engine.state.itemAt('watch');
   const inPocket=heldItem && engine.state.inPocket(heldItem);
   const clothing=heldItem&&engine.state.wearing(heldItem)&&({bandage:'头上',shroud:'身上'})[heldItem];
   const equippedLabel=watchPlace==='worn'?'腕上':clothing||(inPocket?'口袋':'手中');
+  const selfHint=heldItem==='umbrella' && ['lancaster_walk','lancaster_gate'].includes(engine.state.room)?'撑开雨伞':'近看手中物品';
+  $('#held-item').title=selfHint;
+  $('#held-item').setAttribute('aria-label',selfHint);
+  $('#clear-hand').title=Object.values(preferences.bindings).includes('x')?'收起':'收起 · X';
   $('#held-item').textContent = heldItem ? equippedLabel+' · '+ITEMS[heldItem].cn : '';
 }
 
@@ -567,6 +593,10 @@ function show(text, actions = []) {
   canvas.focus({ preventScroll: true });
 }
 
+function atGardenThreshold(){
+  return previousScene?.room==='wading' && engine.state.chapter==='wabe' &&
+    pages.slice(pageIndex).some(page=>/序章完|End of Prologue/.test(page));
+}
 function paintDialog() {
   $('#dialogue').style.removeProperty('left');
   $('#dialogue').style.removeProperty('right');
@@ -600,7 +630,7 @@ function paintDialog() {
     desertFlare={stage:flareStage,start:null};
   }
   $('#dialogue').hidden = false;
-  $('#speaker').textContent = engine.rooms[engine.state.room].cn;
+  $('#speaker').textContent = atGardenThreshold()?'序章':engine.rooms[engine.state.room].cn;
   $('#page').textContent = `${pageIndex + 1} / ${pages.length}`;
   $('#text').textContent = pages[pageIndex];
   $('#choices').replaceChildren();
@@ -755,6 +785,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     return;
   }
   const travelDirection = runningHeading(input) ? engine.parser.parse(input)?.dir : input;
+  clearResponse();
+  gardenFocus=null;
   lastCommand=input;
   if(['front_yard','north_reservoir','south_reservoir'].includes(engine.state.room))yardLookStart=clock;
   if(engine.state.room==='front_deck'&&input==='wipe feet')wipeStart=clock;
@@ -1202,7 +1234,7 @@ async function restoreProgress(input) {
     cabinSelection=null;
     lastArrival=null;
     cryptInspection.hide();
-    discovery=createDiscovery(restored.visual.knowledge.paper);observedObjects=new Set(restored.visual.knowledge.observed);heldItem=null;
+    discovery=createDiscovery(restored.visual.knowledge.paper);observedObjects=new Set(restored.visual.knowledge.observed);heldItem=null;gardenFocus=null;clearResponse();
     pipeDrop=null;
     if(observedObjects.has('shack:paperback'))observedObjects.add('desert:item:paperback');
     player = {x:restored.visual.x,y:restored.visual.y,face:restored.visual.face,walk:0};
@@ -1280,6 +1312,11 @@ function pendingObject(){
 
 function nearby() {
   const targets=objects();
+  if(engine.state.chapter==='prologue'){
+    if(engine.state.hasFlag('in_pram'))return targets.find(o=>o.kind==='pram');
+    const selected=gardenFocus && targets.find(o=>o.id===gardenFocus && withinReach(player,o));
+    if(selected)return selected;
+  }
   if(engine.state.room===JEEP_CABIN)return cabinFocus(targets,cabinSelection);
   if(engine.state.room===JAPAN_BIRD_AIR)return targets.find(o=>o.kind==='japan_air_threshold');
   if(giantFilmView(engine.state).inDish)return targets.find(object=>object.kind==='completion_dish');
@@ -1291,7 +1328,10 @@ function nearby() {
 function interact() {
   if (!started || busy || paused) return;
   if (pages.length) { next(); return; }
-  if (director.getState().busy) return;
+  if (director.getState().busy) {
+    if(gardenBeat())$('#skip-event').click();
+    return;
+  }
   if (cryptInspection.open) { cryptInspection.interact(); return; }
   if (!$('#quest').hidden) { back(); return; }
   const object = nearby();
@@ -1321,7 +1361,16 @@ function interactWith(object) {
   }
   const input=['hive_bee','hive_opening'].includes(object.kind)?object.actions[0].command
     :resolveInteraction(engine.state,object,{heldItem,observed:observedObjects});
-  if(!input){sound.playUi('click');$('#hand-status').textContent='没有反应。';return;}
+  if(!input){
+    sound.playUi('click');
+    if(engine.state.chapter==='prologue'){
+      gardenFocus=object.id;
+      animateAction('inspect');
+      $('#hand-status').textContent=gardenFeedback(heldItem,object);
+    }else $('#hand-status').textContent='没有反应。';
+    responseUntil=clock+3;
+    return;
+  }
   // Follow the bend the player just examined. The normal walking loop can
   // be interrupted, and only arrival at the road exit advances the clock.
   if(object.id==='southern_dirt_road:road'&&input==='nw'){
@@ -1413,7 +1462,7 @@ function cageControls(state,inventoryPanel=false){
 }
 
 function inventory() {
-  if (!started || busy || paused) return;
+  if (!started || busy || paused || director.getState().busy || climbArrivalText) return;
   if (inventoryOpen) { closeDialog(); return; }
   closeQuest();
   stopMovement();
@@ -1426,12 +1475,15 @@ function inventory() {
   $('#dialogue').hidden = false;
   $('#speaker').textContent = '随身物品';
   $('#page').textContent = '';
-  $('#text').textContent = '选好物品后，点击场景尝试使用。点击已选物品可以近看。';
+  $('#text').textContent = matchMedia('(pointer: coarse)').matches
+    ? '选中物品后轻触目标。轻触手中物品可单独使用，× 收起。'
+    : '方向键选择，'+keyLabel(preferences.bindings.interact)+' 确认。'+(Object.values(preferences.bindings).includes('x')?'':'X 收起。')+
+      (engine.state.chapter==='prologue'?'靠近多个目标时按 Tab 切换。':'');
   $('#choices').replaceChildren();
   for (const { id } of engine.state.inventoryList()) {
     const button = document.createElement('button');
     button.textContent = ITEMS[id].cn;
-    button.onclick = () => {heldItem=id;closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);$('#hand-status').textContent='';updateHud();};
+    button.onclick = () => {heldItem=id;clearResponse();closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);updateHud();};
     $('#choices').append(button);
   }
   const pocketCloth=heldItem==='bandage'&&engine.state.chapter==='ranch'&&
@@ -1529,15 +1581,27 @@ function inventory() {
     button.id=control.id;button.textContent=control.label;button.onclick=control.run;
     $('#choices').append(button);
   }
+  if(heldItem&&engine.state.has(heldItem)){
+    const putAway=document.createElement('button');
+    putAway.textContent='收回背包';putAway.id='inventory-stow';
+    putAway.onclick=()=>{closeDialog();stow();};
+    $('#choices').append(putAway);
+    if(engine.state.chapter==='prologue'){
+      const use=document.createElement('button');
+      use.id='inventory-use';use.textContent=$('#held-item').title;
+      use.onclick=()=>{closeDialog();useHeldItem();};
+      $('#choices').append(use);
+    }
+  }
   if(heldItem&&engine.state.has(heldItem)&&!ITEMS[heldItem]?.fixed&&!(heldItem==='soap_bubble'&&engine.state.chapter==='orbit')){
-    const drop=document.createElement('button');drop.textContent='放下手中物品';drop.id='inventory-drop';
+    const drop=document.createElement('button');drop.textContent='丢到地上 · '+ITEMS[heldItem].cn;drop.id='inventory-drop';
     drop.onclick=()=>{const id=heldItem;closeDialog();command(`drop ${ITEMS[id].aliases?.[0]||id}`);};
     $('#choices').append(drop);
   }
   $('#next').textContent = `收起 ${keyLabel(preferences.bindings.interact)}`;
   updateHud();
   if(onKeyRoute(engine.state)&&player.y>175)clearTravelPanel();
-  canvas.focus({ preventScroll: true });
+  ($('#choices button')||canvas).focus({ preventScroll: true });
 }
 
 function obstacles() { return scenes[engine.state.room].obstacles; }
@@ -1625,7 +1689,14 @@ function currentGardenLemming(room=engine.state.room){
   return gardenFlight && preferences.video.effects ? gardenLemmingPose(gardenFlight,room,clock) : null;
 }
 
+function gardenBeat(story=director.getState()){
+  return [story.currentEvent,...story.queued].some(type=>[
+    'feed_birds','ruby_snatch','wind_reversal','umbrella_gust','umbrella_dislodged',
+    'pram_push','pram_runaway','pram_board','pram_tumble','umbrella_travel','door_cross','lawn_rebuff'
+  ].includes(type));
+}
 function waitForArrivalBeat(){
+  if(gardenBeat())return true;
   const event=director.getState().currentEvent;
   if(['companion_steel','companion_standoff','ranch_closet_release','ranch_closet_escape','ranch_paper_roll'].includes(event))return true;
   return event==='companion_exchange' || event==='ranch_stairs' || event==='ranch_swim' || event==='ranch_plunge' || event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
@@ -1652,7 +1723,12 @@ function update(dt) {
   // when the old object has just entered reach.
   if(dx||dy){walkPath=[];walkTarget=null;walkExit=null;runToExit=false;}
   const alongRoad=dx&&!dy;
+  if(dx||dy||walkPath.length){
+    gardenFocus=null;
+    if(responseUntil)clearResponse();
+  }
   if(alongRoad){
+    if(engine.state.room==='lancaster_gate')dy=lancasterSlope(player.x,player.y,dx);
     if(engine.state.room==='tower_platform')dy=platformSlope(player.x,dx);
     if(engine.state.room==='base_of_tower')dy=towerFootSlope(player.x,player.y,dx);
     if(engine.state.room==='shallow_crater')dy=craterSlope(player.x,player.y,dx);
@@ -1762,7 +1838,7 @@ function visibleRouteMarker() {
     n: Math.max(27, route.y - 10), s: Math.min(268, route.y - 7) }[dir] ?? route.y - 10);
   const screenDir=scenes[engine.state.room].northAtBottom?({n:'s',s:'n',e:'w',w:'e'}[dir]||dir):dir;
   const touchRun = !exit?.locked && (navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches) && runnableExit(exit);
-  const text = exit ? `${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${exit.label}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${touchRun?' · 长按赶路':''}` : '前方场景制作中';
+  const text = engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? `${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${exit.label}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${touchRun?' · 长按赶路':''}` : '前方场景制作中';
   ctx.save();
   ctx.font = '8px serif';
   const width = ctx.measureText(text).width + 14, height = 14;
@@ -1823,6 +1899,12 @@ function render() {
     return;
   }
   const story = director.getState(engine.state);
+  const threshold=atGardenThreshold();
+  $('.location').hidden=threshold;
+  if(threshold){
+    drawGardenDoorWash(ctx,1);
+    return;
+  }
   const renderRoom = story.sceneRoom && scenes[story.sceneRoom] ? story.sceneRoom : engine.state.room;
   updateLabels(renderRoom);
   const crossing=renderRoom!==engine.state.room;
@@ -1835,7 +1917,8 @@ function render() {
     if(story.currentEvent==='ferry_crossing')director.draw(ctx,renderRoom,engine.state,clock);
     return;
   }
-  const renderObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
+  const worldObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
+  const renderObjects=gardenFrameObjects(worldObjects,story,renderRoom);
   if(renderRoom==='base_of_tower'&&!crossing&&!ending.pending&&pages.length&&!inventoryOpen&&
     !desertFlare&&lastCommand==='look down'){
     const {props,zoom,x,y}=towerGroundView(renderObjects);
@@ -1857,6 +1940,7 @@ function render() {
       renderState.hasFlag('shepherd_woke_to_voice')||renderState.hasFlag('shepherd_woke_to_touch')))return;
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  if(renderRoom==='lancaster_walk')drawLancasterLawn(ctx,propImage(scenes[renderRoom].background.image));
   if(renderRoom==='tower_desert_crossroads'&&roadBeam)
     drawCrossingBeam(ctx,roadBeam.direction,preferences.video.effects?clock-roadBeam.start:1.3);
   if(renderRoom===BLOCKHOUSE){
@@ -2113,6 +2197,8 @@ function render() {
     const bottomLight=renderObjects.find(o=>o.itemId===(lantern?'lantern':'splinter'));
     drawBottomVisibility(ctx,player,reservoirBottomLit(renderState),bottomLight,lantern,preferences.video.effects?clock:0);
   }
+  if(story.currentEvent==='lawn_rebuff')
+    drawLawnRebuff(ctx,player,engine.state,story.elapsed/story.duration,drawActor,drawStoryProp);
   if(!submergedStroke)director.draw(ctx, renderRoom, engine.state, clock);
   if(story.currentEvent==='companion_steel')
     drawKeyContact(ctx,propImage(shelterPlate),story.elapsed/story.duration,drawRoadrunner,propImage);
@@ -2235,6 +2321,12 @@ function render() {
     drawStoryProp(ctx,{kind:'paper_bird',x:0,y:0},engine.state,clock);
     if(engine.state.hasFlag('bird_unfolded')){ctx.fillStyle='#59472d';ctx.font='italic 2px Georgia,serif';ctx.textAlign='center';ctx.fillText('Long Water,',0,-6);ctx.fillText("Four O’Clock",0,-3.4);}
     ctx.restore();
+  }
+  if(!crossing && engine.state.chapter==='prologue' && !pages.length && !story.busy && !paused &&
+     !busy && started && !engine.state.hasFlag('in_pram') && $('#quest').hidden && !motion.moving){
+    const target=nearby();
+    if(target && (heldItem || gardenFocus || gardenTargets(renderObjects,player).length>1))
+      drawGardenFocus(ctx,target,preferences.video.effects?clock:0);
   }
   const marker = crossing ? null : visibleRouteMarker();
   if (marker) {
@@ -2381,7 +2473,7 @@ function paintBindings() {
     row.append(name, button);
     $('#binding-list').append(row);
   }
-  $('.keys').textContent = `方向键 / ${['up', 'left', 'down', 'right'].map(key => keyLabel(preferences.bindings[key])).join('')} 行走 · ${keyLabel(preferences.bindings.interact)} 互动 · ${keyLabel(preferences.bindings.watch)} 看表 · ${keyLabel(preferences.bindings.wait)} 等待 · M 地图 · Esc 暂停设置 · ${keyLabel(preferences.bindings.fullscreen)} 全屏`;
+  $('.keys').textContent = `${keyLabel(preferences.bindings.inventory)} 背包 · 方向键 / ${['up', 'left', 'down', 'right'].map(key => keyLabel(preferences.bindings[key])).join('')} 行走 · ${keyLabel(preferences.bindings.interact)} 互动 · ${keyLabel(preferences.bindings.watch)} 看表 · ${keyLabel(preferences.bindings.wait)} 等待 · M 地图 · Esc 暂停设置 · ${keyLabel(preferences.bindings.fullscreen)} 全屏`;
   canvas.setAttribute('aria-label',`方向键行走，${keyLabel(preferences.bindings.interact)}互动和继续对话，Esc暂停与设置`);
 }
 
@@ -2442,6 +2534,7 @@ function applyAudio() {
 function actionKey(key) {
   const bindings = preferences.bindings;
   if([bindings.watch,bindings.wait,bindings.look].includes(key)&&(!started||pages.length||busy||director.getState().busy))return;
+  if(climbArrivalText && key!==bindings.interact)return;
   if (key === bindings.interact) interact();
   else if (key === bindings.inventory) inventory();
   else if (key === bindings.look) describe();
@@ -2523,6 +2616,27 @@ window.addEventListener('keydown', event => {
     }
     return;
   }
+  if(inventoryOpen && arrowKeys.includes(key)){
+    event.preventDefault();
+    const buttons=[...$('#choices').querySelectorAll('button:not(:disabled)')];
+    const i=buttons.indexOf(document.activeElement);
+    const delta=key==='ArrowUp'||key==='ArrowLeft'?-1:1;
+    buttons[(i+delta+buttons.length)%buttons.length]?.focus();
+    return;
+  }
+  if(started && !busy && !pages.length && !director.getState().busy && $('#quest').hidden &&
+      !event.metaKey && !event.ctrlKey && !event.altKey){
+    if(key==='x' && heldItem && !Object.values(preferences.bindings).includes(key)){
+      event.preventDefault();if(!event.repeat)stow();return;
+    }
+    if(key==='Tab' && engine.state.chapter==='prologue' && !engine.state.hasFlag('in_pram')){
+      const choice=cycleGardenTarget(objects(),player,nearby()?.id,event.shiftKey?-1:1);
+      if(choice){
+        event.preventDefault();stopMovement();gardenFocus=choice.id;faceObject(choice);
+        clearResponse();updateHud();return;
+      }
+    }
+  }
   if(pages.length&&(dialogSource===descentQuestion||engine.shedQuestion)&&pageIndex===pages.length-1&&arrowKeys.includes(key)){
     event.preventDefault();
     const accept=engine.shedQuestion?'#shed-continue':'#tower-descend-now';
@@ -2578,7 +2692,7 @@ window.addEventListener('keyup', event => keys.delete(normalKey(event.key)));
 window.addEventListener('blur', stopMovement);
 $('#start').onclick = start;
 $('#held-item').onclick = useHeldItem;
-$('#clear-hand').onclick = () => {heldItem=null;$('#hand-status').textContent='';updateHud();canvas.focus({preventScroll:true});};
+$('#clear-hand').onclick = stow;
 $('#arbor-dark-routes').onclick = event => {
   const dir=event.target.closest('button')?.dataset.dir;
   if (canMovePlayer() && darkDirections().includes(dir)) command(dir);
@@ -2611,7 +2725,11 @@ $('#close-quest').onclick = () => { closeQuest(); updateHud(); canvas.focus({ pr
 $('#surface-water').onclick=()=>{
   if(engine.state.room==='underwater' && !reservoirBottomLit(engine.state))interact();
 };
-$('#skip-event').onclick = () => { director.skip(); updateHud(); render(); };
+$('#skip-event').onclick = () => {
+  director.skip();
+  if(climbArrivalText)update(0);
+  updateHud();render();
+};
 $('#resume').onclick = () => setPaused(false);
 $('#fullscreen').onclick = fullscreen;
 $('#start-fullscreen').onclick = () => {fullscreen();start();};

@@ -80,19 +80,44 @@ export function renderStorySprite(ctx,object,state,time) {
     return true;
   }
   if(kind==='ball')return stamp(ctx,'ball',x,y,10,10);
+  if(object.id==='item:gnomon' && state.room==='the_wabe'){
+    if(has(state,'gnomon_unscrewed'))stamp(ctx,'gnomon',x+3,y-3,9,3.8);
+    return true;
+  }
   if(kind==='gnomon')return stamp(ctx,'gnomon',x,y,13,10,options);
   if(kind==='paper_boat')return stamp(ctx,'paper_bird',x,y,15,7,{rotation:.06});
   if(kind==='paper_bird'||kind==='paper')return stamp(ctx,has(state,'bird_unfolded')||options.unfold>.5?'paper_open':'paper_bird',x,y,has(state,'bird_unfolded')?18:15,11);
   if(kind==='bag')return stamp(ctx,'bag',x,y,13,12);
   if(kind==='missile')return stamp(ctx,'missile',x,y,56,33,options);
   if(kind==='umbrella'||kind==='umbrella_tree')return stamp(ctx,options.open?'umbrella_open':'umbrella',x,y,options.open?34:10,27,options);
+  if(object.id==='the_wabe:sundial' && has(state,'gnomon_unscrewed')){
+    // Keep the original stonework. The upper rim and cast shadow belong
+    // to the removable needle, so redraw the bare engraved brass face.
+    ctx.save();ctx.beginPath();ctx.rect(x-16,y-25.2,32,26);ctx.clip();
+    stamp(ctx,'sundial',x,y,30,32);ctx.restore();
+    ctx.save();ctx.translate(x,y-25);
+    const brass=ctx.createLinearGradient(-11,0,10,1);
+    ['#69422a','#c69850','#b8833d','#ebca7e'].forEach((color,i)=>brass.addColorStop(i/3,color));
+    ctx.fillStyle=brass;ctx.strokeStyle='#ffda90';ctx.lineWidth=.52;
+    ctx.beginPath();ctx.ellipse(0,0,11,3.2,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.strokeStyle='#634324';ctx.lineWidth=.35;
+    for(let i=0;i<28;i++){
+      const a=i*Math.PI/14,scale=i%4?.79:.48;
+      ctx.beginPath();ctx.moveTo(10*Math.cos(a),2.85*Math.sin(a));
+      ctx.lineTo(10*scale*Math.cos(a),2.85*scale*Math.sin(a));ctx.stroke();
+    }
+    ctx.fillStyle='#362010';ctx.beginPath();ctx.ellipse(0,0,1.15,.63,0,0,Math.PI*2);ctx.fill();
+    ctx.restore();return true;
+  }
   if(kind==='sundial'||kind==='dial')return stamp(ctx,'sundial',x,y,30,32);
   if(kind==='door'||kind==='white_door')return stamp(ctx,'white_door',x,y,25,46);
   if(kind==='pram'||kind==='perambulator'||kind==='carriage'){
-    ctx.save();if(options.broken)ctx.rotate(.03);
-    if(options.rider)paintCharacter(ctx,x,y-13,'#bca071','right',0,false,{time,blend:0});
-    stamp(ctx,options.open||options.rider||has(state,'pram_open')?'pram_open':'pram',x,y+Math.sin(time*12)*(options.rolling?.25:0),42,31);
-    if(options.sail)stamp(ctx,'umbrella_open',x+9,y-22,34,27,{rotation:-.2});
+    ctx.save();ctx.translate(x,y);
+    if(options.broken??has(state,'pram_broken'))ctx.rotate(.09);
+    if(options.sail)stamp(ctx,'umbrella_open',15,-24,34,27,{rotation:.42});
+    if(options.rider)paintCharacter(ctx,-3,-13,'#bca071','right',0,false,{time,blend:0,airborne:true});
+    stamp(ctx,options.open||options.rider||has(state,'pram_open')?'pram_open':'pram',0,Math.sin(time*12)*(options.rolling?.25:0),42,31);
+
     ctx.restore();return true;
   }
   return false;

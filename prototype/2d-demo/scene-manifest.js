@@ -171,6 +171,9 @@ Object.assign(SCENES.flower_walk, {
 });
 Object.assign(SCENES.round_pond, {
   footprint: { ...foot },
+  // The former automatic landing sat on the plinth at the bend. Start
+  // just past the bowl, where every direction has space for another step.
+  sourceArrivals:{broad_walk:{entrance:'w',x:72,y:160,face:'right'}},
   // Flower bowl and stone pedestal at the southern path's left edge.
   occluders: [
     { depthY:270, points:[[194,211],[198,212],[201,210],[204,213],[208,211],[211,215],[214,216],[215,220],[218,221],[217,225],[214,228],[214,232],[211,234],[210,237],[214,238],[215,242],[213,246],[213,261],[215,263],[214,270],[192,270],[191,266],[193,262],[193,246],[191,243],[191,239],[196,237],[198,234],[195,232],[194,228],[190,227],[190,222],[188,220],[191,216],[190,214]] },
@@ -187,13 +190,16 @@ Object.assign(SCENES.round_pond, {
     [[0,51],[59,65],[101,85],[91,111],[48,92],[0,80]],
     // The southern continuation is the only lower-screen opening.
     [[214,200],[270,204],[275,288],[207,288],[212,248]],
+    // Avenue approach skirts the southern side of the western stone planter.
+    [[0,184],[0,166],[42,154],[67,138],[108,157],[78,181],[58,170]],
   ],
   blockedPolygons: [
     // Water and its planted/railed rim are never walkable in this room.
     [[219,49],[480,43],[480,190],[387,193],[300,187],[220,173],[158,148],[127,125],[126,98],[151,75]],
+    [[30,138],[50,138],[54,153],[36,159],[30,155]],
   ],
   obstacles: [],
-  exitAnchors: { w:[16,162], n:[240,16], nw:[16,67], ne:[425,22], e:[465,211], s:[240,275] },
+  exitAnchors: { w:[16,173], n:[240,16], nw:[16,67], ne:[425,22], e:[465,211], s:[240,275] },
 });
 SCENES.vertex.obstacles=[{x:211,y:143,w:68,h:16}];
 // Only geometry is stored here. Conditions and destination truth stay in the engine.

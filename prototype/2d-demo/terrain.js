@@ -32,17 +32,27 @@ const terrain = {
     spawn:[233,219],
     walkablePolygons:[
       polygon([221,0],[258,0],[258,57],[256,96],[259,125],[275,168],[290,225],[309,288],[147,288],[162,233],[171,197],[185,153],[197,111],[206,66]),
-      polygon([0,145],[92,162],[174,185],[200,173],[204,202],[132,195],[78,177],[0,167]),
+      // Follow the lane between the iron rail and the raised flower bed.
+      polygon([0,145],[60,157],[122,178],[167,190],[196,182],[203,221],[160,227],[106,208],[55,189],[0,162]),
     ],blockedPolygons:[],
-    exitAnchors:{s:[240,275],w:[156,183],sw:[203,212]},
+    exitAnchors:{s:[240,275],w:[16,162],sw:[178,275]},
+    // The foreground widens into two lanes. The left one goes to the pond.
+    exitSpans:{sw:[[157,275],[192,275]],s:[[216,275],[291,275]]},
+    exitRadii:{sw:13,s:13},
+    exitApproaches:{w:[-1,-.28],sw:[-.43,1]},
+    exitLabelAnchors:{sw:[141,253],s:[262,253],w:[48,125]},
   },
   lancaster_walk:{
     spawn:[236,241],
     walkablePolygons:[
       polygon([222,0],[254,0],[254,82],[262,158],[279,210],[278,288],[190,288],[205,212],[211,157],[216,75]),
-      polygon([0,167],[209,167],[258,169],[480,169],[480,225],[280,225],[208,222],[0,214]),
+      polygon([0,173],[178,173],[258,169],[322,170],[337,212],[280,214],[208,216],[0,214]),
     ],blockedPolygons:[],
-    exitAnchors:{n:[239,16],s:[235,275],w:[16,192],nw:[233,90],sw:[213,240],e:[465,194]},
+    exitAnchors:{n:[239,16],s:[235,275],w:[16,192],nw:[233,90],sw:[213,240],e:[322,194]},
+    exitSpans:{e:[[315,175],[329,208]]},
+    exitRadii:{e:9},
+    lockedExitLabels:{e:'草坪 · 禁止践踏'},
+    exitLabelAnchors:{e:[374,182]},
   },
   long_water:{
     spawn:[179,226],
@@ -183,6 +193,9 @@ export function applyRemainingTerrain(scenes) {
     scene.exitAnchors={...scene.exitAnchors,...Object.fromEntries(Object.entries(spec.exitAnchors).map(([dir,point])=>[dir,[...point]]))};
     if(spec.exitApproaches)scene.exitApproaches=Object.fromEntries(Object.entries(spec.exitApproaches).map(([dir,vector])=>[dir,[...vector]]));
     if(spec.exitLabelAnchors)scene.exitLabelAnchors=Object.fromEntries(Object.entries(spec.exitLabelAnchors).map(([dir,point])=>[dir,[...point]]));
+    if(spec.exitSpans)scene.exitSpans=Object.fromEntries(Object.entries(spec.exitSpans).map(([dir,ends])=>[dir,ends.map(point=>[...point])]));
+    if(spec.exitRadii)scene.exitRadii={...spec.exitRadii};
+    if(spec.lockedExitLabels)scene.lockedExitLabels={...spec.lockedExitLabels};
     scene.terrain={status:'basic-ground-trace',sourceImage:scene.background?.image,panelIndex:scene.background?.panelIndex,
       hotspotAdjustments:{...(TERRAIN_HOTSPOT_ADJUSTMENTS[id]||{})}};
     for(const exit of scene.exits||[]){const position=scene.exitAnchors[exit.dir];if(position)[exit.x,exit.y]=position;}
