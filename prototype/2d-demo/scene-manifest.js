@@ -173,7 +173,7 @@ Object.assign(SCENES.round_pond, {
   footprint: { ...foot },
   // The former automatic landing sat on the plinth at the bend. Start
   // just past the bowl, where every direction has space for another step.
-  sourceArrivals:{broad_walk:{entrance:'w',x:72,y:160,face:'right'}},
+  sourceArrivals:{broad_walk:{entrance:'w',x:76,y:168,face:'right'}},
   // Flower bowl and stone pedestal at the southern path's left edge.
   occluders: [
     { depthY:270, points:[[194,211],[198,212],[201,210],[204,213],[208,211],[211,215],[214,216],[215,220],[218,221],[217,225],[214,228],[214,232],[211,234],[210,237],[214,238],[215,242],[213,246],[213,261],[215,263],[214,270],[192,270],[191,266],[193,262],[193,246],[191,243],[191,239],[196,237],[198,234],[195,232],[194,228],[190,227],[190,222],[188,220],[191,216],[190,214]] },
@@ -191,7 +191,7 @@ Object.assign(SCENES.round_pond, {
     // The southern continuation is the only lower-screen opening.
     [[214,200],[270,204],[275,288],[207,288],[212,248]],
     // Avenue approach skirts the southern side of the western stone planter.
-    [[0,184],[0,166],[42,154],[67,138],[108,157],[78,181],[58,170]],
+    [[0,188],[0,166],[42,154],[67,138],[108,157],[86,180],[75,182],[59,177],[43,178],[22,184]],
   ],
   blockedPolygons: [
     // Water and its planted/railed rim are never walkable in this room.

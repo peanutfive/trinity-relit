@@ -1,3 +1,4 @@
+import { missileAt } from './garden-lake.js';
 import { ITEMS } from '../js/data/items.js';
 
 // Read-only mirror of the original prologue's pram location helper.
@@ -111,7 +112,10 @@ export function getHotspots(state) {
     add('long_water:water',202,247,'湖水','water_edge','wade_long_water',[action('涉入湖水','enter water')]);
     Object.assign(result.at(-1),{baked:true,pointerShape:{kind:'ellipse',x:219,y:247,rx:12,ry:22,priority:1}});
     add('long_water:statue', 92, 148, '湖畔雕像', 'statue', 'examine_statue_lw', [action('查看雕像', 'examine statue'), action('等候片刻', 'wait')]);
-    if (state.hasFlag('missile_visible')) add('long_water:missile', 280, 95, '空中的导弹', 'missile', 'examine_missile', [action('查看导弹', 'examine missile')]);
+    if (state.hasFlag('missile_visible')) {
+      const {x,y}=missileAt(room,state.cnt('long_water_phase'));
+      add('long_water:missile',x,y,'空中的导弹','missile','examine_missile',[action('查看导弹','examine missile')]);
+    }
     if (state.hasFlag('white_door_visible')) add('long_water:door', 320, 145, '白门', 'door', 'examine_door_lw', [action('查看白门', 'examine door'), action('尝试穿门','enter door')]);
   }
   if (room === 'wading'&&state.hasFlag('white_door_visible')) add('wading:door', 300, 145, '白门', 'door', 'examine_door_w', [action('查看白门', 'examine door'), action('穿过白门', 'enter door')]);

@@ -43,13 +43,16 @@ export function umbrellaScene(seconds,anchors){
   const [action,start,end]=UMBRELLA_CUES.find(([,a,b])=>time>=a&&time<b)||UMBRELLA_CUES.at(-1);
   const progress=clamp((time-start)/(end-start)),v=openingVisual(action,progress);
   const origin=anchors.umbrellaWoman,target=anchors.umbrella;
-  let x=origin.x,y=origin.y;
+  // The open canopy pulls her a couple of short steps before the grip fails.
+  // Preserve that displacement through the release and into the walk to the tree.
+  const pull=ease((time-4)/.9),slide=18;
+  let x=origin.x+slide*pull,y=origin.y-1.1*Math.sin(pull*Math.PI*2)**2;
   const treeSide={x:anchors.tree.x-20,y:anchors.tree.y+34};
   if(time>=7.8){const p=ease((time-7.8)/1.7);x=mix(x,treeSide.x,p);y=mix(y,treeSide.y,p)+Math.sin(p*Math.PI*2)*3;}
   if(action==='leave'){const p=ease(progress);x=mix(treeSide.x,235,p);y=mix(treeSide.y,320,p);}
   // The gust drags her hands back to her chest before the grip breaks.
   const releaseGrip=BODY_POSES[4].grip;
-  const releasePoint={x:origin.x+releaseGrip[0],y:origin.y+releaseGrip[1]};
+  const releasePoint={x:origin.x+slide+releaseGrip[0],y:origin.y+releaseGrip[1]};
   let umbrella={x:x+v.grip[0],y:y+v.grip[1],openness:v.openness,rotation:v.tilt,attached:true};
   if(time>=4.9){
     const p=clamp((time-4.9)/2.2),q=ease(p),arc=Math.sin(p*Math.PI);

@@ -120,6 +120,12 @@ import {hullContact} from './orbit-return-layout.js';
 import {COMPLETION_POINTS} from './wabe-completion-points.js';
 import {filterVisualPresence} from './visual-text-policy.js';
 import {renderNotice,noticeArtStatus} from './notice-art.js';
+import { tryHandle } from './garden-cart.js';
+import { wadingWake } from './garden-lake.js';
+import { drawGardenHero } from './garden-acting.js';
+import { leavingAfterTheft,trailSpent,drawTrail } from './garden-trail.js';
+import { frameGarden,finishGardenShot } from './garden-camera.js';
+import { drawGardenBreeze } from './garden-breeze.js';
 import { drawGardenDoorWash, gardenFrameObjects } from './garden-cinematic.js';
 import { drawLancasterLawn, lancasterSlope } from './lancaster-paths.js';
 import { drawLawnRebuff, cycleGardenTarget, gardenTargets, gardenFeedback, drawGardenFocus } from './garden-interaction.js';
@@ -769,7 +775,7 @@ function faceObject(object) {
 }
 
 function gameSnapshot() {
-  return { ...engine.state.serialize(), visual: { room: engine.state.room, effects:preferences.video.effects, player: { ...player }, hotspots: objects(), paperIdentified:discovery.snapshot().identified.includes(PAPER_CRAFT_ID) } };
+  return { ...engine.state.serialize(), visual: { room: engine.state.room, trailSpent:observedObjects.has(trailSpent), effects:preferences.video.effects, player: { ...player }, hotspots: objects(), paperIdentified:discovery.snapshot().identified.includes(PAPER_CRAFT_ID) } };
 }
 function visualSavePosition() {
   return {room:engine.state.room,x:player.x,y:player.y,face:player.face,
@@ -991,6 +997,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         && (destination.carrying('binoculars') || destination.wearing('binoculars')) && destination.turns>before.turns)
         companion={kind:'optics'};
     }
+    if(leavingAfterTheft(before,destination))observedObjects.add(trailSpent);
     const after = gameSnapshot();
     lampMotion=preferences.video.effects?bulbMotion(before,after,input,clock):null;
     tangleMotion=preferences.video.effects?ropeMotion(after,input,clock):null;
@@ -1217,7 +1224,7 @@ async function restoreProgress(input) {
     }
     $('#save-message').textContent = restored.repositioned ? '已恢复进度，角色已移至附近安全位置。' : '已恢复探索进度。';
     $('#title-save-message').textContent = '';
-    started = true; director = createNarrativeDirector(); portrait = null; resetWabeArt();
+    started = true; director = createNarrativeDirector(engine.state); portrait = null; resetWabeArt();
     japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
     resetBookmarkMotion();
     lampMotion=null;tangleMotion=null;
@@ -1691,8 +1698,9 @@ function currentGardenLemming(room=engine.state.room){
 
 function gardenBeat(story=director.getState()){
   return [story.currentEvent,...story.queued].some(type=>[
-    'feed_birds','ruby_snatch','wind_reversal','umbrella_gust','umbrella_dislodged',
-    'pram_push','pram_runaway','pram_board','pram_tumble','umbrella_travel','door_cross','lawn_rebuff'
+    'crumbs_purchase','feed_birds','ruby_snatch','pond_dash','wind_reversal','umbrella_gust','umbrella_dislodged',
+    'pram_push','pram_runaway','pram_board','pram_exit','pram_tumble','umbrella_travel','door_cross','lawn_rebuff',
+    'missile_reveal','door_reveal','lake_ravens','lake_swans','lake_log'
   ].includes(type));
 }
 function waitForArrivalBeat(){
@@ -1938,9 +1946,13 @@ function render() {
       renderObjects.find(o=>o.kind==='companion_bird'),drawRoadrunner,
       preferences.video.effects?clock-blockhouseLook:null,$('.stage').classList.contains('watching-companion'),
       renderState.hasFlag('shepherd_woke_to_voice')||renderState.hasFlag('shepherd_woke_to_touch')))return;
+  const shot=preferences.video.effects && story.shot;
+  if(shot)frameGarden(ctx,shot);
   warmWindmillArt(renderRoom);
   drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
   if(renderRoom==='lancaster_walk')drawLancasterLawn(ctx,propImage(scenes[renderRoom].background.image));
+  drawGardenBreeze(ctx,renderRoom,renderState,story,clock,preferences.video.effects);
+  if(renderState.chapter==='prologue')drawTrail(ctx,renderRoom,engine.state,story);
   if(renderRoom==='tower_desert_crossroads'&&roadBeam)
     drawCrossingBeam(ctx,roadBeam.direction,preferences.video.effects?clock-roadBeam.start:1.3);
   if(renderRoom===BLOCKHOUSE){
@@ -2055,7 +2067,20 @@ function render() {
   const falling=pipeDrop&&renderRoom==='kitchen'&&!crossing&&pages.length&&preferences.video.effects&&
     renderObjects.find(o=>o.itemId===pipeDrop.id&&!o.visualOptions?.onShelf);
   const pose=falling&&slidePose(pipeDrop,falling,clock);
-  const actors = renderObjects.filter(object => (!pose||object!==falling) && object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}}, renderState, preferences.video.effects ? clock : 0) }));
+  const handle=preferences.video.effects && heldItem==='umbrella' && gardenFocus==='pram:lancaster_walk' &&
+    responseUntil>clock && tryHandle(player,renderObjects.find(o=>o.id===gardenFocus),clock-responseUntil+3);
+  const actors = renderObjects.filter(object => (!pose||object!==falling) && object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => {
+    const testing=handle&&object.id===gardenFocus;
+    if(testing){ctx.save();ctx.translate(object.x,object.y);ctx.rotate(handle.rock);ctx.translate(-object.x,-object.y);}
+    drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],
+      ...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}},renderState,preferences.video.effects?clock:0);
+    if(testing)ctx.restore();
+  }}));
+  if(handle)actors.push({y:Math.max(player.y,195)+1,draw:()=>{
+    ctx.save();ctx.globalAlpha*=handle.alpha;
+    drawStoryProp(ctx,{kind:'umbrella',x:handle.x,y:handle.y,visualOptions:handle},renderState,clock);
+    ctx.restore();
+  }});
   if(pose)actors.push({y:Math.max(player.y,falling.y)+1,draw:()=>drawSlidingItem(ctx,falling,pose,drawStoryProp,renderState,clock)});
   if(fleeing)actors.push({y:fleeing.depthY,draw:()=>drawGardenLemming(ctx,fleeing)});
   if(renderRoom==='cliff_edge'){
@@ -2105,7 +2130,23 @@ function render() {
     const metal=renderObjects.find(object=>object.itemId==='lump');
     if(metal)actors.push({y:metal.y+.1,draw:()=>drawMetalCoolingSteam(ctx,metal.x,metal.y,clock-metalCoolingTime)});
   }
-  if (!story.hidePlayer&&!inPram&&renderRoom!==JEEP_CABIN) {
+  if(story.threshold){
+    const {player:origin,door}=story.threshold;
+    const t=story.elapsed/story.duration;
+    const p=Math.min(1,t/.56),step=p*p*(3-2*p);
+    const x=origin.x+(door.x-5-origin.x)*step,y=origin.y+(door.y-origin.y)*step;
+    actors.push({y:door.y+1,draw:()=>{
+      ctx.save();ctx.globalAlpha=Math.max(0,Math.min(1,(.61-t)/.15));
+      ctx.save();ctx.beginPath();ctx.rect(x-20,y-48,40,42);ctx.clip();
+      drawActor(ctx,x,y,'#bca071',x<door.x?'right':'left',p*15,false,{moving:true,blend:1,time:story.elapsed});
+      ctx.restore();wadingWake(ctx,x,y,story.elapsed,true);
+      ctx.restore();
+    }});
+  }else if(story.gardenActing||handle){
+    const acting=story.gardenActing||handle;
+    const hero=acting.hero;
+    actors.push({y:hero.y,draw:()=>drawGardenHero(ctx,acting,playerSceneScale(renderRoom,hero.y))});
+  }else if (!story.hidePlayer&&!inPram&&renderRoom!==JEEP_CABIN) {
     actors.push({y:player.y+(searchPose?.offsetY??0),draw:()=>{
       const time=preferences.video.effects?clock:0;
       // The binoculars take the traveller's viewpoint. Fade the outside
@@ -2140,8 +2181,15 @@ function render() {
             if(rise>0)Object.assign(animation,{action:'inspect',actionProgress:.5*rise,moving:false,blend:0});
           }
           if(exchange)Object.assign(animation,exchange);
+          const waistDeep=renderRoom==='wading'&&player.x>76;
+          if(waistDeep){
+            ctx.save();ctx.beginPath();ctx.rect(0,0,480,player.y-6);ctx.clip();
+          }
           drawActor(ctx,player.x+(exchange?.offsetX??0),player.y+(exchange?.offsetY??0),
             '#bca071',exchange?.face??player.face,story.currentEvent==='ranch_closet_escape'?story.elapsed*20:(wipe?.walk??searchPose?.walk??player.walk),false,animation);
+          if(waistDeep){
+            ctx.restore();wadingWake(ctx,player.x,player.y,time,motion.moving);
+          }
           if(film.wrapped)renderTravelFilm(ctx,player,film.age);
         }
       }
@@ -2200,6 +2248,10 @@ function render() {
   if(story.currentEvent==='lawn_rebuff')
     drawLawnRebuff(ctx,player,engine.state,story.elapsed/story.duration,drawActor,drawStoryProp);
   if(!submergedStroke)director.draw(ctx, renderRoom, engine.state, clock);
+  if(shot){
+    ctx.setTransform(scale,0,0,scale,0,0);
+    finishGardenShot(ctx,shot,story.currentEvent,story.elapsed/story.duration);
+  }
   if(story.currentEvent==='companion_steel')
     drawKeyContact(ctx,propImage(shelterPlate),story.elapsed/story.duration,drawRoadrunner,propImage);
   if(castIntoPool&&pages.length&&!inventoryOpen&&!crossing&&preferences.video.effects)

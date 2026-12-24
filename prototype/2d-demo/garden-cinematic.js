@@ -52,6 +52,9 @@ export function drawGardenDoorWash(ctx, progress=1) {
 // On the landing shot the engine already owns the destination state. Loose
 // belongings become visible only when the wheels hit the bank.
 export function gardenFrameObjects(objects,story,room){
+  // Her logical anchor is at the seat, her slippers are six pixels lower.
+  // The bench lip must stay behind the whole skirt both before and after feeding.
+  if(room==='broad_walk')return objects.map(o=>o.id==='broad_walk:woman'?{...o,depthY:o.y+6}:o);
   if(room!=='long_water'||!story.runaway?.rolling)return objects;
   return objects.filter(o=>!o.id.startsWith('item:'));
 }

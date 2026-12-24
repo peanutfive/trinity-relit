@@ -1,3 +1,4 @@
+import {clipGardenSellerBag,sailPose,drawGardenHero} from './garden-acting.js';
 import {renderPigeon,pigeonArtStatus} from './pigeon-art.js';
 import {renderPramArt,renderPusherArt,pramArtStatus} from './pram-art.js';
 import {renderUmbrellaMotion,umbrellaMotionArtStatus} from './umbrella-motion-art.js';
@@ -56,12 +57,16 @@ export function renderStorySprite(ctx,object,state,time) {
   if(!image.complete||!image.naturalWidth)return false;
   const {kind,x,y}=object,options=object.visualOptions||object;
   if(renderUmbrellaMotion(ctx,object,state,time)||renderPigeon(ctx,object,state,time)
-    ||renderPramArt(ctx,object,state,time)||renderPusherArt(ctx,object,state,time))return true;
+    ||(object.id!=='pram:lancaster_walk' && renderPramArt(ctx,object,state,time))
+    ||renderPusherArt(ctx,object,state,time))return true;
   const bob=Math.sin(time*1.8)*.12;
   if(['woman','bird_woman','old_woman','umbrella_woman'].includes(kind)){
     const eastWoman=actorIdentity(object)==='lancaster_umbrella_woman',layout=actorLayout(object);
     if(eastWoman)return paintUmbrellaWoman(ctx,object,options);
-    return stamp(ctx,options.alarm?'woman_alarm':options.give?'woman_give':'woman',x,y+layout.yOffset+bob,layout.width,layout.height);
+    ctx.save();
+    if(options.hideBag)clipGardenSellerBag(ctx,x,y+layout.yOffset+bob,layout.width,layout.height);
+    const painted=stamp(ctx,options.alarm?'woman_alarm':options.give?'woman_give':'woman',x,y+layout.yOffset+bob,layout.width,layout.height);
+    ctx.restore();return painted;
   }
   if(kind==='boy'||kind==='teenager')return paintBoy(ctx,object,options);
   if(kind==='birds'||kind==='pigeons'){
@@ -70,7 +75,7 @@ export function renderStorySprite(ctx,object,state,time) {
   }
   if(kind==='pigeon')return stamp(ctx,Math.abs(options.flap||0)>.2?'pigeon_flap':'pigeon',x,y,12,options.flap?12:8,options);
   if(['roadrunner','large_bird','ruby_bird'].includes(kind)){
-    const frame=Math.floor(time*11)%2;
+    const frame=options.step??Math.floor(time*11)%2;
     if(options.flying&&options.ruby)return stamp(ctx,'runner_flutter',x,y,37,23,options);
     return stamp(ctx,`runner${options.ruby?'_ruby':''}${frame}`,x,y,29,17,options);
   }
@@ -114,9 +119,27 @@ export function renderStorySprite(ctx,object,state,time) {
   if(kind==='pram'||kind==='perambulator'||kind==='carriage'){
     ctx.save();ctx.translate(x,y);
     if(options.broken??has(state,'pram_broken'))ctx.rotate(.09);
-    if(options.sail)stamp(ctx,'umbrella_open',15,-24,34,27,{rotation:.42});
-    if(options.rider)paintCharacter(ctx,-3,-13,'#bca071','right',0,false,{time,blend:0,airborne:true});
+    const sailing=options.sail&&sailPose(time);
+    if(sailing){
+      const {grip,angle}=sailing;
+      // The handle in this painting is off-centre, 192,209 in the 319x267 crop.
+      // Pivot on that point, keeping the hook below the knuckles.
+      const scale=34/319;
+      ctx.save();ctx.translate(grip.x,grip.y);ctx.rotate(angle);
+      ctx.drawImage(image,...bounds.umbrella_open,-192*scale,-209*scale,319*scale,267*scale);
+      ctx.restore();
+    }
+    const board=options.board;
+    const passenger=()=>paintCharacter(ctx,board?board.x-x:-3,board?board.y-y:-5,
+      '#bca071',board?.face??'right',board?.walk??0,false,
+      {time,blend:board?.moving?1:0,moving:board?.moving,airborne:board?.behind??true,
+       action:board?.crouch?'pickup':'idle',actionProgress:.5});
+    if(sailing)drawGardenHero(ctx,sailing);
+    else if(options.rider||board?.behind)passenger();
+    ctx.save();ctx.rotate(board?.rock??0);
     stamp(ctx,options.open||options.rider||has(state,'pram_open')?'pram_open':'pram',0,Math.sin(time*12)*(options.rolling?.25:0),42,31);
+    ctx.restore();
+    if(board&&!board.behind)passenger();
 
     ctx.restore();return true;
   }

@@ -1,3 +1,8 @@
+import {boardPose} from './garden-cart.js';
+import {lakeSequence,missileAt,drawLakePassage,drawThresholdBird} from './garden-lake.js';
+import {gardenShot} from './garden-camera.js';
+import {leavingAfterTheft,drawRunner,runnerPose} from './garden-trail.js';
+import {sampleGardenActing,drawGardenActingProps} from './garden-acting.js';
 import {rubyExchange,sampleExchange} from './roadrunner-exchange.js';
 import {keyJourney,sampleKeyJourney} from './shed-key-motion.js';
 import { ranchMotion, ranchMotionRoom, drawRanchMotion, closetSidestep } from './ranch-art.js';
@@ -59,14 +64,14 @@ function playerOf(state) {
 function eventAnchors(before,after,room) {
   const source=after.room===room?after:before;
   const previous=before.room===room?before:source;
-  return {player:playerOf(source),woman:point(source,room,['woman','bird_woman']),birds:point(source,room,['birds','pigeons']),ruby:point(source,room,['ruby','gem'],{x:playerOf(source).x+8,y:playerOf(source).y}),sundial:point(source,room,'sundial'),gnomon:point(source,room,'gnomon'),paper:point(source,room,'paper_bird'),pram:point(source,room,['pram','perambulator']),tree:point(source,room,'tree'),umbrella:point(source,room,['umbrella_tree','umbrella']),umbrellaWoman:point(previous,room,['umbrella_woman','woman','old_woman']),boy:point(previous,room,['boy','teenager']),door:point(source,room,['door','white_door']),missile:point(source,room,'missile')};
+  return {player:playerOf(source),woman:point(source,room,['woman','bird_woman']),birds:point(source,room,['birds','pigeons']),ruby:point(has(source,'ruby_snatched')?previous:source,room,['ruby','gem'],{x:playerOf(source).x+8,y:playerOf(source).y}),sundial:point(source,room,'sundial'),gnomon:point(source,room,'gnomon'),paper:point(source,room,'paper_bird'),pram:point(source,room,['pram','perambulator']),tree:point(source,room,'tree'),umbrella:point(source,room,['umbrella_tree','umbrella']),umbrellaWoman:point(previous,room,['umbrella_woman','woman','old_woman']),boy:point(previous,room,['boy','teenager']),door:point(source,room,['door','white_door']),missile:point(source,room,'missile')};
 }
 function pramRoom(state) {
   if(has(state,'pram_broken'))return 'long_water';
   for(const [flag,room] of [['pram_at_flower','flower_walk'],['pram_at_walk','lancaster_walk'],['pram_at_lancaster','lancaster_gate'],['pram_at_inverness','inverness_terrace']])if(has(state,flag))return room;
   return 'black_lion_gate';
 }
-const length = {birds_arrive:2.8,crumbs_purchase:.7,feed_birds:2.5,ruby_reveal:1.1,ruby_snatch:2.25,wind_reversal:2.1,gnomon_unscrew:1.2,paper_approach:1,paper_unfold:1.1,umbrella_gust:UMBRELLA_DURATION,umbrella_dislodged:2.15,pram_open:.65,pram_board:.7,pram_runaway:3.1,pram_tumble:1.3,umbrella_travel:1.3,boy_startled:1.4,bubble_cycle:1.2,missile_reveal:1.1,door_reveal:1.4,wade:.9,door_cross:1.8,doomsday:1,death:1.7};
+const length = {birds_arrive:2.8,crumbs_purchase:1.65,feed_birds:2.5,ruby_reveal:1.1,ruby_snatch:3.25,pond_dash:2.75,wind_reversal:2.1,gnomon_unscrew:1.2,paper_approach:1,paper_unfold:1.1,umbrella_gust:UMBRELLA_DURATION,umbrella_dislodged:2.15,pram_open:.65,pram_board:1.66,pram_exit:1.24,pram_runaway:3.1,pram_tumble:1.3,umbrella_travel:1.3,boy_startled:1.4,bubble_cycle:1.2,missile_reveal:1.1,door_reveal:1.4,wade:.9,lake_ravens:2.35,lake_swans:2.7,lake_log:3.1,door_cross:3.35,doomsday:1,death:1.7};
 
 // The chapter's cycle is 0=dip/swish, 1=raise/blow, 2=snap/pop.
 // Pose names are visual cues only; no clock or renderer advances boy_cycle.
@@ -94,8 +99,8 @@ function umbrellaGustActors(event) {
   return {woman,umbrella};
 }
 
-export function createNarrativeDirector() {
-  let queue=[],active=null,lastRoom=null,latest=null,history=[],leafOffset=0,windChanged=false,idleSeconds=0,replaySerial=0;
+export function createNarrativeDirector(initialState={}) {
+  let queue=[],active=null,lastRoom=null,latest=null,history=[],leafOffset=0,windChanged=has(initialState,'wind_changed'),idleSeconds=0,replaySerial=0;
   const triggered=new Set();
   function add(type,before,after,options={}) {
     const room=options.room||after.room||before.room;
@@ -170,6 +175,8 @@ export function createNarrativeDirector() {
     if(gained('birds_fed'))push('feed_birds');
     else if(gained('ruby_visible'))push('ruby_reveal');
     if(gained('ruby_snatched'))push('ruby_snatch');
+    if(after.room==='round_pond' && leavingAfterTheft(before,after) && after.visual?.effects!==false)
+      push('pond_dash');
     if(gained('wind_changed'))push('wind_reversal');
     if(gained('gnomon_unscrewed'))push('gnomon_unscrew');
     if((gained('seen_paper_bird')&&after.visual?.paperIdentified!==false)
@@ -188,7 +195,9 @@ export function createNarrativeDirector() {
       push('pram_push',{id:`pram_push:${afterPram}`,motion,duration:motion.duration});
     }
     if(gained('pram_open'))push('pram_open');
-    if(gained('in_pram'))push('pram_board');
+    if(gained('in_pram'))push('pram_board',{id:`pram_board:${after.turns}`});
+    if(has(before,'in_pram') && !has(after,'in_pram') && command==='exit pram' && after.room==='lancaster_walk')
+      push('pram_exit',{id:`pram_exit:${after.turns}`});
     if(gained('boy_scared'))push('boy_startled',{fromPhase:boyPhase(before),targetPhase:boyPhase(after)});
     else if(after.room==='inverness_terrace'&&!has(after,'boy_scared')&&cycleChanged)push('bubble_cycle',{
       id:cycleId,busy:false,phase:boyPhase(after),fromPhase:boyPhase(before),targetPhase:boyPhase(after)});
@@ -201,10 +210,9 @@ export function createNarrativeDirector() {
     }
     if(gained('missile_visible'))push('missile_reveal');
     if(gained('white_door_visible'))push('door_reveal');
-    if(after.room==='wading'){
-      if(before.room!=='wading')push('wade',{id:`wade:${after.turns}`});
-      // Original lake phase 4 contains one flock, never a per-turn visual loop.
-    }
+    const passage=lakeSequence(before,after);
+    if(passage)push(passage);
+    if(after.room==='wading' && before.room!=='wading')push('wade',{id:`wade:${after.turns}`});
     if(gained('prologue_done')||(before.chapter==='prologue'&&after.chapter==='wabe'))push('door_cross',{room:before.room==='wading'?'wading':after.room,roadrunner:count(before,'long_water_phase')<6});
     if(count(after,'doom_phase')>count(before,'doom_phase'))push('doomsday',{id:`doomsday:${count(after,'doom_phase')}`,busy:false,phase:count(after,'doom_phase')});
     if(!before.dead&&after.dead)push('death');
@@ -241,7 +249,7 @@ export function createNarrativeDirector() {
     if(type==='umbrella_gust'||type==='umbrella_dislodged')hiddenKinds.push('umbrella','umbrella_tree');
     if(type==='umbrella_gust')hiddenKinds.push('woman','bird_woman','old_woman','umbrella_woman');
     if(type==='umbrella_dislodged')hiddenKinds.push('ball');
-    if(['pram_push','pram_runaway','pram_open','pram_board','pram_tumble'].includes(type))hiddenKinds.push('pram','perambulator');
+    if(['pram_push','pram_runaway','pram_open','pram_board','pram_exit','pram_tumble'].includes(type))hiddenKinds.push('pram','perambulator');
     if(type==='paper_approach')hiddenKinds.push('paper_bird');
     if(type==='door_reveal')hiddenKinds.push('door','white_door');
     if(type==='boy_startled')hiddenKinds.push('boy','teenager','dish');
@@ -266,7 +274,7 @@ export function createNarrativeDirector() {
       persistentActors.push({id:'lancaster_gate:lodged-ball',room:sceneRoom,kind:'ball',x:hook.x-3,y:hook.y-5,visual:true,visualOnly:true,radius:0,actions:[]});
     }
     if(sceneRoom==='wading'&&has(state,'missile_visible')&&!missilePending){
-      persistentActors.push({id:'wading:distant-sky',room:sceneRoom,kind:'missile',x:335,y:67,visual:true,visualOnly:true,radius:0,actions:[]});
+      persistentActors.push({id:'wading:distant-sky',room:sceneRoom,kind:'missile',...missileAt('wading',count(state,'long_water_phase')),visual:true,visualOnly:true,radius:0,actions:[]});
     }
     if(state.room==='playground')persistentActors.push({id:'playground:teachers',room:'playground',kind:'japan_teachers',...JAPAN_POINTS.teachers,label:'老师们',visual:true,visualOnly:true,radius:0,actions:[]});
     if(state.room==='broad_walk'&&has(state,'birds_fed')){
@@ -274,6 +282,9 @@ export function createNarrativeDirector() {
       if(!['feed_birds','birds_arrive'].includes(type))persistentActors.push({id:'broad_walk:birds',room:'broad_walk',kind:'birds',x:185,y:185,label:'鸽子',visual:true,visualOnly:true,radius:0,actions:[]});
     }
     const actorVisuals={},visibleActorActions=[];
+    const shot=gardenShot(active),gardenActing=sampleGardenActing(active);
+    const threshold=type==='door_cross'?active.anchors:null;
+    if(gardenActing?.seller)actorVisuals['broad_walk:woman']=gardenActing.seller;
     if(type==='ranch_closet_escape')actorVisuals.exchangeHero=closetSidestep(active.motion,active.elapsed);
     const actorState=visualOf(state).hotspots?state:latest?.room===state.room?latest:state;
     function actor(id,room,kind,actorId,position,options,source='world'){
@@ -330,7 +341,7 @@ export function createNarrativeDirector() {
       }else if(frame.ruby)groundActors.push({id:'companion:falling-ruby',kind:'tower_ruby',
         ...frame.ruby,depthY:frame.ruby.depthY??TOWER_BOX.y+1});
     }
-    return {currentEvent:type,runaway,eventId:active?.id||null,elapsed:active?.elapsed||0,duration:active?.duration||0,busy:Boolean(active?.busy||queue.some(event=>event.busy)),sceneRoom,hidePlayer:ranchHidesPlayer||Boolean(climbFrame)||japanFrame.hidePlayer||['pram_push','pram_runaway','pram_board','pram_tumble','umbrella_travel','lawn_rebuff','door_cross','cliff_passage','orbit_drift','orbit_return'].includes(type),hiddenKinds,persistentActors,actorVisuals,visibleActorActions,groundActors,playerLanding:pushEvent?.motion.landing||null,queued:queue.map(event=>event.type),triggered:[...triggered],history:history.map(entry=>({...entry})),grading:null,sourceReview:{ravens:{status:'verified_once_at_phase_4',visualEnabled:false},door_cross:{status:'source_verified',visualSequence:'conditional_roadrunner_and_short_fade',fullShellAnimationPending:true}}};
+    return {currentEvent:type,threshold,shot,runner:shot?.runner,gardenActing,leafOffset,runaway,eventId:active?.id||null,elapsed:active?.elapsed||0,duration:active?.duration||0,busy:Boolean(active?.busy||queue.some(event=>event.busy)),sceneRoom,hidePlayer:ranchHidesPlayer||Boolean(climbFrame)||japanFrame.hidePlayer||['pram_push','pram_runaway','pram_board','pram_exit','pram_tumble','umbrella_travel','lawn_rebuff','door_cross','cliff_passage','orbit_drift','orbit_return'].includes(type),hiddenKinds,persistentActors,actorVisuals,visibleActorActions,groundActors,playerLanding:pushEvent?.motion.landing||null,queued:queue.map(event=>event.type),triggered:[...triggered],history:history.map(entry=>({...entry})),grading:null,sourceReview:{ravens:{status:'verified_once_at_phase_4',visualEnabled:true},door_cross:{status:'source_verified',visualSequence:'conditional_roadrunner_and_collapse',fullShellAnimationPending:false}}};
   }
   function draw(c,room,state=latest||{},clock=0) {
     if(active?.type==='tower_climb'){
@@ -350,7 +361,7 @@ export function createNarrativeDirector() {
       return;
     }
     const tundra=room.startsWith('tundra_')||['under_platform','platform','cliff_edge'].includes(room);
-    if(!['long_water','wading'].includes(room)&&!room.startsWith('orbit_')&&!tundra&&!['islet','desert','ranch'].includes(state.chapter))drawLeaves(c,clock,leafOffset,latest?windChanged:has(state,'wind_changed'),active?.type==='wind_reversal'?active.elapsed/active.duration:null);
+    if(!['long_water','wading','broad_walk','round_pond','lancaster_gate','lancaster_walk'].includes(room)&&!room.startsWith('orbit_')&&!tundra&&!['islet','desert','ranch'].includes(state.chapter))drawLeaves(c,clock,leafOffset,latest?windChanged:has(state,'wind_changed'),active?.type==='wind_reversal'?active.elapsed/active.duration:null);
     if(active?.type.startsWith('ranch_')){
       drawRanchMotion(c,active.motion,active.elapsed/active.duration,state,drawStoryProp);return;
     }
@@ -398,6 +409,7 @@ function particle(c,x,y,color,r=.7){c.fillStyle=color;c.beginPath();c.arc(x,y,r,
 function renderEvent(c,event,state,time) {
   const t=event.elapsed/event.duration,a=event.anchors;
   const prop=(kind,x,y,options={})=>drawStoryProp(c,{kind,x,y,visualOptions:options},state,time);
+  if(event.type!=='umbrella_dislodged')drawGardenActingProps(c,sampleGardenActing(event));
   switch(event.type){
     case 'birds_arrive': {
       for(let i=0;i<5;i++){
@@ -408,23 +420,18 @@ function renderEvent(c,event,state,time) {
       }
       break;
     }
-    case 'crumbs_purchase': {
-      for(let i=0;i<5;i++){const p=smooth(t);particle(c,lerp(a.woman.x+8,a.player.x,i*.04+p*.8),lerp(a.woman.y-16,a.player.y-12,p)-Math.sin(p*Math.PI)*3,'#c9b289',.65);}
-      break;
-    }
+    case 'crumbs_purchase': break;
     case 'feed_birds': {
-      for(let i=0;i<19;i++){const p=clamp(t*2.4-i*.018),x=a.birds.x+Math.cos(i*2.4)*(5+i*.75),y=a.birds.y+Math.sin(i*2.4)*(3+i*.4);if(p>0)particle(c,lerp(a.player.x,x,p),lerp(a.player.y-17,y,p)-Math.sin(p*Math.PI)*8,'#cbbb8c',.55);}
       for(let i=0;i<5;i++){const step=Math.sin(t*Math.PI)*2,x=a.birds.x+PIGEON_FLOCK[i][0]+Math.cos(i)*step,y=a.birds.y+PIGEON_FLOCK[i][1]+Math.sin(i)*step;prop('pigeon',x,y,{peck:Math.max(0,Math.sin(time*4+i)),phase:i,flip:i%2===0});}
       if(t>.56){c.save();c.globalAlpha=smooth((t-.56)/.25);prop('ruby',a.ruby.x,a.ruby.y);c.restore();}
       break;
     }
     case 'ruby_reveal': {c.save();c.globalAlpha=smooth(t);prop('ruby',a.ruby.x,a.ruby.y);c.restore();break;}
+    case 'pond_dash':
     case 'ruby_snatch': {
-      const grab=.4;
-      if(t<grab)prop('ruby',a.ruby.x,a.ruby.y);
-      const x=t<grab?lerp(-25,a.ruby.x-14,smooth(t/grab)):lerp(a.ruby.x-14,510,smooth((t-grab)/(1-grab)));
-      const y=a.ruby.y+Math.sin(t*16)*4+(t>grab?Math.sin((t-grab)*10)*5:0);
-      prop('roadrunner',x,y,{ruby:t>=grab});
+      const bird=runnerPose(event.type,t,a.ruby);
+      if(!bird.ruby)prop('ruby',a.ruby.x,a.ruby.y);
+      drawRunner(c,bird,prop);
       break;
     }
     case 'wind_reversal': break; // Ambient leaves perform the stop and reversal.
@@ -442,12 +449,18 @@ function renderEvent(c,event,state,time) {
     case 'umbrella_dislodged': {
       const shot=sampleCanopyImpact(t,a.player,event.hook,event.ground);
       prop('umbrella',shot.umbrella.x,shot.umbrella.y,{...shot.umbrella,gripAnchor:true,detached:true});
-      prop('ball',shot.ball.x,shot.ball.y);break;
+      drawGardenActingProps(c,sampleGardenActing(event));
+      break;
     }
     // The pushing pair participates in the caller's common ground/depth pass.
     case 'pram_push': break;
     case 'pram_open': {prop('pram',a.pram.x,a.pram.y,{open:t>.45,broken:false});break;}
-    case 'pram_board': {prop('pram',a.pram.x,a.pram.y,{legacyPram:true,open:true,broken:false,rider:t>.35});break;}
+    case 'pram_exit':
+    case 'pram_board': {
+      const board=boardPose(a.player,a.pram,t,event.type==='pram_exit');
+      prop('pram',a.pram.x,a.pram.y,{legacyPram:true,open:true,broken:false,board});
+      break;
+    }
     case 'pram_runaway': {
       const {x,y,rolling,crash:q}=sampleRunaway(t,event.start,event.wreck);
       c.save();c.translate(x,y);
@@ -462,13 +475,15 @@ function renderEvent(c,event,state,time) {
     case 'boy_startled': {const p=smooth(t);c.save();c.globalAlpha=1-smooth((t-.75)/.25);prop('boy',a.boy.x-60*p,a.boy.y-15*p,{pose:'startled',action:'startled',startled:true,progress:t,active:true,eventId:event.id});c.restore();for(let i=0;i<9;i++){const q=clamp(t*2);particle(c,a.boy.x+15+Math.cos(i)*q*17,a.boy.y-Math.sin(q*Math.PI)*8+i%3,'#bdcdbb',.45);}arc(c,a.boy.x+5+t*21,a.boy.y-22-t*70,5+t*2,5+t*2,.35*(1-t));break;}
     case 'bubble_cycle': {if(event.phase===1)arc(c,a.boy.x+boyCues.wand[0]+t*6,a.boy.y+boyCues.wand[1]-t*8,3+t*3,3+t*3,.35);else if(event.phase===2)for(let i=0;i<7;i++){const angle=i*Math.PI*2/7;particle(c,a.boy.x+boyCues.snap[0]+Math.cos(angle)*t*5,a.boy.y+boyCues.snap[1]+Math.sin(angle)*t*5,'#d6dfc08c',.35);}break;}
     case 'missile_reveal': {c.save();c.globalAlpha=smooth(t);prop('missile',a.missile.x,a.missile.y+t*.7);c.restore();break;}
-    case 'door_reveal': {prop('white_door',a.door.x,a.door.y,{reveal:smooth(t)});for(let i=0;i<4;i++)arc(c,a.door.x,a.door.y+4,lerp(2,22+i*6,t),lerp(.5,3+i,t),.25*(1-t));break;}
+    case 'door_reveal': {c.save();c.globalAlpha*=smooth(t*1.6);prop('white_door',a.door.x,a.door.y);c.restore();for(let i=0;i<4;i++)arc(c,a.door.x,a.door.y+4,lerp(2,22+i*6,t),lerp(.5,3+i,t),.25*(1-t));break;}
     case 'wade': {for(let i=0;i<3;i++)arc(c,a.player.x,a.player.y+2,8+t*(17+i*5),1+t*(3+i),.3*(1-t));break;}
+    case 'lake_ravens':
+    case 'lake_swans':
+    case 'lake_log':drawLakePassage(c,event,prop);break;
     case 'door_cross': {
       // HCNT > 1: the bird crosses here; otherwise it already left on the log.
-      // Full source-verified shell-collapse staging remains future visual work.
-      if(event.roadrunner&&t<.76){const p=smooth(t/.76);prop('roadrunner',lerp(190,a.door.x,p),lerp(190,a.door.y-11,p)-Math.sin(p*Math.PI)*10,{flying:true});}
-      drawGardenDoorWash(c,t);break;
+      if(event.roadrunner)drawThresholdBird(c,a.door,t,prop);
+      drawGardenDoorWash(c,(t-.73)/.27);break;
     }
     case 'doomsday': {const pulse=Math.sin(t*Math.PI)*Math.min(.12,event.phase*.015);c.fillStyle=`rgba(84,101,97,${pulse})`;c.fillRect(0,0,480,288);break;}
     case 'death': {const p=smooth(t);c.fillStyle=`rgba(230,229,207,${Math.sin(p*Math.PI)*.6})`;c.fillRect(0,0,480,288);c.fillStyle=`rgba(18,29,26,${p*.45})`;c.fillRect(0,0,480,288);break;}

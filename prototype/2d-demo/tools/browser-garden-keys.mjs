@@ -31,8 +31,20 @@ const shot = async id => {
   await tick(1);
   await page.screenshot({path:out+'/'+id+'.png'});
 };
+// --trail takes the optional detour, reloads the save and waits for the log.
+// The default checks an earlier white-door crossing, with the ruby still in flight.
+const follow=process.argv.includes('--trail');
 const beats=new Set();
-const expectedBeats=['ruby_snatch','umbrella_gust','umbrella_dislodged','lawn_rebuff','pram_runaway','door_cross'];
+const count=(s,type)=>s.narrative.history.filter(e=>e.type===type&&!e.skipped).length;
+async function checkWind(direction){
+  const before=await state();
+  await tick(350);
+  const after=await state();
+  assert.ok((after.narrative.leafOffset-before.narrative.leafOffset)*direction>0);
+  assert.equal(after.turns,before.turns);
+}
+const expectedBeats=[...(follow?['pond_dash','lake_swans','lake_log']:[]),
+  'crumbs_purchase','feed_birds','pram_board','lake_ravens','ruby_snatch','umbrella_gust','umbrella_dislodged','lawn_rebuff','pram_runaway','door_cross'];
 const spot = s => [s.room,s.player.x,s.player.y,s.player.facing,s.nearby].join(' ');
 function record(input,s) {
   const {room,turns,heldItem,lastCommand,nearby,storyClock,inventory,flags} = s;
@@ -47,6 +59,20 @@ async function settle() {
     if(s.processing) await page.waitForTimeout(30);
     else if(s.narrative.busy) {
       const beat=s.narrative.currentEvent;
+      const t=s.narrative.elapsed/s.narrative.duration;
+      if(beat==='pond_dash'){
+        assert.ok(s.narrative.runner.ruby);
+        assert.equal(s.narrative.sceneRoom,'round_pond');
+      }
+      if(beat==='door_cross' && t>=.28 && !beats.has('threshold')){
+        assert.equal(count(s,'lake_log'),follow?1:0);
+        beats.add('threshold');
+        await shot('threshold');
+      }
+      if(beat==='door_cross' && t>=.77 && !beats.has('collapse')){
+        beats.add('collapse');
+        await shot('collapse');
+      }
       if(beat==='pram_runaway'){
         const room=s.narrative.sceneRoom;
         if(room==='long_water' && !beats.has('pram_arriving') && s.narrative.elapsed>=s.narrative.duration*.65){
@@ -58,11 +84,12 @@ async function settle() {
       if(expectedBeats.includes(beat)
           && !beats.has(beat) && s.narrative.elapsed>=s.narrative.duration*(beat==='pram_runaway'?.31:beat==='lawn_rebuff'?.5:.4)) {
         assert.equal(s.mode,'exploring','Dialogue revealed the result during '+beat);
+        if(['pond_dash','ruby_snatch','lake_log','door_cross'].includes(beat))assert.ok(s.narrative.shot.scale>1.2);
         if(beat==='pram_runaway') assert.equal(s.narrative.sceneRoom,'lancaster_walk');
         beats.add(beat);
         await shot(beat);
       }
-      await tick(300);
+      await tick(beat==='door_cross'?100:300);
     } else if(s.mode==='dialogue') {
       if(s.dialogue.text.includes('序章完')){
         beats.add('end');
@@ -188,6 +215,7 @@ try {
   assert.ok((await act('item:ball','take ball')).inventory.includes('ball'));
   await road('a','palace_gate'); await x(248);
   await road('w','broad_walk'); await y(184); await x(169);
+  await checkWind(-1);
   await equip('coin');
   await tryWrong('broad_walk:birds',/鸽子/,'wrong-coin');
   await target('broad_walk:woman');
@@ -200,6 +228,32 @@ try {
   assert.ok((await act('broad_walk:birds','feed birds')).flags.includes('ruby_visible'));
   await stow(); await x(189);
   assert.ok((await act('broad_walk:ruby','take ruby')).flags.includes('wind_changed'));
+  await checkWind(1);
+  if(follow){
+    await shot('avenue-trail');
+    const start=(await state()).turns;
+    await x(234);
+    for(let i=0;i<3;i++){
+      await y(194);await road('d','round_pond');
+      const arrival=await state();
+      assert.equal(arrival.turns,start+1+i*2);
+      assert.equal(count(arrival,'pond_dash'),i===2?0:1);
+      if(i===1){
+        await page.clock.resume();
+        await page.reload();
+        await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).art==='loaded');
+        await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now())+1500));
+        await focus('#continue-save');await key('Enter');
+        const loaded=await settle();
+        assert.equal(loaded.room,'round_pond');
+        assert.equal(loaded.turns,arrival.turns);
+        assert.equal(count(loaded,'pond_dash'),0);
+        record('reload',loaded);
+        await checkWind(1);await shot('pond-resume');
+      }
+      await road('a','broad_walk');await x(238);
+    }
+  }
   await x(240); await road('w','black_lion_gate');
   await y(186); await x(211);
   await act('pram:black_lion_gate','open pram',['examine pram']);
@@ -240,6 +294,7 @@ try {
   assert.equal((await act('pram:lancaster_gate','push pram')).room,'lancaster_walk');
   await equip('umbrella');
   await tryWrong('pram:lancaster_walk',/车外/,'wrong-umbrella');
+  await tick(550);await shot('try-handle');
   await key('i');await focus('#inventory-use');await key('f');
   const returned=await settle();
   record('i Tab F open on foot',returned);
@@ -249,6 +304,12 @@ try {
   assert.ok(!returned.flags.includes('pram_broken'));
   await stow();
   assert.ok((await act('pram:lancaster_walk','enter pram')).flags.includes('in_pram'));
+  if(follow){
+    const left=await act('pram:lancaster_walk','exit pram');
+    assert.ok(!left.flags.includes('in_pram'));
+    assert.equal(count(left,'pram_exit'),1);
+    assert.equal(count(await act('pram:lancaster_walk','enter pram'),'pram_board'),2);
+  }
   await equip('umbrella');
   await shot('seated');
   const shore=await act(null,'open umbrella');
@@ -263,12 +324,21 @@ try {
   assert.ok(lake.flags.includes('missile_visible'));
   assert.ok(lake.flags.includes('white_door_visible'));
   await shot('wading');
+  if(follow){
+    for(const [index,beat] of ['lake_ravens','lake_swans','lake_log'].entries()){
+      await key('r');const waiting=await settle();
+      record('r',waiting);
+      assert.equal(waiting.storyClock.phase,index+4);
+      assert.equal(waiting.storyClock.elapsed,1785);
+      assert.equal(count(waiting,beat),1);
+    }
+  }
   await x(250);
-  const finish=await act('wading:door','enter door',['examine door']);
+  const finish=await act('wading:door','enter door',follow?[]:['examine door']);
   assert.equal(finish.room,'meadow');
   assert.equal(finish.chapter,'wabe');
   await shot('meadow');
-  for(const beat of [...expectedBeats,'pram_arriving','end'])
+  for(const beat of [...expectedBeats,'pram_arriving','threshold','collapse','end'])
     assert.ok(beats.has(beat),'Missing story beat '+beat);
   assert.deepEqual(errors,[]);
   pass=true;

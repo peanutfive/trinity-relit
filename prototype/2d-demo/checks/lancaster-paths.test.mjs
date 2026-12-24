@@ -56,6 +56,23 @@ test('大道到圆池塘避开花座，落点四向可移动且可以从步道�
   assert.ok(findPath(pond,p,pond.spawn).length);
 });
 
+test('圆池塘西入口可从落点和两侧直接按 A 回大道，按 D 不会误切回去',()=>{
+  const p=enter(pond,'broad_walk','e');
+  assert.equal(isBlocked(pond,36,159),true,'保留花座碰撞');
+  for(let dy=-5;dy<=5;dy++){
+    const y=p.y+dy;
+    let dir;
+    for(let x=p.x;x>12;x--){
+      const a={x,y},b={x:x-1,y};
+      assert.equal(step(pond,b,a),undefined);
+      dir=step(pond,a,b);
+      if(dir)break;
+    }
+    assert.equal(dir,'w','偏移 '+dy+' 像素必须走通西路');
+  }
+  assert.equal(pond.exits.find(e=>e.dir==='w').target,'broad_walk');
+});
+
 test('徒步只能到达告示旁的草坪边沿，读牌不会解锁原版通路',async()=>{
   const e=createPrologueSession();e.moveTo(e.state.room);
   for(const cmd of ['e','n'])await e.processInput(cmd);
