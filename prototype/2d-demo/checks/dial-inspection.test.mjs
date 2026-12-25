@@ -9,13 +9,14 @@ import {readingInscription} from '../arbor-light-art.js';
 import {installCarriedGnomon} from './vertex-install-fixture.mjs';
 
 test('七处刻度的绘制位置和点按范围相合，盘心与盘外不会误转',()=>{
-  for(const bottom of [115,155,211,288,322]){
-    const box=dialBox(bottom);
+  for(const flipped of [false,true])for(const bottom of [115,155,211,288,322]){
+    const box=dialBox(bottom,flipped);
     assert.ok(box.y+box.radius<bottom);
     assert.equal(markAt(box,box),0);
     assert.equal(markAt(box,{x:0,y:0}),null);
     for(let i=0;i<7;i++){
-      const offset=dialPoint(i,.77*box.radius);
+      const offset=dialPoint(i,.77*box.radius,flipped);
+      if(i===1)assert.equal(offset.x<0,flipped);
       assert.equal(markAt(box,{x:box.x+offset.x,y:box.y+offset.y}),i+1);
     }
   }

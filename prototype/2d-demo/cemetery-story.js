@@ -7,7 +7,8 @@ import {withBogLog} from './bog-log-story.js';
 import { ROOMS as WABE } from '../js/data/wabe.js';
 import {withOssuaryDoor} from './underground-story.js';
 import {withWaterfallDoor} from './projected-doors.js';
-import { withVertexShadow, withVertexMoor } from './vertex-story.js';
+import {canReadBolt} from './wabe-exploration.js';
+import { boltInspection, withVertexShadow, withVertexMoor } from './vertex-story.js';
 import { withFerryShore } from './ferry-shore.js';
 import {withChasmBridge} from './chasm-bridge.js';
 import {withCraterRooms} from './crater-metal.js';
@@ -191,7 +192,7 @@ export function withCemeteryItems(rooms) {
   return Object.fromEntries(Object.entries(rooms).map(([id,room])=>[id,{...room,events:[...(room.events||[]),...portableEvents]}]));
 }
 
-export const ROOMS = withCemeteryItems({...withChasmBridge(withCraterRooms(withCottageRooms(withArborRooms(WABE)))), under_cliff:withCliffWall(WABE.under_cliff), ice_cavern:withIcicleCluster(withBarrowCavern(withWaterfallCavern(WABE.ice_cavern))),
+const wabeRooms = withCemeteryItems({...withChasmBridge(withCraterRooms(withCottageRooms(withArborRooms(WABE)))), under_cliff:withCliffWall(WABE.under_cliff), ice_cavern:withIcicleCluster(withBarrowCavern(withWaterfallCavern(WABE.ice_cavern))),
   waterfall:withFallsSteps(withWaterfallDiscovery(withWaterfallDoor(WABE.waterfall)),'waterfall'),
   ossuary:withOssuaryPassage(withOssuaryBones(withOssuaryDoor(WABE.ossuary))),
   barrow:withBarrowPassage(WABE.barrow),
@@ -202,3 +203,6 @@ export const ROOMS = withCemeteryItems({...withChasmBridge(withCraterRooms(withC
   },
   events:[...cryptEvents,...WABE.cemetery.events],
 },'cemetery'))});
+
+export const ROOMS=Object.fromEntries(Object.entries(wabeRooms).map(([id,room])=>
+  [id,id==='vertex'?room:{...room,events:[...room.events,{...boltInspection,when:canReadBolt}]}]));

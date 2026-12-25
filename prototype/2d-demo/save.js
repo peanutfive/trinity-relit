@@ -146,6 +146,17 @@ export function canRevisitGarden(state) {
 function prepare(input, options) {
   const packet = rawPacket(input);
   const result = prepareRoomSave(packet, options);
+  // A door retry must restore the complete earlier state, including supply,
+  // film age and the stopped dial. Keep no nested checkpoints.
+  if(packet.portalDeparture!=null){
+    const departure=prepareRoomSave(packet.portalDeparture,options).save;
+    const origin=departure.engine.state,current=result.save.engine.state;
+    const route=(origin.room==='moor' && current.chapter==='japan' && current.flags.includes('japan_air_entered'))
+      ||(origin.room==='waterfall' && current.chapter==='orbit' && current.flags.includes('orbit_free_arrival'));
+    if(!route||origin.chapter!=='wabe'||origin.turns>current.turns||origin.flags.includes(origin.room+'_door_spent'))
+      fail('PORTAL_DEPARTURE','存档中的白门与本次行程不符。');
+    result.save.portalDeparture=departure;
+  }
   // One flat snapshot, taken before boarding. Never nest prior crossings.
   if (packet.gardenDeparture != null) {
     const departure = prepareRoomSave(packet.gardenDeparture, options).save;
@@ -210,7 +221,7 @@ export function createVisualSaveStore({ storage, scenes = SCENES, isBlocked = wo
       return { ok: true, ...prepared, empty: false, error: null };
     } catch (error) { return { ok: false, save: null, empty: false, error }; }
   }
-  function write(engineOrSave, visual, ferryDeparture, gardenDeparture) {
+  function write(engineOrSave, visual, ferryDeparture, gardenDeparture, portalDeparture) {
     try {
       if (typeof storage?.setItem !== 'function') throw unavailable();
       const serialized = typeof engineOrSave?.serialize === 'function' ? engineOrSave.serialize() : engineOrSave;
@@ -218,7 +229,7 @@ export function createVisualSaveStore({ storage, scenes = SCENES, isBlocked = wo
       if (engineSave?.state?.dead === true) return { ok: true, save: null, skipped: true, error: null };
       const prepared = serialized?.engine && visual === undefined
         ? prepare(serialized, options)
-        : prepare({ version: VISUAL_SAVE_VERSION, engine: serialized, visual, ferryDeparture, gardenDeparture }, options);
+        : prepare({ version: VISUAL_SAVE_VERSION, engine: serialized, visual, ferryDeparture, gardenDeparture, portalDeparture }, options);
       const text = JSON.stringify(prepared.save);
       storage.setItem(VISUAL_SAVE_KEY, text);
       return { ok: true, ...prepared, skipped: false, error: null };

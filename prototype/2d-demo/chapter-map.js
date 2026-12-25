@@ -262,13 +262,13 @@ export function createChapterMapView({host,document:providedDocument,onClose=()=
   function select(id,{focus=false}={}){
     const node=nodes.find(entry=>entry.id===id);if(!node)return false;selected=id;
     for(const group of svg.querySelectorAll('[data-room-id]')){const active=group.getAttribute('data-room-id')===id;group.setAttribute('aria-pressed',String(active));if(active&&focus)group.focus();}
-    // Desert paths can be one-way. A shared SVG path may have been drawn
+    // Desert and Wabe paths can be one-way. A shared SVG path may have been drawn
     // from either end, so derive its highlight from the selected room's exits.
     const destinations=new Set(node.exits.map(exit=>exit.to));
     for(const edge of svg.querySelectorAll('[data-from]')){
       const from=edge.getAttribute('data-from'),to=edge.getAttribute('data-to');
       const other=from===id?to:to===id?from:null;
-      const active=other!==null && (model.chapter!=='desert'||destinations.has(other));
+      const active=other!==null && (!['desert','wabe'].includes(model.chapter)||destinations.has(other));
       edge.setAttribute('data-active',String(active));
     }
     const name=el('h3',node.cn+(node.current?' · 你在这里':''));if(node.name)name.append(el('small',node.name));detail.replaceChildren(name);
@@ -288,7 +288,8 @@ export function createChapterMapView({host,document:providedDocument,onClose=()=
         const heading=model.chapter==='orbit' && group.length>=8?'漂行':directions+(first.uncertain?' · 可能抵达':'');
         const chapter=first.chapterLabel?'（'+first.chapterLabel+'）':'';
         const closed=group.every(exit=>exit.closed)?'（'+(first.closedLabel||'门已关')+'）':'';
-        const item=el('span',heading+' · '+first.cn+chapter+closed);
+        const oneWay=model.chapter==='wabe' && model.nodes.some(n=>n.id===first.to && !n.exits.some(e=>e.to===id));
+        const item=el('span',heading+' · '+first.cn+chapter+closed+(oneWay?'（单向）':''));
         if(group.length>1)item.title=directions;
         summary.append(item);
       }
@@ -296,6 +297,12 @@ export function createChapterMapView({host,document:providedDocument,onClose=()=
     else if(model.chapter==='desert'&&model.edges.some(edge=>edge.to===id)){
       summary.append(el('span','尚未发现通往已知地点的出口。'));
     }else summary.append(el('span','沿途探索后，路线会逐渐记下。'));
+    if(model.chapter==='wabe'){
+      for(const source of model.nodes){
+        if(source.id!==id&&!destinations.has(source.id)&&source.exits.some(e=>e.to===id))
+          summary.append(el('span','单向来路 · '+source.cn));
+      }
+    }
     detail.append(summary);
     const atypical=model.edges.some(edge=>{
       if(edge.from!==id)return false;

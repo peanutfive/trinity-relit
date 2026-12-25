@@ -133,7 +133,7 @@ async function replay(name,file,touch=false) {
     const s=await state(),gate=get(s,waterfallGate);
     assert.ok(gate&&gate.visualOptions?.open,'第二符号应打开此处白门');
     assert.equal(s.room,'waterfall');
-    if(!s.observed.includes(waterfallGate)){
+    if(!s.giantFilm.wrapped&&!s.observed.includes(waterfallGate)){
       const command=gate.actions.find(action=>/^(look|examine )/.test(action.command)).command;
       await act(command,()=>tap(gate));
     }
@@ -212,8 +212,11 @@ async function replay(name,file,touch=false) {
     assert.ok(!(await state()).inventory.includes('soap_bubble'),'泡膜不能成为随身物品');
     await shot('inside-giant-film');
     await exportPlayed('promontory-giant-film');
+    await act('wait',()=>page.keyboard.press('r'));
     await road('s','north_bog');
-    await road('sw','waterfall');
+    await tick(550);
+    await act('sw',()=>click([15.6,266]),{to:'waterfall'});
+    assert.equal((await state()).giantFilm.age,3);
   }
 
   try{
@@ -239,11 +242,23 @@ async function replay(name,file,touch=false) {
       await road('w','south_bog');
       await road('w','waterfall');
       assert.ok(!(await state()).inventory.includes('soap_bubble'));
+      if(name==='bare-desktop'){
+        await road('ne','north_bog');
+        const beforeHint=await state();
+        await page.keyboard.press('h');
+        assert.match((await state()).hint,/往北.*岬角/);
+        assert.equal((await state()).turns,beforeHint.turns);
+        await shot('find-air');
+        await page.keyboard.press('h');
+        await road('sw','waterfall');
+      }
     }
     await settleAtWaterfall();
     await exportPlayed(name+'-before-white-door');
-    ({s}=await act('in',touch?()=>tap(waterfallGate):()=>page.keyboard.press('f'),{to:'orbit_space',turns:0,pages:'entry'}));
+    const atGate=await saveData();
+    ({s}=await act('in',touch||protectedFilm?()=>tap(waterfallGate):()=>page.keyboard.press('f'),{to:'orbit_space',turns:0,pages:'entry'}));
     assert.equal(s.orbit.modern,true);
+    assert.deepEqual((await saveData()).portalDeparture.engine.state,atGate.engine.state);
     assert.equal(s.orbit.protected,protectedFilm);
     assert.equal(s.orbit.frozen,protectedFilm);
     assert.equal(s.orbit.age,0);
@@ -295,6 +310,18 @@ async function replay(name,file,touch=false) {
       assert.equal(final.s.ending.score,original.score);
       assert.equal((await saveData()).engine.state.turns,first.s.turns);
       await shot('epilogue-bank');
+      for(let i=0;i<3;i++)await press(page.locator('#ending-next'));
+      assert.equal((await state()).ending.phase,'menu');
+      await shot('retry-menu');
+      page.once('dialog',d=>d.accept());
+      await press(page.locator('#ending-portal'));
+      await until(s=>s.room==='waterfall'&&!s.processing&&!s.ending,'回到穿门前');
+      await dialogue();
+      const retried=await saveData();
+      assert.equal(retried.portalDeparture,undefined);
+      for(const field of ['turns','score','itemLoc','counters','flags'])
+        assert.deepEqual(retried.engine.state[field],atGate.engine.state[field],field);
+      await shot('retry-waterfall');
     }
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   }catch(err){

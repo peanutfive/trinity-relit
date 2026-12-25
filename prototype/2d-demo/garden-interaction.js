@@ -2,7 +2,7 @@ import { withinReach } from './interaction-targets.js';
 
 // Give the player control over ambiguous targets without consulting the solution.
 export function gardenTargets(objects, player) {
-  return objects.filter(o=>!o.pointerOnly && withinReach(player,o));
+  return objects.filter(o=>(!o.pointerOnly||o.selectable) && withinReach(player,o));
 }
 
 export function cycleGardenTarget(objects, player, current, step=1) {

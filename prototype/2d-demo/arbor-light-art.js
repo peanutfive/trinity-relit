@@ -2,7 +2,7 @@ import {arborLetters} from './arbor-light-state.js';
 export const ARBOR_LIGHT_ART = Object.freeze({
   arboretum: './assets/arboretum-v2.webp',
   top_of_arbor: './assets/arbor-top-v2.webp',
-  trellises: './assets/trellises-v3.webp',
+  trellises: './assets/trellises-v4.webp',
   north_arbor: './assets/arbor-north-v2.webp',
   south_arbor: './assets/arbor-south-v2.webp',
   crystal: './assets/arbor-crystal-v1.png',

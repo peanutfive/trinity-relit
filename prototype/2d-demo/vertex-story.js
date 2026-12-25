@@ -120,6 +120,14 @@ function moveLever(state,engine,up) {
   engine.print(up?'As you raise the lever you hear a loud, mechanical groan below your feet. The floor lurches and begins to vibrate again; you feel a momentary dizziness, and a brief gust of wind. Then all is still.\n\n你抬起拉杆，脚下响起一阵沉重的机械呻吟。地板猛地一晃，又开始振动。一阵风掠过，你只觉眼前一晕，随后四周重归寂静。':'As you lower the lever you hear a loud, mechanical groan below your feet. The floor lurches and stops vibrating; you feel a momentary dizziness, and a brief gust of wind. Then everything is quiet.\n\n你压下拉杆，脚下响起一阵沉重的机械呻吟。地板猛地一晃，振动停了。一阵风掠过，你只觉眼前一晕，随后一切归于平静。');
 }
 
+export const boltInspection={
+  id:'vertex_read_bolt',match:{verb:['examine'],noun:['bolt','thread','螺栓']},text:s=>{
+    if(!readableNeedle(s)) return "You can't see that here.\n\n这里看不到它。";
+    const thread=vertexGnomonView(s).boltThread;
+    return 'The bolt has a '+thread+'-handed thread, and is firmly attached to the gnomon.\n\n螺栓上是'+threadCN(thread)+'螺纹，牢牢连着指针。';
+  },
+};
+
 export function withVertexShadow(room) {
   const ring=['ring','brass ring','符号环','铜环'];
   const lever=['lever','metal lever','拉杆','长杆'];
@@ -141,11 +149,7 @@ export function withVertexShadow(room) {
       if(vertexGnomonView(s).installed) return "It's a triangular piece of metal, about a quarter-inch thick and four inches long, screwed into the center of the sundial.\n\n这是一片三角形金属，约四分之一英寸厚、四英寸长，拧在日晷中央。";
       return readableNeedle(s)?"It's a triangular piece of metal, about a quarter-inch thick and four inches long. A long bolt is welded to the bottom.\n\n这是一片三角形金属，约四分之一英寸厚、四英寸长。底部焊着一根长螺栓。":noGnomon;
     }},
-    {id:'vertex_read_bolt',match:{verb:['examine'],noun:['bolt','thread','螺栓']},text:s=>{
-      if(!readableNeedle(s)) return "You can't see that here.\n\n这里看不到它。";
-      const thread=vertexGnomonView(s).boltThread;
-      return 'The bolt has a '+thread+'-handed thread, and is firmly attached to the gnomon.\n\n螺栓上是'+threadCN(thread)+'螺纹，牢牢连着指针。';
-    }},
+    boltInspection,
     {id:'vertex_unmarked_ring',match:{verb:['examine'],noun:ring},when:s=>!vertexGnomonView(s).controls,
       text:"The brass ring fits perfectly around the dial's perimeter.\n\n黄铜环正好套在表盘边缘。"},
     {id:'vertex_retracted_lever',match:{verb:['examine'],noun:lever},when:s=>!vertexGnomonView(s).controls,text:noLever},

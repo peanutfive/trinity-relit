@@ -66,6 +66,32 @@ try{
     await key('f');
     assert.equal((await state()).mode,'exploring');
     assert.equal((await state()).dialInspection,null);
+    // Revisit the first player's accidental turn: a tap on the upper
+    // left rim should open the face, not crank it one more step.
+    await point(180,134);
+    await p.waitForFunction(()=>JSON.parse(window.render_game_to_text()).lastCommand==='push lever');
+    for(let i=0;i<8&&(await state()).mode==='dialogue';i++)await key('f');
+    assert.equal((await state()).dialShadow.leverUp,false);
+    await shot('lever');
+    await point(209,112);
+    const face=await inspect();
+    assert.equal(face.lastCommand,'examine sundial');
+    assert.equal(face.sundialSymbol,7);
+    const box=face.dialInspection.box;
+    await point(box.x-box.radius*.60,box.y-box.radius*.48);
+    assert.equal((await state()).dialInspection.selection,2);
+    if(touch)await p.tap('#next');else await key('f');
+    const aligned=await inspect();
+    assert.equal(aligned.lastCommand,'turn ring to second symbol');
+    assert.equal(aligned.dialShadow.centered,true);
+    await p.waitForFunction(()=>{
+      const s=JSON.parse(window.render_game_to_text());
+      return s.art==='loaded'&&s.backgrounds.some(path=>path.includes('waterfall'));
+    },null,{timeout:5000});
+    await p.waitForTimeout(560);await shot('reflection');
+    await key('f');await key('h');
+    assert.match((await state()).hint,/水星.*瀑布/);
+    assert.equal((await state()).turns,aligned.turns);
     assert.deepEqual(errors,[]);
     console.log(name,'PASS',before.turns,after.turns,after.lastCommand);
     await p.close();

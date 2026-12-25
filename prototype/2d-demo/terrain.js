@@ -77,6 +77,9 @@ const terrain = {
       polygon([222,0],[265,0],[269,111],[219,112]),
       polygon([214,225],[274,225],[284,288],[207,288]),
     ],blockedPolygons:[polygon([191,138],[210,122],[258,119],[288,135],[294,161],[277,183],[232,190],[198,173])],
+    exitPointerPolygons:{
+      e:[[345,169],[414,128],[432,152],[370,194]],w:[[48,144],[63,122],[125,163],[105,190]],
+    },
     exitAnchors:{n:[244,16],s:[245,275],w:[111,176],e:[360,179]},
   },
   summit:{
@@ -157,8 +160,8 @@ export const TERRAIN_HOTSPOT_ADJUSTMENTS = Object.freeze({
   meadow:{'meadow:sundial':{radius:57}},
   south_bog:{'south_bog:log':{radius:56}},
   vertex:{
-    'vertex:sundial':{radius:60,pointerShape:{kind:'ellipse',x:245,y:132,rx:37,ry:24,priority:1}},
-    'vertex:ring':{pointerShape:{kind:'annulus',x:245,y:132,rx:56,ry:37,innerRx:37,innerRy:24,priority:2}},
+    'vertex:sundial':{radius:60,pointerShape:{kind:'ellipse',x:245,y:132,rx:56,ry:37,priority:1}},
+    'vertex:ring':{depthY:150,pointerShape:{kind:'ellipse',x:291,y:132,rx:13,ry:14,priority:2}},
     'vertex:fixed-gnomon':{pointerShape:{kind:'polygon',points:[[232,110],[263,141],[232,138]],priority:3}},
   },
 });
@@ -194,6 +197,7 @@ export function applyRemainingTerrain(scenes) {
     // of retaining a second, misaligned legacy bounding rectangle.
     scene.obstacles=[];
     scene.exitAnchors={...scene.exitAnchors,...Object.fromEntries(Object.entries(spec.exitAnchors).map(([dir,point])=>[dir,[...point]]))};
+    if(spec.exitPointerPolygons)scene.exitPointerPolygons=spec.exitPointerPolygons;
     if(spec.exitApproaches)scene.exitApproaches=Object.fromEntries(Object.entries(spec.exitApproaches).map(([dir,vector])=>[dir,[...vector]]));
     if(spec.exitLabelAnchors)scene.exitLabelAnchors=Object.fromEntries(Object.entries(spec.exitLabelAnchors).map(([dir,point])=>[dir,[...point]]));
     if(spec.exitSpans)scene.exitSpans=Object.fromEntries(Object.entries(spec.exitSpans).map(([dir,ends])=>[dir,ends.map(point=>[...point])]));

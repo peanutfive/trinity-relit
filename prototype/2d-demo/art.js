@@ -89,11 +89,15 @@ function concealSatellite(c,atlas){
   }
   c.drawImage(clearOrbitSky,316,28,56,56);
 }
+function drawPlate(c,atlas,background){
+  const [x,y,w,h]=background.frame??[0,background.panelIndex/background.panels,1,1/background.panels];
+  c.drawImage(atlas,x*atlas.naturalWidth,y*atlas.naturalHeight,w*atlas.naturalWidth,h*atlas.naturalHeight,0,0,480,288);
+}
 export function drawScene(c,room,time,effects=true,state={}){
   c.imageSmoothingEnabled=true;
   const background=SCENES[room]?.background;const atlas=backgrounds.get(backgroundSource(background,state));
   if(!atlas)ensureSceneArt(room,state).catch(()=>{});
-  if(atlas?.complete&&atlas.naturalWidth){const h=atlas.naturalHeight/background.panels;c.save();c.drawImage(atlas,0,background.panelIndex*h,atlas.naturalWidth,h,0,0,480,288);c.restore();}
+  if(atlas?.complete&&atlas.naturalWidth)drawPlate(c,atlas,background);
   else{box(c,0,0,480,288,'#52664a');box(c,216,0,48,288,'#c6b38b');if(room!=='broad_walk')box(c,room==='flower_walk'?0:240,143,240,40,'#c6b38b');}
   if(room==='orbit_space' && atlas?.naturalWidth && flagActive(state,'orbit_free_arrival') && (state.counters?.orbit_drift_age || 0)<2)concealSatellite(c,atlas);
   drawDoorwayLayer(c,room,state);
@@ -170,8 +174,7 @@ export function drawOcclusion(c,room,footY,state){
     c.save();clipOutline(c,cover.points);
     if(cover.material==='iron-bars'){const mask=ironMask(cover,atlas,background);c.globalAlpha*=.72;c.drawImage(mask.canvas,mask.x,mask.y,mask.w,mask.h);}
     else{
-      const h=atlas.naturalHeight/background.panels;
-      c.drawImage(atlas,0,background.panelIndex*h,atlas.naturalWidth,h,0,0,480,288);
+      drawPlate(c,atlas,background);
       drawDoorwayLayer(c,room,state);
     }
     c.restore();

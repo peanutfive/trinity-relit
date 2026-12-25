@@ -1,4 +1,5 @@
-import {vertexGnomonView,vertexShadowView} from './islet-shadow.js';
+import {markName} from './dial-inspection.js';
+import {vertexGnomonView,vertexShadowView,projectedDoorView,moorDoorOpen} from './islet-shadow.js';
 import {arborLight} from './arbor-light-state.js';
 import {bogLogView} from './bog-log-story.js';
 
@@ -7,9 +8,98 @@ export const dialWalk = s=>s.chapter==='wabe' &&
   ['meadow','summit','bottom_of_stairs','vertex','south_bog','north_bog',
    'forest_clearing','trellises','arborvitaes_n','arborvitaes_s','arboretum',
    'north_arbor','south_arbor','top_of_arbor','waterfall'].includes(s.room);
-export const canSelectNearby=s=>s.chapter==='prologue'||dialWalk(s);
+export const canSelectNearby=s=>s.chapter==='prologue'||dialWalk(s)||
+  (s.room==='orbit_space'&&s.hasFlag?.('orbit_free_arrival'))||
+  (['playground','shelter'].includes(s.room)&&s.hasFlag?.('japan_air_landed'));
+
+export function canReadBolt(s){
+  return s.chapter==='wabe' && s.has('gnomon') &&
+    (dialWalk(s) || ['the_bend','moor'].includes(s.room)) &&
+    (s.room!=='top_of_arbor'||Boolean(arborLight(s)));
+}
+
+export function wabeFeedback(s,item,target){
+  if(s.chapter!=='wabe'||item!=='gnomon')return;
+  if(target.id==='meadow:sundial')return '这里已经有一枚指针了。';
+  if(['vertex:sundial','vertex:ring'].includes(target.id))return '螺栓沿着盘面滑开了。靠近盘心再看看。';
+}
+
+// Only the optional H panel interprets a stopped reading. Use landmarks and
+// actual paths, not a compass bearing inferred from the mirrored dial.
+const projections={
+  2:['waterfall','瀑布旁的巨菌','西边的沼泽能听到水声。'],
+  4:['ossuary','墓地深处的巨菌','西边的水声上方有一片墓地。'],
+  6:['wabe_mesa','台地上的巨菌','远处的高台上有一片阴影。'],
+  8:['herb_garden','药草园里的巨菌','断崖上的小屋后面能闻到草药味。'],
+  10:['moor','荒野上的巨菌','东边的路绕过弯道，通向荒野。'],
+  12:[null,'河心的小岛','东南边传来渡船的水声。'],
+};
+// A glimpse of the terrain in the polished brass, never an extra room
+// visit. A preview is not an alignment. Spent doors leave no reflection.
+export function shadowLandmark(s){
+  if(s.room!=='vertex'||!vertexGnomonView(s).controls)return null;
+  const v=vertexShadowView(s);
+  const site=projections[v.sector];
+  if(v.leverUp||!v.centered||!site)return null;
+  const [room]=site;
+  if(room && projectedDoorView(s,room).gone)return null;
+  return room||'the_river';
+}
+
+function shadowClue(s){
+  const v=vertexShadowView(s);
+  if(v.leverUp){
+    if(s.room==='vertex')return '影尖还在慢慢移动。看看铜环左边的拉杆，它和脚下的振动有什么关系？';
+    if(s.room==='bottom_of_stairs')return '地上的长影还在移动。高处的拉杆能让它停下来吗？';
+    return;
+  }
+  const site=v.centered && projections[v.sector];
+  if(!site){
+    if(['vertex','bottom_of_stairs'].includes(s.room))return v.centered?
+      '影尖停下了，正对欧米伽。山下没有白门落在影子里。试转到另一道刻痕看看。':
+      '影子停下了，影尖却偏离了刻痕。拨动铜环，试试另一格。';
+    return;
+  }
+  const [room,landmark,approach]=site;
+  if(room && projectedDoorView(s,room).gone){
+    if(['vertex','bottom_of_stairs',room].includes(s.room))return '影子又落在'+landmark+'上。那扇白门已经消失了，换一道刻痕看看。';
+    return;
+  }
+  if(s.room==='vertex')return '影尖停下了，正对'+markName(v.symbol)+'。顺着长影往山下看，影子落在'+landmark+'上。';
+  if(s.room==='bottom_of_stairs')return approach+'长影的一端落在'+landmark+'上。';
+  if(['herb_garden','ossuary','moor','waterfall','chasms_brink','wabe_mesa'].includes(s.room) && s.room!==room){
+    return '这里没有影尖。长影停在'+landmark+'上，白门会跟着影子改变吗？';
+  }
+  if(room==='waterfall'){
+    const wrapped=s.hasFlag('giant_bubble_wrapped');
+    if(s.room==='promontory'&&!wrapped)return s.hasFlag('giant_bubble_dish')?
+      '别急着爬出去。等男孩把泡泡棒浸下来。':'男孩一口气就能吹出一个大泡泡。那碟子里站得下一个人吗？';
+    if(s.room==='north_bog' && !wrapped && s.visited.has('waterfall'))
+      return '西南方的白门还开着。往北看，岬角上飘起的泡泡里裹着空气。';
+    const approach={
+      promontory:'趁泡膜还没破，往南穿过沼泽。',bluff:'西南方的深渊通往沼泽。',
+      north_bog:'水声从西南方传来。',south_bog:'循着西边的水声走。',forest_clearing:'西北方传来水声。',
+      trellises:'西北方的沼泽里水声更响。',the_bend:'水声在石阶以西。',cottage:'屋外的断崖下，沿深渊往西就是沼泽。',
+    }[s.room];
+    if(approach)return approach+'留意水帘旁被长影罩住的巨菌。';
+    if(s.room===room)return s.hasFlag('giant_bubble_wrapped')?'看向水帘旁的菌柄，影尖正好压在门槛上。':
+      '白门开了。门那头没有空气。岬角的肥皂膜能兜住些什么？';
+  }
+  if(room==='moor'){
+    if(s.room==='the_bend')return '影子越过弯道，伸进东边的荒野。';
+    if(s.room===room && moorDoorOpen(s)){
+      if(s.carrying('umbrella')&&s.hasFlag('umbrella_open'))return '伞面比门框还宽。能先把它收起来吗？';
+      return '影尖落在白门上。门后风声呼啸，手边有没有能兜住风的东西？';
+    }
+  }
+}
 
 export function wabeClue(s,observed,canReturn=false){
+  if(s.chapter!=='wabe')return;
+  if(vertexGnomonView(s).controls){
+    const clue=shadowClue(s);
+    if(clue)return clue;
+  }
   if(!dialWalk(s))return;
   const tried=observed.has('vertex:threads-mismatch') && s.has('gnomon');
   const mount=vertexGnomonView(s);
@@ -36,8 +126,8 @@ export function wabeClue(s,observed,canReturn=false){
       if(fits)return '底座上的字和来时一样吗？想想留在外面的东西，再看看随身带的那一件。';
       if(s.flipped)return '从年号读起。刚才走过的那一圈，让什么变了？';
       return '记下底座上文字的顺序。沿一边上去，再从另一边下来试试。';
-    case 'north_arbor':case 'south_arbor':
-      return '脚下的坡道转了个弯。明处通向雕塑，暗处还在往上攀。';
+    case 'north_arbor':return '远端的拱门通向雕塑。转过身，脚下的坡道还在往高处延伸。';
+    case 'south_arbor':return '背后的亮处通向雕塑。顺着坡道往前，枝叶在头顶渐渐合拢。';
     case 'top_of_arbor':
       if(!arborLight(s))return '这里没有一点光。沿坡道向北或向南摸索，留心哪一边是来路。';
       if(s.inRoom('axe')&&!s.hasFlag('arbor_axe_moved'))return '借着微光看树干。那道银白的反光会跟着树叶一起晃动吗？';
@@ -52,12 +142,6 @@ export function wabeClue(s,observed,canReturn=false){
       return;
     case 'vertex':{
       if(mount.onDial)return '刚才的金属声来自盘面。小心别把松脱的零件落在这里。';
-      if(mount.controls){
-        const shadow=vertexShadowView(s);
-        if(!observed.has('vertex:ring'))return '看清铜环上的箭头，再对照指针投下的影子。两者指在同一处吗？';
-        if(!shadow.leverUp)return '影子停下了。看清影尖和刻痕之间还差多少。';
-        return '铜环转一格，影子挪多少？再看看旁边的拉杆。';
-      }
       if(!observed.has('vertex:hole'))return '从外沿往盘心看。那里有个很小的凹口。';
       if(s.has('gnomon')){
         if(observed.has('vertex:threads-mismatch') && mount.holeThread!==mount.boltThread)
@@ -82,6 +166,7 @@ export function meadowWobble(t){
 }
 
 export function threadDetail(s,command){
+  if(command==='examine bolt' && canReadBolt(s))return {boltThread:vertexGnomonView(s).boltThread};
   if(s.room!=='vertex')return null;
   const {boltThread,holeThread,installed,onDial}=vertexGnomonView(s);
   if(installed)return null;

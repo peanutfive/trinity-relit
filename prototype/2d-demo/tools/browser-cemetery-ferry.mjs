@@ -244,6 +244,18 @@ async function visitJapan(){
   const gate='moor:mushroom-gate';
   if(!(await state()).observed.includes(gate))await playAtProp(gate,'look');
   await playAtProp(gate,'in','japan_thin_air');
+  const falling=await state();
+  if(process.argv.includes('--japan-only')){
+    await page.keyboard.press('Escape');await page.getByRole('tab',{name:'探索进度'}).click();
+    page.once('dialog',d=>d.accept());
+    await page.locator('#return-to-portal').click();
+    await until(s=>s.room==='moor'&&!s.processing,'回到荒野门前');await drain();
+    assert.equal((await state()).turns,falling.turns-1);
+    await playAtProp(gate,'in','japan_thin_air');
+    assert.equal((await state()).turns,falling.turns);
+  }
+  await page.keyboard.press('h');assert.match((await state()).hint,/脚下往上/);
+  await page.keyboard.press('h');assert.equal((await state()).turns,falling.turns);
   await holdItem('雨伞');await pressF('open umbrella','playground');
   for(const [id,noun] of [['umbrella','umbrella'],['paper_bird','paper bird']]){
     const prop='japan:item:'+id;
@@ -257,6 +269,13 @@ async function visitJapan(){
   await playAtProp('playground:shelter-entry','e','shelter');await record('shelter-before-spade');
   await playAtProp('japan:item:spade','examine spade');await playAtProp('japan:item:spade','take spade');
   await record('shelter-spade-taken');
+  if(!(await state()).flags.includes('bird_unfolded')){
+    await page.keyboard.press('i');
+    await page.locator('#inventory-paper-unfold').click();
+    await until(s=>s.flags.includes('bird_unfolded')&&!s.processing,'在避难所展开沿途一直带着的纸鸟');
+    assert.equal((await state()).lastCommand,'open paper bird');
+    await shot('paper-unfolded-in-shelter');await drain();
+  }
   await holdItem('纸鸟');await playAtProp('shelter:girl','give paper to girl');
   await travelTo('playground');
   await playAtProp('playground:giant-bird','ride bird','japan_bird_air');
@@ -654,6 +673,27 @@ async function enterCrater() {
 
 try {
   await resumeCheckpoint();
+  if(process.argv.includes('--japan-only')){
+    await visitJapan();
+    const back=await state();
+    assert.ok(back.inventory.includes('spade')&&back.flags.includes('moor_door_spent'));
+    assert.ok(!back.inventory.includes('paper_bird'));
+    await record('moor-with-spade');
+    await page.keyboard.press('h');assert.match((await state()).hint,/消失/);
+    assert.equal((await state()).turns,back.turns);
+    assert.deepEqual(errors,[]);
+    await writeFile(join(output,'result.json'),JSON.stringify({pass:true,source:checkpoint,receipts,errors},null,2));
+    console.log('日本往返、归还纸鸟、带铲返回荒野通过');
+  }else await continueExpedition();
+} catch (error) {
+  await shot('failure').catch(() => {});
+  await writeFile(join(output,'failure.json'),JSON.stringify({message:error.message,state:await state().catch(() => null),receipts,errors},null,2));
+  throw error;
+} finally {
+  await browser.close();
+}
+
+async function continueExpedition(){
   if(!playedRiver){
     await reachCemetery();
     await testCrypt();
@@ -681,10 +721,4 @@ try {
   else if (checkpointStage === 'river') console.log('正常探索墓地并在初见渡船时导出河岸存档');
   else if (checkpointStage === 'crater') console.log('从正常开局过河并导出浅坑存档');
   else console.log('正常探索墓地、河岸候船及渡船起程通过');
-} catch (error) {
-  await shot('failure').catch(() => {});
-  await writeFile(join(output,'failure.json'),JSON.stringify({message:error.message,state:await state().catch(() => null),receipts,errors},null,2));
-  throw error;
-} finally {
-  await browser.close();
 }

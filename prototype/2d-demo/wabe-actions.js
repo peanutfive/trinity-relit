@@ -67,9 +67,9 @@ export function getWabeHotspots(state) {
     const {leverUp}=vertexShadowView(state);
     const mount=vertexGnomonView(state);
     if(mount.controls) objects.push(
-      {...object('vertex:lever',187,157,'拉杆','sundial_lever','vertex_examine_lever',
+      {...object('vertex:lever',162,166,'拉杆','sundial_lever','vertex_examine_lever',
         [leverUp?action('压下拉杆','push lever'):action('抬起拉杆','pull lever'),action('查看拉杆','examine lever')]),
-        physicalHint:leverUp?'压下拉杆':'抬起拉杆',pointerShape:{kind:'ellipse',x:184,y:135,rx:8,ry:15,priority:3},visualOptions:{leverUp}}
+        faceAt:[180,135],physicalHint:leverUp?'压下拉杆':'抬起拉杆',pointerShape:{kind:'ellipse',x:180,y:135,rx:12,ry:18,priority:3},visualOptions:{leverUp}}
     );
     objects.push(
 

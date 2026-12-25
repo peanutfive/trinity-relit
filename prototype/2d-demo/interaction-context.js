@@ -1,5 +1,6 @@
+import {canUnfoldInJapan} from './crossing-clues.js';
 import {resolveInteraction,resolveHeldSelf} from './interaction-intent.js';
-import {dialWalk} from './wabe-exploration.js';
+import {dialWalk,canReadBolt} from './wabe-exploration.js';
 import {lemmingCageControl} from './cottage-cage-layout.js';
 import {closetView} from './ranch-closet-story.js';
 const navigation=/^(?:n|ne|e|se|s|sw|w|nw|u|d|in|out|enter (?:white |front |back )?door|enter water|enter dory|exit dory)$/;
@@ -70,11 +71,18 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
       return {type:'target',target,command,hint};
     }
   }
-  if(state.room==='vertex' && heldItem==='gnomon' && !target && state.has('gnomon'))
+  if(heldItem==='paper_bird' && !target && canUnfoldInJapan(state))
+    return {type:'self',command:'open paper bird',hint:'展开纸鸟'};
+  if(heldItem==='gnomon' && !target && canReadBolt(state))
     return {type:'self',command:'examine bolt',hint:'细看指针底端'};
   if(state.room==='japan_thin_air' && heldItem==='umbrella' && state.has('umbrella'))
     return {type:'self',command:'open umbrella',hint:'撑开雨伞'};
   const passage=['passage','mushroom_gate','pacific_gate','tundra_gate','islet_gate','islet_ferry','japan_door','japan_air_threshold','giant_paper_bird','stairs','door','water_edge'].includes(target?.kind);
+  if(state.room==='orbit_space' && target?.selectable){
+    const command=resolveInteraction(state,target,{heldItem,observed});
+    const action=target.actions.find(a=>a.command===command);
+    if(action)return {type:'target',target,command,hint:action.label};
+  }
   if(state.room==='orbit_space' && heldItem==='spade' && state.hasFlag('orbit_film_frozen') && state.has('spade'))
     return {type:'self',command:'pop bubble with spade',hint:'触碰泡膜'};
   const inHand=state.has?.('cage')&&lemmingCageControl(state);

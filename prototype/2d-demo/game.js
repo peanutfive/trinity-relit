@@ -90,7 +90,8 @@ import { rememberIndoorDrops } from './ranch-floor-items.js';
 import {rememberSkeletonKeyDrop} from './ossuary-key-layout.js';
 import { restoreKitchenState, restoreWindmillState, reservoirBottomLit, reservoirLanternLit } from './ranch-story.js';
 import {inspectDial,inspectionLabel,stepMark,confirmMark,dialBox,markAt} from './dial-inspection.js';
-import {canSelectNearby,wabeClue,dialFocus,meadowGustLine,threadDetail} from './wabe-exploration.js';
+import {canUnfoldInJapan,crossingClue,crossingFeedback} from './crossing-clues.js';
+import {canReadBolt,shadowLandmark,wabeFeedback,canSelectNearby,wabeClue,dialFocus,meadowGustLine,threadDetail} from './wabe-exploration.js';
 import {drawThreadDetail} from './wabe-thread-art.js';
 import {gardenClue,gardenPassage,facesRoad} from './garden-clues.js';
 import {keyboardInteraction,chapterObjective} from './interaction-context.js';
@@ -285,6 +286,7 @@ const ending=createRiverEndingView($('#river-ending'),{
     if(saved.ok && saved.save)restoreProgress(saved.save);
     else ending.showError('未找到可读取的探索进度。');
   },
+  onPortal:retryPortal,
   onRestart(){if(!busy)reset();},
   onQuit(){
     if(busy)return;
@@ -297,6 +299,7 @@ const ending=createRiverEndingView($('#river-ending'),{
 });
 let ferryDeparture = null;
 let gardenDeparture = null;
+let portalDeparture = null;
 
 let engine;
 let director = createNarrativeDirector();
@@ -458,6 +461,7 @@ function reset() {
   previousScene = null;
   ferryDeparture = null;
   gardenDeparture = null;
+  portalDeparture = null;
   climbArrivalText = null;
   lastArrival = null;
   portrait = null;
@@ -520,6 +524,8 @@ function updateHud() {
   }
   $('#return-to-garden').hidden = !(started && gardenDeparture && engine.state.room!=='lancaster_walk');
   $('#return-to-garden').disabled = busy;
+  $('#return-to-portal').hidden = !(started && portalDeparture);
+  $('#return-to-portal').disabled = busy;
   $('#return-to-ferry-shore').hidden = !(started && ferryDeparture && engine.state.room==='islet'
     && observedObjects.has('islet:gate') && !isletDoorView(engine.state).open);
   $('#replay-umbrella').hidden = !started || engine.state.room!=='lancaster_gate'||!engine.state.hasFlag('umbrella_woman_done');
@@ -728,7 +734,7 @@ function inspectingRing(){
 }
 function dialBounds(){
   const rect=canvas.getBoundingClientRect();
-  return dialBox(288*($('#dialogue').getBoundingClientRect().top-rect.top)/rect.height);
+  return dialBox(288*($('#dialogue').getBoundingClientRect().top-rect.top)/rect.height,dialView?.flipped);
 }
 function selectMark(selection){
   dialView.selection=selection;
@@ -765,7 +771,7 @@ function toggleQuest() {
   else {
     closeDialog();
     const s=engine.state;
-    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):wabeClue(s,observedObjects,Boolean(gardenDeparture));
+    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
     $('#objective').textContent=clue||chapterObjective(s.chapter);
     const key=id=>keyLabel(preferences.bindings[id]);
     $('.quest-note').textContent=matchMedia('(pointer: coarse)').matches
@@ -838,7 +844,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   clearResponse();
   // Keep an explicit selection while the player stands still. Movement,
   // travel and a disappearing target invalidate it independently.
-  if(canSelectNearby(engine.state) && observedId)gardenFocus=observedId;
+  if(orbitView(engine.state).modern)gardenFocus=null;
+  else if(canSelectNearby(engine.state) && observedId)gardenFocus=observedId;
   lastCommand=input;
   if(['front_yard','north_reservoir','south_reservoir'].includes(engine.state.room))yardLookStart=clock;
   if(engine.state.room==='front_deck'&&input==='wipe feet')wipeStart=clock;
@@ -853,7 +860,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   const boarding = before.room==='the_river' && !ferryView(before).onboard
     && (input==='enter dory' || input==='in');
   const boardingPram = before.room==='lancaster_walk' && input==='enter pram' && !engine.state.hasFlag('in_pram');
-  const departure = boarding || boardingPram
+  const crossingPortal=before.chapter==='wabe' && ['moor','waterfall'].includes(before.room) && input==='in';
+  const departure = boarding || boardingPram || crossingPortal
     ? {version:VISUAL_SAVE_VERSION,engine:engine.serialize(),visual:visualSavePosition()} : null;
   const timerCallback = engine.state.timer?.perTurn;
   const inspectCorner=before.room==='bedroom' && ['examine corner','search corner','look in corner'].includes(input);
@@ -980,6 +988,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       previousScene = before;
       beginBarrowArrival(destination,before.room);
     }
+    if(crossingPortal && ['japan_thin_air','orbit_space'].includes(destination.room))portalDeparture=departure;
+    if(!['japan','orbit'].includes(destination.chapter))portalDeparture=null;
     if (boardingPram && destination.hasFlag('in_pram')) gardenDeparture=departure;
     if (gardenDeparture && !canRevisitGarden(destination)) gardenDeparture=null;
     if (!['sand_bar','islet'].includes(destination.room) && !ferryView(destination).onboard) ferryDeparture=null;
@@ -987,7 +997,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     const revelation=discovery.inspect(engine.state,{command:input,success:!engine.state.dead});
     if(revelation.text)output.push(revelation.text);
     if(observedId&&!engine.state.dead)observedObjects.add(observedId);
-    if(destination.room==='vertex' && threadDetail(destination,input)){
+    if(threadDetail(destination,input)){
       threadStart=clock;
       if(input==='put gnomon in hole')observedObjects.add('vertex:threads-mismatch');
     }
@@ -1073,7 +1083,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     updateLabels();
     const conclusion=riverEndingResult(before,destination);
     if(conclusion){
-      ending.prepare(conclusion,{language,binding:keyLabel(preferences.bindings.interact),canRestore:Boolean(saveStore.read().save)});
+      ending.prepare(conclusion,{language,binding:keyLabel(preferences.bindings.interact),canRestore:Boolean(saveStore.read().save),canRetry:Boolean(portalDeparture)});
       warmRiverEndingArt();
       output=riverEndingLead(output,conclusion);
     }
@@ -1243,7 +1253,7 @@ function persistProgress({force=false}={}) {
   if (!started || engine.state.dead || (busy&&!force)) return {ok:false,skipped:true};
   // The bite gives one final turn. Keep the most recent playable position for Continue.
   if (engine.state.chapter==='ranch' && closetView(engine.state).snake==='bitten')return {ok:false,skipped:true};
-  const result = saveStore.write(engine,visualSavePosition(),ferryDeparture,gardenDeparture);
+  const result = saveStore.write(engine,visualSavePosition(),ferryDeparture,gardenDeparture,portalDeparture);
   if (!result.ok && !result.skipped) $('#save-message').textContent = '进度未能保存：' + result.error.message;
   return result;
 }
@@ -1295,6 +1305,7 @@ async function restoreProgress(input) {
     orbitContactTime = -Infinity;
     ferryDeparture=restored.save.ferryDeparture || null;
     gardenDeparture=restored.save.gardenDeparture || null;
+    portalDeparture=restored.save.portalDeparture || null;
     climbArrivalText=null;
     boatSelection='oarsman';
     previousScene=null;
@@ -1384,6 +1395,8 @@ function nearby() {
     if(engine.state.hasFlag('in_pram'))return targets.find(o=>o.kind==='pram');
     const selected=gardenFocus && targets.find(o=>o.id===gardenFocus && withinReach(player,o));
     if(selected)return selected;
+    if(orbitView(engine.state).frozen && heldItem==='spade')
+      return targets.find(o=>o.kind==='orbit_membrane');
   }
   if(engine.state.room===JEEP_CABIN)return cabinFocus(targets,cabinSelection);
   if(engine.state.room===JAPAN_BIRD_AIR)return targets.find(o=>o.kind==='japan_air_threshold');
@@ -1412,7 +1425,7 @@ function interact() {
     return;
   }
   if(decision.type==='self'){
-    if(heldItem==='paper_bird' && engine.state.room==='round_pond')focusedItem=heldItem;
+    if(heldItem==='paper_bird' && (engine.state.room==='round_pond'||decision.command==='open paper bird'))focusedItem=heldItem;
     if(decision.command)command(decision.command);else useHeldItem();
     return;
   }
@@ -1445,7 +1458,7 @@ function interactWith(object) {
       gardenFocus=object.id;
       animateAction('inspect');
       $('#hand-status').textContent=gardenFeedback(heldItem,object,engine.state);
-    }else $('#hand-status').textContent='没有反应。';
+    }else $('#hand-status').textContent=wabeFeedback(engine.state,heldItem,object)||crossingFeedback(engine.state,heldItem,object)||'没有反应。';
     responseUntil=clock+3;
     return;
   }
@@ -1513,9 +1526,11 @@ function interactWith(object) {
 }
 
 function useHeldItem() {
-  const paperFlight=heldItem==='paper_bird'&&engine.state.room==='playground';
-  const input=heldItem==='paper_bird'&&!paperFlight?'examine paper bird':resolveHeldSelf(heldItem,engine.state);
-  focusedItem=heldItem==='paper_bird'&&!paperFlight?heldItem:null;
+  const paper=heldItem==='paper_bird';
+  const unfold=paper&&canUnfoldInJapan(engine.state);
+  const detail=paper&&(unfold||engine.state.room!=='playground');
+  const input=detail&&!unfold?'examine paper bird':resolveHeldSelf(heldItem,engine.state);
+  focusedItem=detail?heldItem:null;
   if(input&&!paused&&!busy)command(input);
 }
 
@@ -1562,7 +1577,19 @@ function inventory() {
   for (const { id } of engine.state.inventoryList()) {
     const button = document.createElement('button');
     button.textContent = ITEMS[id].cn;
-    button.onclick = () => {heldItem=id;clearResponse();closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);updateHud();};
+    button.onclick = () => {heldItem=id;if(orbitView(engine.state).modern)gardenFocus=null;clearResponse();closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);updateHud();};
+    $('#choices').append(button);
+  }
+  if(canUnfoldInJapan(engine.state)){
+    const button=document.createElement('button');
+    button.id='inventory-paper-unfold';button.textContent='展开纸鸟';
+    button.onclick=()=>{closeDialog();focusedItem='paper_bird';command('open paper bird');};
+    $('#choices').append(button);
+  }
+  if(canReadBolt(engine.state)){
+    const button=document.createElement('button');
+    button.id='inventory-gnomon-inspect';button.textContent='细看指针底端';
+    button.onclick=()=>{closeDialog();command('examine bolt');};
     $('#choices').append(button);
   }
   const pocketCloth=heldItem==='bandage'&&engine.state.chapter==='ranch'&&
@@ -1913,7 +1940,7 @@ function visibleRouteMarker() {
   }
   if (!route) return null;
 
-  const { dir } = route;
+  const dir=route.paintedDir||route.dir;
   const anchor = exit && scenes[engine.state.room].exitLabelAnchors?.[dir];
   const x = anchor?.[0] ?? Math.max(52, Math.min(416, route.x));
   const y = anchor?.[1] ?? ({ ne: Math.max(49, route.y - 10), nw: Math.max(49, route.y - 10),
@@ -1923,7 +1950,8 @@ function visibleRouteMarker() {
   const follow=engine.state.chapter==='prologue' && !heldItem && !exitLock && facesRoad(player,exit)
     && !matchMedia('(pointer: coarse)').matches && !nearby();
   const prefix=follow ? keyLabel(preferences.bindings.interact)+' · ' : '';
-  const text = engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? prefix+`${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${exit.label}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${touchRun?' · 长按赶路':''}` : '前方场景制作中';
+  const caption=exit?.paintedDir ? exit.label.replace(/^[东西南北]+ · /,'') : exit?.label;
+  const text = engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? prefix+`${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${caption}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${touchRun?' · 长按赶路':''}` : '前方场景制作中';
   ctx.save();
   ctx.font = '8px serif';
   const width = ctx.measureText(text).width + 14, height = 14;
@@ -2448,7 +2476,8 @@ function render() {
     const box=paperDetailLayout();
     ctx.save();ctx.fillStyle='#192820f5';ctx.strokeStyle='#bfa46e';ctx.fillRect(box.left,box.top,box.width,box.height);ctx.strokeRect(box.left,box.top,box.width,box.height);
     ctx.beginPath();ctx.rect(box.left+2,box.top+2,box.width-4,box.height-4);ctx.clip();ctx.translate(box.x,box.y);ctx.scale(box.scale,box.scale);
-    drawStoryProp(ctx,{kind:'paper_bird',x:0,y:0},engine.state,clock);
+    // Use the front-facing sheet in the close-up, including in the shelter.
+    drawStoryProp(ctx,{kind:'paper',x:0,y:0},engine.state,clock);
     if(engine.state.hasFlag('bird_unfolded')){ctx.fillStyle='#59472d';ctx.font='italic 2px Georgia,serif';ctx.textAlign='center';ctx.fillText('Long Water,',0,-6);ctx.fillText("Four O’Clock",0,-3.4);}
     ctx.restore();
   }
@@ -2456,8 +2485,12 @@ function render() {
     readingInscription(engine.state,pages[pageIndex])){
     drawInscription(ctx,dialBounds(),renderState.flipped,propImage,preferences.video.effects?clock:0);
   }
-  if(renderRoom==='vertex' && !crossing && pages.length && !inventoryOpen){
-    if(inspectingRing())drawDialInspection(ctx,dialBounds(),dialView,clock,preferences.video.effects);
+  if(renderState.chapter==='wabe' && !crossing && pages.length && !inventoryOpen){
+    if(inspectingRing()){
+      const site=shadowLandmark(engine.state);
+      const reflection=site&&propImage(scenes[site].background.image);
+      drawDialInspection(ctx,dialBounds(),dialView,clock,preferences.video.effects,reflection);
+    }
     const detail=threadDetail(engine.state,lastCommand);
     if(detail)drawThreadDetail(ctx,detail,preferences.video.effects?clock-threadStart:2);
   }
@@ -2507,7 +2540,7 @@ function walkToRoad(exit,point,running=false){
   walkTarget=null;
   walkExit=walkPath.length?exit.dir:null;
   runToExit=Boolean(walkExit && running && runnableExit(exit));
-  if(!walkExit && engine.state.chapter==='prologue' && exitDistance(exit,player)<exit.radius)
+  if(!walkExit && ['prologue','wabe'].includes(engine.state.chapter) && exitDistance(exit,player)<exit.radius)
     transition(exit,running);
 }
 
@@ -2521,7 +2554,11 @@ function activateCanvasPoint(event,heldLabel=null){
       if(mark!==null||dialView.selection){selectMark(mark||0);return;}
     }
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
-    if(pointedPaperDetail(point)){command(resolveHeldSelf('paper_bird',engine.state));return;}
+    if(pointedPaperDetail(point)){
+      if(engine.state.chapter==='japan' && engine.state.hasFlag('bird_unfolded'))next();
+      else command(resolveHeldSelf('paper_bird',engine.state));
+      return;
+    }
     next();return;
   }
   if(director.getState().busy)return;
@@ -2736,7 +2773,7 @@ window.addEventListener('keydown', event => {
       if(event.repeat||busy)return;
       if(key==='Escape'){
         if(dialView.selection)selectMark(0);else closeDialog();
-      }else selectMark(stepMark(dialView,left?1:-1));
+      }else selectMark(stepMark(dialView,left===dialView.flipped?1:-1));
       return;
     }
   }
@@ -2872,6 +2909,11 @@ $('#arbor-dark-routes').onclick = event => {
 };
 $('#continue-save').onclick = loadSavedProgress;
 $('#load-save').onclick = loadSavedProgress;
+function retryPortal(){
+  if(portalDeparture&&!busy&&window.confirm('回到穿过白门之前？穿门后的进度将被替换。'))
+    restoreProgress(portalDeparture);
+}
+$('#return-to-portal').onclick=retryPortal;
 $('#return-to-garden').onclick = () => {
   if (gardenDeparture && !busy && window.confirm('回到兰开斯特小路上车前？之后的探索进度将被替换。'))
     restoreProgress(gardenDeparture);

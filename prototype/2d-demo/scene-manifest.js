@@ -70,7 +70,7 @@ const sceneSpecs = {
   south_bog: [wabeA,2,4,319,[230,225]],
   north_bog: [wabeA,3,4,42,[240,225]],
   bottom_of_stairs: [wabeB,0,4,575,[240,225]],
-  vertex: [wabeB,1,4,316,[240,235]],
+  vertex: ['./assets/vertex-v2.webp',0,1,316,[240,235]],
   forest_clearing: [wabeB,2,4,426,[240,225]],
   trellises: [wabeB,3,4,317,[240,225]],
 };
@@ -204,6 +204,9 @@ Object.assign(SCENES.round_pond, {
   obstacles: [],
   exitAnchors: { w:[16,173], n:[240,16], nw:[16,67], ne:[425,22], e:[465,211], s:[240,275] },
 });
+// Align the raised plinth in the new summit painting with the dial and its
+// existing contact points. The bottom of the frame still reaches the stairs.
+SCENES.vertex.background.frame=[.027,0,.925,.835];
 SCENES.vertex.obstacles=[{x:211,y:143,w:68,h:16}];
 // Only geometry is stored here. Conditions and destination truth stay in the engine.
 export function activeSceneLayout(roomId,state){
@@ -236,7 +239,7 @@ export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
     // The same slope can be impassable or a return path, depending on the approach.
     const label=(locked && scene.lockedExitLabels?.[artDir]) || scene.exitLabels?.[artDir]
       || `${labels[dir]} · ${place||rooms[target]?.cn||SCENES[target].label}`;
-    return [{dir,x,y,target,...(value?.possibleTargets?{possibleTargets:value.possibleTargets}:{}),...(command?{command}:{}),radius:scene.exitRadii?.[artDir]??17,label,locked,spawn:activeSceneLayout(target,state).spawn,interactionOnly:!!scene.interactionExitDirs?.includes(artDir),...(approach?{approach:[...approach]}:{}),...(span?{span}:{})}];
+    return [{dir,x,y,target,...(artDir!==dir?{paintedDir:artDir}:{}),...(value?.possibleTargets?{possibleTargets:value.possibleTargets}:{}),...(command?{command}:{}),radius:scene.exitRadii?.[artDir]??17,label,locked,spawn:activeSceneLayout(target,state).spawn,interactionOnly:!!scene.interactionExitDirs?.includes(artDir),...(approach?{approach:[...approach]}:{}),...(span?{span}:{})}];
   });
 }
 // Production boundaries remain visible roads, rather than fake traversable

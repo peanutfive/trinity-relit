@@ -4,9 +4,21 @@ import {ARBOR_LIGHT_ART} from './arbor-light-art.js';
 // Foot-level traces measured against the delivered paintings. Compass names
 // belong to the chapter graph; approach vectors follow the visible local road.
 const strip=(points,width)=>{const left=[],right=[];points.forEach(([x,y],i)=>{const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/d,ny=(b[0]-a[0])/d;left.push([x+nx*width/2,y+ny*width/2]);right.push([x-nx*width/2,y-ny*width/2]);});return [...left,...right.reverse()];};
+// Twin arches: moving feet go under the foliage and behind the near post.
+// Clip only the trellis, preserving the silhouette inside each opening.
+const arch=[[32,183],[39,161],[65,146],[94,142],[127,151],[146,164],[151,190],[146,220],[126,225],[120,215],[122,185],[118,177],[110,172],[100,169],[88,171],[77,175],[70,187],[68,199],[68,219],[47,234],[39,224]];
+const opening=[[69,186],[81,175],[99,170],[118,178],[120,216],[96,237],[51,264],[17,286],[4,286],[8,261],[69,216]];
+const twin=points=>points.map(([x,y])=>[480-x,y]);
 export const ARBOR_ROUTE_LAYOUT={
   trellises:{chapter:'wabe',objectId:317,image:ARBOR_LIGHT_ART.trellises,spawn:[240,158],
-    walkablePolygons:[strip([[0,146],[120,146],[240,151],[360,146],[480,146]],33),strip([[240,0],[240,82],[240,151]],31),strip([[30,0],[75,58],[151,117],[240,151],[325,117],[394,60],[448,0]],30),strip([[8,288],[99,228],[174,184],[240,151],[324,189],[406,240],[480,288]],35),[[190,130],[273,127],[291,161],[255,182],[194,179]]],
+    walkablePolygons:[
+      strip([[0,146],[120,146],[240,151],[360,146],[480,146]],33),
+      strip([[240,0],[239,82],[240,151]],30),
+      strip([[30,0],[75,58],[101,86],[151,117],[240,151],[325,117],[380,86],[398,60],[448,0]],30),
+      strip([[8,288],[89,221],[111,202],[174,177],[240,151],[306,177],[369,202],[391,221],[472,288]],32),
+      [[190,130],[273,127],[291,161],[255,182],[194,179]]],
+    occluders:[{depthY:222,points:arch},{depthY:222,points:twin(arch)}],
+    exitPointerPolygons:{sw:opening,se:twin(opening)},
     exitAnchors:{n:[240,16],ne:[436,16],e:[464,146],se:[457,273],sw:[28,275],w:[16,146],nw:[42,16]},exitApproaches:{n:[0,-1],ne:[.7,-1],e:[1,0],se:[1,.6],sw:[-1,.65],w:[-1,0],nw:[-.7,-1]},showUnmadeExits:true},
   arboretum:{chapter:'wabe',objectId:462,image:ARBOR_LIGHT_ART.arboretum,preloadArt:[ARBOR_LIGHT_ART.crystal],spawn:[240,184],
     walkablePolygons:[
@@ -40,6 +52,9 @@ export const ARBOR_ROUTE_LAYOUT={
     exitAnchors:{n:[240,16],ne:[413,16],e:[464,148],se:[418,275],s:[237,275],w:[16,135]},exitApproaches:{n:[0,-1],ne:[.7,-1],e:[1,-.1],se:[1,.7],s:[0,1],w:[-1,0]}},
   north_bog:{chapter:'wabe',objectId:42,image:'./assets/north-bog-v2.png',spawn:[240,165],
     walkablePolygons:[strip([[230,0],[235,82],[240,165],[240,227],[240,288]],33),strip([[240,165],[360,140],[480,120]],33),strip([[240,165],[360,215],[480,235]],33),strip([[240,165],[151,213],[70,258],[0,288]],34)],
+    exitPointerPolygons:{sw:[[0,260],[57,239],[76,262],[26,288],[0,288]],n:[[214,0],[248,0],[251,46],[217,46]],
+      s:[[221,242],[258,242],[256,288],[221,288]],e:[[435,111],[480,103],[480,137],[438,146]],
+      se:[[435,210],[480,218],[480,254],[435,245]]},
     exitAnchors:{n:[231,16],e:[464,123],se:[464,232],s:[240,275],sw:[27,275]},exitApproaches:{n:[0,-1],e:[1,-.15],se:[1,.2],s:[0,1],sw:[-1,.5]},showUnmadeExits:true},
   forest_clearing:{chapter:'wabe',objectId:426,image:'./assets/forest-clearing-v2.png',spawn:[240,156],
     walkablePolygons:[strip([[249,0],[247,100],[240,145]],32),strip([[65,0],[120,70],[180,100],[240,145],[317,110],[360,70],[425,0]],32),strip([[240,150],[350,167],[480,141]],34),[[170,127],[217,110],[275,119],[316,145],[309,180],[260,196],[210,194],[173,171]]],exitAnchors:{n:[249,16],ne:[413,16],e:[464,144],nw:[77,16]},exitApproaches:{n:[0,-1],ne:[.7,-1],e:[1,-.2],nw:[-.7,-1]}},

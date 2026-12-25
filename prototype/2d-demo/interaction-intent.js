@@ -1,3 +1,5 @@
+import {canUnfoldInJapan} from './crossing-clues.js';
+import {canReadBolt} from './wabe-exploration.js';
 import {birdGifts,towerGift,wallGift} from './roadrunner-story.js';
 import {pipeCommand} from './kitchen-pipes.js';
 import {coconutToolCommand} from './coconut-controls.js';
@@ -154,6 +156,9 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='pacific_box')return seen?find('open box')||find('look'):find('look');
   if(['pacific_switch','pacific_button'].includes(object.kind))return find('push ')||find('look');
   // Doorways are navigation: carrying a prop must not lock the player inside.
+  // A forced room recap here used to spend the last breath of the film.
+  if(object.id==='waterfall:mushroom'&&object.visualOptions?.open&&state.hasFlag('giant_bubble_wrapped'))
+    return actions.find(a=>a.command==='in')?.command;
   if(object.kind==='mushroom_gate')return seen
     ? actions.find(a=>a.command==='in')?.command||find('look') : find('look');
   if(object.kind==='japan_door')return seen?find('enter door')||find('look'):find('look');
@@ -209,10 +214,11 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
 export function resolveHeldSelf(id,state) {
   if(!id||!state.has(id))return null;
   if(id==='paperback')return 'read book';
-  if(id==='gnomon'&&state.room==='vertex')return 'examine bolt';
+  if(id==='gnomon'&&canReadBolt(state))return 'examine bolt';
   if(id==='axe'&&state.room==='orbit_satellite')return 'break bubble with axe';
   if(id==='spade' && state.room==='orbit_space' && state.hasFlag('orbit_film_frozen'))return 'pop bubble with spade';
   if(id==='lantern' && state.has('lantern'))return lanternSwitchCommand(state);
+  if(id==='paper_bird'&&canUnfoldInJapan(state))return 'open paper bird';
   if(id==='paper_bird'&&state.room==='round_pond')return state.hasFlag('bird_unfolded')?'read paper bird':'open paper bird';
   if(id==='paper_bird'&&state.room==='playground')return state.hasFlag('japan_air_landed')?'examine paper bird':'ride bird';
   if(id==='umbrella'&&['japan_thin_air','moor'].includes(state.room))return state.hasFlag('umbrella_open')?'close umbrella':'open umbrella';

@@ -37,6 +37,17 @@ export function getOrbitHotspots(s){
     objects.push({id:'orbit:hull',kind:'orbit_hull',label:'卫星外壳',x:305,y:130,radius:78,baked:true,eventId:'examine_satellite',actions:[action('观察卫星',s.has('lump')?'examine satellite':'look')],pointerShape:{kind:'ellipse',x:365,y:76,rx:42,ry:34,priority:1}});
   }else objects.push({id:'orbit:distant-satellite',kind:'passage',label:'远处的卫星',x:350,y:100,radius:150,baked:true,actions:[action('靠近卫星','d')],pointerShape:{kind:'ellipse',x:350,y:60,rx:28,ry:26,priority:1}});
   s.roomItems().filter(id=>ITEMS[id]&&id!=='soap_bubble').forEach((id,i)=>objects.push({id:`orbit:item:${id}`,kind:id==='axe'?'arbor_axe':id,itemId:id,label:ITEMS[id].cn,x:220+i*15,y:190,radius:37,actions:[action('查看',`examine ${ITEMS[id].aliases?.[0]||id}`),...(!ITEMS[id].fixed?[action('拿取',`take ${ITEMS[id].aliases?.[0]||id}`)]:[])]}));
+  if(view.modern){
+    // Pointer-only targets never take over proximity focus. Tab can still
+    // select the visible silhouette while the traveller is weightless.
+    for(const o of objects){
+      o.selectable=true;
+      const p=o.pointerShape;
+      if(o.kind==='orbit_earth')o.focusPoint=[238,218];
+      else if(o.kind==='orbit_attached_hull')o.focusPoint=[360,60];
+      else o.focusPoint=[p.x,p.y-p.ry];
+    }
+  }
   return objects;
 }
 export function getOrbitInventoryActions(id,s){

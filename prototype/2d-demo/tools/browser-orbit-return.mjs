@@ -211,17 +211,39 @@ async function replay({name,file=source,touch=false,returnAge}) {
     await road('sw','waterfall');
     const mushroom=prop(await state(),gate);
     assert.equal(mushroom.visualOptions.open,true);
-    if(!(await state()).observed.includes(gate))await act('look',()=>tap(gate));
+    assert.ok((await state()).giantFilm.wrapped);
     ({s}=await act('in',()=>tap(gate),{to:'orbit_space',turns:0}));
     assert.equal(s.orbit.frozen,true);
     assert.equal(s.orbit.age,0);
     assert.ok(s.inventory.includes('lump')&&s.inventory.includes('spade'));
 
+    if(name==='desktop-window-six'){
+      await page.keyboard.press('h');
+      assert.match((await state()).hint,/泡膜/);
+      await page.keyboard.press('h');
+      const visited=new Set();
+      for(let i=0;i<s.objects.length;i++){
+        await page.keyboard.press('Tab');
+        visited.add((await state()).nearby);
+      }
+      assert.deepEqual(visited,new Set(s.objects.map(o=>o.label)));
+      assert.equal((await state()).turns,s.turns);
+      assert.equal((await state()).orbit.age,0);
+      await shot('free-selection');
+    }
     const lastAge=returnAge??(name==='too-early'?4:7);
     for(let age=1;age<=lastAge;age++){
       if(name==='desktop-window-six'&&age===6){
         await hold('spade','铲子');
         await tick(100);
+        for(let i=0;i<6&&(await state()).nearby!=='群星';i++)await page.keyboard.press('Tab');
+        assert.equal((await state()).nearby,'群星');
+        assert.equal((await state()).orbit.age,5);
+        assert.match(await page.locator('#hint').innerText(),/星空/);
+        ({s}=await act('examine stars',()=>page.keyboard.press('f')));
+        assert.equal(s.orbit.frozen,true,'持铲点星空仍只是观察');
+      }else if(name==='touch-window-seven' && age===6){
+        await hold('spade','铲子');
         ({s}=await act('examine stars',()=>tap('orbit:stars')));
         assert.equal(s.orbit.frozen,true,'持铲点星空仍只是观察');
       }else ({s}=await act('look',()=>page.keyboard.press('l')));
@@ -248,6 +270,10 @@ async function replay({name,file=source,touch=false,returnAge}) {
       if(age===5){
         assert.equal(s.orbitReturn.doorAhead,true);
         assert.equal(s.orbitReturn.canReturn,false);
+        await page.keyboard.press('h');
+        assert.match((await state()).hint,/远处/);
+        await page.keyboard.press('h');
+        assert.equal((await state()).turns,s.turns);
         assert.ok(prop(s,approachingDoor));
         await shot('door-approaching');
       }
@@ -270,6 +296,10 @@ async function replay({name,file=source,touch=false,returnAge}) {
       await shot('premature-film-no-exit');
       return;
     }
+    await page.keyboard.press('h');
+    assert.match((await state()).hint,/铲尖/);
+    await page.keyboard.press('h');
+    assert.equal((await state()).turns,s.turns);
     const returned=await act('pop bubble with spade',pickAtOrbit,{to:'waterfall',pages:'return-through-white-door',motion:'return-midway'});
     assert.ok(returned.s.flags.includes('orbit_film_punctured'));
     assert.deepEqual([returned.s.player.x,returned.s.player.y,returned.s.player.facing],[350,180,'down']);

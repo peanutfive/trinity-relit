@@ -1,5 +1,5 @@
 // Presentation-only Wabe props. The engine owns the selected symbol and items.
-import {dialPoint} from './dial-inspection.js';
+import {dialPoint,marks,markDirection} from './dial-inspection.js';
 import { vertexShadowView, vertexGnomonView } from './islet-shadow.js';
 import {meadowWobble} from './wabe-exploration.js';
 const atlas = new Image();
@@ -10,7 +10,12 @@ const regions = {
 };
 let ringMotion = null, mountMotion = null;
 const TAU = Math.PI*2;
-const glyphs=['♂\uFE0E','♇','☿','♆','♎\uFE0E','α','?'];
+function engrave(ctx,i,x,y,flipped,stroke=false){
+  ctx.save();ctx.translate(x,y);
+  if(flipped)ctx.scale(-1,1);
+  if(stroke)ctx.strokeText(marks[i],0,0);
+  ctx.fillText(marks[i],0,0);ctx.restore();
+}
 function stamp(ctx,key,x,y,w,h) {
   if(!atlas.complete||!atlas.naturalWidth)return false;
   const [sx,sy,sw,sh]=regions[key];
@@ -27,14 +32,16 @@ export function animateVertexMount(before,after,time){
 }
 function drawLever(ctx,raised,height){
   if(height<=0)return;
-  const tip=raised?[184,124]:[177,146];
+  const tip=raised?[180,122]:[171,146];
   const x=192+(tip[0]-192)*height,y=150+(tip[1]-150)*height;
   ctx.save();
   ctx.fillStyle='#594a31';ctx.beginPath();ctx.ellipse(192,151,5,2.7,0,0,TAU);ctx.fill();
   ctx.lineCap='round';ctx.lineWidth=2.6;ctx.strokeStyle='#443923';
   ctx.beginPath();ctx.moveTo(192,150);ctx.lineTo(x,y);ctx.stroke();
   ctx.lineWidth=.9;ctx.strokeStyle='#be9a5b';ctx.stroke();
-  ctx.fillStyle='#665339';ctx.beginPath();ctx.ellipse(x,y,2.3,1.8,-.3,0,TAU);ctx.fill();
+  ctx.fillStyle='#50301b';ctx.beginPath();ctx.ellipse(x,y,4,3,-.3,0,TAU);ctx.fill();
+  ctx.strokeStyle='#ddb76b';ctx.stroke();
+  ctx.fillStyle='#ffdd95';ctx.beginPath();ctx.ellipse(x-1,y-1,1.6,.75,-.3,0,TAU);ctx.fill();
   ctx.restore();
 }
 function ringAngle(symbol,time) {
@@ -72,17 +79,28 @@ export function renderWabeSprite(ctx,object,state,time,effects=true) {
     const gnomon=vertexGnomonView(state);
     const progress=mountMotion?Math.min(1,Math.max(0,(time-mountMotion.since)/.65)):1;
     const height=progress<1?(mountMotion.rising?progress:1-progress):Number(gnomon.controls);
-    drawLever(ctx,shadow.leverUp,height);
-    const cx=245,cy=132,angle=ringAngle(gnomon.controls?shadow.symbol:state.sundialSymbol,time);
+    const cx=245,cy=132,hand=markDirection(state.flipped);
+    const index=gnomon.controls?shadow.symbol:state.sundialSymbol;
+    const angle=hand*(effects?-ringAngle(index,time):(index-1)*TAU/7);
     ctx.save();ctx.translate(cx,cy);ctx.scale(1,.66);ctx.rotate(angle);
     ctx.drawImage(atlas,...regions.ring,-56,-56,112,112);ctx.restore();
+    drawLever(ctx,shadow.leverUp,height);
+    // Only this ridged grip turns the ring directly. The rest is for reading.
+    ctx.save();ctx.translate(294,132);
+    ctx.fillStyle='#5b4226';ctx.strokeStyle='#e6bb77';ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(-5,-7,10,14,3);ctx.fill();ctx.stroke();
+    for(let y=-4;y<=4;y+=2){
+      ctx.fillStyle=y===-4?'#fff2b6':'#c69759';
+      ctx.fillRect(-4,y,7,1);
+    }
+    ctx.restore();
     if(progress<1){
       ctx.save();ctx.strokeStyle='#ffedaa';ctx.globalAlpha=.85*Math.sin(progress*Math.PI);
       ctx.lineWidth=1.8;ctx.shadowColor='#f7dc83';ctx.shadowBlur=3;
       const arc=-Math.PI+progress*TAU;ctx.beginPath();ctx.ellipse(cx,cy,52,32,0,arc,arc+.7);ctx.stroke();ctx.restore();
     }
     if(gnomon.controls){
-      const shadowAngle = -Math.PI/2 - shadow.dialIndex*TAU/7;
+      const shadowAngle = -Math.PI/2 + hand*shadow.dialIndex*TAU/7;
       const tipX=cx+Math.cos(shadowAngle)*39, tipY=cy+Math.sin(shadowAngle)*23;
       ctx.save();ctx.fillStyle='rgba(33,32,39,.68)';
       ctx.beginPath();ctx.moveTo(cx-3,cy+3);ctx.lineTo(tipX,tipY);
@@ -90,11 +108,10 @@ export function renderWabeSprite(ctx,object,state,time,effects=true) {
     }
     ctx.save();ctx.font='9px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle';
     for(let i=0;i<7;i++){
-      const a=-Math.PI/2-i*TAU/7;
+      const a=-Math.PI/2+hand*i*TAU/7;
       const gx=cx+Math.cos(a)*38,gy=cy+Math.sin(a)*22;
       ctx.fillStyle=gnomon.controls && i+1===shadow.symbol?'#ffd890':'#d6ba85';
-      ctx.lineWidth=1.5;ctx.strokeStyle='#514126';ctx.strokeText(glyphs[i],gx,gy);
-      ctx.fillText(glyphs[i],gx,gy);
+      ctx.lineWidth=1.5;ctx.strokeStyle='#514126';engrave(ctx,i,gx,gy,state.flipped,true);
     }
     ctx.restore();
     if(gnomon.controls){
@@ -131,7 +148,7 @@ export function renderWabeSprite(ctx,object,state,time,effects=true) {
 export function wabeArtStatus(){return atlas.complete&&atlas.naturalWidth?'loaded':'loading';}
 // Look straight down on the same stone and brass. Engravings stay still;
 // only the brass index moves. The tapering dark line is the actual shadow.
-export function drawDialInspection(c,box,view,time,effects){
+export function drawDialInspection(c,box,view,time,effects,landmark){
   if(!atlas.complete||!atlas.naturalWidth)return;
   c.save();
   c.fillStyle='rgba(10,20,16,.53)';c.fillRect(0,0,480,288);
@@ -167,25 +184,41 @@ export function drawDialInspection(c,box,view,time,effects){
   disc(0,0,94,null,'#d3b17a',.85);
   disc(0,0,59,null,'#594021',3);
   disc(0,0,58,null,'#e7c688',1);
+  if(landmark){
+    c.save();
+    disc(0,0,56,null,null);c.clip();
+    const width=landmark.naturalWidth/landmark.naturalHeight*112;
+    c.globalAlpha=.84;
+    // The falls are on the left third of the valley, not at its centre.
+    const focus=view.symbol===2 ? .32 : .5;
+    c.drawImage(landmark,-width*focus,-56,width,112);
+    c.globalAlpha=1;
+    const edge=c.createRadialGradient(0,0,29,0,0,56);
+    edge.addColorStop(0,'#f8e5a711');edge.addColorStop(1,'#d6b373e8');
+    disc(0,0,56,edge,null);
+    c.restore();
+  }
   for(let i=0;i<56;i++){
     c.rotate(TAU/56);
     c.fillStyle='#6e4b2e';c.fillRect(-.4,-56,.8,i%4?3:6);
   }
-  const tip=dialPoint(view.dialIndex,64);
+  const tip=dialPoint(view.dialIndex,64,view.flipped);
   c.save();c.rotate(Math.atan2(tip.y,tip.x));
-  c.fillStyle='#181b24dd';c.beginPath();c.moveTo(-3,-5);c.lineTo(64,0);c.lineTo(-3,6);c.closePath();c.fill();c.restore();
+  c.fillStyle='#181b24dd';c.beginPath();c.moveTo(-3,-5);c.lineTo(64,0);c.lineTo(-3,6);c.closePath();c.fill();
+  if(landmark){c.lineWidth=.8;c.strokeStyle='#f8e3aa';c.stroke();}
+  c.restore();
   disc(0,0,9,'#403226','#fece74');
   disc(0,0,6,'#8d5323','#2a241a');
   disc(-1,-1,3,'#e4b665','#ffeabe');
   c.font='bold 18px Georgia,serif';c.textAlign='center';c.textBaseline='middle';
   for(let i=0;i<7;i++){
-    const {x,y}=dialPoint(i,77),selected=view.selection===i+1;
+    const {x,y}=dialPoint(i,77,view.flipped),selected=view.selection===i+1;
     disc(x,y,16,'#352211','#b78844',1.4);
     disc(x,y,14,selected?'#f1d086':'#233129eb',selected?'#fff4bd':'#d5ad6f',1);
     if(selected)disc(x,y,18,null,'#fff2bd',1.6);
-    c.fillStyle=selected?'#332117':'#ffdfa3';c.fillText(glyphs[i],x,y+1);
+    c.fillStyle=selected?'#332117':'#ffdfa3';engrave(c,i,x,y,view.flipped);
   }
-  c.rotate(effects?ringAngle(view.symbol,time):-(view.symbol-1)*TAU/7);
+  c.rotate(markDirection(view.flipped)*(effects?-ringAngle(view.symbol,time):(view.symbol-1)*TAU/7));
   c.beginPath();c.moveTo(-6,-99);c.lineTo(0,-88);c.lineTo(6,-99);c.closePath();
   c.fillStyle='#ffe995';c.fill();c.lineWidth=1;c.strokeStyle='#513718';c.stroke();
   c.restore();
