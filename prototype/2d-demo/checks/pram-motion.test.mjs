@@ -15,7 +15,7 @@ const legs = [
   {fromRoom:'black_lion_gate',room:'inverness_terrace',entrance:[16,95]},
   {fromRoom:'inverness_terrace',room:'lancaster_gate',entrance:[156,183]},
   {fromRoom:'lancaster_gate',room:'lancaster_walk',entrance:[239,16]},
-  {fromRoom:'lancaster_walk',room:'flower_walk',entrance:[250,16]},
+  {fromRoom:'lancaster_walk',room:'flower_walk',entrance:[241,76]},
 ];
 const distance = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const inside = actor => actor.x>=12&&actor.x<=468&&actor.y>=12&&actor.y<=276;

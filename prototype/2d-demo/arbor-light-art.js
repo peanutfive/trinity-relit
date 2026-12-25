@@ -1,3 +1,4 @@
+import {arborLetters} from './arbor-light-state.js';
 export const ARBOR_LIGHT_ART = Object.freeze({
   arboretum: './assets/arboretum-v2.webp',
   top_of_arbor: './assets/arbor-top-v2.webp',
@@ -31,7 +32,7 @@ export function drawArborCrystal(ctx, x, y, resolve, flipped = false) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = 'rgba(54,48,36,.78)';
-  ctx.fillText(flipped ? '5291-9481 NIELK XILEF' : 'FELIX KLEIN 1849-1925', 0, 0);
+  ctx.fillText(arborLetters(flipped), 0, 0);
   ctx.restore();
   return true;
 }
@@ -61,4 +62,41 @@ export function drawArborTopLight(ctx, {lit, x = 240, y = 144, lantern = false})
   ctx.fillStyle = falloff;
   ctx.fillRect(0, 0, 480, 288);
   ctx.restore();
+}
+// A player who never stopped at the sculpture gets the regular room view.
+// Compare only inscriptions they have actually seen, never a predicted exit.
+export function readingInscription(s,page){
+  return s.room==='arboretum' && s.hasFlag('arbor_sculpture_examined') && page?.includes(arborLetters(s.flipped));
+}
+export function drawInscription(c,{x,y,radius},flipped,resolve,time){
+  const image=resolve(ARBOR_LIGHT_ART.crystal);
+  if(!image?.naturalWidth)return;
+  c.save();
+  c.fillStyle='rgba(8,20,16,.51)';c.fillRect(0,0,480,288);
+  c.translate(x,y);
+  const scale=Math.min(1.35,radius/77);c.scale(scale,scale);
+  const glass=c.createRadialGradient(-8,-14,6,0,-12,69);
+  glass.addColorStop(0,'#81a994c2');glass.addColorStop(.72,'#18342de0');glass.addColorStop(1,'#11201bf5');
+  c.beginPath();c.arc(0,-10,62,0,2*Math.PI);
+  c.shadowColor='#121509';c.shadowBlur=9;
+  c.fillStyle=glass;c.fill();c.shadowBlur=0;c.strokeStyle='#b29259';c.lineWidth=1.5;c.stroke();
+  c.beginPath();c.arc(0,-10,59,0,2*Math.PI);c.strokeStyle='#e0bf7c88';c.lineWidth=.6;c.stroke();
+  const width=101*image.naturalWidth/image.naturalHeight;
+  c.drawImage(image,-width/2,-63,width,101);
+  const rim=c.createLinearGradient(0,37,0,69);
+  for(const [at,tone] of [[0,'#eedfb1'],[.12,'#908061'],[.23,'#c9ba91'],[.85,'#a99c7c'],[1,'#574835']])rim.addColorStop(at,tone);
+  c.fillStyle=rim;c.strokeStyle='#342d1a';c.lineWidth=1;
+  c.beginPath();c.moveTo(-82,37);c.lineTo(82,37);c.lineTo(89,44);c.lineTo(89,67);
+  c.lineTo(-89,67);c.lineTo(-89,44);c.closePath();c.fill();c.stroke();
+  c.fillStyle='#52422d';c.fillRect(-89,43,178,1);
+  c.textAlign='center';c.textBaseline='middle';c.font='bold 13px Georgia, serif';
+  const letters=arborLetters(flipped);
+  c.fillStyle='#f6e9be';c.fillText(letters,0,56,163);
+  c.fillStyle='#393021';c.fillText(letters,0,55,163);
+  if(time){
+    const beam=125*Math.sin(time*1.4),light=c.createLinearGradient(beam-14,0,beam+14,0);
+    light.addColorStop(0,'#fffbd000');light.addColorStop(.5,'#fffad84d');light.addColorStop(1,'#fffbd000');
+    c.fillStyle=light;c.fillRect(-88,44,176,22);
+  }
+  c.restore();
 }

@@ -167,6 +167,8 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='stairs')return find('u')||find('d')||find('look');
   // At the lake's last instant the open doorway is still a usable exit.
   // A first F at its threshold must not spend that instant inspecting it.
+  if(object.id==='long_water:door')
+    return seen || state.counters?.long_water_phase>=5 ? find('enter water') : find('examine door');
   if(object.id==='wading:door' && state.counters?.long_water_phase===6)return find('enter door');
   if(object.kind==='door'){
     const traverse = seen && (find('enter door') || find('s'));

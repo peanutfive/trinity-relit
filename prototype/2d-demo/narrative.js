@@ -35,6 +35,7 @@ const boyPhase = state => ((count(state,'boy_cycle')%3)+3)%3;
 const boyPoses = ['dip','blow','admire'];
 const boyCues=actorLayout({kind:'boy'}).cuePoints;
 const umbrellaCue=actorLayout({kind:'umbrella_woman'}).cuePoints.umbrella;
+import {paperAfloat} from './discovery.js';
 const defaults = {
   broad_walk:{woman:{x:143,y:166},birds:{x:185,y:185},ruby:{x:211,y:185}},
   the_wabe:{sundial:{x:242,y:166},gnomon:{x:242,y:136}},
@@ -53,6 +54,7 @@ function point(state,room,kinds,fallback) {
   const wanted=Array.isArray(kinds)?kinds:[kinds];
   if(!visual.room||visual.room===room){
     const match=list.find(o=>wanted.includes(o.kind)||wanted.includes(o.itemId));
+    if(match?.id==='round_pond:paper-craft'&&match.drawAt)return {x:match.drawAt[0],y:match.drawAt[1]};
     if(match)return {x:match.x,y:match.y};
   }
   for(const kind of wanted)if(defaults[room]?.[kind])return {...defaults[room][kind]};
@@ -441,9 +443,11 @@ function renderEvent(c,event,state,time) {
       const origin={x:a.sundial.x,y:a.sundial.y-30};c.save();c.translate(origin.x,origin.y);c.rotate(Math.sin(t*24)*(1-t)*.24+t*.12);prop('gnomon',0,t>.65?Math.sin((t-.65)/.35*Math.PI)*-3:0);c.restore();break;
     }
     case 'paper_approach': {
-      const x=a.paper.x+lerp(event.west?-35:35,0,smooth(t));
-      prop('paper_bird',x,a.paper.y+Math.sin(t*4)*.8);
-      arc(c,x,a.paper.y+3,11,2,.2*(1-t));break;
+      const x=lerp(paperAfloat[0],a.paper.x,smooth(t))+(event.west?1:-1)*4*Math.sin(Math.PI*t);
+      const y=lerp(paperAfloat[1],a.paper.y,smooth(t));
+      c.save();c.translate(x,y);c.scale(20/15,lerp(9,13,t)/11);
+      prop('paper_bird',0,0);c.restore();
+      arc(c,x,y+1,11,2,.6*(1-t));break;
     }
     case 'paper_unfold': {c.save();c.globalAlpha=Math.min(1,t*5,(1-t)*5);prop('paper_bird',a.player.x,a.player.y-35,{unfold:smooth(t)});c.restore();break;}
     case 'umbrella_gust': {

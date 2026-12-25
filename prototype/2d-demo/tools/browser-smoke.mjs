@@ -81,7 +81,7 @@ async function touch(object, input) {
   if (input === 'F') assert.ok(keyboard, `${object.id}: F must address the nearby object`);
   if(keyboard)await page.keyboard.press('f');
   else if(object.id==='vertex:ring')await clickLogical(286,132);
-  else if(object.pointerShape && (object.id.startsWith('vertex:')
+  else if(object.pointerShape && (object.id==='long_water:water' || object.id.startsWith('vertex:')
       || before.room==='south_bog' && (object.id==='south_bog:log' || object.itemId==='splinter')))
     await clickLogical(...pointerCenter(object));
   else {

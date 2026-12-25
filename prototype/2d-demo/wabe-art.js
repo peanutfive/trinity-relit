@@ -1,4 +1,5 @@
 // Presentation-only Wabe props. The engine owns the selected symbol and items.
+import {dialPoint} from './dial-inspection.js';
 import { vertexShadowView, vertexGnomonView } from './islet-shadow.js';
 import {meadowWobble} from './wabe-exploration.js';
 const atlas = new Image();
@@ -128,3 +129,64 @@ export function renderWabeSprite(ctx,object,state,time,effects=true) {
   return false;
 }
 export function wabeArtStatus(){return atlas.complete&&atlas.naturalWidth?'loaded':'loading';}
+// Look straight down on the same stone and brass. Engravings stay still;
+// only the brass index moves. The tapering dark line is the actual shadow.
+export function drawDialInspection(c,box,view,time,effects){
+  if(!atlas.complete||!atlas.naturalWidth)return;
+  c.save();
+  c.fillStyle='rgba(10,20,16,.53)';c.fillRect(0,0,480,288);
+  c.translate(box.x,box.y);c.scale(box.radius/100,box.radius/100);
+  function disc(x,y,r,fill,stroke,width=1){
+    c.beginPath();c.arc(x,y,r,0,TAU);
+    if(fill){c.fillStyle=fill;c.fill();}
+    if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke();}
+  }
+  c.shadowColor='#120d09cc';c.shadowBlur=9;
+  disc(0,0,99,'#34291d','#f3d58b',1.5);c.shadowBlur=0;
+  c.save();c.clip();
+  c.drawImage(atlas,275,124,378,189,-60,-60,120,120);
+  c.drawImage(atlas,...regions.ring,-100,-103,200,206);
+  c.restore();
+  const patina=c.createRadialGradient(-26,-39,4,0,0,99);
+  patina.addColorStop(0,'#ffeaac38');patina.addColorStop(.75,'#31221928');patina.addColorStop(1,'#170f0ae0');
+  disc(0,0,98,patina,'#44331e',2);
+  // The original sprite is in perspective. Cover its foreshortened
+  // recesses with one engraved bezel in the overhead projection.
+  const bezel=c.createLinearGradient(-48,-69,71,81);
+  ['#50391e','#bd9655','#70522a','#40341e','#b38343'].forEach((tone,i)=>bezel.addColorStop(i/4,tone));
+  disc(0,0,76,null,bezel,36);
+  for(let i=0;i<7;i++){
+    c.save();c.rotate((i+.5)*TAU/7);
+    c.lineWidth=.7;c.strokeStyle='#ead1988c';
+    for(const side of [-1,1]){
+      c.beginPath();c.moveTo(0,-90);c.quadraticCurveTo(side*6,-77,side*16,-70);
+      c.quadraticCurveTo(side*6,-68,0,-61);c.stroke();
+    }
+    disc(0,-75,3,'#4b3823','#ebc483');c.restore();
+  }
+  disc(0,0,94,null,'#d3b17a',.85);
+  disc(0,0,59,null,'#594021',3);
+  disc(0,0,58,null,'#e7c688',1);
+  for(let i=0;i<56;i++){
+    c.rotate(TAU/56);
+    c.fillStyle='#6e4b2e';c.fillRect(-.4,-56,.8,i%4?3:6);
+  }
+  const tip=dialPoint(view.dialIndex,64);
+  c.save();c.rotate(Math.atan2(tip.y,tip.x));
+  c.fillStyle='#181b24dd';c.beginPath();c.moveTo(-3,-5);c.lineTo(64,0);c.lineTo(-3,6);c.closePath();c.fill();c.restore();
+  disc(0,0,9,'#403226','#fece74');
+  disc(0,0,6,'#8d5323','#2a241a');
+  disc(-1,-1,3,'#e4b665','#ffeabe');
+  c.font='bold 18px Georgia,serif';c.textAlign='center';c.textBaseline='middle';
+  for(let i=0;i<7;i++){
+    const {x,y}=dialPoint(i,77),selected=view.selection===i+1;
+    disc(x,y,16,'#352211','#b78844',1.4);
+    disc(x,y,14,selected?'#f1d086':'#233129eb',selected?'#fff4bd':'#d5ad6f',1);
+    if(selected)disc(x,y,18,null,'#fff2bd',1.6);
+    c.fillStyle=selected?'#332117':'#ffdfa3';c.fillText(glyphs[i],x,y+1);
+  }
+  c.rotate(effects?ringAngle(view.symbol,time):-(view.symbol-1)*TAU/7);
+  c.beginPath();c.moveTo(-6,-99);c.lineTo(0,-88);c.lineTo(6,-99);c.closePath();
+  c.fillStyle='#ffe995';c.fill();c.lineWidth=1;c.strokeStyle='#513718';c.stroke();
+  c.restore();
+}

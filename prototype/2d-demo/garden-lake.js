@@ -3,6 +3,29 @@ import {drawFacet} from './garden-trail.js';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
 const mix=(a,b,t)=>a+(b-a)*t;
+// Aiming into the lake chooses a walkable approach, never a location on
+// deep water. Missiles and doors drawn in front retain their own hits.
+export const lakeSurface={kind:'polygon',priority:-1,backdrop:true,points:[
+  [277,80],[480,80],[480,288],[243,288],[243,269],[201,269],[201,224],[244,224],[244,217],[256,160],[268,105],
+]};
+export function lakeBank(object,feet){
+  if(object.id!=='long_water:water')return object;
+  const y=Math.max(123,Math.min(247,feet.y));
+  const x=Math.round(202+Math.max(0,215-y)*.21);
+  return {...object,x,y,faceAt:[x+45,y],focusPoint:[x+45,y-13]};
+}
+
+// Inspection and the timed reveal can describe the same motion on the
+// same turn. Keep the first occurrence in each language, including both mode.
+export function lakePages(text){
+  const seen=new Set();
+  return text.split(/\n+/).filter(line=>{
+    if(!/^(?:导弹并非完全静止。|The missile isn't completely motionless\.)/.test(line))return true;
+    if(seen.has(line))return false;
+    seen.add(line);return true;
+  }).join('\n\n');
+}
+
 const sequences={4:'lake_ravens',5:'lake_swans',6:'lake_log'};
 
 export function lakeSequence(before,after){

@@ -61,7 +61,7 @@ test('携带指针的涉水白门仍先F观察、再F通行，提示与执行使
   assert.equal(engine.state.room, 'wading');
   observed.add(door.id);
   decision = decide(engine, door, {heldItem: 'gnomon', observed});
-  assert.equal(decision.hint, '通行');
+  assert.equal(decision.hint, '穿过白门');
   assert.equal(decision.command, 'enter door');
   await run(engine, [decision.command]);
   assert.equal(engine.state.room, 'meadow');

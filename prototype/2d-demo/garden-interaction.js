@@ -12,7 +12,18 @@ export function cycleGardenTarget(objects, player, current, step=1) {
   return choices[i<0 ? (step>0?0:choices.length-1) : (i+step+choices.length)%choices.length];
 }
 
-export function gardenFeedback(item,target) {
+export function gardenFeedback(item,target,state) {
+  if(target.id==='broad_walk:woman' && item!=='bag'){
+    if(state?.hasFlag('bag_bought'))return '已经付过钱了。她正望着地上的鸽子。';
+    if(item==='credit_card')return '她手里只有一把零钱。这里刷不了卡。';
+    return '她伸着手，嘴里仍在念叨着三十便士。';
+  }
+  if(item==='ball' && target.id==='lancaster_gate:tree' && !state?.hasFlag('umbrella_woman_done'))
+    return '树下还站着人，不能往那儿扔球。';
+  if(item==='coin' && target.id==='the_wabe:sundial')
+    return '硬币恰好有七条边，但盘上没有放硬币的凹槽。只有中央的指针接着底座。';
+  if(item==='coin' && target.id==='item:gnomon')
+    return '硬币插不进去。指针底部倒有一圈细细的接缝。';
   if(item==='coin' && target.kind==='birds')return '鸽子只顾在草里找吃的。';
   if(item==='bag' && target.id==='broad_walk:woman')return '面包屑已经在你手里了。';
   if(item==='umbrella' && target.kind==='pram')return '你还站在车外，伞柄也没地方固定。';

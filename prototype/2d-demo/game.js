@@ -45,7 +45,7 @@ import {CHASM_BRIDGE_FLOOR} from './wabe-completion-layout.js';
 import {drawOssuaryToadstool} from './ossuary-toadstool-art.js';
 import {lanternSwitchCommand} from './lantern-story.js';
 import {arborLight} from './arbor-light-state.js';
-import {drawArborCrystal,drawArborTopLight} from './arbor-light-art.js';
+import {drawArborCrystal,drawArborTopLight,drawInscription,readingInscription} from './arbor-light-art.js';
 import {ARBOR_POINTS} from './arbor-points.js';
 import { createCryptInspection, tombArtView } from './cemetery-inspection.js';
 import { drawCemeteryTomb, renderCemeteryItem, cemeteryShroudAtlas } from './cemetery-art.js';
@@ -89,6 +89,7 @@ import {drawDoorMarks,drawDoorWritingDetail} from './ranch-door-writing.js';
 import { rememberIndoorDrops } from './ranch-floor-items.js';
 import {rememberSkeletonKeyDrop} from './ossuary-key-layout.js';
 import { restoreKitchenState, restoreWindmillState, reservoirBottomLit, reservoirLanternLit } from './ranch-story.js';
+import {inspectDial,inspectionLabel,stepMark,confirmMark,dialBox,markAt} from './dial-inspection.js';
 import {canSelectNearby,wabeClue,dialFocus,meadowGustLine,threadDetail} from './wabe-exploration.js';
 import {drawThreadDetail} from './wabe-thread-art.js';
 import {gardenClue,gardenPassage,facesRoad} from './garden-clues.js';
@@ -124,7 +125,7 @@ import {COMPLETION_POINTS} from './wabe-completion-points.js';
 import {filterVisualPresence} from './visual-text-policy.js';
 import {renderNotice,noticeArtStatus} from './notice-art.js';
 import { tryHandle } from './garden-cart.js';
-import { wadingWake } from './garden-lake.js';
+import { wadingWake, lakeBank, lakePages } from './garden-lake.js';
 import { drawGardenHero } from './garden-acting.js';
 import { leavingAfterTheft,trailSpent,drawTrail } from './garden-trail.js';
 import { frameGarden,finishGardenShot } from './garden-camera.js';
@@ -138,7 +139,7 @@ import {JEEP_CABIN,SNAPSHOT_ART,cabinFocus,drawCabinFocus,drawSnapshot,snapshotL
 import {parkedWalletOpen} from './parked-jeep-story.js';
 import { createChapterMapView } from './chapter-map.js';
 import { renderStorySprite, drawStoryPortrait, spriteArtStatus } from './story-atlas.js';
-import { animateMeadowGust, animateVertexMount, renderWabeSprite, resetWabeArt, wabeArtStatus } from './wabe-art.js';
+import { animateMeadowGust, animateVertexMount, renderWabeSprite, resetWabeArt, wabeArtStatus, drawDialInspection } from './wabe-art.js';
 import { heroArtStatus } from './character.js';
 import {prologueClock} from '../js/prologue-time.js';
 import {renderJapanSprite,japanArtStatus} from './japan-art.js';
@@ -170,7 +171,7 @@ import { getHotspots } from './interaction-catalog.js';
 import { createDiscovery, PAPER_CRAFT_ID } from './discovery.js';
 import { resolveInteraction, resolveHeldSelf } from './interaction-intent.js';
 import { roomArrival } from './arrivals.js';
-import { createVisualSaveStore, VISUAL_SAVE_VERSION } from './save.js';
+import { createVisualSaveStore, VISUAL_SAVE_VERSION, canRevisitGarden } from './save.js';
 import { createNarrativeDirector, drawStoryProp, setStorySpriteRenderer } from './narrative.js';
 import { isRepeatedItemDescription } from './text-output.js';
 import { isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryExit, nearestExitPoint, exitDistance, pointInPolygon } from './world.js';
@@ -295,6 +296,7 @@ const ending=createRiverEndingView($('#river-ending'),{
   },
 });
 let ferryDeparture = null;
+let gardenDeparture = null;
 
 let engine;
 let director = createNarrativeDirector();
@@ -309,7 +311,7 @@ let discovery = createDiscovery();
 let observedObjects = new Set();
 let heldItem = null;
 let gardenFocus=null;
-let threadStart=0;
+let threadStart=0, dialView=null;
 let responseUntil=0;
 function clearResponse(){
   responseUntil=0;
@@ -455,6 +457,7 @@ function reset() {
   pipeDrop=null;
   previousScene = null;
   ferryDeparture = null;
+  gardenDeparture = null;
   climbArrivalText = null;
   lastArrival = null;
   portrait = null;
@@ -515,6 +518,8 @@ function updateHud() {
     button.hidden=!watchMenu;
     button.disabled=busy || !!pages.length || frame.busy;
   }
+  $('#return-to-garden').hidden = !(started && gardenDeparture && engine.state.room!=='lancaster_walk');
+  $('#return-to-garden').disabled = busy;
   $('#return-to-ferry-shore').hidden = !(started && ferryDeparture && engine.state.room==='islet'
     && observedObjects.has('islet:gate') && !isletDoorView(engine.state).open);
   $('#replay-umbrella').hidden = !started || engine.state.room!=='lancaster_gate'||!engine.state.hasFlag('umbrella_woman_done');
@@ -585,7 +590,8 @@ function stopMovement() {
   walkPath = []; walkTarget = null; walkExit = null; runToExit = false;
 }
 
-function show(text, actions = []) {
+function show(text, actions = [],inspection=null) {
+  dialView=inspection;
   $('.stage').classList.toggle('watching-lemming',Boolean(gardenFlight));
   const besidePool=engine.state.room==='front_yard'&&atYardPool(lastCommand);
   $('.stage').classList.toggle('watching-companion',player.y>185&&(besidePool||actions.some(a=>a.id?.startsWith('bird-'))));
@@ -673,6 +679,7 @@ function paintDialog() {
   updateHud();
   // The bird can stay by the entrance when the player returns for a tool.
   // Measure the actual panel: on portrait screens it usually clears the scene.
+  if(inspectingRing())selectMark(dialView.selection);
   const checkCrater=engine.state.room==='shallow_crater'&&['look down','take spade','drop spade'].includes(lastCommand);
   const checkTowerGround=engine.state.room==='base_of_tower'&&lastCommand==='look at ground through binoculars';
   const checkMill=engine.state.room==='under_windmill'&&player.y>135&&/^(?:look |examine |touch |listen |push |pull )/.test(lastCommand);
@@ -716,7 +723,20 @@ function clearTravelPanel(arrival=null,padding=4){
     stage.classList.add('watching-companion');
 }
 
+function inspectingRing(){
+  return dialView && !inventoryOpen && pageIndex===pages.length-1;
+}
+function dialBounds(){
+  const rect=canvas.getBoundingClientRect();
+  return dialBox(288*($('#dialogue').getBoundingClientRect().top-rect.top)/rect.height);
+}
+function selectMark(selection){
+  dialView.selection=selection;
+  $('#page').textContent=inspectionLabel(dialView,matchMedia('(pointer: coarse)').matches);
+  $('#next').textContent=(selection?'转到这里 ':'收起 ')+keyLabel(preferences.bindings.interact);
+}
 function closeDialog() {
+  dialView=null;
   $('#dialogue').style.removeProperty('left');
   $('#dialogue').style.removeProperty('right');
   roadBeam=null;
@@ -745,7 +765,7 @@ function toggleQuest() {
   else {
     closeDialog();
     const s=engine.state;
-    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):wabeClue(s,observedObjects);
+    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):wabeClue(s,observedObjects,Boolean(gardenDeparture));
     $('#objective').textContent=clue||chapterObjective(s.chapter);
     const key=id=>keyLabel(preferences.bindings[id]);
     $('.quest-note').textContent=matchMedia('(pointer: coarse)').matches
@@ -767,6 +787,13 @@ function back() {
 function next() {
   if (!pages.length) return;
   if (inventoryOpen) { closeDialog(); return; }
+  if(inspectingRing() && dialView.selection){
+    if(busy)return;
+    const input=confirmMark(dialView);
+    closeDialog();
+    command(input,[],'vertex:ring');
+    return;
+  }
   if (pageIndex < pages.length - 1) { pageIndex++; paintDialog(); }
   else if(engine.shedQuestion){closeDialog();command('no');}
   else if(dialogSource===descentQuestion){show(descentDeclined);}
@@ -825,7 +852,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   const cageOpening=/^(open |打开)/.test(input) && cageAction(engine.state,parseCageCommand(input)||engine.parser.parse(input))==='open';
   const boarding = before.room==='the_river' && !ferryView(before).onboard
     && (input==='enter dory' || input==='in');
-  const departure = boarding
+  const boardingPram = before.room==='lancaster_walk' && input==='enter pram' && !engine.state.hasFlag('in_pram');
+  const departure = boarding || boardingPram
     ? {version:VISUAL_SAVE_VERSION,engine:engine.serialize(),visual:visualSavePosition()} : null;
   const timerCallback = engine.state.timer?.perTurn;
   const inspectCorner=before.room==='bedroom' && ['examine corner','search corner','look in corner'].includes(input);
@@ -952,6 +980,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       previousScene = before;
       beginBarrowArrival(destination,before.room);
     }
+    if (boardingPram && destination.hasFlag('in_pram')) gardenDeparture=departure;
+    if (gardenDeparture && !canRevisitGarden(destination)) gardenDeparture=null;
     if (!['sand_bar','islet'].includes(destination.room) && !ferryView(destination).onboard) ferryDeparture=null;
     if(['inventory','pocket','worn'].includes(before.itemLoc.lemming)&&engine.state.inRoom('lemming'))observedObjects.add('tundra:item:lemming');
     const revelation=discovery.inspect(engine.state,{command:input,success:!engine.state.dead});
@@ -1176,11 +1206,12 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       for(const choice of coconutChoices(destination,input)){
         actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
       }
-      const text=output.join('\n\n');
+      const raw=output.join('\n\n');
+      const text=destination.room==='long_water'?lakePages(raw):raw;
       if(input==='examine honey' && destination.has('honey'))
         actions.push({id:'honey-taste',label:'舔一舔手指',run:()=>command('eat honey')});
       if(waitForArrivalBeat()) climbArrivalText={text,actions};
-      else show(text,actions);
+      else show(text,actions,inspectDial(destination,input));
     }
     $('#objective').textContent=chapterObjective(engine.state.chapter);
     persistProgress({force:true});
@@ -1212,7 +1243,7 @@ function persistProgress({force=false}={}) {
   if (!started || engine.state.dead || (busy&&!force)) return {ok:false,skipped:true};
   // The bite gives one final turn. Keep the most recent playable position for Continue.
   if (engine.state.chapter==='ranch' && closetView(engine.state).snake==='bitten')return {ok:false,skipped:true};
-  const result = saveStore.write(engine,visualSavePosition(),ferryDeparture);
+  const result = saveStore.write(engine,visualSavePosition(),ferryDeparture,gardenDeparture);
   if (!result.ok && !result.skipped) $('#save-message').textContent = '进度未能保存：' + result.error.message;
   return result;
 }
@@ -1263,6 +1294,7 @@ async function restoreProgress(input) {
     metalCoolingTime = -Infinity;
     orbitContactTime = -Infinity;
     ferryDeparture=restored.save.ferryDeparture || null;
+    gardenDeparture=restored.save.gardenDeparture || null;
     climbArrivalText=null;
     boatSelection='oarsman';
     previousScene=null;
@@ -1335,6 +1367,7 @@ function objects() {
       const {x,y}=orbitalPose(hullApproachProgress(engine.state));
       return {...object,x:player.x,y:player.y,pointerShape:{...object.pointerShape,x,y:y-17}};
     }
+    if(object.id==='long_water:water')return lakeBank(object,player);
     return object.id==='palace_gate:self'?{...object,visual:false}:positionWaterTarget(object,player);
   });
 }
@@ -1411,7 +1444,7 @@ function interactWith(object) {
     if(engine.state.chapter==='prologue'){
       gardenFocus=object.id;
       animateAction('inspect');
-      $('#hand-status').textContent=gardenFeedback(heldItem,object);
+      $('#hand-status').textContent=gardenFeedback(heldItem,object,engine.state);
     }else $('#hand-status').textContent='没有反应。';
     responseUntil=clock+3;
     return;
@@ -1513,6 +1546,7 @@ function inventory() {
   stopMovement();
   engine.recordTomeInput('inventory');
   persistProgress();
+  dialView=null;
   inventoryOpen = true;
   pages = ['背包'];
   pageIndex = 0;
@@ -2418,7 +2452,12 @@ function render() {
     if(engine.state.hasFlag('bird_unfolded')){ctx.fillStyle='#59472d';ctx.font='italic 2px Georgia,serif';ctx.textAlign='center';ctx.fillText('Long Water,',0,-6);ctx.fillText("Four O’Clock",0,-3.4);}
     ctx.restore();
   }
+  if(renderRoom==='arboretum' && !crossing && pages.length && !inventoryOpen &&
+    readingInscription(engine.state,pages[pageIndex])){
+    drawInscription(ctx,dialBounds(),renderState.flipped,propImage,preferences.video.effects?clock:0);
+  }
   if(renderRoom==='vertex' && !crossing && pages.length && !inventoryOpen){
+    if(inspectingRing())drawDialInspection(ctx,dialBounds(),dialView,clock,preferences.video.effects);
     const detail=threadDetail(engine.state,lastCommand);
     if(detail)drawThreadDetail(ctx,detail,preferences.video.effects?clock-threadStart:2);
   }
@@ -2460,7 +2499,7 @@ function pointedSnapshot(point){
 }
 canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&!director.getState().busy;
-  canvas.style.cursor=active&&(pages.length?(pointedPaperDetail(p)||pointedSnapshot(p)):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
+  canvas.style.cursor=active&&(pages.length?(pointedPaperDetail(p)||pointedSnapshot(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
 function walkToRoad(exit,point,running=false){
   const landing=nearestExitPoint(exit,point);
@@ -2477,6 +2516,10 @@ function activateCanvasPoint(event,heldLabel=null){
   if(!started||paused||busy||chapterMap.isOpen()||event.button!==0)return;
   if(pages.length){
     const point=pointerPoint(event);
+    if(inspectingRing()){
+      const mark=markAt(dialBounds(),point);
+      if(mark!==null||dialView.selection){selectMark(mark||0);return;}
+    }
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
     if(pointedPaperDetail(point)){command(resolveHeldSelf('paper_bird',engine.state));return;}
     next();return;
@@ -2686,6 +2729,17 @@ window.addEventListener('keydown', event => {
     $('#binding-message').textContent = '新键位已保存。';
     return;
   }
+  if(inspectingRing()&&!paused&&!chapterMap.isOpen()&&!event.metaKey&&!event.ctrlKey&&!event.altKey){
+    const left=key==='ArrowLeft'||key===preferences.bindings.left;
+    if(left||key==='ArrowRight'||key===preferences.bindings.right||key==='Escape'){
+      event.preventDefault();
+      if(event.repeat||busy)return;
+      if(key==='Escape'){
+        if(dialView.selection)selectMark(0);else closeDialog();
+      }else selectMark(stepMark(dialView,left?1:-1));
+      return;
+    }
+  }
   if (cryptInspection.open && !paused && !chapterMap.isOpen()) {
     if (key==='Escape') { event.preventDefault(); if(!event.repeat)leaveCrypt(); return; }
     if (key==='m') leaveCrypt();
@@ -2727,6 +2781,11 @@ window.addEventListener('keydown', event => {
       if (event.shiftKey && (document.activeElement === first || !$('#pause-menu').contains(document.activeElement))) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
     }
+    return;
+  }
+  if(inventoryOpen && key==='x' && !Object.values(preferences.bindings).includes(key)){
+    event.preventDefault();
+    if(!event.repeat){closeDialog();stow();}
     return;
   }
   if(inventoryOpen && arrowKeys.includes(key)){
@@ -2813,6 +2872,10 @@ $('#arbor-dark-routes').onclick = event => {
 };
 $('#continue-save').onclick = loadSavedProgress;
 $('#load-save').onclick = loadSavedProgress;
+$('#return-to-garden').onclick = () => {
+  if (gardenDeparture && !busy && window.confirm('回到兰开斯特小路上车前？之后的探索进度将被替换。'))
+    restoreProgress(gardenDeparture);
+};
 $('#return-to-ferry-shore').onclick = () => {
   if (ferryDeparture && !$('#return-to-ferry-shore').hidden) restoreProgress(ferryDeparture);
 };
@@ -2882,7 +2945,7 @@ document.addEventListener('fullscreenchange', () => { $('#fullscreen').textConte
 $('#language').onclick = () => {
   language = language === 'cn' ? 'en' : language === 'en' ? 'both' : 'cn';
   $('#language').textContent = { cn: '中文', en: '英文', both: '双语' }[language];
-  if (pages.length && !inventoryOpen) show(dialogSource, dialogActions);
+  if (pages.length && !inventoryOpen) show(dialogSource, dialogActions,dialView);
 };
 for (const button of document.querySelectorAll('[data-key]')) {
   button.onpointerdown = event => {
@@ -2942,6 +3005,7 @@ window.render_game_to_text = () => JSON.stringify({
   controls: { ...preferences.bindings, pause: 'Escape' },
   settings: { video: { ...preferences.video }, audio: sound.getState(), captureBinding },
   hint: !$('#quest').hidden ? $('#objective').textContent : null,
+  dialInspection: inspectingRing()?{...dialView,box:dialBounds()}:null,
   dialogue: pages.length ? { text: $('#text').textContent, page: pageIndex + 1, total: pages.length, actions: desertFlare?[]:dialogActions.map(action => action.label) } : null,
 });
 window.advanceTime = ms => {

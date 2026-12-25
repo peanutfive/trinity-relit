@@ -85,6 +85,8 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
   if(heldItem==='cage' && state.has('cage') && !passage && !command)return {type:'self',hint:'查看鸟笼'};
   if(self)return {type:'self',hint:'使用手中物品'};
   if(!target)return heldItem==='paperback'?{type:'self',hint:'翻阅'}:null;
+  if(command==='enter door'&&target.id==='wading:door')return {type:'target',target,command,hint:'穿过白门'};
+  if(command==='enter water')return {type:'target',target,command,hint:target.id==='long_water:door'?'向白门涉水':'涉入湖水'};
   const inspecting=/^(examine |read |look$)/.test(command||'');
   if(command==='give ruby to dog'||command==='give bandage to dog')
     return {type:'target',target,command,hint:'递出手中物'};

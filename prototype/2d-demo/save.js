@@ -136,9 +136,27 @@ function prepareRoomSave(packet, { scenes = SCENES, isBlocked = worldIsBlocked }
   return { save: { version: VISUAL_SAVE_VERSION, engine, visual: position.visual }, repositioned: position.repositioned };
 }
 
+export function canRevisitGarden(state) {
+  const has = id => state.hasFlag?.(id) ?? state.flags?.includes(id);
+  return (state.room === 'lancaster_walk' && has('in_pram'))
+    || ['long_water','wading'].includes(state.room)
+    || (state.chapter === 'wabe' && ['the_wabe','long_water'].includes(state.itemLoc?.gnomon));
+}
+
 function prepare(input, options) {
   const packet = rawPacket(input);
   const result = prepareRoomSave(packet, options);
+  // One flat snapshot, taken before boarding. Never nest prior crossings.
+  if (packet.gardenDeparture != null) {
+    const departure = prepareRoomSave(packet.gardenDeparture, options).save;
+    const origin = departure.engine.state, current = result.save.engine.state;
+    if (origin.room !== 'lancaster_walk' || origin.flags?.includes('in_pram')
+        || origin.flags?.includes('pram_broken') || origin.turns > current.turns
+        || !canRevisitGarden(current)) {
+      fail('GARDEN_DEPARTURE', '存档中的上车前位置与这次行程不符。');
+    }
+    result.save.gardenDeparture = departure;
+  }
   if (packet.ferryDeparture == null) return result;
   // The return point belongs to this crossing and travels with its exported
   // save. A fresh game or an unrelated import cannot inherit another fare.
@@ -192,7 +210,7 @@ export function createVisualSaveStore({ storage, scenes = SCENES, isBlocked = wo
       return { ok: true, ...prepared, empty: false, error: null };
     } catch (error) { return { ok: false, save: null, empty: false, error }; }
   }
-  function write(engineOrSave, visual, ferryDeparture) {
+  function write(engineOrSave, visual, ferryDeparture, gardenDeparture) {
     try {
       if (typeof storage?.setItem !== 'function') throw unavailable();
       const serialized = typeof engineOrSave?.serialize === 'function' ? engineOrSave.serialize() : engineOrSave;
@@ -200,7 +218,7 @@ export function createVisualSaveStore({ storage, scenes = SCENES, isBlocked = wo
       if (engineSave?.state?.dead === true) return { ok: true, save: null, skipped: true, error: null };
       const prepared = serialized?.engine && visual === undefined
         ? prepare(serialized, options)
-        : prepare({ version: VISUAL_SAVE_VERSION, engine: serialized, visual, ferryDeparture }, options);
+        : prepare({ version: VISUAL_SAVE_VERSION, engine: serialized, visual, ferryDeparture, gardenDeparture }, options);
       const text = JSON.stringify(prepared.save);
       storage.setItem(VISUAL_SAVE_KEY, text);
       return { ok: true, ...prepared, skipped: false, error: null };

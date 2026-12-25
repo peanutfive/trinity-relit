@@ -46,7 +46,9 @@ export function pointerTarget(objects, point, { padding = 0 } = {}) {
     // Touch tolerance helps on bare ground between props. A finger already
     // on the artwork should select that prop, even beside a high-priority one.
     const direct = pointerTarget(objects, point);
-    if (direct) return direct;
+    // Broad scenery such as the lake must not consume the touch margin
+    // around a small foreground object like the floating door.
+    if (direct && !direct.pointerShape?.backdrop) return direct;
   }
   const hits = [];
   let nearLeaf, nearestEdge = Infinity;

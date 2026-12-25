@@ -2,7 +2,24 @@ import { ROOMS } from '../js/data/prologue.js';
 
 export const PAPER_CRAFT_ID = 'round_pond:paper-craft';
 const ROOM = 'round_pond';
+// The bank is a walking destination, not the water surface. Keep these
+// separate so a traveller can look at the fleet without walking into it.
 const ANCHOR = Object.freeze({ x: 300, y: 176 });
+export const paperAfloat=Object.freeze([300,148]);
+const paperBank=[300,164];
+const sails=[[238,103],[259,89],[304,68],[329,55],[336,107],[413,65],[439,92]];
+function sailOutline([x,y]){
+  return [[x-10,y-6],[x,y-12],[x+10,y-6],[x+10,y+10],[x-10,y+10]];
+}
+function pondTarget(known){
+  const [x,y]=known?paperBank:paperAfloat;
+  // Before identification, examining any sail investigates the fleet.
+  // A distant toy must never take the bird once its identity is known.
+  const polygons=[[[x-12,y-13],[x+12,y-13],[x+10,176],[x-10,176]]];
+  if(!known)polygons.push(...sails.map(sailOutline));
+  return {drawAt:[x,y],faceAt:[x,y],focusPoint:[x,y-15],
+    pointerShape:{kind:'polygons',polygons,touchPadding:7,priority:2}};
+}
 
 // Query the existing description through a minimal, read-only view. The
 // difference consists of whole original paragraphs, including both languages.
@@ -59,7 +76,7 @@ export function createDiscovery(saved) {
     const actions = [{ label: known ? '观察折纸鸟' : '观察小船', command: 'examine boats' }];
     if (known) actions.push({ label: '伸手拿取', command: 'take paper bird' });
     const craft = {
-      ...source, id: PAPER_CRAFT_ID, ...ANCHOR,
+      ...source, id: PAPER_CRAFT_ID, ...ANCHOR, ...pondTarget(known),
       label: known ? '折纸鸟' : '白色的小船', kind: known ? 'paper_bird' : 'paper_boat',
       eventId: 'examine_boats', itemId: 'paper_bird', radius: source.radius ?? 37, actions,
     };

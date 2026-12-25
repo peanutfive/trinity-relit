@@ -3,6 +3,7 @@ import {moorJapanExit} from './japan-air-story.js';
 import {projectedShadowText} from './projected-doors.js';
 
 const names=['','first','second','third','fourth','fifth','sixth','seventh'];
+export const ringCommand=n=>Number.isInteger(n)&&names[n]?'turn ring to '+names[n]+' symbol':null;
 const digits='〇一二三四五六七';
 const numberCn = n => '第'+digits[n]+'个符号';
 

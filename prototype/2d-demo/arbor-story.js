@@ -1,4 +1,4 @@
-import {arborLight} from './arbor-light-state.js';
+import {arborLight,arborLetters} from './arbor-light-state.js';
 
 const top='top_of_arbor', garden='arboretum', entrySide='arbor_entry_side';
 const sculpture=['sculpture','sparkling sculpture','bottle','crystal','crystalline bottle','雕塑','水晶','水晶瓶'];
@@ -11,7 +11,7 @@ const paths='Dark, leafy tunnels curve down to the north and south.\n\n两条幽
 const seen='arbor_sculpture_examined';
 
 function inscription(state) {
-  const letters=state.flipped ? '5291-9481 NIELK XILEF' : 'FELIX KLEIN 1849-1925';
+  const letters=arborLetters(state.flipped);
   return ['The words '+letters+' are inscribed on the base.','底座上刻着「'+letters+'」。'];
 }
 

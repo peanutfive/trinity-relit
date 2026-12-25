@@ -205,7 +205,16 @@ async function checkSculpture() {
   if (!phone && before.nearby===sculpture.label) await page.keyboard.press('f');
   else await clickCanvas(pointerCenter(sculpture));
   await until(s=>!s.processing && s.mode==='dialogue' && /^examine (crystal|sculpture)$/.test(s.lastCommand),'实际查看水晶雕塑');
+  const previous=[];
+  while(!(await state()).dialogue?.text.includes(before.flipped?'5291':'1849')){
+    const d=(await state()).dialogue;
+    previous.push(d?.text);
+    assert.ok(d && d.page<d.total,'底座铭文必须实际出现在对话中');
+    await page.keyboard.press('f');
+  }
+  await shot(before.flipped?'inscription-mirrored':'inscription');
   const {s,lines}=await drain();
+  lines.unshift(...previous);
   assert.equal(s.room,before.room);
   assert.match(s.lastCommand,/^examine (crystal|sculpture)$/);
   assert.match(lines.join(' '),/晶|玻璃|雕塑|瓶/);

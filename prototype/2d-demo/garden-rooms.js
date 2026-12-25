@@ -43,6 +43,16 @@ export function gardenRooms(rooms){
     const text=rooms.lancaster_gate.desc(s);
     return s.hasFlag('wind_changed')?text.replace('stiff east wind','stiff west wind').replace('强劲的东风','强劲的西风'):text;
   };
+  // The original names Lancaster Gate as the crowd's point of origin
+  // even though the traveller is standing at Black Lion Gate.
+  const lion=rooms.black_lion_gate;
+  result.black_lion_gate={...lion,desc:s=>lion.desc(s).replace(
+    '保姆和游客匆匆穿过兰开斯特门，加入沿大道(s)向南滚动的婴儿车行列。',
+    '从兰开斯特门匆匆赶来的保姆和游客，在这里汇入沿大道向南的婴儿车流。'),
+    events:lion.events.map(event=>event.id==='examine_pram_blg'
+      ? {...event,text:s=>s.hasFlag('pram_open')
+        ? 'It looks as if the perambulator is open.\n\n婴儿车的车篷已经打开了。':event.text}
+      : event)};
   const dial=rooms.the_wabe;
   result.the_wabe={...dial,events:dial.events.map(event=>{
     if(event.id!=='examine_sundial')return event;

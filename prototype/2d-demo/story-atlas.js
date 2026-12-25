@@ -90,6 +90,19 @@ export function renderStorySprite(ctx,object,state,time) {
     return true;
   }
   if(kind==='gnomon')return stamp(ctx,'gnomon',x,y,13,10,options);
+  if(object.id==='round_pond:paper-craft' && object.drawAt){
+    const [px,py]=object.drawAt,drift=Math.sin(time*1.8),lift=Math.sin(time*2.6);
+    ctx.save();ctx.translate(px+drift,py+lift*.65);
+    for(let i=0;i<2;i++){
+      const progress=(time*.61+i*.5)%1;
+      ctx.lineWidth=.65;ctx.strokeStyle='rgba(232,248,233,'+(.75*(1-progress))+')';
+      ctx.beginPath();ctx.ellipse(0,0,8+progress*10,1.5+progress*3,0,0,Math.PI*2);ctx.stroke();
+    }
+    ctx.fillStyle='#19313d9c';ctx.beginPath();ctx.ellipse(0,0,9,1.7,0,0,Math.PI*2);ctx.fill();
+    const folded=kind==='paper_boat',open=has(state,'bird_unfolded');
+    const stamped=stamp(ctx,open?'paper_open':'paper_bird',0,0,20,folded?9:13,{rotation:.06*drift});
+    ctx.restore();return stamped;
+  }
   if(kind==='paper_boat')return stamp(ctx,'paper_bird',x,y,15,7,{rotation:.06});
   if(kind==='paper_bird'||kind==='paper')return stamp(ctx,has(state,'bird_unfolded')||options.unfold>.5?'paper_open':'paper_bird',x,y,has(state,'bird_unfolded')?18:15,11);
   if(kind==='bag')return stamp(ctx,'bag',x,y,13,12);
