@@ -1,3 +1,4 @@
+import {darkTunnel} from './underground-skink.js';
 import {canUnfoldInJapan} from './crossing-clues.js';
 import {resolveInteraction,resolveHeldSelf} from './interaction-intent.js';
 import {dialWalk,canReadBolt} from './wabe-exploration.js';
@@ -5,6 +6,7 @@ import {lemmingCageControl} from './cottage-cage-layout.js';
 import {closetView} from './ranch-closet-story.js';
 const navigation=/^(?:n|ne|e|se|s|sw|w|nw|u|d|in|out|enter (?:white |front |back )?door|enter water|enter dory|exit dory)$/;
 function physicalHint(command,target){
+  if(command==='take lantern')return '拾起灯笼';
   if(command?.endsWith(' in stove pipes'))return '试着放入';
   if(command==='take bandage'&&target.id==='ranch:item:bandage')return '拾起绷带';
   if(command==='take watch'&&target.id==='ranch:item:watch')return '拾起手表';
@@ -46,6 +48,7 @@ function physicalHint(command,target){
 // The nearby prompt and the F handler consume this same read-only decision.
 // A selected prop must never relabel a passage as a puzzle-item combination.
 export function keyboardInteraction(state,target,{heldItem=null,observed=new Set()}={}){
+  if(!target && !heldItem && darkTunnel(state))return {type:'self',command:'look',hint:'摸索四周'};
   // The door is the only tactile landmark in this tiny, pitch-black room.
   // Closing the swung leaf changes the handle position and can leave it behind the player.
   if(state.room==='closet' && !closetView(state).lit)
@@ -89,6 +92,8 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
   if(inHand&&!passage)return {type:'self',command:inHand.command,hint:inHand.label};
   const self=state.room==='orbit_satellite'&&heldItem==='axe'&&!passage;
   const command=target && resolveInteraction(state,target,{heldItem,observed});
+  if(target?.kind==='ug_crevice' && heldItem)
+    return {type:'target',target,command,hint:heldItem==='lantern'?'探照缝口':command?'试着塞入':'试探缝口'};
   if(heldItem==='lantern' && state.has('lantern') && !passage && !command)return {type:'self',hint:'拨动灯的开关'};
   if(heldItem==='cage' && state.has('cage') && !passage && !command)return {type:'self',hint:'查看鸟笼'};
   if(self)return {type:'self',hint:'使用手中物品'};

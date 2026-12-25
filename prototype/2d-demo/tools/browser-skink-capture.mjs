@@ -77,9 +77,23 @@ async function journey(input){
     }
     if(shotId){
       await page.evaluate(()=>window.advanceTime(390));
-      if(shotId==='first-catch')assert.equal((await state()).skinkGrip,'hold');
+      if(shotId==='first-catch'){
+        const caught=await state();assert.equal(caught.skinkGrip,'hold');
+        assert.match(caught.dialogue.text,/你捉起了石龙子.*得了 3 分.*剧烈挣扎/);
+      }
       if(shotId==='pocket')assert.equal((await state()).skinkGrip,'pocket');
       await shot(shotId);
+      if(shotId==='fit-wood'){
+        await page.evaluate(()=>window.advanceTime(1100));
+        const first=await state();
+        assert.match(first.dialogue.text,/掉到了缝底|falls to the bottom/);
+        lines.push(first.dialogue.text);
+        await shot('fissure-lit');await button('#next');
+        const flight=await state();
+        assert.match(flight.dialogue.text,/向东侧隧道逃去|east tunnel/);
+        if(!touch)assert.match(flight.dialogue.text,/打起转来|runs in circles/);
+        await page.evaluate(()=>window.advanceTime(1480));await shot('bend');
+      }
       if(shotId==='pocket'){await page.evaluate(()=>window.advanceTime(520));await shot('pocket-closed');}
     }
     let s;
@@ -132,18 +146,47 @@ async function journey(input){
   }
   async function prepareLamp(){
     const s=await state();assert.equal(s.room,east);assert.ok(!s.inventory.includes('lantern'));
-    const refused=await groundLamp(false);assert.ok(!refused.inventory.includes('lantern'));
+    await clear();
+    if(!s.observed.includes(lamp))await act('examine lantern',()=>tap(lamp));
+    const refused=await act('take lantern',()=>tap(lamp),{choice:'free-hands'});
+    assert.ok(!refused.inventory.includes('lantern'));
+    assert.ok(refused.player.x>=379 || refused.player.y>=169,'灯笼落脚点不得在圆筒上');
+    await shot('lamp-reach');
     assert.match(records.at(-1).lines.join(' '),/拿不下|太重|too much|too heavy/i);
-    await drop('axe');await drop('spade');
+    await button('#free-hands');
+    assert.equal((await state()).turns,refused.turns);
+    await act('drop axe',()=>press(page.getByRole('button',{name:'放下 · 斧头',exact:true})));
+    await drop('spade');
     assert.ok((await groundLamp(true)).inventory.includes('lantern'));
-    await select('lantern');const lit=await act('turn on lantern',()=>button('#held-item'));
+    assert.equal((await state()).heldItem,'lantern');
+    assert.ok(await page.locator('#put-down').isVisible());
+    const lit=await act('turn on lantern',()=>button('#held-item'));
     assert.ok(lit.flags.includes('lantern_on'));
-    await travel(mid,'w');assert.equal((await drop('lantern')).skinkCapture.lanternInMiddle,true);
-    await travel(west,'w');
+    await travel(mid,'w');
+    if(!touch){
+      // Test the wrong light against the actual crevice, not the lamp switch.
+      await travel(west,'w');await select('lantern');const before=await state();
+      await tap(crevice);
+      await page.waitForFunction(()=>document.querySelector('#hand-status').textContent.includes('太宽'));
+      await shot('lamp-too-wide');
+      await page.keyboard.press('f');
+      const after=await state();assert.equal(after.turns,before.turns);
+      assert.ok(after.flags.includes('lantern_on'));
+      await travel(mid,'e');
+    }
+    assert.equal((await state()).heldItem,'lantern');
+    assert.ok(await page.locator('#put-down').isVisible());
+    await shot('setting-down');
+    const placed=await act('drop lantern',()=>touch?button('#put-down'):page.keyboard.press('g'));
+    assert.equal(placed.skinkCapture.lanternInMiddle,true);
+    assert.ok(await page.locator('#put-down').isHidden());
+    // Click the upper edge that used to make the player stop at the bend.
+    await act('w',()=>point(15,92),{to:west});
   }
   async function fit(){
     await select('splinter');
     const s=await act('put splinter in crevice',()=>tap(crevice),{shotId:'fit-wood'});
+    assert.equal(records.at(-1).lines.length,2);
     assert.ok(s.skinkCapture.splinterFixed&&!s.inventory.includes('splinter'));
     await clear();await act('examine crevice',()=>tap(crevice),{choice:'skink-wood-reach'});
     assert.match(records.at(-1).lines.join(' '),/裂缝里的木片|splinter.*in the crevice/i);

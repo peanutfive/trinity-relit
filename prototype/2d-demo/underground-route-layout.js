@@ -33,14 +33,23 @@ export const UG_ROUTE_LAYOUT={
     blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{s:[240,275],out:[240,275],in:[350,130]},exitApproaches:{s:[0,1],out:[0,1],in:[1,0]},hiddenExitDirs:['out'],interactionExitDirs:['in'],omitSelfExitDirs:['in'],sourceArrivals:{barrow:{x:239,y:245,face:'up',entrance:'s'},underground_3:{x:315,y:127,face:'left',entrance:'in'}}},
   underground_1:{mapLabel:'地下·裂隙',chapter:'underground',objectId:30,image:'./assets/ug-entry-v2.webp',spawn:[88,164],
     walkablePolygons:[[[38,146],[65,140],[102,149],[167,147],[247,148],[314,148],[396,147],[467,130],[480,159],[469,180],[391,183],[310,181],[235,181],[168,178],[90,179],[36,171]]],
-    blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{e:[464,145],out:[464,145]},exitApproaches:{e:[1,-.3],out:[1,-.3]},hiddenExitDirs:['out','in','w']},
+    blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{e:[464,145],out:[464,145]},exitApproaches:{e:[1,-.3],out:[1,-.3]},hiddenExitDirs:['out','in','w'],
+    exitPointerPolygons:{e:[[441,146],[444,113],[450,100],[459,97],[468,105],[474,127],[472,155]]}},
   underground_2:{mapLabel:'地下·电缆通道',chapter:'underground',objectId:87,image:'./assets/ug-middle-v1.png',spawn:[92,171],
     walkablePolygons:[[[15,110],[51,123],[82,148],[136,156],[220,155],[308,155],[394,147],[435,116],[466,109],[480,128],[465,157],[420,183],[360,204],[291,212],[220,212],[141,202],[72,185],[12,145]]],
-    blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{w:[24,126],in:[24,126],e:[458,126]},exitApproaches:{w:[-.6,-1],in:[-.6,-1],e:[.6,-1]},hiddenExitDirs:['in']},
+    blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{w:[24,126],in:[24,126],e:[458,126]},exitApproaches:{w:[-.6,-1],in:[-.6,-1],e:[.6,-1]},hiddenExitDirs:['in'],
+    // The painted bends begin well above the floor contact points.
+    exitPointerPolygons:{
+      w:[[10,79],[22,43],[38,32],[50,56],[44,89],[67,111],[47,132],[19,119]],
+      e:[[426,130],[440,99],[453,66],[477,43],[479,124],[461,147]],
+    }},
   underground_3:{mapLabel:'地下·圆筒室',chapter:'underground',objectId:131,image:'./assets/ug-inner-v2.webp',spawn:[100,165],
     walkablePolygons:[[[12,122],[51,142],[96,137],[124,119],[215,112],[276,117],[331,126],[377,137],[405,177],[378,213],[301,248],[217,263],[147,248],[105,216],[59,197],[12,159]],strip([[370,187],[392,174],[402,156],[411,140],[407,119],[406,111]],28)],
-    blockedPolygons:[],obstacles:[{x:328,y:159,w:42,h:12}],occluders:[],exitAnchors:{w:[24,141],e:[407,119]},exitLabelAnchors:{e:[408,59]},exitApproaches:{w:[-1,-.2],e:[-.2,-1]},
-    exitPointerPolygons:{e:[[394,91],[397,80],[405,74],[414,79],[418,89],[418,119],[394,119]]},
+    // The cylinder and its rubble fill the strip up to the rear wall.
+    // Keep the southeast apron open from the western passage to the lamp.
+    blockedPolygons:[[[323,115],[374,115],[374,158],[366,168],[343,171],[324,164]]],
+    obstacles:[],occluders:[],exitAnchors:{w:[24,141],e:[407,119]},exitLabelAnchors:{e:[408,59]},exitApproaches:{w:[-1,-.2],e:[-.2,-1]},
+    exitPointerPolygons:{w:[[6,130],[9,90],[20,69],[35,63],[48,81],[46,121],[33,142]],e:[[394,91],[397,80],[405,74],[414,79],[418,89],[418,119],[394,119]]},
     hiddenExitDirs:['out','in'],omitSelfExitDirs:['e'],sourceArrivals:{ossuary:{x:403,y:148,face:'left',entrance:'e'}}},
 };
 for(const scene of Object.values(UG_ROUTE_LAYOUT))scene.pathResolution=.5;

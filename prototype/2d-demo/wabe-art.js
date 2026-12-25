@@ -148,6 +148,10 @@ export function renderWabeSprite(ctx,object,state,time,effects=true) {
 export function wabeArtStatus(){return atlas.complete&&atlas.naturalWidth?'loaded':'loading';}
 // Look straight down on the same stone and brass. Engravings stay still;
 // only the brass index moves. The tapering dark line is the actual shadow.
+const reflectionFraming={
+  2:[.28,.39,150],3:[.34,.315,210],4:[.5,.445,132],
+  5:[.412,.5,120],6:[.48,.5,116],7:[.725,.5,130],
+};
 export function drawDialInspection(c,box,view,time,effects,landmark){
   if(!atlas.complete||!atlas.naturalWidth)return;
   c.save();
@@ -187,11 +191,18 @@ export function drawDialInspection(c,box,view,time,effects,landmark){
   if(landmark){
     c.save();
     disc(0,0,56,null,null);c.clip();
-    const width=landmark.naturalWidth/landmark.naturalHeight*112;
-    c.globalAlpha=.84;
-    // The falls are on the left third of the valley, not at its centre.
-    const focus=view.symbol===2 ? .32 : .5;
-    c.drawImage(landmark,-width*focus,-56,width,112);
+    // Centre the falls, ribs, mesa, beds, reeds or riverbank, keeping
+    // each landmark clear of the pin in the middle of the glass.
+    const [fx,fy,height]=reflectionFraming[view.symbol]||[.5,.5,112];
+    const width=landmark.naturalWidth/landmark.naturalHeight*height;
+    const t=effects?Math.min(1,Math.max(0,(time-(view.since??0)-.1)/.58)):1;
+    c.globalAlpha=.93*t*(2-t);
+    c.drawImage(landmark,-width*fx,-height*fy,width,height);
+    if(t>0 && t<1){
+      c.strokeStyle='#ffedc1';c.lineWidth=1.2;
+      c.globalAlpha=.55*Math.sin(t*Math.PI);
+      disc(0,0,56*t,null,c.strokeStyle);
+    }
     c.globalAlpha=1;
     const edge=c.createRadialGradient(0,0,29,0,0,56);
     edge.addColorStop(0,'#f8e5a711');edge.addColorStop(1,'#d6b373e8');
@@ -215,11 +226,34 @@ export function drawDialInspection(c,box,view,time,effects,landmark){
     const {x,y}=dialPoint(i,77,view.flipped),selected=view.selection===i+1;
     disc(x,y,16,'#352211','#b78844',1.4);
     disc(x,y,14,selected?'#f1d086':'#233129eb',selected?'#fff4bd':'#d5ad6f',1);
+    if(landmark && view.symbol===i+1){
+      c.save();c.shadowColor='#f9dd81';c.shadowBlur=5;
+      disc(x,y,16,null,'#ffe6a0',2);
+      c.restore();
+    }
     if(selected)disc(x,y,18,null,'#fff2bd',1.6);
     c.fillStyle=selected?'#332117':'#ffdfa3';engrave(c,i,x,y,view.flipped);
   }
   c.rotate(markDirection(view.flipped)*(effects?-ringAngle(view.symbol,time):(view.symbol-1)*TAU/7));
   c.beginPath();c.moveTo(-6,-99);c.lineTo(0,-88);c.lineTo(6,-99);c.closePath();
   c.fillStyle='#ffe995';c.fill();c.lineWidth=1;c.strokeStyle='#513718';c.stroke();
+  c.restore();
+}
+
+// The light belongs to the ground in front of the door, behind the player.
+// Keep the same handedness as the corresponding brass engraving.
+export function drawThresholdLight(c,foot,symbol,flipped,time){
+  c.save();
+  c.translate(foot.x,foot.y);
+  const glow=c.createLinearGradient(0,-2,0,24);
+  glow.addColorStop(0,'#fff7cdca');glow.addColorStop(.46,'#ffe3a875');glow.addColorStop(1,'#f5db9400');
+  c.fillStyle=glow;
+  c.beginPath();c.moveTo(-6,-2);c.lineTo(6,-2);c.lineTo(20,24);c.lineTo(-20,24);c.closePath();c.fill();
+  c.translate(0,10);c.scale(1,.61);
+  c.beginPath();c.arc(0,0,10,0,TAU);
+  c.fillStyle='#322816a8';c.fill();c.strokeStyle='#ffecb9';c.lineWidth=.7;c.stroke();
+  c.font='bold 14px Georgia,serif';c.textAlign='center';c.textBaseline='middle';
+  c.fillStyle='#ffe3a3';c.shadowColor='#fff4c8';c.shadowBlur=1.5+.7*Math.sin(time*2);
+  engrave(c,symbol-1,0,.4,flipped);
   c.restore();
 }

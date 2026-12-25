@@ -14,7 +14,7 @@ const ease=t=>{const p=Math.max(0,Math.min(1,t));return p*p*(3-2*p);};
 export function skinkMotion(before,after){
   const prev=skinkView(before),next=skinkView(after);
   if(next.dark || prev.stage===next.stage)return null;
-  if(after.room==='underground_2' && prev.stage==='unseen' && next.stage==='west')return 'west';
+  if(after.room==='underground_2' && ['unseen','middle'].includes(prev.stage) && next.stage==='west')return 'west';
   if(after.room==='underground_1' && prev.stage==='west' && next.inCrevice)return 'crevice';
   return null;
 }

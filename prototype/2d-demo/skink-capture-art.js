@@ -26,15 +26,15 @@ export function captureBeat(before,after,room){
   if(before.held && !after.held && !after.pocketed)
     return after.stage==='crevice'?'slip-crevice':after.stage==='west'?'slip-west':'slip-away';
   if(room==='underground_1' && ['west','crevice','inactive'].includes(before.stage)){
-    if(after.stage==='circling')return 'turn-back';
-    if(after.stage==='middle')return 'flush-east';
+    if(after.stage==='circling')return before.stage==='west'?'bend-back':'turn-back';
+    if(after.stage==='middle')return before.stage==='west'?'bend-east':'flush-east';
   }
-  if(room==='underground_2' && before.stage==='middle' && after.stage==='west')return 'slip-west';
+  // A second flash in the middle room is a floor sighting, not an escape from the hand.
   return null;
 }
 export function captureCue(kind,text,last){
   if(last)return true;
-  return kind==='flush-east'||kind==='turn-back'?/scurries away into the east tunnel|向东侧隧道逃去/.test(text):
+  return ['flush-east','turn-back','bend-east','bend-back'].includes(kind)?/scurries away into the east tunnel|向东侧隧道逃去/.test(text):
     /wiggles out of your grasp|scrambles away|从你手中挣脱|慌忙向西/.test(text);
 }
 function alongPath(points,progress){
@@ -53,10 +53,14 @@ function alongPath(points,progress){
 export function capturePose(beat,age,player){
   if(!beat||age==null||age<0)return null;
   const feet={x:player.x,y:player.y-1},held=hand(player);
-  if(beat==='flush-east'||beat==='turn-back'){
-    if(age<1.6)return alongPath([litFissure,{x:233,y:178},feet,{x:405,y:154},eastMouth],smooth(age/1.6));
-    if(beat==='turn-back'&&age<2.64)
-      return alongPath([eastMouth,{x:403,y:157},feet],smooth((age-1.6)/1.04));
+  if(['flush-east','turn-back','bend-east','bend-back'].includes(beat)){
+    // After the player brings a lamp back to the middle, the animal
+    // approaches the east bend along the floor, not out of the wood again.
+    const path=beat.startsWith('bend-')?[{x:313,y:160},{x:375,y:155},eastMouth]:
+      [litFissure,{x:233,y:178},feet,{x:405,y:154},eastMouth];
+    if(age<1.6)return alongPath(path,smooth(age/1.6));
+    if((beat==='turn-back'||beat==='bend-back')&&age<2.64)
+      return alongPath([eastMouth,{x:Math.min(446,feet.x+42),y:(feet.y+eastMouth.y)/2},feet],smooth((age-1.6)/1.04));
     return null;
   }
   if(age>=1.32)return null;

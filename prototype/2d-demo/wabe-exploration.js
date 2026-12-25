@@ -1,5 +1,6 @@
 import {markName} from './dial-inspection.js';
 import {vertexGnomonView,vertexShadowView,projectedDoorView,moorDoorOpen} from './islet-shadow.js';
+import {barrowView} from './barrow-story.js';
 import {arborLight} from './arbor-light-state.js';
 import {bogLogView} from './bog-log-story.js';
 
@@ -24,8 +25,8 @@ export function wabeFeedback(s,item,target){
   if(['vertex:sundial','vertex:ring'].includes(target.id))return '螺栓沿着盘面滑开了。靠近盘心再看看。';
 }
 
-// Only the optional H panel interprets a stopped reading. Use landmarks and
-// actual paths, not a compass bearing inferred from the mirrored dial.
+// Reflection and optional hints use the same landmarks. The paths stay
+// fixed even when the dial is mirrored.
 const projections={
   2:['waterfall','瀑布旁的巨菌','西边的沼泽能听到水声。'],
   4:['ossuary','墓地深处的巨菌','西边的水声上方有一片墓地。'],
@@ -34,6 +35,16 @@ const projections={
   10:['moor','荒野上的巨菌','东边的路绕过弯道，通向荒野。'],
   12:[null,'河心的小岛','东南边传来渡船的水声。'],
 };
+// Only the stopped, live projection lights the threshold. Old saves can
+// have open doors unrelated to the shadow, so check both ends.
+export function thresholdMark(s,object){
+  if(s.chapter!=='wabe' || !['mushroom_gate','mesa_door','tundra_gate'].includes(object.kind))return;
+  const open=object.kind==='mesa_door'?object.actions?.some(a=>a.command==='in'):object.visualOptions?.open;
+  if(!open)return;
+  const v=vertexShadowView(s);
+  if(v.leverUp||!v.centered||projections[v.sector]?.[0]!==s.room||!vertexGnomonView(s).controls)return;
+  if(projectedDoorView(s,s.room).open)return v.symbol;
+}
 // A glimpse of the terrain in the polished brass, never an extra room
 // visit. A preview is not an alignment. Spent doors leave no reflection.
 export function shadowLandmark(s){
@@ -67,6 +78,12 @@ function shadowClue(s){
   }
   if(s.room==='vertex')return '影尖停下了，正对'+markName(v.symbol)+'。顺着长影往山下看，影子落在'+landmark+'上。';
   if(s.room==='bottom_of_stairs')return approach+'长影的一端落在'+landmark+'上。';
+  if(room==='ossuary'){
+    if(s.room==='waterfall')return '抬头看水帘边，石阶一路通向高处。长影越过瀑布，落在山后。';
+    if(s.room==='cemetery')return '长影越过石棺，消失在北边的墓道里。里面一点光也没有。';
+    if(s.room==='barrow')return barrowView(s).dark?'墓道里没有一点光。南边的墓地还有天光。':'顺着墓道往北看，远处的天光下散着白骨。';
+    if(s.room===room)return '菌柄上的白门朝里敞着。影尖在门槛上截断了。';
+  }
   if(['herb_garden','ossuary','moor','waterfall','chasms_brink','wabe_mesa'].includes(s.room) && s.room!==room){
     return '这里没有影尖。长影停在'+landmark+'上，白门会跟着影子改变吗？';
   }

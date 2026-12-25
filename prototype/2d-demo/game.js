@@ -18,7 +18,7 @@ import {pipeChoices,pipeFall,slidePose,drawPipeDetail,drawSlidingItem} from './k
 import {deckChoices,drawRampDetail,wipePose} from './deck-steps.js';
 import {atYardPool,drawYardDetail,tiptoe,yardEdgeChoices,yardRampSlope} from './front-yard-edge.js';
 import {drawSoutheastGate,southeastGateFraction,southeastGateSwing} from './southeast-gate-art.js';
-import {skinkGripCut,drawSkinkGrip,SKINK_POCKET_SECONDS,captureBeat,captureCue,capturePose,circlePose,drawFissureLight,heldSkinkPose,paintCaptureSkink,skinkBodyTarget} from './skink-capture-art.js';
+import {skinkGripCut,drawSkinkGrip,SKINK_POCKET_SECONDS,captureBeat,captureCue,capturePose,circlePose,heldSkinkPose,paintCaptureSkink,skinkBodyTarget} from './skink-capture-art.js';
 import {skinkView,darkTunnel} from './underground-skink.js';
 import {skinkMotion,skinkPose,flightPage,drawTunnelSkink,drawSkinkDetail} from './underground-skink-art.js';
 import {northBogTrapView,northBogTrapChoices} from './north-bog-flytrap.js';
@@ -90,8 +90,10 @@ import { rememberIndoorDrops } from './ranch-floor-items.js';
 import {rememberSkeletonKeyDrop} from './ossuary-key-layout.js';
 import { restoreKitchenState, restoreWindmillState, reservoirBottomLit, reservoirLanternLit } from './ranch-story.js';
 import {inspectDial,inspectionLabel,stepMark,confirmMark,dialBox,markAt} from './dial-inspection.js';
+import {drawFissure,drawBendLight,drawFissureDetail} from './fissure-art.js';
+import {tunnelClue,fissureFeedback,fissureScene,fissurePages} from './tunnel-exploration.js';
 import {canUnfoldInJapan,crossingClue,crossingFeedback} from './crossing-clues.js';
-import {canReadBolt,shadowLandmark,wabeFeedback,canSelectNearby,wabeClue,dialFocus,meadowGustLine,threadDetail} from './wabe-exploration.js';
+import {canReadBolt,shadowLandmark,thresholdMark,wabeFeedback,canSelectNearby,wabeClue,dialFocus,meadowGustLine,threadDetail} from './wabe-exploration.js';
 import {drawThreadDetail} from './wabe-thread-art.js';
 import {gardenClue,gardenPassage,facesRoad} from './garden-clues.js';
 import {keyboardInteraction,chapterObjective} from './interaction-context.js';
@@ -140,7 +142,7 @@ import {JEEP_CABIN,SNAPSHOT_ART,cabinFocus,drawCabinFocus,drawSnapshot,snapshotL
 import {parkedWalletOpen} from './parked-jeep-story.js';
 import { createChapterMapView } from './chapter-map.js';
 import { renderStorySprite, drawStoryPortrait, spriteArtStatus } from './story-atlas.js';
-import { animateMeadowGust, animateVertexMount, renderWabeSprite, resetWabeArt, wabeArtStatus, drawDialInspection } from './wabe-art.js';
+import { animateMeadowGust, animateVertexMount, renderWabeSprite, resetWabeArt, wabeArtStatus, drawDialInspection, drawThresholdLight } from './wabe-art.js';
 import { heroArtStatus } from './character.js';
 import {prologueClock} from '../js/prologue-time.js';
 import {renderJapanSprite,japanArtStatus} from './japan-art.js';
@@ -172,7 +174,7 @@ import { getHotspots } from './interaction-catalog.js';
 import { createDiscovery, PAPER_CRAFT_ID } from './discovery.js';
 import { resolveInteraction, resolveHeldSelf } from './interaction-intent.js';
 import { roomArrival } from './arrivals.js';
-import { createVisualSaveStore, VISUAL_SAVE_VERSION, canRevisitGarden } from './save.js';
+import { createVisualSaveStore, VISUAL_SAVE_VERSION, canRevisitGarden, portalRoute } from './save.js';
 import { createNarrativeDirector, drawStoryProp, setStorySpriteRenderer } from './narrative.js';
 import { isRepeatedItemDescription } from './text-output.js';
 import { isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryExit, nearestExitPoint, exitDistance, pointInPolygon } from './world.js';
@@ -314,7 +316,7 @@ let discovery = createDiscovery();
 let observedObjects = new Set();
 let heldItem = null;
 let gardenFocus=null;
-let threadStart=0, dialView=null;
+let threadStart=0, dialView=null, fissureMoment=null;
 let responseUntil=0;
 function clearResponse(){
   responseUntil=0;
@@ -551,7 +553,10 @@ function updateHud() {
   const inPocket=heldItem && engine.state.inPocket(heldItem);
   const clothing=heldItem&&engine.state.wearing(heldItem)&&({bandage:'头上',shroud:'身上'})[heldItem];
   const equippedLabel=watchPlace==='worn'?'腕上':clothing||(inPocket?'口袋':'手中');
-  const selfHint=heldItem==='umbrella' && ['lancaster_walk','lancaster_gate'].includes(engine.state.room)?'撑开雨伞':'近看手中物品';
+  const putDown=$('#put-down');
+  putDown.hidden=!canSetDown();
+  if(!putDown.hidden)putDown.textContent=matchMedia('(pointer: coarse)').matches||Object.values(preferences.bindings).includes('g')?'放下':'G · 放下';
+  const selfHint=heldItem==='lantern'?'拨动灯的开关':heldItem==='umbrella' && ['lancaster_walk','lancaster_gate'].includes(engine.state.room)?'撑开雨伞':'近看手中物品';
   $('#held-item').title=selfHint;
   $('#held-item').setAttribute('aria-label',selfHint);
   $('#clear-hand').title=Object.values(preferences.bindings).includes('x')?'收起':'收起 · X';
@@ -597,6 +602,7 @@ function stopMovement() {
 }
 
 function show(text, actions = [],inspection=null) {
+  if(inspection && dialView!==inspection)inspection.since=clock;
   dialView=inspection;
   $('.stage').classList.toggle('watching-lemming',Boolean(gardenFlight));
   const besidePool=engine.state.room==='front_yard'&&atYardPool(lastCommand);
@@ -605,6 +611,8 @@ function show(text, actions = [],inspection=null) {
   dialogSource = text;
   dialogActions = actions;
   pages = paginate(text);
+  if(engine.state.room==='underground_1' && (tunnelMoment?.capture || lastCommand==='take skink'))
+    pages=fissurePages(pages,language,lastCommand==='take skink');
   // If a flare interrupts the last line, finish the sky cutaway first.
   // Return to the bird with its actions, without repeating the inspection
   // or charging the player for another look.
@@ -663,6 +671,8 @@ function paintDialog() {
   $('#choices').replaceChildren();
   const last = pageIndex === pages.length - 1;
   const stayLabel=engine.shedQuestion?'留在棚后':'先不下去';
+  const detail=fissureScene(engine.state,lastCommand,pages[pageIndex],tunnelMoment?.kind);
+  fissureMoment=detail?{mode:detail,start:clock}:null;
   if(tunnelMoment && tunnelMoment.time===null && (tunnelMoment.capture?captureCue:flightPage)(tunnelMoment.kind,pages[pageIndex],last))
     tunnelMoment.time=clock;
   // A sky event can interrupt an inspection on its last page. The object
@@ -743,6 +753,7 @@ function selectMark(selection){
 }
 function closeDialog() {
   dialView=null;
+  fissureMoment=null;
   $('#dialogue').style.removeProperty('left');
   $('#dialogue').style.removeProperty('right');
   roadBeam=null;
@@ -771,7 +782,7 @@ function toggleQuest() {
   else {
     closeDialog();
     const s=engine.state;
-    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
+    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
     $('#objective').textContent=clue||chapterObjective(s.chapter);
     const key=id=>keyLabel(preferences.bindings[id]);
     $('.quest-note').textContent=matchMedia('(pointer: coarse)').matches
@@ -860,7 +871,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   const boarding = before.room==='the_river' && !ferryView(before).onboard
     && (input==='enter dory' || input==='in');
   const boardingPram = before.room==='lancaster_walk' && input==='enter pram' && !engine.state.hasFlag('in_pram');
-  const crossingPortal=before.chapter==='wabe' && ['moor','waterfall'].includes(before.room) && input==='in';
+  const crossingPortal=input==='in' && portalRoute(before);
   const departure = boarding || boardingPram || crossingPortal
     ? {version:VISUAL_SAVE_VERSION,engine:engine.serialize(),visual:visualSavePosition()} : null;
   const timerCallback = engine.state.timer?.perTurn;
@@ -988,8 +999,9 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       previousScene = before;
       beginBarrowArrival(destination,before.room);
     }
-    if(crossingPortal && ['japan_thin_air','orbit_space'].includes(destination.room))portalDeparture=departure;
-    if(!['japan','orbit'].includes(destination.chapter))portalDeparture=null;
+    if(crossingPortal && destination.room===crossingPortal.arrival && destination.hasFlag(crossingPortal.flag))
+      portalDeparture=departure;
+    if(portalDeparture && portalRoute(portalDeparture.engine.state)?.chapter!==destination.chapter)portalDeparture=null;
     if (boardingPram && destination.hasFlag('in_pram')) gardenDeparture=departure;
     if (gardenDeparture && !canRevisitGarden(destination)) gardenDeparture=null;
     if (!['sand_bar','islet'].includes(destination.room) && !ferryView(destination).onboard) ferryDeparture=null;
@@ -1007,6 +1019,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     // shack floor. Re-examining it on the lit platform costs a vital turn.
     if(observedId==='shack:paperback'&&!engine.state.dead)observedObjects.add('desert:item:paperback');
     if(heldItem&&!engine.state.has(heldItem))heldItem=null;
+    if(input==='take lantern' && destination.chapter==='underground' && !heldItem &&
+       before.itemLoc.lantern===before.room && destination.carrying('lantern'))heldItem='lantern';
     if(heldItem==='umbrella' && destination.room==='long_water' && before.room==='lancaster_walk')
       heldItem=null;
     if (moved) {
@@ -1042,7 +1056,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     const beat=usedAtCottage?null:captureBeat(prior,now,destination.room);
     if(beat)tunnelMoment={kind:beat,time:null,room:destination.room,capture:true};
     else if(tunnelMoment?.capture)tunnelMoment=null;
-    const sighting=now.active?null:skinkMotion(before,destination);
+    const sighting=beat?null:skinkMotion(before,destination);
     if(sighting)tunnelMoment={kind:sighting,time:null,room:destination.room};
     const bogMotion=trapMotion(northBogTrapView(before),northBogTrapView(destination));
     if(bogMotion)flytrapMoment={kind:bogMotion,time:clock,from:beePoint(player,clock)};
@@ -1169,6 +1183,10 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         actions.push({id:'wall-map-behind',label:'看看背面',run:()=>command('look behind map')});
         actions.push({id:'wall-map-take',label:'试着取下',run:()=>command('take map')});
       }
+      if(destination.chapter==='underground' && (
+        (input==='take lantern' && destination.inRoom('lantern') && destination.carryCount()>=8) ||
+        (input==='take skink' && now.canTake && !now.held)))
+        actions.push({id:'free-hands',label:'腾出手',run:()=>inventory(true)});
       if(input==='take skink' && now.held){
         actions.push({id:'skink-pocket',label:'收进口袋',run:()=>command('put skink in pocket')});
         actions.push({id:'skink-inspect',label:'仔细端详',run:()=>command('examine skink')});
@@ -1458,7 +1476,7 @@ function interactWith(object) {
       gardenFocus=object.id;
       animateAction('inspect');
       $('#hand-status').textContent=gardenFeedback(heldItem,object,engine.state);
-    }else $('#hand-status').textContent=wabeFeedback(engine.state,heldItem,object)||crossingFeedback(engine.state,heldItem,object)||'没有反应。';
+    }else $('#hand-status').textContent=wabeFeedback(engine.state,heldItem,object)||crossingFeedback(engine.state,heldItem,object)||fissureFeedback(engine.state,heldItem,object)||'没有反应。';
     responseUntil=clock+3;
     return;
   }
@@ -1554,7 +1572,18 @@ function cageControls(state,inventoryPanel=false){
   }}));
 }
 
-function inventory() {
+function canSetDown(){
+  const s=engine.state;
+  return s.chapter==='underground' && !darkTunnel(s) && !!heldItem && heldItem!=='skink' &&
+    s.carrying(heldItem) && !ITEMS[heldItem]?.fixed;
+}
+
+function dropCarriedItem(id){
+  closeDialog();
+  command(`drop ${ITEMS[id].aliases?.[0]||id}`);
+}
+
+function inventory(unload=false) {
   if (!started || busy || paused || director.getState().busy || climbArrivalText) return;
   if (inventoryOpen) { closeDialog(); return; }
   closeQuest();
@@ -1562,11 +1591,29 @@ function inventory() {
   engine.recordTomeInput('inventory');
   persistProgress();
   dialView=null;
+  fissureMoment=null;
   inventoryOpen = true;
   pages = ['背包'];
   pageIndex = 0;
   dialogActions = [];
   $('#dialogue').hidden = false;
+  if(unload===true){
+    $('#speaker').textContent='腾出手';
+    $('#text').textContent='选一件物品暂时放在这里。';
+    $('#page').textContent='';
+    $('#choices').replaceChildren();
+    for(const {id} of engine.state.inventoryList()){
+      if(!engine.state.carrying(id)||ITEMS[id]?.fixed)continue;
+      const button=document.createElement('button');
+      button.textContent='放下 · '+ITEMS[id].cn;
+      button.onclick=()=>dropCarriedItem(id);
+      $('#choices').append(button);
+    }
+    $('#next').textContent='取消';
+    updateHud();
+    ($('#choices button')||canvas).focus({preventScroll:true});
+    return;
+  }
   $('#speaker').textContent = '随身物品';
   $('#page').textContent = '';
   $('#text').textContent = matchMedia('(pointer: coarse)').matches
@@ -1701,7 +1748,7 @@ function inventory() {
   }
   if(heldItem&&engine.state.has(heldItem)&&!ITEMS[heldItem]?.fixed&&!(heldItem==='soap_bubble'&&engine.state.chapter==='orbit')){
     const drop=document.createElement('button');drop.textContent='丢到地上 · '+ITEMS[heldItem].cn;drop.id='inventory-drop';
-    drop.onclick=()=>{const id=heldItem;closeDialog();command(`drop ${ITEMS[id].aliases?.[0]||id}`);};
+    drop.onclick=()=>dropCarriedItem(heldItem);
     $('#choices').append(drop);
   }
   $('#next').textContent = `收起 ${keyLabel(preferences.bindings.interact)}`;
@@ -2180,6 +2227,8 @@ function render() {
     if(testing){ctx.save();ctx.translate(object.x,object.y);ctx.rotate(handle.rock);ctx.translate(-object.x,-object.y);}
     drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],
       ...(object.kind==='pram'&&inPram?{rider:true,open:true}:{})}},renderState,preferences.video.effects?clock:0);
+    const mark=thresholdMark(renderState,object);
+    if(mark)drawThresholdLight(ctx,object.visualOptions?.drawAt||object,mark,renderState.flipped,preferences.video.effects?clock:0);
     if(testing)ctx.restore();
   }}));
   if(handle)actors.push({y:Math.max(player.y,195)+1,draw:()=>{
@@ -2195,8 +2244,13 @@ function render() {
   }
   const skink=!crossing && renderRoom===tunnelMoment?.room?tunnelMoment:null;
   const captureView=skinkCaptureView(renderState);
-  if(renderRoom==='underground_1' && captureView.splinterFixed)
-    drawFissureLight(ctx,preferences.video.effects?clock:0);
+  if(renderRoom==='underground_1' && !darkTunnel(renderState)){
+    const t=preferences.video.effects?clock:0;
+    const falling=fissureMoment?.mode==='wedge' && preferences.video.effects && clock-fissureMoment.start<1.2;
+    drawFissure(ctx,captureView.splinterFixed&&!falling,t,
+      responseUntil>clock && heldItem==='lantern' && renderState.hasFlag('lantern_on') && nearby()?.kind==='ug_crevice');
+    if(captureView.lanternInMiddle)drawBendLight(ctx,t);
+  }
   if(!crossing && !darkTunnel(renderState)){
     const time=preferences.video.effects?clock:0;
     const moving=preferences.video.effects && skink?.capture && capturePose(skink.kind,skinkAge(),player);
@@ -2378,7 +2432,11 @@ function render() {
   }
   if(!crossing && gripMoment?.room===renderRoom && (pages.length || gripMoment.kind==='pocket'))
     drawSkinkGrip(ctx,gripMoment.kind,clock-gripMoment.time,propImage,!preferences.video.effects);
-  if(skink && !skink.capture)drawSkinkDetail(ctx,skink.kind,skinkAge(),propImage,
+  if(!crossing && renderRoom==='underground_1' && pages.length && !inventoryOpen && fissureMoment)
+    drawFissureDetail(ctx,fissureMoment.mode,
+      ['escape','recoil'].includes(fissureMoment.mode)?skinkAge():clock-fissureMoment.start,
+      propImage,!preferences.video.effects);
+  else if(skink && !skink.capture)drawSkinkDetail(ctx,skink.kind,skinkAge(),propImage,
     undergroundLighting(renderState).lantern?'lantern':'splinter',!preferences.video.effects);
   if(renderRoom==='under_cliff' && !crossing && hiveMoment &&
     ['first-sting','honey'].includes(hiveMoment.kind) && clock-hiveMoment.time<HIVE_REACH_SECONDS)
@@ -2835,6 +2893,9 @@ window.addEventListener('keydown', event => {
   }
   if(started && !busy && !pages.length && !director.getState().busy && $('#quest').hidden &&
       !event.metaKey && !event.ctrlKey && !event.altKey){
+    if(key==='g' && canSetDown() && !Object.values(preferences.bindings).includes(key)){
+      event.preventDefault();if(!event.repeat)dropCarriedItem(heldItem);return;
+    }
     if(key==='x' && heldItem && !Object.values(preferences.bindings).includes(key)){
       event.preventDefault();if(!event.repeat)stow();return;
     }
@@ -2902,6 +2963,9 @@ window.addEventListener('keyup', event => keys.delete(normalKey(event.key)));
 window.addEventListener('blur', stopMovement);
 $('#start').onclick = start;
 $('#held-item').onclick = useHeldItem;
+$('#put-down').onclick=()=>{
+  if(!busy && !paused && !pages.length && $('#quest').hidden && canSetDown())dropCarriedItem(heldItem);
+};
 $('#clear-hand').onclick = stow;
 $('#arbor-dark-routes').onclick = event => {
   const dir=event.target.closest('button')?.dataset.dir;

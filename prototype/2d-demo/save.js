@@ -143,6 +143,17 @@ export function canRevisitGarden(state) {
     || (state.chapter === 'wabe' && ['the_wabe','long_water'].includes(state.itemLoc?.gnomon));
 }
 
+// Check the exact arrival when crossing. Later saves can be anywhere in
+// the same chapter, but must retain the matching entry flag.
+const portalRoutes=Object.freeze({
+  moor:{chapter:'japan',arrival:'japan_thin_air',flag:'japan_air_entered'},
+  waterfall:{chapter:'orbit',arrival:'orbit_space',flag:'orbit_free_arrival'},
+  ossuary:{chapter:'underground',arrival:'underground_3',flag:'underground_projected_entry'},
+});
+export function portalRoute(origin){
+  return origin.chapter==='wabe' && Object.hasOwn(portalRoutes,origin.room)?portalRoutes[origin.room]:null;
+}
+
 function prepare(input, options) {
   const packet = rawPacket(input);
   const result = prepareRoomSave(packet, options);
@@ -151,9 +162,9 @@ function prepare(input, options) {
   if(packet.portalDeparture!=null){
     const departure=prepareRoomSave(packet.portalDeparture,options).save;
     const origin=departure.engine.state,current=result.save.engine.state;
-    const route=(origin.room==='moor' && current.chapter==='japan' && current.flags.includes('japan_air_entered'))
-      ||(origin.room==='waterfall' && current.chapter==='orbit' && current.flags.includes('orbit_free_arrival'));
-    if(!route||origin.chapter!=='wabe'||origin.turns>current.turns||origin.flags.includes(origin.room+'_door_spent'))
+    const route=portalRoute(origin);
+    if(!route||route.chapter!==current.chapter||!current.flags.includes(route.flag)||
+        origin.turns>current.turns||origin.flags.includes(origin.room+'_door_spent'))
       fail('PORTAL_DEPARTURE','存档中的白门与本次行程不符。');
     result.save.portalDeparture=departure;
   }

@@ -13,7 +13,7 @@ export const markDirection=flipped=>flipped?-1:1;
 // saved dial knows about the cursor until the player actually turns the ring.
 export function inspectDial(s,input){
   if(s.room!=='vertex'||!vertexGnomonView(s).controls||
-    !/^(?:examine (?:sundial|shadow|ring)|turn ring(?: to \w+ symbol)?)$/.test(input))return null;
+    !/^(?:examine (?:sundial|shadow|ring)|(?:push|pull) lever|turn ring(?: to \w+ symbol)?)$/.test(input))return null;
   return {...vertexShadowView(s),flipped:Boolean(s.flipped),selection:0};
 }
 

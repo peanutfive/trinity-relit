@@ -76,6 +76,12 @@ async function journey(input){
   async function act(cmd,trigger){
     const before=await state();await trigger();
     await waitFor(s=>s.turns>before.turns&&s.lastCommand===cmd);
+    if(cmd==='push lever'){
+      const still=await state();
+      assert.ok(still.dialInspection?.centered&&!still.dialInspection.leverUp);
+      assert.equal(still.dialInspection.symbol,3);
+      await page.evaluate(()=>window.advanceTime(1000));await shot('reflection');
+    }
     return settleAfter(before,cmd);
   }
   async function travel(to,dir,prop){
@@ -164,23 +170,47 @@ async function journey(input){
     const fixed=await state();assert.equal(fixed.dialShadow.symbol,3);assert.ok(fixed.dialShadow.centered&&!fixed.dialShadow.leverUp);
     await travel('bottom_of_stairs','d','vertex:stairs');await travel('south_bog','w');await travel('waterfall','w');
     await travel('cemetery','n','waterfall:steps');await travel('barrow','n','cemetery:crypt');
-    await travel('ossuary','n','barrow:north');const east=await travel('underground_3','in','ossuary:mushroom');
+    await travel('ossuary','n','barrow:north');
+    await shot('projection');const east=await travel('underground_3','in','ossuary:mushroom');
     const entry=await backup('east-with-splinter');assert.equal(east.skink.stage,'unseen');
     const mid=await travel('underground_2','w');assert.ok(!mid.skink.dark);assert.equal(mid.skink.stage,'west');
     assert.match(records.at(-1).lines.join(' '),/慌忙向西|west tunnel/i);
     await backup('middle-with-splinter');await reload();
     const west=await travel('underground_1','w');assert.equal(west.skink.stage,'crevice');
     assert.match(records.at(-1).lines.join(' '),/钻进|scrambles into/i);
-    await backup('west-with-splinter');await reload();await inspectCrevice();await returnToDoor();
+    const westSave=await backup('west-with-splinter');await reload();await shot('west');await inspectCrevice();await returnToDoor();
     assert.deepEqual((await state()).inventory,starting.inventory);await backup('returned');
     await importSave(entry);await bag();await press(page.getByRole('button',{name:'木片',exact:true}));
     await bag();await act('drop splinter',()=>button('#inventory-drop'));
     const dark=await travel('underground_2','w');assert.ok(dark.skink.dark);assert.equal(dark.skink.stage,'unseen');
     assert.match(records.at(-1).lines.join(' '),/漆黑|completely dark/i);assert.equal(dark.objects.length,0);
     await reload();await shot('dark-middle');
+    if(!touch){
+      const before=await state();
+      await page.keyboard.press('f');
+      await waitFor(s=>s.mode==='dialogue');
+      const search=await settle();
+      assert.equal(search.s.turns,before.turns);
+      assert.match(search.lines.join(' '),/什么也看不见|too dark to see/);
+    }
     assert.ok((await travel('underground_1','w')).skink.dark);
     await returnToDoor();assert.ok(!(await state()).inventory.includes('splinter'));
     assert.equal((await state()).score,starting.score);
+    await menu();await press(page.getByRole('tab',{name:'探索进度'}));
+    assert.ok(await page.locator('#return-to-portal').isHidden());
+    await button('#resume');await settle();
+    await importSave(westSave);
+    const prior=JSON.parse(await readFile(westSave)).portalDeparture.engine.state;
+    assert.equal(prior.room,'ossuary');
+    await menu();await press(page.getByRole('tab',{name:'探索进度'}));
+    page.once('dialog',dialog=>dialog.accept());
+    await button('#return-to-portal');await waitFor(s=>s.room===prior.room);
+    const replay=(await settle()).s;
+    assert.equal(replay.turns,prior.turns);assert.equal(replay.score,prior.score);
+    assert.ok(replay.inventory.includes('splinter')&&!replay.flags.includes('ossuary_door_spent'));
+    await shot('retry');
+    const again=await travel('underground_3','in','ossuary:mushroom');
+    assert.equal(again.skink.stage,'unseen');
   }catch(e){records.push({failure:e.message,state:await state().catch(()=>null)});await shot('failure').catch(()=>{});throw e;}
   finally{await page.close();}
 }
