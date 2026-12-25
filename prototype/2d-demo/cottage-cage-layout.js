@@ -54,11 +54,12 @@ export function placeCageHotspots(state,objects){
   return [...other,{
     id:CAGE_ID,kind:'cottage_cage',itemId:'cage',label:'鸟笼',x,y,depthY:y,radius:28,
     visualOptions:{art,onWall:view.originalSpot},
-    pointerShape:ellipse(x-4,artCenter+2,9,view.originalSpot?15:9,4),
+    pointerShape:view.originalSpot?ellipse(x,artCenter-3,12,15,4):ellipse(x-4,artCenter+2,9,9,4),
     actions:[lemmingCageControl(state,view),action('查看鸟笼','examine cage'),action('拿起鸟笼','take cage')].filter(Boolean),
   },{
     id:CAGE_DOOR_ID,kind:'cottage_cage_door',label:'笼门',x,y,radius:28,baked:true,pointerOnly:true,
-    pointerShape:ellipse(x+7,artCenter+3,4,view.originalSpot?8:5,5),
+    selectable:state.room==='cottage',
+    pointerShape:view.originalSpot?ellipse(x-(view.open?11:0),artCenter+8,5,5,5):ellipse(x+7,artCenter+3,4,5,5),
     actions:[cageDoorControl(view)],
   }];
 }
@@ -194,4 +195,24 @@ export function drawCageFlight(ctx,room,time,loadImage){
   ctx.save();ctx.translate(point.x,point.y);
   ctx.scale(forward?-1:1,.88+.12*Math.sin(time*36));
   drawContained(ctx,image,{x:0,y:0,width:21,height:15});ctx.restore();
+}
+
+// The door hinges outward to the left. Follow its painted leaf on the
+// magnified view as well as on the small cage hanging on the wall.
+export function cageDetailLatch(state,{x,y}){
+  const open=cageView(state).open;
+  return Math.abs(x-(open?213:239))<=17 && Math.abs(y-95)<=17;
+}
+
+export function drawCageInspection(c,state,time,loadImage){
+  const stone=loadImage(sources.wall);
+  if(!stone)return;
+  c.save();
+  c.fillStyle='#14221d';c.fillRect(177,8,126,126);
+  c.strokeStyle='#cfb27c';c.lineWidth=.8;c.strokeRect(179,10,122,122);
+  c.beginPath();c.rect(181,12,118,118);c.clip();
+  c.drawImage(stone,181,-61,118,194);
+  c.fillStyle='#1a140f73';c.fillRect(181,12,118,118);
+  drawCage(c,state,{x:240,y:71,width:108,height:110},time,false,loadImage,false);
+  c.restore();
 }

@@ -11,6 +11,7 @@ const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const evidence=fileURLToPath(new URL('../../../artifacts/agent-team/evidence/',import.meta.url));
 const source=process.env.PLAYED_OSSUARY_DIR||join(evidence,'t92-skink-wood');
 const output=process.env.QA_OUTPUT||join(tmpdir(),'trinity-cottage-skink');
+const revisit=process.argv.includes('--return-trip');
 const browser=await chromium.launch();
 const reports=[],errors=[];
 await mkdir(output,{recursive:true});
@@ -47,7 +48,7 @@ async function play(touch){
     const xy=[b.x+b.width*x/480,b.y+b.height*y/288];
     if(touch)await page.touchscreen.tap(...xy);else await page.mouse.click(...xy);
   }
-  async function act(trigger){
+  async function act(trigger,points=0){
     const before=await state();await tick(500);await trigger();
     for(let i=0;i<200;i++){
       const after=await state();
@@ -60,16 +61,16 @@ async function play(touch){
         }
         const lines=await drain(),s=await state();
         steps.push({room:s.room,input:s.lastCommand,score:s.score,turn:s.turns,lines});
-        assert.equal(s.score,initial.score);assert.ok(s.inventory.includes('coconut'));
+        assert.equal(s.score,revisit?before.score+points:initial.score);assert.ok(s.inventory.includes('coconut'));
         return s;
       }
       await tick(120);
     }
     throw Error('场景操作未响应 '+JSON.stringify([before.room,before.player,(await state()).lastCommand]));
   }
-  async function object(id){
+  async function object(id,points=0){
     const o=(await state()).objects.find(o=>o.id===id);assert.ok(o,id);
-    return act(()=>point(...(o.pointerShape?pointerCenter(o):[o.x,o.y-4])));
+    return act(()=>point(...(o.pointerShape?pointerCenter(o):[o.x,o.y-4])),points);
   }
   async function through(id,target){
     let s=await object(id);
@@ -79,7 +80,7 @@ async function play(touch){
   async function road(target){
     const before=await state(),exit=before.exits.find(e=>e.target===target&&!e.locked);
     assert.ok(exit,before.room+' → '+target);
-    const s=await act(()=>point(exit.x,exit.y));assert.equal(s.room,target);assert.equal(await savedSkink(),'pocket');
+    const s=await act(()=>revisit && target==='bluff'?point(400,26):point(exit.x,exit.y));assert.equal(s.room,target);assert.equal(await savedSkink(),'pocket');
   }
   async function menu(){
     if(!touch)return page.keyboard.press('Escape');
@@ -103,6 +104,33 @@ async function play(touch){
     assert.equal(await savedSkink(),'inventory');
     if((await state()).heldItem!=='skink')await equip();
   }
+  async function detail(trigger,selector){
+    await tick(500);await trigger();
+    for(let i=0;i<160;i++){
+      const s=await state();
+      if(!s.processing && s.mode==='dialogue'){
+        if(await page.locator(selector).isVisible()){
+          steps.push({room:s.room,input:s.lastCommand,turn:s.turns,score:s.score,choices:s.dialogue.actions});
+          return s;
+        }
+        if(s.dialogue.page<s.dialogue.total){await button('#next');continue;}
+      }
+      await tick(100);
+    }
+    throw Error('缺少交互 '+selector);
+  }
+  async function restoreCottage(){
+    const file=join(output,device+'-at-cottage.json');
+    const turn=JSON.parse(await readFile(file,'utf8')).engine.state.turns;
+    await menu();await press(page.getByRole('tab',{name:'探索进度'}));
+    await page.locator('#save-file').setInputFiles(file);
+    await page.waitForFunction(turn=>{
+      const s=JSON.parse(window.render_game_to_text());
+      return s.room==='cottage' && s.turns===turn && s.skinkCapture.pocketed && s.mode!=='paused';
+    },turn);
+    await drain();
+    assert.equal((await state()).score,initial.score);
+  }
   async function resume(raw){
     await page.evaluate(([k,v])=>localStorage.setItem(k,v),[VISUAL_SAVE_KEY,raw]);
     await page.reload();await button('#continue-save');await drain();
@@ -113,8 +141,19 @@ async function play(touch){
     assert.equal((await state()).room,'ossuary');
     await through('ossuary:opening','barrow');
     if(!(await state()).barrow.slopeOpen){
-      await object('barrow:fitted-key');
-      if(!(await state()).barrow.slopeOpen)await object('barrow:fitted-key');
+      if(revisit){
+        const s=await detail(()=>point(277,71),'#barrow-turn');
+        assert.equal(s.lastCommand,'examine key');
+        assert.ok(await page.locator('#barrow-withdraw').isVisible());
+        await screenshot('socket');
+        const turned=await act(()=>touch?point(264,42):page.keyboard.press('f').then(()=>page.keyboard.press('f')));
+        assert.ok(turned.barrow.slopeOpen && turned.barrow.keyFitted);
+        assert.ok(turned.player.y<=124);
+        await tick(1300);await screenshot('opened');
+      }else{
+        await object('barrow:fitted-key');
+        if(!(await state()).barrow.slopeOpen)await object('barrow:fitted-key');
+      }
     }
     await through('barrow:slope','ice_cavern');
     await through('ice_cavern:exit','waterfall');
@@ -122,7 +161,26 @@ async function play(touch){
     await through('bluff:front-threshold','cottage');
     assert.ok((await state()).cottageCage.magpie);
     await checkpoint('at-cottage');await screenshot('at-cottage');
-    if(!touch)await object('cottage:cage-door');
+    if(revisit){
+      const exam=await detail(()=>point(321,37),'#cage-door');
+      assert.equal(exam.lastCommand,'examine cage');assert.ok(exam.cottageCage.magpie);
+      await screenshot('wicker');
+      if(touch){
+        const open=await act(()=>point(239,95));
+        assert.ok(open.cottageCage.open && !open.cottageCage.magpie);
+        await restoreCottage();
+      }else{
+        await drain();
+        await page.keyboard.press('Tab');
+        assert.match(await page.locator('#hint').innerText(),/打开鸟笼/);
+        const open=await act(()=>page.keyboard.press('f'));
+        assert.ok(open.cottageCage.open && !open.cottageCage.magpie);
+      }
+      await bag();
+      const contents=await page.locator('#choices').innerText();
+      assert.match(contents,/石龙子.*口袋里/);assert.match(contents,/灯笼.*(亮着|微弱|熄灭|耗尽)/);
+      await screenshot('status');await button('#next');
+    }else if(!touch)await object('cottage:cage-door');
     await equip();
     await object('cottage:cage');assert.equal(await savedSkink(),'pocket');
     assert.match(steps.at(-1).lines.join(' '),/从口袋里拿出来/);
@@ -135,11 +193,31 @@ async function play(touch){
     await page.reload();await button('#continue-save');await drain();
     const reload=await state();assert.deepEqual(reload.cottageCage,after.cottageCage);
     assert.equal(reload.skinkCapture.stage,'lost');assert.equal(reload.turns,after.turns);
+    if(revisit){
+      if(!(await state()).cottageDoors.backOpen){
+        if(!(await state()).observed.includes('cottage:back-door'))await object('cottage:back-door');
+        await object('cottage:back-door');
+      }
+      assert.equal((await object('cottage:back-threshold')).room,'herb_garden');
+      await checkpoint('herbs');await screenshot('herbs');
+      assert.equal((await object('herb_garden:back-threshold')).room,'cottage');
+      await restoreCottage();
+      await object('cottage:cage');
+      const carried=await object('cottage:cage',1);
+      assert.ok(carried.cottageCage.held);
+      await equip();
+      await bag();assert.ok(!await page.locator('#inventory-cage-skink').count());
+      await detail(()=>button('#inventory-skink-take'),'#free-hands');
+      await button('#free-hands');
+      await act(()=>press(page.getByRole('button',{name:'放下 · 灯笼'})));
+      await bag();
+      await detail(()=>button('#inventory-skink-take'),'#skink-to-cage');
+      assert.equal(await savedSkink(),'inventory');await screenshot('in-hand');
+      await act(()=>button('#skink-pocket'));assert.equal(await savedSkink(),'pocket');
+      await checkpoint('safe-pocket');
+    }
     if(process.argv.includes('--cage-only'))return;
-    await menu();await press(page.getByRole('tab',{name:'探索进度'}));
-    await page.locator('#save-file').setInputFiles(join(output,device+'-at-cottage.json'));
-    await page.waitForFunction(()=>JSON.parse(window.render_game_to_text()).skinkCapture.pocketed);
-    await drain();await equip();
+    await restoreCottage();await equip();
     await object('cottage:cauldron-rim');assert.equal(await savedSkink(),'pocket');
     await takeFromPocket();
     const pot=touch?await object('cottage:cauldron-rim'):await act(()=>page.keyboard.press('f'));

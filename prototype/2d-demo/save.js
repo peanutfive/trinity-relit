@@ -149,6 +149,7 @@ const portalRoutes=Object.freeze({
   moor:{chapter:'japan',arrival:'japan_thin_air',flag:'japan_air_entered'},
   waterfall:{chapter:'orbit',arrival:'orbit_space',flag:'orbit_free_arrival'},
   ossuary:{chapter:'underground',arrival:'underground_3',flag:'underground_projected_entry'},
+  herb_garden:{chapter:'tundra',arrival:'platform',flag:'tundra_platform_entry',spent:'herb_door_spent'},
 });
 export function portalRoute(origin){
   return origin.chapter==='wabe' && Object.hasOwn(portalRoutes,origin.room)?portalRoutes[origin.room]:null;
@@ -164,7 +165,8 @@ function prepare(input, options) {
     const origin=departure.engine.state,current=result.save.engine.state;
     const route=portalRoute(origin);
     if(!route||route.chapter!==current.chapter||!current.flags.includes(route.flag)||
-        origin.turns>current.turns||origin.flags.includes(origin.room+'_door_spent'))
+        origin.turns>current.turns||origin.flags.includes(route.spent||origin.room+'_door_spent') ||
+        (origin.room==='herb_garden' && origin.flags.includes('tundra_legacy_ground')))
       fail('PORTAL_DEPARTURE','存档中的白门与本次行程不符。');
     result.save.portalDeparture=departure;
   }

@@ -231,6 +231,7 @@ async function journey(input){
     await travel(east,'e');await travel('ossuary','e');
     const home=await state();assert.ok(home.skinkCapture.pocketed);assert.ok(home.inventory.includes('watch'));
     assert.equal(home.score,saved.score+4);assert.ok(home.flags.includes('lantern_on'));
+    assert.notEqual(home.heldItem,'lantern','回到纳骨堂后点洞口不应误扔灯笼');
     await backup('returned');await reload();
   }catch(e){records.push({failure:e.message,state:await state().catch(()=>null)});await shot('failure').catch(()=>{});throw e;}
   finally{await page.close();}

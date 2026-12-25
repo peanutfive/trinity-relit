@@ -1,3 +1,4 @@
+import {tundraDoorView} from './tundra-door.js';
 import {orbitView} from './orbit-story.js';
 import {orbitReturnView} from './orbit-return.js';
 import {JAPAN_AIR,JAPAN_SANDPILE} from './japan-air-story.js';
@@ -12,6 +13,18 @@ export function canUnfoldInJapan(s){
 // These notes are read on demand. They do not inspect the engine by
 // submitting commands: one extra turn can be fatal in either sky.
 export function crossingClue(s){
+  if(s.chapter==='tundra' && s.hasFlag('tundra_platform_entry')){
+    if(s.room==='platform'){
+      const door=tundraDoorView(s);
+      if(door.insideClosed)return '白门关上了。还记得穿门前，影尖是不是仍在移动？';
+      if(door.gone)return '钢壁上已经看不见白门。铁梯还在，能下到冻土上。';
+      return '栏杆在脚边断开了一截。缺口下方露出一排铁横档，一直通向地面。';
+    }
+    if(s.room==='under_platform')return '铁梯沿着钢墙向上伸去。东北方的冻土逐渐收窄，通向群山间的豁口。';
+    if(s.room==='tundra_4')return '沿着河床往群山间看，前方的小路正向右折。回头看，钢铁建筑还在西南方。';
+    if(s.room==='cliff_edge' && !s.hasFlag('tundra_lemming_identified'))
+      return '看脚下。沿着旅鼠奔跑的方向，有一处岩缝时隐时现。';
+  }
   if(s.chapter==='orbit'){
     const drift=orbitView(s),flight=orbitReturnView(s);
     if(!drift.modern)return;

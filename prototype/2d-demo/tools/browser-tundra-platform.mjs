@@ -15,6 +15,7 @@ const legacy = process.env.LEGACY_TUNDRA_SAVE || join(evidence,'t72-tundra-platf
 const oldCaged = process.env.LEGACY_CAGED_SAVE || join(evidence,'t73-cage-legacy','old-caged-played.json');
 const output = process.env.QA_OUTPUT || join(tmpdir(),'trinity-tundra-platform');
 const url = process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
+const afterUnderground=process.argv.includes('--after-underground');
 const recordLegacy = process.argv.includes('--record-legacy');
 const lemmingRoutes = process.argv.includes('--lemming');
 // The historical 2D passage entered the playground directly at symbol one.
@@ -611,10 +612,19 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
       assert.ok(s.inventory.includes('umbrella'));
       verifyCage(s);
       await reload('old-ground');
+      const packet=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),VISUAL_SAVE_KEY);
+      assert.ok(!packet.portalDeparture);
       ({s}=await act('out',()=>tap('tundra_1:passage:out'),{to:'herb_garden',turns:null}));
       verifyCage(s);
       await shot('old-return-herbs');
       return;
+    }
+    if(afterUnderground){
+      assert.equal(s.room,'cottage');assert.ok(s.skinkCapture.pocketed && s.cottageCage.held);
+      await crossHouse('front','bluff');
+      await route('se','craters_edge');
+      await route('w','under_cliff');
+      ({s}=await route('sw','bottom_of_stairs'));
     }
     assert.equal(s.room,'bottom_of_stairs');
     assert.equal(s.flipped,false);
@@ -627,8 +637,10 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     await route('e','craters_edge');
     await route('nw','bluff');
     await crossHouse('front','cottage');
-    await act('examine cage',()=>tap('cottage:cage'));
-    ({s}=await act('take cage',()=>tap('cottage:cage'),{score:1}));
+    if(!afterUnderground){
+      await act('examine cage',()=>tap('cottage:cage'));
+      ({s}=await act('take cage',()=>tap('cottage:cage'),{score:1}));
+    }else s=await state();
     assert.equal(s.cottageCage.held,true);
     assert.equal(s.cottageCage.magpie,true);
     await crossHouse('back','herb_garden');
@@ -667,6 +679,16 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
       verifyCage(s);
       await shot('platform-door-faded');
       await reload('moving-door-gone');
+      const packet=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),VISUAL_SAVE_KEY);
+      assert.equal(packet.portalDeparture.engine.state.counters.vertex_shadow_tick,target);
+      assert.ok(!packet.portalDeparture.engine.state.flags.includes('herb_door_spent'));
+      await menu();await press(page.getByRole('tab',{name:'探索进度'}));
+      page.once('dialog',d=>d.accept());await press(page.locator('#return-to-portal'));
+      await until(v=>v.room==='herb_garden'&&!v.processing,'门消失后回退');
+      const recovered=(await drain()).s;verifyCage(recovered);
+      assert.ok(recovered.tundraDoor.open);assert.equal(await shadowTick(),target);
+      assert.equal(recovered.turns,packet.portalDeparture.engine.state.turns);
+      records.push({restoredPhase:movingPhase,room:recovered.room,turn:recovered.turns});
       return;
     }
     if(symbol===4){
@@ -689,6 +711,30 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     assert.equal(s.tundraDoor.legacyGround,false);
     await shot('platform-gate-open');
     await reload('open-platform-gate');
+    if(afterUnderground){
+      const packet=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),VISUAL_SAVE_KEY);
+      const previous=packet.portalDeparture.engine.state;
+      assert.equal(previous.room,'herb_garden');
+      assert.equal(previous.turns,gate.s.turns);
+      assert.equal(previous.itemLoc.skink,'pocket');
+      await writeFile(join(output,name+'-platform.json'),JSON.stringify(packet));
+      await act('d',()=>click([174,230]),{to:'under_platform'});
+      await reload('retry-below');
+      await menu();await press(page.getByRole('tab',{name:'探索进度'}));
+      await shot('retry');
+      page.once('dialog',d=>d.accept());
+      await press(page.locator('#return-to-portal'));
+      await until(view=>view.room==='herb_garden'&&!view.processing,'退回药草园');
+      const retry=(await drain()).s;
+      assert.equal(retry.turns,previous.turns);
+      assert.equal(retry.score,previous.score);
+      assert.deepEqual(retry.inventory,gate.s.inventory);
+      assert.ok(retry.skinkCapture.pocketed && retry.tundraDoor.open);
+      verifyCage(retry);
+      records.push({retry:retry.room,turns:retry.turns,score:retry.score});
+      await shot('retry-at-door');
+      await through(mushroom,'enter white door','platform');
+    }
 
     // A tap beyond the north railing cannot be routed to the cliff.
     const railTurns=(await state()).turns;
@@ -733,6 +779,14 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     await shot('riverbed');
     await route('ne','cliff_edge',touch?{}:{points:[[234,123],[238,110]],keys:['w','d']});
     await shot('cliff-edge');
+    if(afterUnderground){
+      const raw=await page.evaluate(key=>localStorage.getItem(key),VISUAL_SAVE_KEY);
+      const packet=JSON.parse(raw);
+      assert.equal(packet.engine.state.room,'cliff_edge');
+      assert.equal(packet.engine.state.itemLoc.skink,'pocket');
+      assert.equal(packet.portalDeparture.engine.state.room,'herb_garden');
+      await writeFile(join(output,name+'-cliff-edge.json'),raw);
+    }
     if(lemming){await checkLemming();return;}
     await route('sw','tundra_4');
     await route('sw','under_platform');
@@ -753,11 +807,18 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     verifyCage(s);
     await shot('returned-door-gone');
     await reload('returned-garden');
+    if(afterUnderground){
+      assert.ok((await state()).skinkCapture.pocketed);
+      await menu();await press(page.getByRole('tab',{name:'探索进度'}));
+      assert.ok(await page.locator('#return-to-portal').isHidden());
+      await press(page.locator('#resume'));await drain();
+    }
     assert.equal((await state()).tundraDoor.gone,true);
     await act(/^(look|examine .+|enter white door)$/,()=>tap(mushroom),{turns:null});
     assert.equal((await state()).room,'herb_garden');
     assert.equal((await state()).tundraDoor.gone,true);
-    assert.equal((await state()).score,original.score+1);
+    // The underground continuation already earned the cage point.
+    assert.equal((await state()).score,original.score+(afterUnderground?0:1));
   }catch(error){
     await shot('failure').catch(()=>{});
     records.push({failure:error.message,state:await state().catch(()=>null)});
@@ -766,7 +827,13 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
 }
 
 try{
-  if(cagedJapanBird){
+  if(afterUnderground){
+    const dir=process.env.PLAYED_COTTAGE_DIR || join(evidence,'t431','trip');
+    for(const touch of [false,true]){
+      const name=touch?'touch':'desktop';
+      await replay({name,touch,file:join(dir,name+'-safe-pocket.json'),symbol:5});
+    }
+  }else if(cagedJapanBird){
     const checkpoints=process.env.PLAYED_JAPAN_LANDING_DIR||join(evidence,'t102-air-final');
     for(const touch of [false,true]){
       const name=touch?'touch':'desktop',file=join(checkpoints,name+'-playground-secure.json');

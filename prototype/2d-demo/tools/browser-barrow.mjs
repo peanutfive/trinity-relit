@@ -175,7 +175,15 @@ async function replay(file,touch){
     assert.ok(!inserted.s.inventory.includes('key_barrow'));
     const fitted=await reload('fitted-before-turn');
     assert.ok(fitted.barrow.keyFitted&&!fitted.barrow.slopeOpen);
-    const withdrawn=await act('take key',()=>tap('barrow:keyhole'));
+    assert.ok(!object(fitted,'barrow:keyhole'));
+    await click([277,71]); // the original socket pixel must inspect, never extract
+    await until(s=>s.mode==='dialogue' && s.lastCommand==='examine key','查看已插入的钥匙');
+    await until(s=>!s.processing,'查看钥匙');
+    const withdraw=page.locator('#barrow-withdraw');
+    for(let i=0;i<8 && !await withdraw.isVisible();i++)await page.locator('#next').click();
+    assert.ok(await page.locator('#barrow-turn').isVisible());
+    await shot('bow-inspection');
+    const withdrawn=await act('take key',()=>touch?withdraw.tap():withdraw.click());
     assert.ok(!withdrawn.s.barrow.keyFitted&&withdrawn.s.inventory.includes('key_barrow'));
     await holdKey();
     await act('put key in hole',()=>tap('barrow:keyhole'));
@@ -184,7 +192,7 @@ async function replay(file,touch){
     const opened=await act('turn key',touch?()=>tap('barrow:fitted-key'):()=>page.keyboard.press('f'),1);
     assert.ok(opened.s.barrow.slopeOpen);
     assert.ok(opened.s.barrow.keyFitted);
-    await shot('slope-open');
+    await tick(1250);await shot('slope-open');
     if(!touch){
       await through('barrow:north','n','ossuary');
       const back=await through('ossuary:opening','s','barrow');
@@ -218,7 +226,8 @@ async function replay(file,touch){
       assert.ok(blocked.player.y>revisited.player.y&&blocked.player.y<=260);
       records.push({gateStopsPlayer:[blocked.player.x,blocked.player.y],turn:blocked.turns});
       await shot('reentered-gate-closed');
-      const reopened=await act('turn key',()=>tap('barrow:fitted-key'));
+      await act('examine key',()=>tap('barrow:fitted-key'));
+      const reopened=await act('turn key',()=>click([277,71]));
       assert.ok(reopened.s.barrow.slopeOpen);
       assert.equal(reopened.s.score,saved.score+1);
     }

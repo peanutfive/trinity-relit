@@ -6,6 +6,11 @@ import {lemmingCageControl} from './cottage-cage-layout.js';
 import {closetView} from './ranch-closet-story.js';
 const navigation=/^(?:n|ne|e|se|s|sw|w|nw|u|d|in|out|enter (?:white |front |back )?door|enter water|enter dory|exit dory)$/;
 function physicalHint(command,target){
+  if(command==='put key in hole')return '插入钥匙';
+  if(command==='put key in door')return '试试钥匙';
+  if(command==='turn key')return '转动钥匙';
+  if(command==='search bones')return '翻找骸骨';
+  if(command==='take key')return '拿起钥匙';
   if(command==='take lantern')return '拾起灯笼';
   if(command?.endsWith(' in stove pipes'))return '试着放入';
   if(command==='take bandage'&&target.id==='ranch:item:bandage')return '拾起绷带';
@@ -74,6 +79,12 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
       return {type:'target',target,command,hint};
     }
   }
+  if(state.room==='cottage' && heldItem==='skink'){
+    if(!target && state.inPocket('skink'))
+      return {type:'self',command:'take skink',hint:'从口袋取出'};
+    if((!target || target.kind==='skink_hand') && state.carrying('skink') && state.has('cage'))
+      return {type:'self',command:'put skink in cage',hint:'放进鸟笼'};
+  }
   if(heldItem==='paper_bird' && !target && canUnfoldInJapan(state))
     return {type:'self',command:'open paper bird',hint:'展开纸鸟'};
   if(heldItem==='gnomon' && !target && canReadBolt(state))
@@ -99,6 +110,10 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
   if(self)return {type:'self',hint:'使用手中物品'};
   if(!target)return heldItem==='paperback'?{type:'self',hint:'翻阅'}:null;
   if(command==='enter door'&&target.id==='wading:door')return {type:'target',target,command,hint:'穿过白门'};
+  if(state.chapter==='tundra' && target.kind==='passage'){
+    const hint=({u:'爬上铁梯',d:'爬下铁梯','enter white door':'穿过白门'})[command];
+    if(hint)return {type:'target',target,command,hint};
+  }
   if(command==='enter water')return {type:'target',target,command,hint:target.id==='long_water:door'?'向白门涉水':'涉入湖水'};
   const inspecting=/^(examine |read |look$)/.test(command||'');
   if(command==='give ruby to dog'||command==='give bandage to dog')
@@ -109,6 +124,8 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
       'turn ring':'转动符号环','move log':'搬动朽木'}[command];
     if(label||action?.label)return {type:'target',target,command,hint:label||action.label};
   }
+  if((command==='put skink in cage'||command==='put skink in cauldron') && state.inPocket('skink'))
+    return {type:'target',target,command,hint:'石龙子还在口袋里'};
   const physical=physicalHint(command,target);
   const hint=command==='read tome'?'阅读书页':target.physicalHint|| (navigation.test(command||'')?target.navigationHint||'通行':command==='wait'?'等候':inspecting?target.inspectionHint||'观察':physical|| (heldItem?'使用手中物品':observed.has(target.id)?target.label:'观察'));
   return {type:'target',target,command,hint};

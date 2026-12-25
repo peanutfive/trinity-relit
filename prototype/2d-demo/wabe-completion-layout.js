@@ -6,7 +6,12 @@ export const WABE_COMPLETION_LAYOUT={
   chasms_brink:{chapter:'wabe',objectId:306,image:'./assets/wabe-chasm-v3.webp',spawn:[240,185],
     preloadArt:Object.values(CHASM_OAK_ART),
     sourceArrivals:{wabe_mesa:{x:244,y:68,face:'down',entrance:'n'}},
-    exitRadii:{n:9},exitPointerPolygons:{n:[[244,53],[240,42],[249,36],[263,38],[266,47],[255,56]]},
+    exitRadii:{n:9},exitPointerPolygons:{
+      n:[[244,53],[240,42],[249,36],[263,38],[266,47],[255,56]],
+      // The paths already leave the painted cliff well before the anchors.
+      ne:[[383,49],[403,16],[406,0],[451,0],[433,41],[422,58]],
+      nw:[[22,0],[63,0],[82,43],[49,59],[34,37]],
+    },
     walkablePolygons:[[[193,153],[199,134],[211,122],[225,122],[236,137],[232,153]],strip([[40,0],[60,62],[85,100],[110,125],[160,150]],33),strip([[430,0],[408,60],[384,105],[344,143],[300,169]],34),strip([[0,150],[100,155],[240,175],[360,164],[480,150]],36),strip([[20,288],[80,248],[133,211],[175,187]],38),strip([[440,288],[390,246],[340,210],[300,185]],38),[[108,137],[170,132],[240,139],[287,130],[353,135],[364,173],[325,196],[270,207],[211,201],[155,190],[99,166]]],
     exitAnchors:{n:[254,44],nw:[44,16],ne:[426,16],w:[16,150],e:[464,152],sw:[39,275],se:[425,275],in:[260,148]},exitApproaches:{n:[.35,-1],nw:[-.3,-1],ne:[.3,-1],w:[-1,0],e:[1,-.1],sw:[-1,.65],se:[.9,1],in:[0,-1]},
     hiddenExitDirs:[],omitSelfExitDirs:['in'],interactionExitDirs:['in'],showUnmadeExits:true},

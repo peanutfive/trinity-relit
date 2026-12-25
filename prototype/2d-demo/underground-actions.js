@@ -44,15 +44,22 @@ export function getUndergroundHotspots(s){
     if(view.dark && !view.legacyEscape)return objects;
     objects.push(prop('barrow:north',{x:240,y:108},'北侧隧道','passage',[a('穿过隧道','n')],{baked:true,radius:17,pointerShape:ellipse(239,68,17,30)}));
     if(view.gateClosed)objects.push(prop('barrow:door',{x:240,y:247},'带刺铁门','ug_barrow_door',[
-      a('观察铁门','examine door'),a('推门','open door')
+      a('观察铁门','examine door'),a('推门','open door'),
+      ...(s.carrying('key_barrow')?[a('试试钥匙','put key in door')]:[])
     ],{depthY:284,radius:25,eventId:'examine_door_barrow',pointerShape:ellipse(240,266,48,19)}));
-    const socket=[a('观察小孔','examine hole')];
-    if(s.has('key_barrow'))socket.push(a('插入钥匙','put key in hole'));
-    if(view.keyFitted)socket.push(a('拔出钥匙','take key'));
-    objects.push(prop('barrow:keyhole',{x:272,y:120},'墙孔','ug_hole',socket,
-      {baked:true,radius:17,eventId:'examine_hole_barrow',pointerShape:{...ellipse(277,71,5,6),priority:3}}));
-    if(view.keyFitted)objects.push(prop('barrow:fitted-key',{x:285,y:125},'骸骨钥匙','barrow_fitted_key',
-      [a('端详','examine key'),a('转动','turn key')],{radius:19,depthY:104,visualOptions:{drawAt:{x:284,y:76}},pointerShape:{...ellipse(285,72,6,5),priority:4}}));
+    // One physical control. The painted socket used to steal both F and
+    // taps from its own key, silently pulling it out again.
+    const wall={x:275,y:119,radius:24,faceAt:[277,71]};
+    if(view.keyFitted){
+      objects.push(prop('barrow:fitted-key',wall,'骸骨钥匙','barrow_fitted_key',
+        [a('端详钥匙','examine key'),a('转动钥匙','turn key')],{
+          depthY:104,pointerShape:{...ellipse(282,69,18,15),priority:4}}));
+    }else{
+      const socket=[a('观察小孔','examine hole')];
+      if(s.has('key_barrow'))socket.push(a('插入钥匙','put key in hole'));
+      objects.push(prop('barrow:keyhole',wall,'墙孔','ug_hole',socket,
+        {baked:true,eventId:'examine_hole_barrow',pointerShape:{...ellipse(277,71,14,14),priority:3}}));
+    }
     if(view.slopeOpen)objects.push(prop('barrow:slope',{x:250,y:214},'滑坡','barrow_slope',
       [a('观察滑坡','examine slope'),a('滑下','d')],{radius:22,baked:true,pointerShape:ellipse(241,169,55,32)}));
     if(view.wightVisible)objects.push(prop('barrow:wight',{x:172,y:149},'墓灵','barrow_wight',[a('观察墓灵','examine wight')],{
@@ -61,7 +68,7 @@ export function getUndergroundHotspots(s){
   if(s.room==='ossuary'){
     const opening=[a('观察洞口','examine opening'),a('进入洞口','s')];
     for(const id of ['lantern','splinter'])if(s.carrying(id))opening.push(a('放进洞口',`put ${id} in opening`));
-    objects.push(prop('ossuary:opening',{x:240,y:267},'南侧洞口','ossuary_opening',opening,{baked:true,radius:19,pointerShape:ellipse(240,279,23,9)}));
+    objects.push(prop('ossuary:opening',{x:240,y:267},'南侧洞口','ossuary_opening',opening,{baked:true,radius:19,pointerShape:ellipse(240,277,32,19)}));
     const {gone,open}=undergroundDoorView(s);
     const key=ossuaryKeyView(s);
     const actions=gone?[a('观察巨菌','examine toadstool')]:[a('观察此处','look'),a('穿过蘑菇门','in')];

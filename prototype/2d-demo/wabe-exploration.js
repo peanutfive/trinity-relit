@@ -1,5 +1,6 @@
 import {markName} from './dial-inspection.js';
 import {vertexGnomonView,vertexShadowView,projectedDoorView,moorDoorOpen} from './islet-shadow.js';
+import {tundraDoorView} from './tundra-door.js';
 import {barrowView} from './barrow-story.js';
 import {arborLight} from './arbor-light-state.js';
 import {bogLogView} from './bog-log-story.js';
@@ -10,6 +11,7 @@ export const dialWalk = s=>s.chapter==='wabe' &&
    'forest_clearing','trellises','arborvitaes_n','arborvitaes_s','arboretum',
    'north_arbor','south_arbor','top_of_arbor','waterfall'].includes(s.room);
 export const canSelectNearby=s=>s.chapter==='prologue'||dialWalk(s)||
+  (s.chapter==='wabe' && ['ossuary','barrow','ice_cavern','cottage'].includes(s.room))||
   (s.room==='orbit_space'&&s.hasFlag?.('orbit_free_arrival'))||
   (['playground','shelter'].includes(s.room)&&s.hasFlag?.('japan_air_landed'));
 
@@ -113,9 +115,46 @@ function shadowClue(s){
 
 export function wabeClue(s,observed,canReturn=false){
   if(s.chapter!=='wabe')return;
+  const returning=s.hasFlag('ossuary_door_spent');
+  if(s.room==='cottage' && s.has('skink')){
+    if(!s.inPocket('skink'))return '它挣扎得厉害，再做一件事就会松手。口袋里倒是一直很安稳。';
+    if(s.itemLoc.cage==='cottage' || s.has('cage'))return '口袋里传来窸窣声。看看它的身子有多细，再看看笼条之间的空隙。';
+    return '它在口袋里动了动。拿出来之前，先看看身边有没有能安放它的地方。';
+  }
+  if(s.room==='herb_garden'){
+    const door=tundraDoorView(s);
+    if(door.gone)return '菌柄上已经找不到门缝。看看篱笆角落的枯枝堆，或沿小路回屋。';
+    if(door.legacyGround)return door.open?'菌柄上有一扇敞开的白门。':'白门关着。看看日晷指向哪里。';
+    if(door.open)return vertexShadowView(s).leverUp?
+      '门缝亮起来了，地上的长影还在移动。它会在这里停多久？':
+      '菌柄上的白门敞开了，门槛上正好压着影尖。';
+    return '白门关着。看看脚边，日晷投下的影尖落在这儿了吗？';
+  }
+  if(s.room==='ossuary' && returning){
+    if(!barrowView(s).carriedLight)return s.has('lantern')?'洞里一点光也没有。看看灯笼的开关。':'南边的洞口漆黑一片。先找一找能带进去的光源。';
+    if(!s.has('key_barrow') && s.itemLoc?.key_barrow==='ossuary_fingers')
+      return s.hasFlag('ossuary_bones_searched')?'骨堆里伸出一只手，指节之间还夹着什么？':'光照在森森白骨上。哪一堆像是埋着什么？';
+    return '南边小径的尽头沉在阴影里。回到墓道，留意北隧道旁的岩壁。';
+  }
+  if(s.room==='barrow'){
+    const v=barrowView(s);
+    if(v.dark && s.has('lantern'))return '手边的灯笼没有亮。摸摸开关，留意还有没有电。';
+    if(v.dark && v.gateClosed)return '铁门已经落下，北侧隧道通向露天的纳骨堂。';
+    if(!v.dark && v.slopeOpen)return '脚下的冷气从哪里来？地面陷下去的地方还在冒雾。';
+    if(!v.dark && v.keyFitted)return '北隧道旁，露出墙面的钥匙柄上有一圈磨痕。它还能活动吗？';
+    if(!v.dark && s.has('key_barrow'))return '铁门上只有尖刺。看看北侧隧道右边，哪里有容得下钥匙的孔？';
+    if(!v.dark && returning && !v.keyOnWight)return s.inRoom('key_barrow')?'借着光看看脚边，别落下刚才那把钥匙。':'北边的天光下，那堆白骨里还藏着什么？';
+  }
+  if(s.room==='ice_cavern' && s.hasFlag('barrow_used_slope'))
+    return '顺着冰面上的反光往左看。洞口那头传来水声。';
   if(vertexGnomonView(s).controls){
     const clue=shadowClue(s);
     if(clue)return clue;
+  }
+  if(s.room==='cottage'){
+    if(s.hasFlag('cottage_back_open'))return '从后门透进来一股药草的气味。看看门外种了什么。';
+    if(s.hasFlag('cottage_wall_map_studied'))return '墙上的旧地图记着走过的路。两扇门里，哪一扇背后还没有足迹？';
+    return '炉火照着墙上一张旧地图。图上的线条和走过的路似乎有些眼熟。';
   }
   if(!dialWalk(s))return;
   const tried=observed.has('vertex:threads-mismatch') && s.has('gnomon');
@@ -195,6 +234,9 @@ export function threadDetail(s,command){
 }
 
 const focusPoints={
+  'barrow:keyhole':[277,65],'barrow:fitted-key':[288,57],'barrow:slope':[240,152],
+  'barrow:door':[240,247],'barrow:north':[240,59],'ossuary:opening':[240,261],
+  'ossuary:bones':[135,57],'ice_cavern:exit':[47,91],'ice_cavern:icicles':[266,66],
   'vertex:hole':[245,123], 'vertex:sundial':[214,114], 'vertex:lever':[183,117],
   'vertex:ring':[291,141], 'vertex:fixed-gnomon':[241,104], 'vertex:dial-gnomon':[262,131],
   'arboretum:sculpture':[240,107],'waterfall:spray':[126,69],'waterfall:steps':[212,45],
@@ -202,7 +244,10 @@ const focusPoints={
   'meadow:sundial':[245,118], 'south_bog:log':[316,115], 'south_bog:heap':[316,118],
 };
 export function dialFocus(target){
+  const art=target.visualOptions?.art;
+  if(target.kind==='cottage_cage' && art)return {...target,focusPoint:[art.x,art.y-art.height/2-1]};
+  if(target.kind==='cottage_cage_door')return {...target,focusPoint:[target.pointerShape.x,target.pointerShape.y-2]};
   const point=target.visualOptions?.drawAt || focusPoints[target.id];
   if(!point)return target;
-  return {...target,focusPoint:point};
+  return {...target,focusPoint:Array.isArray(point)?point:[point.x,point.y]};
 }
