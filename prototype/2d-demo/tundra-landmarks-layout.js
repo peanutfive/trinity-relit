@@ -1,8 +1,8 @@
 // Ground traces follow the final PNGs, not the initial generation coordinates.
 // High ledges and ladders require F; a direction alias does not create a bridge.
 export const TUNDRA_POINTS=Object.freeze({
-  fissure:{x:306,y:157,drawAt:{x:315,y:129},pointerShape:{kind:'ellipse',x:315,y:126,rx:12,ry:8,priority:1}},
-  lemming:{x:313,y:145},
+  fissure:{x:306,y:157,drawAt:{x:318,y:134},faceAt:[318,132],focusPoint:[318,124],pointerShape:{kind:'ellipse',x:319,y:128,rx:12,ry:11,priority:1}},
+  lemming:{x:306,y:157,faceAt:[318,132],focusPoint:[318,124],closeReach:35},
 });
 const strip=(points,width)=>{const a=[],b=[];points.forEach(([x,y],i)=>{const p=points[Math.max(0,i-1)],q=points[Math.min(points.length-1,i+1)],d=Math.hypot(q[0]-p[0],q[1]-p[1])||1,nx=-(q[1]-p[1])/d,ny=(q[0]-p[0])/d;a.push([x+nx*width/2,y+ny*width/2]);b.push([x-nx*width/2,y-ny*width/2]);});return[...a,...b.reverse()];};
 export const TUNDRA_LANDMARKS_LAYOUT={

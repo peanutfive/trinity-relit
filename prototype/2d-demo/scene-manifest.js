@@ -280,6 +280,10 @@ for(const room of ['bluff','cottage','herb_garden'])
 SCENES.herb_garden.preloadArt.push(REFUSE_ART,GARLIC_ART);
 SCENES.cottage.preloadArt.push(TOME_ART,cottageWallMap,...['cage-wall','cage-full','cage-open','cage-closed','magpie-flight']
   .map(name=>'./assets/cottage-'+name+'-v1.webp'));
+const liveCageArt=['open','closed','lemming-open','lemming-closed'].map(name=>'./assets/cottage-cage-'+name+'-v1.webp');
+SCENES.cliff_edge.preloadArt=liveCageArt;
+for(const room of ['herb_garden','cottage'])
+  SCENES[room].preloadArt.push(...liveCageArt.slice(2));
 SCENES.platform.preloadArt=['./assets/tundra-platform-open-v1.webp','./assets/tundra-platform-wall-v1.webp'];
 SCENES.orbit_space.background.variant={...SCENES.orbit_satellite.background,flag:'orbit_film_attached'};
 SCENES.orbit_space.preloadArt=[SCENES.orbit_satellite.background.image];

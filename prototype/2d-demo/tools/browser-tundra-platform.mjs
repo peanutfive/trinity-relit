@@ -17,6 +17,9 @@ const output = process.env.QA_OUTPUT || join(tmpdir(),'trinity-tundra-platform')
 const url = process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
 const afterUnderground=process.argv.includes('--after-underground');
 const recordLegacy = process.argv.includes('--record-legacy');
+const toTower=process.argv.includes('--to-tower');
+const toRiver=process.argv.includes('--to-river');
+const fromCliff=process.argv.includes('--from-cliff');
 const lemmingRoutes = process.argv.includes('--lemming');
 // The historical 2D passage entered the playground directly at symbol one.
 const cagedJapan=process.argv.includes('--caged-japan-legacy');
@@ -231,7 +234,10 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
   async function returnWithLemming(s) {
     await secureLemming(s,true);
     await route('sw','tundra_4');
-    await route('sw','under_platform');
+    if(fromCliff && lemming==='rim'){
+      if(touch)await act('sw',()=>click([5,270]),{to:'under_platform'});
+      else await route('sw','under_platform',{points:[[111,206],[40,250]],keys:['s']});
+    }else await route('sw','under_platform');
     await ladder('u','platform');
     const {s:inGarden}=await act('enter white door',()=>tap(passageDoor),{to:'herb_garden',matched:false});
     assert.equal(inGarden.tundraDoor.gone,true);
@@ -243,6 +249,43 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     if(!touch&&lemming==='held')await writeFile(join(output,'secure-herb-garden.json'),raw);
   }
 
+  async function catchAtRim(){
+    verifyCage(await state());
+    const before=await saveState();
+    assert.equal(before.itemLoc.lemming,'cliff_edge');
+    assert.ok(!before.flags.includes('tundra_lemming_identified'));
+    if(!touch){
+      await act('examine lemmings',()=>page.keyboard.press('f'),{choice:'#herd-grab'});
+      await shot('colony');
+      await act('take lemmings',()=>press(page.locator('#herd-grab')));
+      assert.equal((await saveState()).itemLoc.lemming,'cliff_edge');
+      assert.ok(!object(await state(),mouseId)||object(await state(),mouseId).visual===false);
+    }
+    await act('examine fissure',()=>click([320,129]),{choice:'#cliff-reach'});
+    await shot('discovered');
+    if(!touch)await drain();
+    await act('take lemming',touch?()=>click([231,80]):()=>page.keyboard.press('f'),{choice:'#cliff-insert'});
+    await shot('grip');
+    if(!touch)await drain();
+    const held=touch?await state():await reload('grip');
+    assert.equal(held.heldItem,'lemming');
+    assert.equal((await saveState()).itemLoc.lemming,'inventory');
+    const {s:pending}=await act('put lemming in cage',touch?()=>click([239,94]):()=>page.keyboard.press('f'),
+      {score:1,choice:'#cliff-latch'});
+    assert.equal(pending.turns,held.turns+1);
+    assert.equal(pending.cottageCage.open,true);
+    await shot('loose');
+    if(!touch){await drain();await reload('unlatched');}
+    const closed=await act('close cage',touch?()=>click([213,95]):()=>page.keyboard.press('f'));
+    await secureLemming(closed.s,true);
+    await openBag();
+    assert.match(await page.locator('#choices').innerText(),/旅鼠在笼中.*已上闩/);
+    await shot('status');
+    await press(page.locator('#next'));
+    await returnWithLemming(await reload('sealed'));
+    assert.equal((await saveState()).itemLoc.skink,before.itemLoc.skink);
+  }
+
   async function checkLemming() {
     let s=await state();
     assert.equal(s.room,'cliff_edge');
@@ -250,7 +293,7 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     assert.ok(!object(s,mouseId)||object(s,mouseId).visual===false);
     await shot('hidden-in-fissure');
     if(lemming==='ground'){
-      await walkTo([279,184]);
+      await walkTo([286,191]);
       ({s}=await act('drop cage',()=>bagControl('#inventory-drop')));
       assert.equal(s.cottageCage.here,true);
       assert.equal(s.cottageCage.open,true);
@@ -313,6 +356,125 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     assert.match(empty.text.join(' '),/空|没什么特别|什么也没有|没有.*旅鼠/);
     assert.ok(!object(empty.s,mouseId));
     assert.equal((await saveState()).itemLoc.lemming,'destroyed');
+  }
+
+  const keep=async label=>{
+    const s=await state();
+    await secureLemming(s,true);
+    assert.equal((await saveState()).itemLoc.skink,'pocket');
+    await shot(label);
+    await writeFile(join(output,name+'-'+label+'.json'),await page.evaluate(key=>localStorage.getItem(key),VISUAL_SAVE_KEY));
+  };
+
+  async function fromIslandToTower(){
+    const start=await state();
+    assert.ok(start.isletDoor.aligned && !start.flags.includes('islet_done'));
+    await act('examine door',()=>tap('islet:gate'));
+    const before=await saveState();
+    const stepIn=async()=>{
+      const {s}=await act('enter door',()=>tap('islet:gate'),{to:'shack',matched:null});
+      assert.ok(s.shackDoor.open);
+      assert.equal(s.desertClock.seconds,4*3600+58*60+45);
+      assert.equal((await saveState()).counters.desert_clock_arrival_turn,s.turns);
+      await secureLemming(s,true);
+      return s;
+    };
+    await stepIn();
+    await act('e',()=>tap('shack:white-door'));
+    assert.equal((await state()).shackDoor.open,false);
+    await shot('slammed');
+    await reload('after-slam');
+    await menu();await press(page.getByRole('tab',{name:'探索进度'}));
+    page.once('dialog',dialog=>dialog.accept());
+    await press(page.locator('#return-to-portal'));
+    await until(s=>s.room==='islet'&&!s.processing,'回到小岛门前');
+    await drain();
+    const restored=await saveState();
+    assert.deepEqual(restored.itemLoc,before.itemLoc);
+    assert.equal(restored.turns,before.turns);
+    assert.equal(restored.score,before.score);
+    assert.equal(restored.counters.vertex_shadow_tick,before.counters.vertex_shadow_tick);
+    assert.equal(restored.counters.desert_clock_arrival_turn,undefined);
+    assert.ok(!restored.flags.includes('shack_door_shut'));
+    await shot('retry');
+    const entry=await stepIn();
+    await keep('shack');
+    for(let beat=1;beat<=5;beat++){
+      const wait=async()=>{
+        if(!touch)return page.keyboard.press('r');
+        await menu();await press(page.locator('#tab-controls'));await press(page.locator('#menu-wait'));
+      };
+      const {s}=await act('wait',wait);
+      assert.equal(s.towerWatch.beat,beat);
+    }
+    await act('w',()=>tap('shack:passage:w'),{to:'tower_platform'});
+    await keep('platform');
+    await act('d',()=>tap('tower_platform:passage:d'),{to:'tower_landing'});
+    await act('d',()=>tap('tower_landing:passage:d'),{to:'base_of_tower'});
+    await keep('tower-foot');
+    await route('se','shallow_crater',{turns:20});
+    const crater=await reload('shallow-crater');
+    assert.equal(crater.turns,entry.turns+28);
+    assert.equal(crater.desertClock.seconds,entry.desertClock.seconds+28*15);
+    await keep('crater');
+  }
+
+  async function fromGardenToRiver(){
+    const equip=async label=>{
+      await openBag();await press(page.getByRole('button',{name:label,exact:true}));
+    };
+    await crossHouse('back','cottage');
+    await keep('cottage');
+    await crossHouse('front','bluff');
+    for(const [dir,to] of [['se','craters_edge'],['w','under_cliff'],['sw','bottom_of_stairs'],['w','south_bog'],['w','waterfall']])
+      await route(dir,to);
+    await through('waterfall:steps','n','cemetery');
+    await keep('cemetery');
+    await act('look in crypt',()=>tap('cemetery:stone-crypt'));
+    const detail=id=>page.locator('#crypt-inspection [data-detail="'+id+'"]');
+    assert.ok(await detail('mouth').isVisible()&&!await detail('coin').isVisible());
+    await shot('unbound');
+    await act('look in mouth',()=>press(detail('mouth')));
+    assert.ok(await detail('coin').isVisible());
+    await shot('glimpse');
+    await act('take silver coin',()=>press(detail('coin')),{score:1});
+    assert.ok(!await detail('coin').isVisible());
+    await press(page.locator('#crypt-inspection .crypt-leave'));
+    await equip('裹尸布');
+    await openBag();
+    await act('wear shroud',()=>press(page.locator('#inventory-wear-shroud')));
+    if(await page.locator('#clear-hand').isVisible())await press(page.locator('#clear-hand'));
+    await keep('ready');
+    await reload('coin-and-shroud');
+    await through('cemetery:steps','s','waterfall');
+    await route('e','south_bog');await route('e','bottom_of_stairs');
+    await through('bottom_of_stairs:stairs','u','vertex');
+    await setIslandDial({state,tap:(xy,cmd)=>act(cmd,()=>click(xy))},7);
+    await through('vertex:stairs','d','bottom_of_stairs');
+    await route('se','the_river');
+    await keep('river');
+    if(!touch){
+      await page.keyboard.press('h');
+      assert.match(await page.locator('.quest-note').innerText(),/等候/);
+      await shot('river-help');
+      await page.keyboard.press('h');
+    }
+    assert.equal((await saveState()).itemLoc.shroud,'worn');
+    assert.equal((await saveState()).itemLoc.silver_coin,'inventory');
+    assert.equal((await state()).ferry.phase,0);
+    await act('examine dory',()=>tap('the_river:ferry'));
+    await act('wait',touch?()=>tap('the_river:ferry'):()=>page.keyboard.press('r'));
+    assert.ok((await state()).ferry.docked);
+    await act('enter dory',()=>tap('the_river:ferry'));
+    assert.ok((await state()).ferry.onboard);
+    await keep('aboard');
+    await equip('银币');
+    await act('give silver coin to oarsman',touch?()=>tap('the_river:oarsman'):()=>page.keyboard.press('f'),{to:'sand_bar',matched:null});
+    assert.ok(!(await state()).inventory.includes('silver_coin'));
+    await keep('sand-bar');
+    await route('s','islet');
+    assert.ok((await state()).isletDoor.aligned);
+    await keep('islet');
   }
 
   async function followHillside(){
@@ -591,6 +753,13 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     let s=(await drain()).s;
     assert.equal(s.turns,original.turns);
     assert.equal(s.score,original.score);
+    if(toTower){await fromIslandToTower();return;}
+    if(toRiver){await fromGardenToRiver();return;}
+    if(fromCliff){
+      if(lemming==='rim')await catchAtRim();
+      else await checkLemming();
+      return;
+    }
     if(cagedJapanBird){await returnOnPaperBird();return;}
     if(cagedJapanAir){await enterJapanByAir();return;}
     if(hillsideCage){await followHillside();return;}
@@ -827,7 +996,19 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
 }
 
 try{
-  if(afterUnderground){
+  if(toTower){
+    const dir=process.env.PLAYED_ISLET_DIR||join(evidence,'t434','ferry');
+    for(const touch of [false,true]){
+      const name=touch?'touch':'desktop';
+      await replay({name,touch,lemming:'secured',file:join(dir,name+'-islet.json')});
+    }
+  }else if(fromCliff){
+    const dir=process.env.PLAYED_CLIFF_DIR||join(evidence,'t431','verified-fifth');
+    for(const [name,touch,lemming] of [
+      ['desktop',false,'rim'],['touch',true,'rim'],['ground',true,'ground'],
+      ['empty-handed',false,'lose-held'],['unlatched',false,'lose-open']
+    ])await replay({name,touch,lemming,file:join(dir,(touch?'touch':'desktop')+'-cliff-edge.json')});
+  }else if(afterUnderground){
     const dir=process.env.PLAYED_COTTAGE_DIR || join(evidence,'t431','trip');
     for(const touch of [false,true]){
       const name=touch?'touch':'desktop';
@@ -845,7 +1026,7 @@ try{
       const name=touch?'touch':'desktop',file=join(checkpoints,name+'-caged-before-vertex.json');
       await replay({name,touch,file,lemming:'secured'});
     }
-  }else if(cagedJapan||hillsideCage){
+  }else if(cagedJapan||hillsideCage||toRiver){
     const checkpoints=process.env.PLAYED_LEMMING_GARDEN_DIR||join(evidence,'t99-secure-sources');
     for(const touch of [false,true]){
       const name=touch?'touch':'desktop',file=join(checkpoints,name+'-secure-herb-garden.json');

@@ -1,3 +1,4 @@
+import {canDonShroud} from './ferry-exploration.js';
 import {darkTunnel} from './underground-skink.js';
 import {canUnfoldInJapan} from './crossing-clues.js';
 import {resolveInteraction,resolveHeldSelf} from './interaction-intent.js';
@@ -53,6 +54,8 @@ function physicalHint(command,target){
 // The nearby prompt and the F handler consume this same read-only decision.
 // A selected prop must never relabel a passage as a puzzle-item combination.
 export function keyboardInteraction(state,target,{heldItem=null,observed=new Set()}={}){
+  if(canDonShroud(state,heldItem) && (!target || ['islet_ferry','islet_oarsman','completion_river'].includes(target.kind)))
+    return {type:'self',command:'wear shroud',hint:'披上裹尸布'};
   if(!target && !heldItem && darkTunnel(state))return {type:'self',command:'look',hint:'摸索四周'};
   // The door is the only tactile landmark in this tiny, pitch-black room.
   // Closing the swung leaf changes the handle position and can leave it behind the player.

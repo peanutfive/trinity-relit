@@ -1,3 +1,4 @@
+import {canDonShroud} from './ferry-exploration.js';
 import {canUnfoldInJapan} from './crossing-clues.js';
 import {canReadBolt} from './wabe-exploration.js';
 import {birdGifts,towerGift,wallGift} from './roadrunner-story.js';
@@ -122,7 +123,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='cauldron_steam')return 'examine steam';
   if(object.kind==='cottage_tome')return seen?find('read '):find('examine ');
   if(object.kind==='cottage_tome_leaf'||object.kind==='cottage_pedestal')return actions[0]?.command;
-  if(object.kind==='tundra_fissure')return actions[0]?.command;
+  if(object.kind==='tundra_herd'||object.kind==='tundra_fissure')return actions[0]?.command;
   if(object.kind==='tundra_lemming' && object.visual!==false)return find('take ');
   if(object.kind==='cottage_cage'){
     if(heldItem==='skink' && state.has('skink'))return 'put skink in cage';
@@ -216,6 +217,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
 }
 export function resolveHeldSelf(id,state) {
   if(!id||!state.has(id))return null;
+  if(canDonShroud(state,id))return 'wear shroud';
   if(id==='paperback')return 'read book';
   if(id==='gnomon'&&canReadBolt(state))return 'examine bolt';
   if(id==='axe'&&state.room==='orbit_satellite')return 'break bubble with axe';

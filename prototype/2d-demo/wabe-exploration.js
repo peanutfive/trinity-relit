@@ -10,7 +10,7 @@ export const dialWalk = s=>s.chapter==='wabe' &&
   ['meadow','summit','bottom_of_stairs','vertex','south_bog','north_bog',
    'forest_clearing','trellises','arborvitaes_n','arborvitaes_s','arboretum',
    'north_arbor','south_arbor','top_of_arbor','waterfall'].includes(s.room);
-export const canSelectNearby=s=>s.chapter==='prologue'||dialWalk(s)||
+export const canSelectNearby=s=>s.chapter==='prologue'||dialWalk(s)||s.room==='cliff_edge'||
   (s.chapter==='wabe' && ['ossuary','barrow','ice_cavern','cottage'].includes(s.room))||
   (s.room==='orbit_space'&&s.hasFlag?.('orbit_free_arrival'))||
   (['playground','shelter'].includes(s.room)&&s.hasFlag?.('japan_air_landed'));
@@ -116,6 +116,10 @@ function shadowClue(s){
 export function wabeClue(s,observed,canReturn=false){
   if(s.chapter!=='wabe')return;
   const returning=s.hasFlag('ossuary_door_spent');
+  if(s.itemLoc?.lemming==='cage' && s.has('cage') && s.hasFlag('herb_door_spent')){
+    if(s.room==='herb_garden')return '笼里传来窸窣声。门闩还扣着。沿着药草间的小径，能回到小屋的后门。';
+    if(s.room==='cottage')return '笼里的旅鼠在拱门闩。前门外是断崖，沿着来路可以回到日晷。';
+  }
   if(s.room==='cottage' && s.has('skink')){
     if(!s.inPocket('skink'))return '它挣扎得厉害，再做一件事就会松手。口袋里倒是一直很安稳。';
     if(s.itemLoc.cage==='cottage' || s.has('cage'))return '口袋里传来窸窣声。看看它的身子有多细，再看看笼条之间的空隙。';

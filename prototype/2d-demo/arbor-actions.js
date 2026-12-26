@@ -31,8 +31,8 @@ export function getArborHotspots(state) {
     objects.push(
     prop('waterfall:steps',FALLS_STEPS,'石阶','cliff_stone_steps',
       [action('观察石阶','examine steps'),action('上石阶','n')],
-      {baked:true,eventId:'waterfall_examine_steps',radius:23,pointerShape:{kind:'polygon',priority:2,
-        points:[[172,15],[194,14],[221,40],[237,58],[239,73],[228,86],[216,83],[223,66],[216,54],[202,38],[183,22]]}}),
+      {baked:true,eventId:'waterfall_examine_steps',radius:23,pointerShape:{kind:'polygon',priority:2,touchPadding:5,
+        points:[[169,4],[189,4],[197,17],[224,39],[243,57],[241,72],[230,89],[209,86],[221,65],[210,49],[197,36],[177,21]]}}),
     prop('waterfall:water', P.waterfall, '瀑布', 'arbor_waterfall',
       [action('观察瀑布', 'examine waterfall')],
       {baked: true, eventId: 'examine_waterfall', radius: 48,

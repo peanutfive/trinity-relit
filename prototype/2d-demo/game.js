@@ -60,7 +60,7 @@ import {cupboardChoices} from './ranch-cupboard.js';
 import {caseChoices,lockDetail} from './tower-case.js';
 import {ladderChoices,TOWER_ENDING,guardedDescent,descentQuestion,descentDeclined,descendPastGuard} from './tower-ladder.js';
 import {landingPlate,headlightsPage,drawHeadlights} from './tower-lights-art.js';
-import {towerWatch,watchChoices} from './tower-watch.js';
+import {towerWatch,towerClue,watchChoices} from './tower-watch.js';
 import {towerCue,drawTowerWatch} from './tower-watch-art.js';
 import {drawWestFrame} from './west-frame-art.js';
 import {bulbChoices} from './shack-bulb.js';
@@ -112,7 +112,9 @@ import {createRiverEndingView} from './river-ending-view.js';
 import {drawRiverEnding,warmRiverEndingArt} from './river-ending-art.js';
 import {rememberDesertBookDrop,rememberBookmarkDrop} from './shack-route-actions.js';
 import {shackRouteCharacterScale,platformSlope,towerFootSlope} from './shack-route-layout.js';
-import {renderTundraSprite,tundraArtStatus,cliffHerdPoses,drawCliffHerdMember} from './tundra-art.js';
+import {ferryClue,canDonShroud} from './ferry-exploration.js';
+import {cliffChoice,cliffDetail,cageStatus} from './cliff-encounter.js';
+import {renderTundraSprite,tundraArtStatus,cliffColony,drawCliffHerdMember,herdTarget,drawCliffDetail,drawCliffTracks,drawCliffGrip} from './tundra-art.js';
 import {renderArborOrbitSprite,renderOrbitPlayer,renderTravelFilm,arborOrbitArtStatus} from './arbor-orbit-art.js';
 import {giantFilmView} from './promontory-film.js';
 import {craterMetalView} from './crater-metal.js';
@@ -481,6 +483,7 @@ function reset() {
 }
 
 function updateLabels(roomId=engine.state.room) {
+  $('.stage').classList.toggle('at-cliff',roomId==='cliff_edge');
   $('.location').classList.toggle('clear-left-landmark',roomId==='bedroom'||roomId==='back_yard');
   $('.location').classList.toggle('clear-northwest-road',roomId==='nw_ranch'||roomId==='base_of_tower');
   const room = engine.rooms[roomId];
@@ -521,7 +524,8 @@ function updateHud() {
   const watchMenu=started && paused && hasLocalWatchControls(engine.state);
   for(const id of ['menu-time','menu-wait']){
     const button=document.getElementById(id);
-    button.hidden=!watchMenu;
+    const shoreWait=id==='menu-wait' && started && paused && engine.state.room==='the_river' && !aboard();
+    button.hidden=!(watchMenu || shoreWait);
     button.disabled=busy || !!pages.length || frame.busy;
   }
   $('#return-to-garden').hidden = !(started && gardenDeparture && engine.state.room!=='lancaster_walk');
@@ -552,12 +556,12 @@ function updateHud() {
   const watchPlace=heldItem==='watch' && hasLocalWatchControls(engine.state) && engine.state.itemAt('watch');
   const inPocket=heldItem && engine.state.inPocket(heldItem);
   const clothing=heldItem&&engine.state.wearing(heldItem)&&({bandage:'头上',shroud:'身上'})[heldItem];
-  const equippedLabel=heldItem==='skink' && !inPocket?'挣扎中':
+  const equippedLabel=(heldItem==='skink'||heldItem==='lemming') && !inPocket?'挣扎中':
     watchPlace==='worn'?'腕上':clothing||(inPocket?'口袋':'手中');
   const putDown=$('#put-down');
   putDown.hidden=!canSetDown();
   if(!putDown.hidden)putDown.textContent=matchMedia('(pointer: coarse)').matches||Object.values(preferences.bindings).includes('g')?'放下':'G · 放下';
-  const selfHint=heldItem==='lantern'?'拨动灯的开关':heldItem==='umbrella' && ['lancaster_walk','lancaster_gate'].includes(engine.state.room)?'撑开雨伞':'近看手中物品';
+  const selfHint=canDonShroud(engine.state,heldItem)?'披上裹尸布':heldItem==='lantern'?'拨动灯的开关':heldItem==='umbrella' && ['lancaster_walk','lancaster_gate'].includes(engine.state.room)?'撑开雨伞':'近看手中物品';
   $('#held-item').title=selfHint;
   $('#held-item').setAttribute('aria-label',selfHint);
   $('#clear-hand').title=Object.values(preferences.bindings).includes('x')?'收起':'收起 · X';
@@ -612,6 +616,12 @@ function show(text, actions = [],inspection=null) {
   dialogSource = text;
   dialogActions = actions;
   pages = paginate(text);
+  // A pocket rustle can otherwise separate the close-up from its action.
+  if(engine.state.room==='cliff_edge' && language!=='both' &&
+     ['take lemmings','take lemming','put lemming in cage','close cage'].includes(lastCommand)){
+    const together=pages.join('　');
+    if(together.length<=(language==='cn'?105:270))pages=[together];
+  }
   if(engine.state.room==='underground_1' && (tunnelMoment?.capture || lastCommand==='take skink'))
     pages=fissurePages(pages,language,lastCommand==='take skink');
   // If a flare interrupts the last line, finish the sky cutaway first.
@@ -743,7 +753,7 @@ function clearTravelPanel(arrival=null,padding=4){
 function examiningMechanism(){
   if(!pages.length || inventoryOpen || ending.pending || pageIndex!==pages.length-1)return;
   if(engine.state.room==='barrow' && lastCommand==='examine key' && $('#barrow-turn'))return 'key';
-  if(engine.state.room==='cottage' && $('#cage-door') &&
+  if(['cottage','herb_garden'].includes(engine.state.room) && $('#cage-door') &&
     ['examine cage','examine birdcage','look in cage','examine magpie'].includes(lastCommand))return 'cage';
 }
 function inspectingRing(){
@@ -789,13 +799,15 @@ function toggleQuest() {
   else {
     closeDialog();
     const s=engine.state;
-    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
+    const shore=s.room==='the_river' && !aboard();
+    $('#quest').classList.toggle('at-landing',shore);
+    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||ferryClue(s,observedObjects,Boolean(ferryDeparture))||towerClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
     $('#objective').textContent=clue||chapterObjective(s.chapter);
     const key=id=>keyLabel(preferences.bindings[id]);
     $('.quest-note').textContent=matchMedia('(pointer: coarse)').matches
-      ? '点路面行走，点物件靠近。可从菜单打开背包。'
+      ? (shore?'菜单里可以打开背包，也可以等候片刻。':'点路面行走，点物件靠近。可从菜单打开背包。')
       : [key('interact')+' 互动',key('inventory')+' 背包',key('look')+' 环顾',
-         ...(canSelectNearby(s)?['Tab 切换目标']:[]),key('hint')+' 收起'].join(' · ');
+         ...(shore?[key('wait')+' 等候']:[]),...(canSelectNearby(s)?['Tab 切换目标']:[]),key('hint')+' 收起'].join(' · ');
     $('#quest').hidden = false;
   }
   stopMovement();
@@ -878,7 +890,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   const boarding = before.room==='the_river' && !ferryView(before).onboard
     && (input==='enter dory' || input==='in');
   const boardingPram = before.room==='lancaster_walk' && input==='enter pram' && !engine.state.hasFlag('in_pram');
-  const crossingPortal=(input==='in'||input==='enter white door') && portalRoute(before);
+  const crossingPortal=(input==='in'||input==='enter white door'||input==='enter door') && portalRoute(before);
   const departure = boarding || boardingPram || crossingPortal
     ? {version:VISUAL_SAVE_VERSION,engine:engine.serialize(),visual:visualSavePosition()} : null;
   const timerCallback = engine.state.timer?.perTurn;
@@ -1033,6 +1045,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
           {id:'barrow-withdraw',label:'拔出钥匙',run:()=>command('take key')});
       }
     }
+    if(destination.room==='cliff_edge' && input==='examine fissure' && destination.inRoom('lemming') &&
+       destination.hasFlag('tundra_lemming_identified'))gardenFocus='tundra:item:lemming';
     if(threadDetail(destination,input)){
       threadStart=clock;
       if(input==='put gnomon in hole')observedObjects.add('vertex:threads-mismatch');
@@ -1043,6 +1057,9 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     // shack floor. Re-examining it on the lit platform costs a vital turn.
     if(observedId==='shack:paperback'&&!engine.state.dead)observedObjects.add('desert:item:paperback');
     if(heldItem&&!engine.state.has(heldItem))heldItem=null;
+    if(input==='wear shroud' && heldItem==='shroud' && destination.room==='the_river' && destination.wearing('shroud'))heldItem=null;
+    if(input==='take lemming' && destination.room==='cliff_edge' && destination.hasFlag('tundra_lemming_in_grip'))
+      heldItem='lemming';
     if(input==='take lantern' && destination.chapter==='underground' && !heldItem &&
        before.itemLoc.lantern===before.room && destination.carrying('lantern'))heldItem='lantern';
     // Crossing back with an auto-selected light should not turn a tap on
@@ -1214,7 +1231,11 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       const fullHands=destination.chapter==='underground' && (
         (input==='take lantern' && destination.inRoom('lantern') && destination.carryCount()>=8) ||
         (input==='take skink' && now.canTake && !now.held));
-      if(tooHeavy || fullHands)
+      const cliffAction=cliffChoice(destination,input);
+      if(cliffAction)actions.push({...cliffAction,run:()=>command(cliffAction.command)});
+      const cliffFull=input==='take lemming' && destination.room==='cliff_edge' &&
+        destination.inRoom('lemming') && destination.carryCount()>=8;
+      if(tooHeavy || fullHands || cliffFull)
         actions.push({id:'free-hands',label:'腾出手',run:()=>inventory(true)});
       if(input==='take skink' && now.held){
         if(prior.pocketed && destination.room==='cottage'){
@@ -1365,6 +1386,8 @@ async function restoreProgress(input) {
     lastArrival=null;
     cryptInspection.hide();
     discovery=createDiscovery(restored.visual.knowledge.paper);observedObjects=new Set(restored.visual.knowledge.observed);heldItem=null;gardenFocus=null;clearResponse();
+    if(engine.state.room==='cliff_edge' && engine.state.hasFlag('tundra_lemming_in_grip') && engine.state.has('lemming'))
+      heldItem='lemming';
     pipeDrop=null;
     if(observedObjects.has('shack:paperback'))observedObjects.add('desert:item:paperback');
     player = {x:restored.visual.x,y:restored.visual.y,face:restored.visual.face,walk:0};
@@ -1439,6 +1462,7 @@ function objects() {
 function aboard() { return engine.state.room==='the_river' && ferryView(engine.state).onboard; }
 function exits() { return aboard() ? [] : sceneExits(engine.state.room, engine.state, engine.rooms); }
 function pendingObject(){
+  if(walkTarget?.kind==='tundra_herd' && engine.state.room==='cliff_edge')return walkTarget;
   const current=objects().find(object=>object.id===walkTarget?.id);
   return current && (current.approachSpan||current.shoreline) ? positionWaterTarget(current,walkTarget) : current;
 }
@@ -1457,7 +1481,12 @@ function nearby() {
   if(giantFilmView(engine.state).inDish)return targets.find(object=>object.kind==='completion_dish');
   if(aboard()) return targets.find(object=>object.id==='the_river:'+boatSelection);
   const skink=targets.find(object=>object.kind==='skink_feet' || (object.kind==='skink_hand' && !heldItem));
-  return skink || nearbyTarget(targets.filter(object=>!object.actorRelative),player) || targets.find(object=>object.actorRelative);
+  const near=skink || nearbyTarget(targets.filter(object=>!object.actorRelative),player) || targets.find(object=>object.actorRelative);
+  if(!near && engine.state.room==='cliff_edge'){
+    const herd=herdTarget(preferences.video.effects?clock:0,player,0,true);
+    if(herd && withinReach(player,herd))return herd;
+  }
+  return near;
 }
 
 function interact() {
@@ -1472,7 +1501,7 @@ function interact() {
   const object = nearby();
   const decision=keyboardInteraction(engine.state,object,{heldItem,observed:observedObjects});
   if(!decision){
-    if(engine.state.chapter==='prologue' && !heldItem && !exitLock){
+    if(['prologue','tundra'].includes(engine.state.chapter) && !heldItem && !exitLock){
       const exit=visibleRouteMarker()?.exit;
       if(facesRoad(player,exit))walkToRoad(exit,player);
     }
@@ -1620,6 +1649,7 @@ function dropCarriedItem(id){
 }
 
 function travelItemStatus(state,id){
+  if(id==='shroud' && state.wearing(id))return '已披上';
   if(id==='skink')return state.inPocket(id)?'口袋里':'挣扎中';
   if(id==='lantern'){
     const lamp=lanternView(state);
@@ -1627,7 +1657,8 @@ function travelItemStatus(state,id){
     if(!lamp.lit)return '未点亮';
     return lamp.remaining<=4?'即将熄灭':lamp.remaining<=9?'光线微弱':'亮着';
   }
-  if(id==='cage')return cageView(state).open?'笼门开着':'笼门关着';
+  if(id==='cage')return cageStatus(state);
+  if(id==='lemming' && state.hasFlag('tundra_lemming_in_grip'))return '挣扎中';
   return '';
 }
 
@@ -1932,6 +1963,9 @@ function update(dt) {
   // A movement input wins over a previously queued click, even on the frame
   // when the old object has just entered reach.
   if(dx||dy){walkPath=[];walkTarget=null;walkExit=null;runToExit=false;}
+  // At the foot of the bend the same road meets both screen edges.
+  // A downward step here follows the southwest trail, never the south fork.
+  if(engine.state.room==='tundra_4' && dy>0 && !dx && player.x<44 && player.y>231)dx=-1;
   const alongRoad=dx&&!dy;
   if(dx||dy||walkPath.length){
     gardenFocus=null;
@@ -2048,7 +2082,7 @@ function visibleRouteMarker() {
     n: Math.max(27, route.y - 10), s: Math.min(268, route.y - 7) }[dir] ?? route.y - 10);
   const screenDir=scenes[engine.state.room].northAtBottom?({n:'s',s:'n',e:'w',w:'e'}[dir]||dir):dir;
   const touchRun = !exit?.locked && (navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches) && runnableExit(exit);
-  const follow=engine.state.chapter==='prologue' && !heldItem && !exitLock && facesRoad(player,exit)
+  const follow=['prologue','tundra'].includes(engine.state.chapter) && !heldItem && !exitLock && facesRoad(player,exit)
     && !matchMedia('(pointer: coarse)').matches && !nearby();
   const prefix=follow ? keyLabel(preferences.bindings.interact)+' · ' : '';
   const caption=exit?.paintedDir ? exit.label.replace(/^[东西南北]+ · /,'') : exit?.label;
@@ -2295,7 +2329,9 @@ function render() {
   if(pose)actors.push({y:Math.max(player.y,falling.y)+1,draw:()=>drawSlidingItem(ctx,falling,pose,drawStoryProp,renderState,clock)});
   if(fleeing)actors.push({y:fleeing.depthY,draw:()=>drawGardenLemming(ctx,fleeing)});
   if(renderRoom==='cliff_edge'){
-    for(const pose of cliffHerdPoses(preferences.video.effects?clock:0))
+    const time=preferences.video.effects?clock:0;
+    drawCliffTracks(ctx,time,renderState.itemLoc.lemming==='cliff_edge');
+    for(const pose of cliffColony(time))
       actors.push({y:pose.y,draw:()=>drawCliffHerdMember(ctx,pose)});
   }
   const skink=!crossing && renderRoom===tunnelMoment?.room?tunnelMoment:null;
@@ -2417,6 +2453,8 @@ function render() {
       if(heldItem==='coconut' && coconutView(renderState).retrieved)
         drawHeldCoconut(ctx,player,coconutView(renderState),preferences.video.effects?clock:0,propImage);
       if(hiveOpeningView(renderState).honeyHeld)drawHoneyHand(ctx,player);
+      if(renderRoom==='cliff_edge' && renderState.itemLoc.lemming==='inventory')
+        drawCliffGrip(ctx,player,preferences.video.effects?clock:0);
       if(heldItem==='cage' || fleeing || ['ranch_lemming_jump','ranch_closet_release'].includes(story.currentEvent)){
         const step=story.currentEvent==='ranch_closet_escape'&&story.actorVisuals.exchangeHero;
         const grip=step?{x:player.x+step.offsetX,y:player.y+step.offsetY,face:step.face}:player;
@@ -2601,6 +2639,13 @@ function render() {
     readingInscription(engine.state,pages[pageIndex])){
     drawInscription(ctx,dialBounds(),renderState.flipped,propImage,preferences.video.effects?clock:0);
   }
+  if(renderRoom==='cliff_edge' && !crossing && pages.length && !inventoryOpen){
+    const mode=cliffDetail(engine.state,lastCommand);
+    const time=preferences.video.effects?clock:0;
+    if(mode && mode!=='grip')drawCliffDetail(ctx,propImage(scenes.cliff_edge.background.image),mode,time);
+    if(lastCommand==='put lemming in cage' || lastCommand==='close cage' || (mode==='grip' && $('#cliff-insert')))
+      drawCageInspection(ctx,renderState,time,propImage,propImage(scenes.cliff_edge.background.image));
+  }
   if(renderState.chapter==='wabe' && !crossing && pages.length && !inventoryOpen){
     if(inspectingRing()){
       const site=shadowLandmark(engine.state);
@@ -2609,7 +2654,8 @@ function render() {
     }
     const mechanism=examiningMechanism();
     if(mechanism==='key')drawKeyInspection(ctx,renderState,preferences.video.effects?clock:0);
-    if(mechanism==='cage')drawCageInspection(ctx,renderState,preferences.video.effects?clock:0,propImage);
+    if(mechanism==='cage')drawCageInspection(ctx,renderState,preferences.video.effects?clock:0,propImage,
+      renderRoom==='herb_garden'?propImage(scenes.herb_garden.background.image):null);
     const detail=threadDetail(engine.state,lastCommand);
     if(detail)drawThreadDetail(ctx,detail,preferences.video.effects?clock-threadStart:2);
   }
@@ -2637,12 +2683,20 @@ function render() {
 function pointerPoint(event){const rect=canvas.getBoundingClientRect();return {x:(event.clientX-rect.left)/rect.width*480,y:(event.clientY-rect.top)/rect.height*288};}
 function pointedObject(point,padding=0){
   const target=pointerTarget(objects(),point,{padding});
+  if(!target && engine.state.room==='cliff_edge' && point.y<260)
+    return herdTarget(preferences.video.effects?clock:0,point,padding);
   return target && (target.shoreline||target.approachSpan) ? positionWaterTarget(target,point) : target;
 }
 function pointedOpenPassage(point){
   const outlines=scenes[engine.state.room]?.exitPointerPolygons;
   if(!outlines)return null;
   return exits().find(exit=>!exit.locked && outlines[exit.dir] && pointInPolygon(point.x,point.y,outlines[exit.dir]));
+}
+function cliffDetailButton(point){
+  if(engine.state.room!=='cliff_edge'||inventoryOpen||pageIndex!==pages.length-1)return;
+  if($('#cliff-reach') && Math.hypot(point.x-231,point.y-80)<25)return $('#cliff-reach');
+  if($('#cliff-latch') && cageDetailLatch(engine.state,point))return $('#cliff-latch');
+  if($('#cliff-insert') && Math.hypot(point.x-239,point.y-94)<22)return $('#cliff-insert');
 }
 function pointedSnapshot(point){
   if(focusedItem!=='snapshot'||lastCommand!=='examine snapshot')return false;
@@ -2653,7 +2707,7 @@ canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&!director.getState().busy;
   const detail=examiningMechanism();
   const grip=detail==='key'?pointedKeyBow(engine.state,p):detail==='cage'&&cageDetailLatch(engine.state,p);
-  canvas.style.cursor=active&&(pages.length?(grip||pointedPaperDetail(p)||pointedSnapshot(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
+  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedPaperDetail(p)||pointedSnapshot(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
 function walkToRoad(exit,point,running=false){
   const landing=nearestExitPoint(exit,point);
@@ -2661,7 +2715,7 @@ function walkToRoad(exit,point,running=false){
   walkTarget=null;
   walkExit=walkPath.length?exit.dir:null;
   runToExit=Boolean(walkExit && running && runnableExit(exit));
-  if(!walkExit && ['prologue','wabe'].includes(engine.state.chapter) && exitDistance(exit,player)<exit.radius)
+  if(!walkExit && ['prologue','wabe','tundra'].includes(engine.state.chapter) && exitDistance(exit,player)<exit.radius)
     transition(exit,running);
 }
 
@@ -2677,6 +2731,8 @@ function activateCanvasPoint(event,heldLabel=null){
     const mechanism=examiningMechanism();
     if(mechanism==='key' && pointedKeyBow(engine.state,point)){$('#barrow-turn').click();return;}
     if(mechanism==='cage' && cageDetailLatch(engine.state,point)){$('#cage-door').click();return;}
+    const cliffButton=cliffDetailButton(point);
+    if(cliffButton){cliffButton.click();return;}
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
     if(pointedPaperDetail(point)){
       if(engine.state.chapter==='japan' && engine.state.hasFlag('bird_unfolded'))next();

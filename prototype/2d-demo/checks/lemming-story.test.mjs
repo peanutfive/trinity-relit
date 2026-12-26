@@ -3,6 +3,8 @@ import test from 'node:test';
 import {createPrologueSession} from '../engine-adapter.js';
 import {cageView} from '../cottage-cage.js';
 import {lemmingView} from '../lemming-story.js';
+import {cliffChoice,cageStatus,cliffClue} from '../cliff-encounter.js';
+import {cliffColony,herdTarget} from '../tundra-art.js';
 
 function session() {
   const output=[];
@@ -173,4 +175,35 @@ test('携闭笼回到小屋再开笼，旅鼠始终经前门逃走，后门保�
       assert.ok(lemmingView(restored.e.state).escaped);
     }
   }
+});
+
+test('崖边奔跑的鼠群经过岩缝，点击只命中看得见的个体，静态画面也能观察',()=>{
+  for(const t of [0,.5,1.2,2.5]){
+    const path=cliffColony(t).find(p=>p.alpha>=.2 && Math.hypot(p.x-316,p.y-138)<12);
+    assert.ok(path);
+    const target=herdTarget(t,{x:path.x,y:path.y-3});
+    assert.equal(target.actions[0].command,'examine lemmings');
+    assert.equal(herdTarget(t,{x:30,y:190}),null);
+  }
+});
+
+test('发现岩缝后鼠群仍不可捕获，只有受困的那只可入笼，合闩不重复得分',async()=>{
+  const {e,step}=await atCliff(),s=e.state,score=s.score;
+  assert.match(cliffClue(s),/雪屑/);
+  await step('examine fissure');
+  const reach=cliffChoice(s,'examine fissure');
+  assert.equal(reach.command,'take lemming');
+  await step('examine lemmings',/lemmings leaping/);
+  await step(cliffChoice(s,'examine lemmings').command,/struggles away/);
+  assert.equal(s.itemAt('lemming'),'cliff_edge');
+  assert.ok(lemmingView(s).identified);
+  await step(reach.command);
+  assert.equal(s.score,score);
+  const insert=cliffChoice(s,reach.command);
+  await step(insert.command);
+  assert.equal(cageStatus(s),'旅鼠在笼中 · 门开着');
+  assert.equal(s.score,score+1);
+  await step(cliffChoice(s,insert.command).command);
+  assert.equal(cageStatus(s),'旅鼠在笼中 · 已上闩');
+  assert.equal(s.score,score+1);
 });

@@ -78,7 +78,99 @@ export function drawCliffHerdMember(c,pose){
   c.beginPath();c.ellipse(0,0,3.2,.9,0,0,Math.PI*2);c.fill();
   c.scale(-facing,1);
   const lift=Math.max(0,stride)*.85;
-  const height=5.1+stride*.45,width=7.4-stride*.3;
+  const height=6.3+stride*.45,width=9.1-stride*.3;
   c.drawImage(sheet,sx,sy,sw,sh,-width/2,.45-lift-height,width,height);
   c.restore();
+}
+
+// A second stream breaks off along the snow line. The colony runs across
+// the mouth of the fissure. The stationary animal is a separate sprite.
+const rimTrail=[[243,212],[260,185],[288,166],[307,149],[317,138],[300,133],[281,128],[264,112]];
+const distances=[0];
+for(let i=1;i<rimTrail.length;i++){
+  const [x,y]=rimTrail[i],[a,b]=rimTrail[i-1];
+  distances.push(distances[i-1]+Math.hypot(x-a,y-b));
+}
+
+export function cliffColony(time){
+  const poses=cliffHerdPoses(time),length=distances.at(-1);
+  for(let i=0;i<10;i++){
+    const t=(i*length/10+time*(32+i%3*2))%length;
+    const end=distances.findIndex(d=>d>t);
+    const [a,b]=rimTrail[end-1],[x,y]=rimTrail[end];
+    const f=(t-distances[end-1])/(distances[end]-distances[end-1]);
+    const lane=3*Math.sin(i*2.4);
+    poses.push({x:a+(x-a)*f+lane,y:b+(y-b)*f+lane*.6,
+      scale:1-t/length*.26,facing:Math.sign(x-a),stride:Math.sin(time*17+i*1.9),
+      alpha:Math.min(1,t/6,(length-t)/6)});
+  }
+  return poses;
+}
+
+// Hit the visible running animals, never the empty riverbed between them.
+// Once clicked, approach the patch of ground, without chasing a moving sprite.
+export function herdTarget(time,point,padding=0,keyboard=false){
+  const reach=keyboard?20:6+Math.min(6,padding);
+  let closest=null,min=reach;
+  for(const pose of cliffColony(time)){
+    if(pose.alpha<.2||pose.y>284)continue;
+    const d=Math.hypot(point.x-pose.x,point.y-(pose.y-3));
+    if(d<min){min=d;closest=pose;}
+  }
+  if(!closest)return null;
+  return {id:'cliff_edge:herd',kind:'tundra_herd',label:'鼠群',baked:true,
+    x:Math.max(203,Math.min(313,closest.x)),y:Math.max(148,Math.min(246,closest.y)),radius:26,
+    faceAt:[closest.x,closest.y],inspectionHint:'观察鼠群',
+    actions:[{label:'观察鼠群',command:'examine lemmings'}]};
+}
+
+export function drawCliffTracks(c,time,occupied){
+  c.save();
+  for(const [x,y] of [[274,174],[280,171],[286,168],[292,164],[299,159],[303,153],[309,149],[312,143],[317,140]]){
+    for(const side of [-1,1]){
+      const px=x+side*1.1,py=y+side*.5;
+      c.fillStyle='rgba(255,237,199,.48)';c.beginPath();c.ellipse(px,py+.5,1.15,.62,-.52,0,Math.PI*2);c.fill();
+      c.fillStyle='rgba(57,35,20,.73)';c.beginPath();c.ellipse(px,py,1.1,.56,-.52,0,Math.PI*2);c.fill();
+    }
+  }
+  if(occupied){
+    // A little dislodged frost rather than a permanent marker.
+    for(let i=0;i<5;i++){
+      const age=(time*1.3+i*.13)%3;
+      if(age>=1)continue;
+      c.globalAlpha=1-age;
+      c.fillStyle='#fff3d8';
+      c.fillRect(319+(i-2)*age*1.7,130+7*age*age-2*Math.sin(age*Math.PI),1.1,1);
+    }
+  }
+  c.restore();
+}
+
+export function drawCliffDetail(c,plate,mode,time){
+  if(!plate||!ready())return;
+  c.save();
+  c.fillStyle='#14221d';c.fillRect(154,9,172,117);
+  c.strokeStyle='#cfb27c';c.lineWidth=.8;c.strokeRect(156,11,168,113);
+  c.beginPath();c.rect(158,13,164,109);c.clip();
+  const scale=mode==='herd'?2.1:4.7;
+  const cx=mode==='herd'?292:320,cy=mode==='herd'?145:130;
+  const left=240-cx*scale,top=68-cy*scale;
+  c.translate(left,top);c.scale(scale,scale);
+  c.drawImage(plate,0,0,480,288);
+  if(mode==='herd'){
+    drawCliffTracks(c,time,false);
+    for(const pose of cliffColony(time).sort((a,b)=>a.y-b.y))drawCliffHerdMember(c,pose);
+  }else if(mode==='trapped'){
+    c.save();
+    c.beginPath();c.moveTo(309,128);c.lineTo(326,121);c.lineTo(322,135);c.lineTo(309,137);c.closePath();c.clip();
+    renderTundraSprite(c,{kind:'tundra_lemming',x:318,y:136},null,time*2);
+    c.restore();
+  }
+  c.restore();
+}
+
+export function drawCliffGrip(c,player,time){
+  if(!ready())return;
+  const side=player.face==='left'?-1:1;
+  renderTundraSprite(c,{kind:'tundra_lemming',x:player.x+side*6,y:player.y-10+Math.sin(time*16)*.8},null,time*6);
 }

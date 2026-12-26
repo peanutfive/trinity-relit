@@ -39,6 +39,18 @@ export function towerWatch(s){
   return {beat,lit:beat>=4};
 }
 
+export function towerClue(s){
+  if(s.room==='tower_landing')return '这里连片遮光的屋檐都没有。脚边还有一截梯子。';
+  if(s.room==='base_of_tower')return '脚下的路向东南延伸，沙地在那里凹了下去。';
+  const moment=towerWatch(s);
+  if(!moment)return;
+  if(moment.beat<6)return s.room===inside?
+    '隔着墙也能听见塔下的动静。待在这里听一会儿，比走到亮处安全。':
+    moment.lit?'梯子底下有人。探照灯照得见平台，却照不进身后的棚屋。':'梯子底下还有说话声。身后的棚屋能藏身。';
+  return s.room===inside?'马达声已经远去。西边的平台上露出几级梯子。':
+    '车灯远了，探照灯却还亮着。梯子通往塔下。';
+}
+
 export function reportTowerWatch(s,e,start){
   if(s.dead||s.turns<=start)return;
   const moment=towerWatch(s);

@@ -11,6 +11,7 @@ import {cycleGardenTarget} from '../garden-interaction.js';
 import {canSelectNearby,dialFocus,wabeClue} from '../wabe-exploration.js';
 import {beginBarrowTurn,pointedKeyBow,stepAside} from '../barrow-art.js';
 import {cageDetailLatch} from '../cottage-cage-layout.js';
+import {towerClue} from '../tower-watch.js';
 
 async function visit(room){
   const engine=createPrologueSession();
@@ -140,4 +141,35 @@ test('冻原平台过门前记录区分移动影尖的两拍和离台后关门�
     assert.equal(e.state.cnt('vertex_shadow_tick'),8*13+phase);
     assert.equal(e.state.turns,departure.engine.state.turns);
   }
+});
+
+test('小岛向棚屋的重试只接受正常渡河、影尖对正且本次穿门的快照',async()=>{
+  const e=createPrologueSession();
+  await e.transitionChapter({to:'islet',roomCandidates:['islet']});
+  const s=e.state;
+  s.setFlag('river_ferry_crossed');s.clearFlag('legacy_islet_crater');
+  s.setCnt('vertex_shadow_tick',161);s.clearFlag('vertex_lever_up');
+  const save=()=>{
+    const room=s.room,[x,y]=SCENES[room].spawn;
+    return makeVisualSave(e,{room,x,y,face:'up'});
+  };
+  const departure=save();
+  await e.processInput('enter door');
+  assert.equal(s.room,'shack');
+  assert.match(towerClue(s),/听一会儿/);
+  const packet={...save(),portalDeparture:departure};
+  assert.deepEqual(parseVisualSave(packet).portalDeparture,departure);
+  for(const edit of [
+    origin=>origin.flags.push('legacy_islet_crater'),
+    origin=>origin.flags=origin.flags.filter(f=>f!=='river_ferry_crossed'),
+    origin=>origin.counters.vertex_shadow_tick=160,
+    (_,current)=>current.flags=current.flags.filter(f=>f!=='river_ferry_crossed'),
+    (_,current)=>current.flags=current.flags.filter(f=>f!=='islet_done')
+  ]){
+    const altered=structuredClone(packet);
+    edit(altered.portalDeparture.engine.state,altered.engine.state);
+    assert.throws(()=>parseVisualSave(altered),/白门/);
+  }
+  for(let i=0;i<6;i++)await e.processInput('wait');
+  assert.match(towerClue(s),/马达声/);
 });

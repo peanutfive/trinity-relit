@@ -1,3 +1,4 @@
+import {cliffClue} from './cliff-encounter.js';
 import {tundraDoorView} from './tundra-door.js';
 import {orbitView} from './orbit-story.js';
 import {orbitReturnView} from './orbit-return.js';
@@ -22,8 +23,7 @@ export function crossingClue(s){
     }
     if(s.room==='under_platform')return '铁梯沿着钢墙向上伸去。东北方的冻土逐渐收窄，通向群山间的豁口。';
     if(s.room==='tundra_4')return '沿着河床往群山间看，前方的小路正向右折。回头看，钢铁建筑还在西南方。';
-    if(s.room==='cliff_edge' && !s.hasFlag('tundra_lemming_identified'))
-      return '看脚下。沿着旅鼠奔跑的方向，有一处岩缝时隐时现。';
+    if(s.room==='cliff_edge')return cliffClue(s);
   }
   if(s.chapter==='orbit'){
     const drift=orbitView(s),flight=orbitReturnView(s);

@@ -1,6 +1,7 @@
 import { SAVE_VERSION as ENGINE_SAVE_VERSION } from '../js/engine.js';
 import { TIMERS as PROLOGUE_TIMERS,restorePrologueTime } from '../js/data/prologue.js';
 import { TIMERS as PACIFIC_TIMERS } from '../js/data/pacific.js';
+import {isletDoorView} from './islet-shadow.js';
 import { SCENES, LOGICAL_SIZE } from './scene-manifest.js';
 import { findPath, isBlocked as worldIsBlocked } from './world.js';
 
@@ -146,12 +147,18 @@ export function canRevisitGarden(state) {
 // Check the exact arrival when crossing. Later saves can be anywhere in
 // the same chapter, but must retain the matching entry flag.
 const portalRoutes=Object.freeze({
+  islet:{chapter:'desert',arrival:'shack',flag:'islet_done',spent:'islet_done'},
   moor:{chapter:'japan',arrival:'japan_thin_air',flag:'japan_air_entered'},
   waterfall:{chapter:'orbit',arrival:'orbit_space',flag:'orbit_free_arrival'},
   ossuary:{chapter:'underground',arrival:'underground_3',flag:'underground_projected_entry'},
   herb_garden:{chapter:'tundra',arrival:'platform',flag:'tundra_platform_entry',spent:'herb_door_spent'},
 });
 export function portalRoute(origin){
+  if(origin.room==='islet'){
+    const has=id=>origin.flags?.includes?.(id) || origin.flags?.has?.(id);
+    return origin.chapter==='islet' && has('river_ferry_crossed') && !has('legacy_islet_crater') &&
+      !has('islet_done') ? portalRoutes.islet : null;
+  }
   return origin.chapter==='wabe' && Object.hasOwn(portalRoutes,origin.room)?portalRoutes[origin.room]:null;
 }
 
@@ -166,6 +173,7 @@ function prepare(input, options) {
     const route=portalRoute(origin);
     if(!route||route.chapter!==current.chapter||!current.flags.includes(route.flag)||
         origin.turns>current.turns||origin.flags.includes(route.spent||origin.room+'_door_spent') ||
+        (origin.room==='islet' && (!isletDoorView(origin).aligned || !current.flags.includes('river_ferry_crossed'))) ||
         (origin.room==='herb_garden' && origin.flags.includes('tundra_legacy_ground')))
       fail('PORTAL_DEPARTURE','存档中的白门与本次行程不符。');
     result.save.portalDeparture=departure;

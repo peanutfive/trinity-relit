@@ -21,7 +21,7 @@ export function getTundraHotspots(state){
   }
   const seenFissure=state.hasFlag('tundra_lemming_identified');
   if(state.room==='cliff_edge')objects.push({id:'cliff_edge:fissure',kind:'tundra_fissure',label:'岩缝',baked:true,
-    ...P.fissure,radius:35,actions:[a('观察裂缝','examine fissure')],
+    ...P.fissure,inspectionHint:'细看岩缝',radius:35,actions:[a('观察裂缝','examine fissure')],
     pointerOnly:seenFissure&&state.inRoom('lemming'),pointerShape:P.fissure.pointerShape||ellipse(P.fissure.x,P.fissure.y-5,16,9)});
   if(state.room==='cliff_edge')objects.push({id:'cliff_edge:sea',kind:'tundra_sea',label:'崖下的海面',baked:true,
     x:233,y:149,radius:27,pointerShape:ellipse(258,53,75,20),actions:[a('俯看海面','examine sea')]});
@@ -30,10 +30,10 @@ export function getTundraHotspots(state){
     const item=ITEMS[id],noun=item.aliases?.[0]||id;
     const nativeMouse=id==='lemming'&&state.room==='cliff_edge';
     const point=nativeMouse?P.lemming:{x:bx+(index%3-1)*9,y:by+Math.floor(index/3)*7};
-    const drawAt=point.drawAt||point;
-    objects.push({id:`tundra:item:${id}`,kind:id==='lemming'?'tundra_lemming':id,label:item.cn,...point,radius:30,itemId:id,
+    const drawAt=nativeMouse?P.fissure.drawAt:point;
+    objects.push({id:`tundra:item:${id}`,kind:id==='lemming'?'tundra_lemming':id,label:item.cn,...point,radius:nativeMouse?35:30,itemId:id,
       depthY:drawAt.y,visualOptions:{drawAt},visual:!nativeMouse||seenFissure,
-      pointerShape:ellipse(drawAt.x,drawAt.y-3,id==='lemming'?7:6,5,3),
+      pointerShape:ellipse(drawAt.x,drawAt.y-3,nativeMouse?10:6,nativeMouse?8:5,3),
       actions:[a('查看',`examine ${noun}`),...(!item.fixed?[a('拿取',`take ${noun}`)]:[])]});
   });
   return objects;

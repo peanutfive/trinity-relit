@@ -1,3 +1,4 @@
+import {skinkWaitMoves} from './skink-capture.js';
 import { ferryView } from './ferry-state.js';
 
 export const REAPPEAR = 'The dory reappears out of the mist.\n\n那艘平底船又从雾里现了身。';
@@ -42,7 +43,8 @@ export function waitForFerry(state) {
   if (!started || onboard || fixedBerth) return;
   const river = state.room === 'the_river';
   const beats = river ? riverBeats : sandBeats;
-  for (let extra=0; extra<3; extra++) {
+  const limit=skinkWaitMoves(state)??4;
+  for (let extra=0; extra<limit-1; extra++) {
     const next = (state.cnt('river_ferry_phase') + 1) % 12;
     if (next === (river ? 1 : 8) || beats[next]) break;
     state.setCnt('river_ferry_phase', next);

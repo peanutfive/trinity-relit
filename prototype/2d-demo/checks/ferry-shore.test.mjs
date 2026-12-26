@@ -7,6 +7,8 @@ import { createPrologueSession } from '../engine-adapter.js';
 import { ferryView } from '../ferry-state.js';
 import { getHotspots } from '../interaction-catalog.js';
 import { resolveInteraction } from '../interaction-intent.js';
+import {ferryClue} from '../ferry-exploration.js';
+import {keyboardInteraction} from '../interaction-context.js';
 
 function session() {
   const lines=[];
@@ -285,4 +287,47 @@ test('小岛首次靠近按 F、点菌盖与中英文查看菌柄均只描述可
     assert.equal(state.hasFlag('islet_done'),false);
   }
   assert.equal(resolveInteraction(state,near,{observed:new Set([near.id])}),'enter door');
+});
+
+test('带着石龙子候船只等到最早的动静，船期和回合一起走',async()=>{
+  const run=await river(7,345),s=run.engine.state;
+  s.setFlag('underground_skink_flushed');
+  s.placeItem('skink','pocket');
+  s.setCnt('underground_skink_next_rustle',s.turns+4);
+  await run.enter('examine dory');
+  const first=s.turns;
+  await run.enter('wait');
+  assert.equal(s.turns,first+1);
+  assert.equal(run.view().phase,2);
+  for(let i=0;i<4;i++)await run.enter('look');
+  assert.equal(run.view().phase,6);
+  const quiet=s.turns;
+  s.setCnt('underground_skink_next_rustle',quiet+2);
+  await run.enter('wait');
+  assert.equal(s.turns,quiet+2);
+  assert.equal(run.view().phase,8);
+  s.setCnt('underground_skink_next_rustle',s.turns+6);
+  await run.enter('wait');
+  assert.equal(s.turns,quiet+6);
+  assert.equal(run.view().phase,0);
+});
+
+test('渡口抓着裹尸布时先穿衣，穿好后交互回到船，候船的每次动静各打断一次等待',async()=>{
+  const run=await river(7),s=run.engine.state;
+  s.take('shroud');
+  const target=getHotspots(s).find(o=>o.id==='the_river:ferry');
+  const opts={heldItem:'shroud',observed:new Set([target.id])};
+  assert.match(ferryClue(s,opts.observed),/灰布/);
+  const action=keyboardInteraction(s,target,opts);
+  assert.equal(action.command,'wear shroud');
+  await run.enter(action.command);
+  assert.ok(s.wearing('shroud'));
+  assert.notEqual(keyboardInteraction(s,target,opts)?.command,'wear shroud');
+  assert.doesNotMatch(ferryClue(s,opts.observed),/灰布/);
+  const next=await river(7),start=next.engine.state.turns;
+  for(const phase of [1,2]){
+    await next.enter('wait');
+    assert.equal(next.engine.state.turns,start+phase);
+    assert.equal(next.view().phase,phase);
+  }
 });

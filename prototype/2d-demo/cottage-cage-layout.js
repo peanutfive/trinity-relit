@@ -58,7 +58,7 @@ export function placeCageHotspots(state,objects){
     actions:[lemmingCageControl(state,view),action('查看鸟笼','examine cage'),action('拿起鸟笼','take cage')].filter(Boolean),
   },{
     id:CAGE_DOOR_ID,kind:'cottage_cage_door',label:'笼门',x,y,radius:28,baked:true,pointerOnly:true,
-    selectable:state.room==='cottage',
+    selectable:state.room==='cottage'||state.room==='cliff_edge',
     pointerShape:view.originalSpot?ellipse(x-(view.open?11:0),artCenter+8,5,5,5):ellipse(x+7,artCenter+3,4,5,5),
     actions:[cageDoorControl(view)],
   }];
@@ -204,14 +204,15 @@ export function cageDetailLatch(state,{x,y}){
   return Math.abs(x-(open?213:239))<=17 && Math.abs(y-95)<=17;
 }
 
-export function drawCageInspection(c,state,time,loadImage){
-  const stone=loadImage(sources.wall);
+export function drawCageInspection(c,state,time,loadImage,backdrop){
+  const stone=backdrop||loadImage(sources.wall);
   if(!stone)return;
   c.save();
   c.fillStyle='#14221d';c.fillRect(177,8,126,126);
   c.strokeStyle='#cfb27c';c.lineWidth=.8;c.strokeRect(179,10,122,122);
   c.beginPath();c.rect(181,12,118,118);c.clip();
-  c.drawImage(stone,181,-61,118,194);
+  if(backdrop)c.drawImage(backdrop,-51,-140,480,288);
+  else c.drawImage(stone,181,-61,118,194);
   c.fillStyle='#1a140f73';c.fillRect(181,12,118,118);
   drawCage(c,state,{x:240,y:71,width:108,height:110},time,false,loadImage,false);
   c.restore();

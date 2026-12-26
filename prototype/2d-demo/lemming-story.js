@@ -45,6 +45,8 @@ export function restoreLemming(s) {
 }
 
 export function parseLemming(room,input) {
+  if(room==='cliff_edge' && /^(examine|take) lemmings$/.test(input))
+    return {type:'simple',verb:input.split(' ')[0],noun:'lemmings'};
   if(!carriedRoute.has(room) && !['cliff_edge','platform','under_platform'].includes(room) && !/^tundra_[1-8]$/.test(room??''))return null;
   if(/^(?:look (?:in|into|inside|at)|search|examine) (?:the )?(?:fissure|crack|crevice)$|^(?:查看|观察|察看|搜索|看)(?:裂缝|岩缝)$/.test(input))
     return {type:'simple',verb:'examine',noun:'fissure'};
@@ -59,6 +61,10 @@ export function lemmingAction(s,cmd) {
   if(!cmd || !local(s))return null;
   if(s.room==='cliff_edge' && cracks.includes(cmd.noun) && ['examine','look','search'].includes(cmd.verb))return 'search';
   if(!mice.includes(cmd.noun))return null;
+  if(s.room==='cliff_edge' && cmd.noun==='lemmings' && !cmd.noun2){
+    if(cmd.verb==='examine')return 'herd';
+    if(cmd.verb==='take')return 'grabHerd';
+  }
   if(cmd.verb==='put' && ['in','into','inside'].includes(cmd.prep) && cages.includes(cmd.noun2))return 'cage';
   if(cmd.verb==='put' && ['pocket','口袋'].includes(cmd.noun2))return 'pocket';
   if(cmd.verb==='take' && cages.includes(cmd.noun2))return 'takeFromCage';
@@ -111,6 +117,8 @@ export function handleLemming(s,e,action) {
   const atCliff=s.room==='cliff_edge';
   const knownAnimal=v.held || (v.caged && access) || (v.identified && v.location===s.room);
   switch(action) {
+    case 'herd': e.print(describeGroup(true));break;
+    case 'grabHerd': e.print(groupTake);break;
     case 'search':
       if(v.inFissure) {
         s.setFlag(identifiedFlag);

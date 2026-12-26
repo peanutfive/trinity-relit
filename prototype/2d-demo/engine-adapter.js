@@ -86,7 +86,7 @@ import {JAPAN_BIRD_AIR,BIRD_ENDING,advanceJapanBird,freeJapanBird,parseJapanBird
 import {fadeUndergroundDoor} from './underground-story.js';
 import { GameEngine } from '../js/engine.js';
 import { ferryView, startFerry } from './ferry-state.js';
-import { advanceFerry, leaveFerry } from './ferry-voyage.js';
+import { advanceFerry, leaveFerry, waitForFerry } from './ferry-voyage.js';
 import { unseenFerryTarget } from './ferry-shore.js';
 import { missingSandbarFeature } from './sandbar-ground.js';
 import { initializeRoadrunner, restoreRoadrunner, birdAtOpenDoor, advanceRoadrunner, roadrunnerAction,
@@ -662,6 +662,10 @@ class ExplorationEngine extends GameEngine {
       this.print('Time passes.\n\n时间流逝。');
       return true;
     }
+    // Both banks already advance WAIT in their room hook. Let that hook
+    // stop at the first disturbance instead of charging two overlapping waits.
+    if(command==='wait' && this.currentRoom().onWait===waitForFerry)
+      return super._handleMetaCmd(command);
     if(command==='wait'){
       const projected=projectedWaitMoves(this.state);
       const lamp=lanternWaitMoves(this.state);
