@@ -110,6 +110,9 @@ export function ranchDoorObservationChoices(state, input) {
     actions.push({id:'room-outer-knock',label:'敲门',command:'knock on outer door'});
     if(door.verb==='look through')actions.push({id:'outer-under',label:'俯看门底',command:'look under outer door'});
   }
+  if(door.verb==='examine' && ['front_deck','se_room','kitchen','hallway'].includes(state.room) &&
+     !state.hasFlag(inspectionDoor(state.room,door.noun).flag))
+    actions.unshift({id:'room-push-door',label:'推开门',command:'open '+door.noun});
   return actions.filter(action => action.command !== input);
 }
 

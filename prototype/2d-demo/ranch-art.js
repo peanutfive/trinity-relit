@@ -59,13 +59,13 @@ export function drawCupboardDetail(c,state,objects,paint,knifeOnly){
   for(const object of shelf)paint(c,object,state,0);
   c.restore();
 }
-export function drawRanchProp(c,object) {
+export function drawRanchProp(c,object,time=0) {
   if(object.kind==='screwdriver'){
     drawScrewdriver(c,object.x,object.y-2,-.48);
     return true;
   }
   if(object.kind==='ranch_snake'){
-    drawClosetSnake(c,object.x,object.y,21,object.visualOptions);
+    drawClosetSnake(c,object.x,object.y,21,object.visualOptions??{tongue:snakeFlick(time)});
     return true;
   }
   const tableware=object.kind==='ranch_tableware'||object.itemId==='knife';
@@ -93,12 +93,39 @@ function drawClosetSnake(c,x,y,width,pose){
   }
   c.restore();
 }
-export function drawClosetThreshold(c,state,scene,player){
-  if(closetView(state).snake!=='atDoor')return;
+const snakeFlick=time=>Math.max(0,Math.sin(time*4.2))**8 * (.65+.35*Math.sin(time*34));
+export function drawClosetThreshold(c,state,scene,player,time=0){
+  const view=closetView(state);
+  if(!view.doorOpen)return;
+  // A foreshortened timber leaf catches the light on the right jamb.
+  // The ring belongs to the door. Keep the opening and the snake clear.
+  c.save();
+  const wood=c.createLinearGradient(254,0,268,0);
+  wood.addColorStop(0,'#361b10');wood.addColorStop(.17,'#ad6935');
+  wood.addColorStop(.29,'#7c4120');wood.addColorStop(1,'#391e11');
+  c.fillStyle=wood;c.beginPath();c.moveTo(254,98);c.lineTo(267,91);
+  c.lineTo(267,164);c.lineTo(254,155);c.closePath();c.fill();
+  c.lineWidth=.72;c.strokeStyle='#30190f';c.stroke();
+  for(let i=0;i<17;i++){
+    const x=254.6+i*.7,y=100+(i*17)%24;
+    c.strokeStyle=i%2?'#ffc68226':'#250e0d40';c.lineWidth=.25+i%3*.13;
+    c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+.45,y+13,x,153+(i*7)%6);c.stroke();
+  }
+  c.strokeStyle='#341908';c.lineWidth=.7;
+  for(const y of [105,137]){
+    c.beginPath();c.moveTo(258,y);c.lineTo(265,y+(y>120?2:-2));
+    c.lineTo(265,y+17);c.lineTo(258,y+14);c.closePath();c.stroke();
+  }
+  c.fillStyle='#251813';c.fillRect(256,122,5,9);
+  c.strokeStyle='#b58347';c.lineWidth=1.1;c.beginPath();c.ellipse(258.5,128,2.1,3.5,0,0,Math.PI*2);c.stroke();
+  c.fillStyle='#f0c07d';c.fillRect(257.5,123,2,2);
+  c.fillStyle='rgba(255,227,160,'+(.58+.37*Math.cos(3*time))+')';c.fillRect(256,126,1,3);
+  c.restore();
+  if(view.snake!=='atDoor')return;
   // The lintel is above the tallest hat even at the closest walkable point.
   const [x,y]=scene.snakeAt;
   const reach=player?clamp((186-player.y)/25)*clamp((30-Math.abs(player.x-x))/16):0;
-  drawClosetSnake(c,x+reach*12,y-reach*15,scene.snakeWidth);
+  drawClosetSnake(c,x+reach*12,y-reach*15,scene.snakeWidth,{tongue:snakeFlick(time)});
 }
 export function drawClosetLight(c,state,player,objects){
   const {doorOpen,lit}=closetView(state);

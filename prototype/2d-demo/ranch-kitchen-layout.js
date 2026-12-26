@@ -12,7 +12,7 @@ export const RANCH_KITCHEN_LAYOUT = {
       [[420,145],[441,137],[449,161],[449,176],[423,176]],
     ],
     exitAnchors:{n:[225,67],e:[438,158],w:[44,185]},showUnmadeExits:true,
-    exitPointerPolygons:{e:[[429,95],[447,115],[447,168],[429,165]]},
+    exitPointerPolygons:{n:[[204,11],[246,11],[246,79],[204,79]],e:[[429,95],[447,115],[447,168],[429,165]]},
     exitApproaches:{w:[-1,0.15]},
     hiddenExitDirs:['in','out'],omitSelfExitDirs:['w'],
     sourceArrivals:{
@@ -47,7 +47,7 @@ export const RANCH_KITCHEN_LAYOUT = {
       [[425,157],[433,155],[454,181],[454,192],[443,193],[426,175]],
     ],
     exitAnchors:{w:[35,164],n:[228,78],e:[440,175]},
-    exitPointerPolygons:{w:[[24,125],[39,103],[39,158],[24,168]]},
+    exitPointerPolygons:{n:[[205,16],[250,16],[250,81],[205,81]],w:[[24,125],[39,103],[39,158],[24,168]]},
     exitApproaches:{w:[-1,0],e:[1,-0.05]},
     exitSpans:{n:[[214,78],[241,78]]},
     hiddenExitDirs:['in','out'],omitSelfExitDirs:['e'],showUnmadeExits:true,
@@ -75,6 +75,11 @@ export const RANCH_KITCHEN_LAYOUT = {
       [[407,131],[431,127],[436,144],[435,155],[413,159]],
     ],
     exitAnchors:{n:[232,55],s:[229,255],e:[426,143]},hiddenExitDirs:['in','out'],showUnmadeExits:true,
+    exitPointerPolygons:{
+      n:[[209,0],[255,0],[255,64],[209,64]],
+      s:[[205,248],[251,248],[251,288],[205,288]],
+      e:[[418,103],[436,84],[437,144],[418,146]],
+    },
     sourceArrivals:{spare_room:{x:232,y:97,face:'down',entrance:'n'},kitchen:{x:229,y:215,face:'up',entrance:'s'},
       assembly_room:{x:386,y:143,face:'left',entrance:'e'}},
   },
@@ -82,6 +87,7 @@ export const RANCH_KITCHEN_LAYOUT = {
     objectId:175,spawn:[238,151],looseAnchor:[242,166],
     walkablePolygons:[[[118,97],[362,96],[374,231],[102,231]],[[204,221],[269,221],[270,281],[205,281]]],
     exitAnchors:{s:[236,242]},exitSpans:{s:[[216,242],[257,242]]},hiddenExitDirs:['in','out'],
+    exitPointerPolygons:{s:[[207,231],[267,231],[268,288],[207,288]]},
     sourceArrivals:{spare_room:{x:236,y:202,face:'up',entrance:'s'}},
     sinkPlacement:{
       approach:[215,111],pointerShape:{kind:'polygon',points:[[189,74],[209,74],[209,81],[205,86],[193,86],[189,81]],priority:2},

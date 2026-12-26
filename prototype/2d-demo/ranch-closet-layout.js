@@ -15,6 +15,8 @@ export const RANCH_CLOSET_LAYOUT = {
       [[215,253],[263,253],[264,288],[215,288]],
     ],
     obstacles:[{x:273,y:81,w:54,h:18}],hiddenExitDirs:['in','out'],omitSelfExitDirs:['n','e'],
+    exitLabelAnchors:{n:[237,15]},
+    exitPointerPolygons:{w:[[25,118],[41,96],[41,153],[25,170]],s:[[216,253],[262,253],[262,288],[216,288]]},
     exitAnchors:{w:[32,160],e:[447,178],n:[238,83],s:[239,273]},
     exitSpans:{s:[[225,273],[251,273]]},exitApproaches:{w:[-1,0],e:[1,0]},
     sourceArrivals:{
@@ -57,7 +59,7 @@ export const RANCH_CLOSET_LAYOUT = {
       closedOverlay:'ranch-closet-door-shut',at:[239,156],approach:[237,168],openLeafApproach:[258,165],
       pointerShape:polygon([[216,95],[262,95],[262,155],[216,155]],3),
       openingShape:polygon([[221,99],[254,99],[254,154],[221,154]],4),
-      openLeafShape:polygon([[255,99],[262,96],[262,155],[255,154]],5),
+      openLeafShape:polygon([[254,98],[271,91],[270,166],[254,155]],5),
       closedObstacles:[{x:217,y:149,w:45,h:7}],
     },
     snakeAt:[232,129],snakeWidth:17,preloadArt:['./assets/ranch-closet-snake-v1.png'],

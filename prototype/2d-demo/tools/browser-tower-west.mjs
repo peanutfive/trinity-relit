@@ -47,8 +47,11 @@ await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[];
+  const house=process.argv.find(a=>['--house-west','--house-closet','--house-lens','--house-north'].includes(a));
+  const lens=house==='--house-lens',north=house==='--house-north';
   const trail=process.argv.includes('--crater-to-mill') || process.argv.includes('--mill-light') || process.argv.includes('--mill-retry');
-  const source=trail ? process.argv.includes('--mill-light') ? join(evidence,'t274-crossing','crater-played.json')
+  const source=north ? join(process.env.PLAYED_HOUSE_DIR || join(evidence,'t443','verified-closet'),device+'-tool.json') : house ? join(process.env.PLAYED_HOUSE_DIR || join(evidence,'t439',lens?'verified-lit':'verified-dark'),
+    device+(lens?'-recovered.json':'-yard.json')) : trail ? process.argv.includes('--mill-light') ? join(evidence,'t274-crossing','crater-played.json')
     : join(process.env.PLAYED_CRATER_DIR || join(evidence,'t434/verified-tower'),device+'-crater.json')
     :startsAtSouthernFork?join(evidence,'t137t138-highway-accepted',device+'-far-south-junction.json')
     :startsInTowerSouth?join(evidence,'t136-south-tower-verified',device+'-south-tower-from-base.json')
@@ -56,8 +59,8 @@ async function play(touch){
     :outerRoad||southwestDesert?join(process.env.PLAYED_INNER_ROAD_DIR || join(evidence,'t117t119-accepted'),device+'-pavement-tower_nw_road-on-nw.json')
     :process.env.PLAYED_TOWER || join(evidence,'t117-source/tower-box-ruby-collected.json');
   const original=JSON.parse(await readFile(source)).engine.state;
-  assert.equal(original.room,trail?'shallow_crater':startsAtSouthernFork?'tower_far_south_highway':startsInTowerSouth?'south_of_tower':parkedJeep?outer:outerRoad||southwestDesert?road:base);
-  assert.equal(original.itemLoc.watch,'worn');if(!trail)assert.equal(original.itemLoc.ruby,'inventory');
+  assert.equal(original.room,north?'assembly_room':house?(lens?'under_windmill':'front_yard'):trail?'shallow_crater':startsAtSouthernFork?'tower_far_south_highway':startsInTowerSouth?'south_of_tower':parkedJeep?outer:outerRoad||southwestDesert?road:base);
+  assert.equal(original.itemLoc.watch,'worn');if(!trail&&!house)assert.equal(original.itemLoc.ruby,'inventory');
   assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
   const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});
@@ -491,6 +494,11 @@ async function play(touch){
   }
   try{
     await page.goto(url);await click('#start');await drain();
+    if(house){
+      const {playRanchHouse}=await import('./browser-house-encounter.mjs');
+      await playRanchHouse({page,load,state,click,menu,until,tick,records,drain,point,shot,source,original,saveReload,touch,touchSession},house);
+      return;
+    }
     if(trail){
       const {playRanchTrail}=await import('./browser-ranch-trail.mjs');
       await playRanchTrail({page,load,state,click,menu,until,tick,records,drain,point,shot,source,original,saveReload,touch,output,touchSession});

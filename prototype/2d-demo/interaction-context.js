@@ -1,3 +1,4 @@
+import {cageLatchInHand} from './ranch-encounter.js';
 import {canDonShroud} from './ferry-exploration.js';
 import {darkTunnel} from './underground-skink.js';
 import {canUnfoldInJapan} from './crossing-clues.js';
@@ -57,6 +58,11 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
   if(canDonShroud(state,heldItem) && (!target || ['islet_ferry','islet_oarsman','completion_river'].includes(target.kind)))
     return {type:'self',command:'wear shroud',hint:'披上裹尸布'};
   if(!target && !heldItem && darkTunnel(state))return {type:'self',command:'look',hint:'摸索四周'};
+  if(cageLatchInHand(state,heldItem))return {type:'self',command:'open cage',hint:'拨开笼闩'};
+  if(state.room==='closet' && !target && closetView(state).snake==='atDoor')
+    return {type:'self',command:'close closet door',hint:'合上身旁的门'};
+  if(target?.kind==='ranch_snake' && heldItem==='cage')
+    return {type:'target',target,command:null,hint:'试探响尾蛇'};
   // The door is the only tactile landmark in this tiny, pitch-black room.
   // Closing the swung leaf changes the handle position and can leave it behind the player.
   if(state.room==='closet' && !closetView(state).lit)

@@ -56,7 +56,7 @@ function doorHotspots(state,layout,door) {
   const open=ranchDoorOpen(state,door);
   const [x,y]=open && door.openLeafApproach ? door.openLeafApproach : door.approach;
   const handle={id:door.id,kind:'ranch_outside_door',baked:true,label:door.label,x,y,
-    radius:door.radius||18,pointerShape:open && door.openLeafShape?{...door.openLeafShape,touchPadding:7}:door.pointerShape,
+    closedApproach:door.approach,radius:door.radius||18,pointerShape:open && door.openLeafShape?{...door.openLeafShape,touchPadding:7}:door.pointerShape,
     physicalHint:open?'合上门':'推开门',actions:[{label:open?'关门':'开门',
       command:(open?'close ':'open ')+door.noun}]};
   const inspection=ranchDoorInspectionSpot(door,open);
@@ -138,7 +138,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   }
   if(state.room==='assembly_room' && closetView(state).snake==='warning'){
     const [x,y]=layout.snakeAt;
-    objects.push({id:'assembly_room:rattlesnake',kind:'ranch_snake',label:'响尾蛇',x,y,radius:16,
+    objects.push({id:'assembly_room:rattlesnake',kind:'ranch_snake',label:'响尾蛇',x,y,radius:35,
       pointerShape:{kind:'ellipse',x,y:y-4,rx:10,ry:6,priority:3},
       actions:[{label:'观察',command:'examine rattlesnake'}]});
   }
@@ -300,6 +300,10 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   }
   const loose=groundItems(state,layout.looseAnchor,placement?['binoculars']:[]);
   for(const object of loose){
+    if(state.room==='assembly_room' && object.itemId==='screwdriver'){
+      object.radius=Math.max(object.radius,23);
+      object.physicalHint='捡起螺丝刀';
+    }
     if(southBank&&object.itemId==='binoculars')Object.assign(object,positionPossessionDrop(state,object,'shore_glasses'));
     const point=indoorFloorPoint(state,object.itemId,layout.looseAnchor);
     if(point){

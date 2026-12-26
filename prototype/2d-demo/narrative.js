@@ -140,7 +140,8 @@ export function createNarrativeDirector(initialState={}) {
     // Keep the takeoff side visible until the traveller reaches the top.
     // The follower enters on the landing side only after the cut.
     const showRanch=()=>push('ranch_'+ranch.kind,{id:`ranch_${ranch.kind}:${after.turns}`,room:before.room,motion:ranch,duration:ranch.duration});
-    if(ranch?.kind==='wall_vault')showRanch();
+    const beforeBird=ranch && ['wall_vault','yard_ramp','cellar_stairs'].includes(ranch.kind);
+    if(beforeBird)showRanch();
     const exchange=rubyExchange(before,after,command);
     const steel=keyJourney(before,after);
     if(steel){
@@ -156,7 +157,7 @@ export function createNarrativeDirector(initialState={}) {
       if(duration)push('companion_'+companion.kind,{id:`companion:${after.turns}:${companion.kind}`,
         room:companion.room,motion:companion,duration});
     }
-    if(ranch&&ranch.kind!=='wall_vault')showRanch();
+    if(ranch && !beforeBird)showRanch();
     if(orbitMotion)push(orbitMotion.type,{id:`${orbitMotion.type}:${after.turns}`,room:before.room,motion:orbitMotion,duration:orbitMotion.duration});
     if(cliffMotion)push('cliff_passage',{id:`cliff_passage:${after.turns}`,room:before.room,motion:cliffMotion,duration:cliffMotion.duration});
     const gained=flag=>!has(before,flag)&&has(after,flag);
@@ -261,9 +262,10 @@ export function createNarrativeDirector(initialState={}) {
     const ranchHidesPlayer=ranch && !['ranch_lemming_jump','ranch_closet_release','ranch_closet_escape','ranch_paper_roll'].includes(type);
     if(type==='ranch_paper_roll')hiddenKinds.push('screwdriver');
     if(type==='ranch_closet_release')hiddenKinds.push('lemming');
-    if(type==='ranch_wall_vault'&&active.elapsed>=active.motion.cut*active.duration&&queue.some(event=>event.type==='companion_follow'))hiddenKinds.push('companion_bird');
     if(type==='ranch_fall')hiddenKinds.push('binoculars');
     let sceneRoom=ranch?ranchMotionRoom(active.motion,active.elapsed/active.duration):active?.room||state.room||lastRoom;
+    if(['ranch_wall_vault','ranch_yard_ramp','ranch_cellar_stairs'].includes(type) &&
+       sceneRoom===active.motion.to && queue.some(event=>event.type==='companion_follow'))hiddenKinds.push('companion_bird');
     const runaway=type==='pram_runaway'?sampleRunaway(active.elapsed/active.duration,active.start,active.wreck):null;
     if(runaway)sceneRoom=runaway.room;
     if(type==='ferry_crossing' && active.elapsed >= active.duration/2) sceneRoom=active.toRoom;

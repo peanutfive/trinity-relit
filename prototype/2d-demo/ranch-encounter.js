@@ -1,0 +1,93 @@
+// The safest retry is outside the room, before the bird or the snake reacts.
+// Both the live engine and an exported save can be checked without running an event.
+const has=(s,id)=>s.hasFlag?.(id)??s.flags.includes(id);
+const bitten=s=>has(s,'ranch_snake_bitten');
+const gone=s=>has(s,'ranch_snake_gone');
+const inside=s=>s.room==='assembly_room'||s.room==='closet';
+
+export function atEncounterEntrance(s){
+  return s.chapter==='ranch' && !s.dead && !bitten(s) && !gone(s) &&
+    (s.room==='nw_room'||s.room==='se_room'||
+      (s.room==='front_deck' && has(s,'front_deck_right_door_open')));
+}
+
+export function canRewindEncounter(origin,s){
+  if(!origin || !atEncounterEntrance(origin) || s.chapter!=='ranch' ||
+     origin.turns>=s.turns || origin.counters.desert_clock_arrival_turn!==s.counters.desert_clock_arrival_turn)return false;
+  // A bite remains fatal even if the snake later takes its prey or the
+  // traveller flees to one of the adjoining rooms on their last turn.
+  if(bitten(s))return inside(s) || (s.dead && ['front_deck','nw_room','se_room'].includes(s.room));
+  return inside(s) && has(s,'ranch_snake_awake') && !gone(s);
+}
+
+export function encounterClue(s){
+  if(s.chapter!=='ranch')return;
+  if(bitten(s))return '脚踝已经肿了起来。刚才那阵响声，是它扑过来前最后的警告。';
+  if(!inside(s))return;
+  const boxed=s.itemLoc.lemming==='cage' && ['inventory',s.room].includes(s.itemLoc.cage);
+  if(gone(s))return s.room==='closet'?'门外安静了。沿门口的亮光回去。':
+    has(s,'assembly_screwdriver_scored')?'两扇窗都贴着胶带。东边的前门通向平台。':
+    has(s,'assembly_paper_lifted')?'刚才那声轻响，是从桌脚边传来的。':'窗缝全封住了。桌上那张纸，一角微微翘起。';
+  if(s.room==='assembly_room')return '它已经昂起了头，没时间停下来翻找。北墙的壁橱能从里面关上，来时的路还在身后。';
+  if(!has(s,'closet_door_closed'))return '它停在门外。门扇贴着右手边的墙，门把就在手边。';
+  if(s.itemLoc.lemming==='closet')return '抓挠声紧贴着地板，一路移到了门边。门外的响声也跟了过来。';
+  if(boxed)return '门外的响声隔着木板。笼里的旅鼠还在抓挠，爪子就抵在小门的闩上。';
+  return '蛇还在门外。隔着门板听一听，想想什么能让它移开目光。';
+}
+
+export function cageLatchInHand(s,held){
+  return s.room==='closet' && held==='cage' && s.itemLoc.cage==='inventory' &&
+    s.itemLoc.lemming==='cage' && has(s,'closet_door_closed') && !has(s,'cottage_cage_open') && !bitten(s);
+}
+
+export function snakeFeedback(s,held,target){
+  if(target?.kind!=='ranch_snake'||held!=='cage')return;
+  if(s.itemLoc.lemming!=='cage')return '蛇的目光越过鸟笼，盯着你的脚踝。';
+  return has(s,'cottage_cage_open')?'旅鼠缩在笼角，一动不动。':'笼闩扣着。旅鼠怕得直抖。';
+}
+
+// Keep observations, costs and the translated engine log intact. Only
+// combine short consecutive parts of the same scene in Chinese display mode.
+export function encounterPages(lines,s,effects){
+  if(!inside(s))return lines;
+  const out=[];
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i],next=lines[i+1];
+    if(line==='你打开了壁橱门。' && next?.startsWith('响尾蛇就在敞开') && gone(s) &&
+       lines.some(t=>t.startsWith('旅鼠冲出敞开'))){
+      out.push('门一开，地板上的抓挠声就停了。');
+      i++;
+    }else if(line.startsWith('响尾蛇闪电般') && lines.some(t=>t.startsWith('旅鼠冲出敞开'))){
+      out.push('响尾蛇闪电般咬中你的脚踝，缩回了门外。');
+    }else if(line.startsWith('曾使用这间房的人') && lines.some(t=>/^(背后骤然|响尾蛇)/.test(t))){
+      out.push('地板一尘不染，窗缝都贴了胶带。北墙上有扇壁橱门。');
+    }else if(line.startsWith('背后骤然') && next?.startsWith('那声音又来了')){
+      out.push('身后沙沙作响，像一颗小石子在空罐里摇晃。一双黑亮的小眼睛盯住了你。');
+      i++;
+    }else if(line.startsWith('走鹃小跑进屋，忽然') && next?.startsWith('几次险些')){
+      out.push(effects?'屋里太窄，走鹃没能把蛇赶走。':line+next);
+      i++;
+    }else if(s.room==='closet' && line.startsWith('你赶紧避开响尾蛇') && next?.startsWith('这个小壁橱')){
+      out.push('你闪身躲进北墙的壁橱。这里窄得仅够转身，身后的门还敞着。');
+      i++;
+    }else out.push(line);
+  }
+  const pages=[];
+  for(const line of out){
+    const last=pages.at(-1);
+    const sameBeat=last && (
+      (/^毒液起了作用/.test(line) && last.startsWith('旅鼠冲出')) ||
+      (/^旅鼠冲出/.test(line) && last==='你打开了壁橱门。') ||
+      (/^(身后沙沙|屋里太窄)/.test(line) && /^(地板一尘|身后沙沙)/.test(last)) ||
+      (/^响尾蛇就在敞开/.test(line) && last.startsWith('你闪身')) ||
+      (/^旅鼠/.test(line) && /响尾蛇/.test(last)) ||
+      (/^你又疼又惊/.test(line) && last.startsWith('响尾蛇闪电般')) ||
+      (/^四周一片漆黑/.test(line) && last==='你关上了壁橱门。') ||
+      (/^(你听见旅鼠蹿出|旅鼠蹿出)/.test(line) && last==='你打开了鸟笼。') ||
+      (/^黑暗中，有什么/.test(line) && last.includes('旅鼠')) ||
+      (/^\[你得了3分/.test(line) && last.includes('响尾蛇')));
+    if(sameBeat && last.length+line.length<=105)pages[pages.length-1]+=line;
+    else pages.push(line);
+  }
+  return pages;
+}

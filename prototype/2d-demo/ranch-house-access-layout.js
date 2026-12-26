@@ -8,6 +8,7 @@ export const RANCH_HOUSE_ACCESS_LAYOUT = {
       [[29,141],[49,135],[60,154],[42,169],[29,166]],
       [[412,145],[440,146],[447,155],[445,166],[416,168]],
     ],
+    exitPointerPolygons:{w:[[30,102],[47,108],[47,158],[30,171]]},
     exitAnchors:{e:[435,155],w:[39,157]}, exitApproaches:{e:[1,0.12],w:[-1,0.06]},
     hiddenExitDirs:['in','out'], omitSelfExitDirs:['e'],
     sourceArrivals:{
@@ -143,6 +144,12 @@ export const RANCH_HOUSE_ACCESS_LAYOUT = {
       [[407,131],[429,129],[435,144],[435,157],[410,163]],
     ],
     exitAnchors:{n:[228,45],s:[230,270],e:[423,146],w:[52,170]},
+    // Only the dark openings change rooms. Both painted jambs remain inspectable.
+    exitPointerPolygons:{
+      n:[[207,0],[248,0],[248,56],[207,56]],
+      s:[[208,252],[255,252],[255,288],[208,288]],
+      e:[[418,102],[434,88],[435,145],[418,149]],
+    },
     // Keep the bird's touch outline clear of the return path to the bathroom.
     companionExclusion:{left:199,right:256,top:48,bottom:111,rest:[268,103]},
     exitApproaches:{e:[1,-0.09],w:[-1,0.22]},showUnmadeExits:true,hiddenExitDirs:['in','out'],omitSelfExitDirs:['w'],

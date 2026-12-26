@@ -17,7 +17,7 @@ const responses={
   under:bil("You don't see anything unusual under the stove pipes.",'炉管下面没什么异样。'),
   behind:bil("There's nothing behind the stove pipes.",'炉管后面什么也没有。'),
   touch:bil("Fiddling with the stove pipes wouldn't do anything useful.",'摆弄炉管也没什么用。'),
-  fixed:bil('The stove pipes are firmly attached to the wall.','炉管牢牢固定在墙上。'),
+  fixed:bil('The stove pipes are firmly attached to the wall.','墙上的那截炉管固定得很牢，拆不下来。'),
   listen:bil('At the moment, the stove pipes are silent.','此刻，炉管里没有动静。'),
   smell:bil('It smells just like stove pipes.','闻起来就是炉管的气味。'),
   enter:bil("That's impossible.",'那不可能。'),

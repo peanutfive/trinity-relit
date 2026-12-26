@@ -1,6 +1,7 @@
 import { SAVE_VERSION as ENGINE_SAVE_VERSION } from '../js/engine.js';
 import { TIMERS as PROLOGUE_TIMERS,restorePrologueTime } from '../js/data/prologue.js';
 import { TIMERS as PACIFIC_TIMERS } from '../js/data/pacific.js';
+import {canRewindEncounter} from './ranch-encounter.js';
 import {canRewindBank} from './reservoir-return.js';
 import {isletDoorView} from './islet-shadow.js';
 import { SCENES, LOGICAL_SIZE } from './scene-manifest.js';
@@ -166,6 +167,13 @@ export function portalRoute(origin){
 function prepare(input, options) {
   const packet = rawPacket(input);
   const result = prepareRoomSave(packet, options);
+  if(packet.encounterDeparture!=null){
+    const departure=prepareRoomSave(packet.encounterDeparture,options).save;
+    if(packet.bankDeparture!=null || packet.portalDeparture!=null ||
+       !canRewindEncounter(departure.engine.state,result.save.engine.state))
+      fail('ENCOUNTER_DEPARTURE','存档中的组装室入口与这次遭遇不符。');
+    result.save.encounterDeparture=departure;
+  }
   if(packet.bankDeparture!=null){
     const departure=prepareRoomSave(packet.bankDeparture,options).save;
     if(packet.portalDeparture!=null || !canRewindBank(departure.engine.state,result.save.engine.state))
@@ -249,7 +257,7 @@ export function createVisualSaveStore({ storage, scenes = SCENES, isBlocked = wo
       return { ok: true, ...prepared, empty: false, error: null };
     } catch (error) { return { ok: false, save: null, empty: false, error }; }
   }
-  function write(engineOrSave, visual, ferryDeparture, gardenDeparture, portalDeparture, bankDeparture) {
+  function write(engineOrSave, visual, ferryDeparture, gardenDeparture, portalDeparture, bankDeparture, encounterDeparture) {
     try {
       if (typeof storage?.setItem !== 'function') throw unavailable();
       const serialized = typeof engineOrSave?.serialize === 'function' ? engineOrSave.serialize() : engineOrSave;
@@ -257,7 +265,7 @@ export function createVisualSaveStore({ storage, scenes = SCENES, isBlocked = wo
       if (engineSave?.state?.dead === true) return { ok: true, save: null, skipped: true, error: null };
       const prepared = serialized?.engine && visual === undefined
         ? prepare(serialized, options)
-        : prepare({ version: VISUAL_SAVE_VERSION, engine: serialized, visual, ferryDeparture, gardenDeparture, portalDeparture, bankDeparture }, options);
+        : prepare({ version: VISUAL_SAVE_VERSION, engine: serialized, visual, ferryDeparture, gardenDeparture, portalDeparture, bankDeparture, encounterDeparture }, options);
       const text = JSON.stringify(prepared.save);
       storage.setItem(VISUAL_SAVE_KEY, text);
       return { ok: true, ...prepared, skipped: false, error: null };

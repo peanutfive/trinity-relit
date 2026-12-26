@@ -1,3 +1,5 @@
+import {atEncounterEntrance,canRewindEncounter,encounterClue,encounterPages,cageLatchInHand,snakeFeedback} from './ranch-encounter.js';
+import {houseMarkerObstacles,houseClue,housePages,houseExit,openedPassage} from './ranch-house-exploration.js';
 import {birdChoices,gestureChoices} from './ranch-bird-offer.js';
 import {standoffMotion} from './roadrunner-standoff.js';
 import {drawRanchWindow} from './ranch-window-art.js';
@@ -268,7 +270,7 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
     visualOptions:{scale:object.visualOptions.scale,flying:true}},state,time);
   if(object.kind==='cemetery_tomb'){drawCemeteryTomb(ctx,tombArtView(state));return true;}
   if(renderCemeteryItem(ctx,object))return true;
-  return drawCageObject(ctx,object,state,time,preferences.video.effects,propImage)||drawIceItem(ctx,object,state,time)||drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock,preferences.video.effects)||renderStorySprite(ctx,object,state,time);
+  return drawCageObject(ctx,object,state,time,preferences.video.effects,propImage)||drawIceItem(ctx,object,state,time)||drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object,preferences.video.effects?clock:0)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock,preferences.video.effects)||renderStorySprite(ctx,object,state,time);
 });
 const cryptInspection = createCryptInspection($('#crypt-inspection'), input => {
   if (!busy && !paused && !pages.length) command(input);
@@ -307,6 +309,12 @@ let ferryDeparture = null;
 let gardenDeparture = null;
 let portalDeparture = null;
 let bankDeparture = null;
+let encounterDeparture = null;
+function localRetryLabel(){
+  if(encounterDeparture)return '回到遭遇前';
+  if(bankDeparture)return bankRetryLabel(bankDeparture.engine.state);
+  return '回到穿门前';
+}
 let waterNote = null;
 
 let engine;
@@ -471,6 +479,8 @@ function reset() {
   gardenDeparture = null;
   portalDeparture = null;
   bankDeparture = null;
+  encounterDeparture = null;
+  lastCommand = null;
   waterNote = null;
   climbArrivalText = null;
   lastArrival = null;
@@ -512,13 +522,20 @@ function hasLocalWatchControls(state) {
   return state.chapter==='desert' || state.chapter==='ranch' || Boolean(pacificWatchView(state));
 }
 
+// Render can run between HUD updates. It must not put a location label
+// back over the corner of a paper, an inspection or a lens close-up.
+function hideLocation(lensOpen){
+  return atGardenThreshold() || lensOpen || (pages.length>0 &&
+    (Boolean(desertFlare||headlights)||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
+}
+
 function updateHud() {
   if (applyingCommand) return;
   if(responseUntil && clock>=responseUntil)clearResponse();
   const reading = pages.length > 0;
   const frame=director.getState();
   const lensOpen=['ranch_focus','bird_optics'].includes(frame.currentEvent);
-  $('.location').hidden = lensOpen || (reading && (Boolean(desertFlare||headlights)||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
+  $('.location').hidden = hideLocation(lensOpen);
   const hintOpen = !$('#quest').hidden;
   $('.game-shell').classList.toggle('is-reading', reading);
   $('.game-shell').classList.toggle('is-title', !started);
@@ -537,8 +554,8 @@ function updateHud() {
   $('#return-to-garden').hidden = !(started && gardenDeparture && engine.state.room!=='lancaster_walk');
   $('#return-to-garden').disabled = busy;
   const retry=$('#return-to-portal');
-  retry.hidden=!(started && (portalDeparture||bankDeparture));
-  const retryLabel=bankDeparture?bankRetryLabel(bankDeparture.engine.state):'回到穿门前';
+  retry.hidden=!(started && (portalDeparture||bankDeparture||encounterDeparture));
+  const retryLabel=localRetryLabel();
   if(retry.textContent!==retryLabel)retry.textContent=retryLabel;
   $('#return-to-portal').disabled = busy;
   $('#return-to-ferry-shore').hidden = !(started && ferryDeparture && engine.state.room==='islet'
@@ -570,11 +587,12 @@ function updateHud() {
   const putDown=$('#put-down');
   putDown.hidden=!canSetDown();
   if(!putDown.hidden)putDown.textContent=matchMedia('(pointer: coarse)').matches||Object.values(preferences.bindings).includes('g')?'放下':'G · 放下';
-  const selfHint=canDonShroud(engine.state,heldItem)?'披上裹尸布':heldItem==='lantern'?'拨动灯的开关':heldItem==='umbrella' && ['lancaster_walk','lancaster_gate'].includes(engine.state.room)?'撑开雨伞':'近看手中物品';
+  const latch=cageLatchInHand(engine.state,heldItem);
+  const selfHint=latch?'拨开笼闩':canDonShroud(engine.state,heldItem)?'披上裹尸布':heldItem==='lantern'?'拨动灯的开关':heldItem==='umbrella' && ['lancaster_walk','lancaster_gate'].includes(engine.state.room)?'撑开雨伞':'近看手中物品';
   $('#held-item').title=selfHint;
   $('#held-item').setAttribute('aria-label',selfHint);
   $('#clear-hand').title=Object.values(preferences.bindings).includes('x')?'收起':'收起 · X';
-  $('#held-item').textContent = heldItem ? equippedLabel+' · '+ITEMS[heldItem].cn : '';
+  $('#held-item').textContent = latch&&navigator.maxTouchPoints>0?'鸟笼 · 拨开笼闩':heldItem ? equippedLabel+' · '+ITEMS[heldItem].cn : '';
 }
 
 function paginate(text) {
@@ -625,7 +643,11 @@ function show(text, actions = [],inspection=null) {
   dialogSource = text;
   dialogActions = actions;
   pages = paginate(text);
-  if(language==='cn')pages=reservoirPages(pages,engine.state.room,lastCommand,preferences.video.effects);
+  if(language==='cn' && engine.state.chapter==='ranch'){
+    pages=reservoirPages(pages,engine.state.room,lastCommand,preferences.video.effects);
+    pages=housePages(pages,engine.state,preferences.video.effects);
+    pages=encounterPages(pages,engine.state,preferences.video.effects);
+  }
   // A pocket rustle can otherwise separate the close-up from its action.
   if(engine.state.room==='cliff_edge' && language!=='both' &&
      ['take lemmings','take lemming','put lemming in cage','close cage'].includes(lastCommand)){
@@ -819,12 +841,14 @@ function toggleQuest() {
     const s=engine.state;
     const shore=s.room==='the_river' && !aboard();
     $('#quest').classList.toggle('at-landing',shore);
-    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||ferryClue(s,observedObjects,Boolean(ferryDeparture))||towerClue(s)||ranchClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
+    const touch=matchMedia('(pointer: coarse)').matches;
+    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||ferryClue(s,observedObjects,Boolean(ferryDeparture))||towerClue(s)||encounterClue(s)||houseClue(s,observedObjects,touch)||ranchClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
     $('#objective').textContent=clue||chapterObjective(s.chapter);
+    if(encounterDeparture)$('#objective').textContent+=' 探索进度里可以回到遭遇前。';
     if(bankDeparture && ['reservoir','underwater','edge_reservoir','south_reservoir'].includes(s.room))
       $('#objective').textContent+=' 探索进度里可以'+bankRetryLabel(bankDeparture.engine.state)+'。';
     const key=id=>keyLabel(preferences.bindings[id]);
-    const touch=matchMedia('(pointer: coarse)').matches,trail=trailControl(s.room,touch);
+    const trail=trailControl(s.room,touch);
     $('.quest-note').textContent=touch
       ? (shore?'菜单里可以打开背包，也可以等候片刻。':trail?'点路面行走，'+trail+'。双指轻触打开菜单。':'点路面行走，点物件靠近。可从菜单打开背包。')
       : [key('interact')+' 互动',key('inventory')+' 背包',key('look')+' 环顾',
@@ -913,7 +937,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   const boardingPram = before.room==='lancaster_walk' && input==='enter pram' && !engine.state.hasFlag('in_pram');
   const crossingPortal=(input==='in'||input==='enter white door'||input==='enter door') && portalRoute(before);
   const atBank=['edge_reservoir','south_reservoir','under_windmill'].includes(before.room);
-  const departure = boarding || boardingPram || crossingPortal || atBank
+  const atEncounter=atEncounterEntrance(before);
+  const departure = boarding || boardingPram || crossingPortal || atBank || atEncounter
     ? {version:VISUAL_SAVE_VERSION,engine:engine.serialize(),visual:visualSavePosition()} : null;
   const timerCallback = engine.state.timer?.perTurn;
   const inspectCorner=before.room==='bedroom' && ['examine corner','search corner','look in corner'].includes(input);
@@ -1043,6 +1068,9 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(bankDeparture && !canRewindBank(bankDeparture.engine.state,destination))bankDeparture=null;
     if(atBank && !bankDeparture && bankEntry(before.room,destination.room) && canRewindBank(before,destination))
       bankDeparture=departure;
+    if(encounterDeparture && !canRewindEncounter(encounterDeparture.engine.state,destination))encounterDeparture=null;
+    if(atEncounter && destination.room==='assembly_room' && canRewindEncounter(before,destination))
+      encounterDeparture=departure;
     waterNote=waterLoss(before,destination);
     if(crossingPortal && destination.room===crossingPortal.arrival && destination.hasFlag(crossingPortal.flag))
       portalDeparture=departure;
@@ -1142,9 +1170,11 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         companion=clearBirdSightline(destination,navigationScene(),player,objects());
       if(moved&&destination.room==='assembly_room')
         companion=standoffMotion(before,destination,navigationScene());
+      // The bird leaves sight to enter the standoff. Its ordinary arrival
+      // would return null here and erase the whole encounter.
       if(priorBird.visible!==currentBird.visible || priorBird.birdRoom!==currentBird.birdRoom ||
           priorBird.joined!==currentBird.joined || priorBird.alreadyCrossed!==currentBird.alreadyCrossed)
-        companion=recordCompanionArrival(before,destination,navigationScene(),player,moved?lastArrival?.entrance:null,objects());
+        companion??=recordCompanionArrival(before,destination,navigationScene(),player,moved?lastArrival?.entrance:null,objects());
       if(input==='look at roadrunner through binoculars' && currentBird.visible && destination.hasFlag('binoculars_focused_on_roadrunner')
         && (destination.carrying('binoculars') || destination.wearing('binoculars')) && destination.turns>before.turns)
         companion={kind:'optics'};
@@ -1167,7 +1197,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     updateLabels();
     const conclusion=riverEndingResult(before,destination);
     if(conclusion){
-      ending.prepare(conclusion,{language,binding:keyLabel(preferences.bindings.interact),canRestore:Boolean(saveStore.read().save),canRetry:Boolean(portalDeparture||bankDeparture),retryLabel:bankDeparture&&bankRetryLabel(bankDeparture.engine.state)});
+      ending.prepare(conclusion,{language,binding:keyLabel(preferences.bindings.interact),canRestore:Boolean(saveStore.read().save),canRetry:Boolean(portalDeparture||bankDeparture||encounterDeparture),retryLabel:localRetryLabel()});
       warmRiverEndingArt();
       output=riverEndingLead(output,conclusion);
     }
@@ -1202,7 +1232,16 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       const doorDetail=ranchDoorDetailNoun(destination,input);
       if(doorDetail)focusedItem=doorDetail;
       for(const choice of ranchDoorObservationChoices(destination,input)){
-        actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
+        actions.push({id:choice.id,label:choice.label,run:()=>{
+          if(choice.id!=='room-push-door')return command(choice.command);
+          // Inspecting the top panel can leave us a step away from the handle.
+          const handle=objects().find(o=>o.kind==='ranch_outside_door' && o.actions[0].command===choice.command);
+          if(!handle)return;
+          closeDialog();
+          if(withinReach(player,handle))return interactWith(handle);
+          walkPath=findPath(navigationScene(),player,handle);
+          walkTarget=walkPath.length?handle:null;
+        }});
       }
       if(destination.room==='bathroom' && /^put .+ in sink$/.test(input) && heldItem && destination.inPocket(heldItem)){
         const noun=ITEMS[heldItem].aliases[0];
@@ -1352,7 +1391,7 @@ function persistProgress({force=false}={}) {
   if (!started || engine.state.dead || (busy&&!force)) return {ok:false,skipped:true};
   // The bite gives one final turn. Keep the most recent playable position for Continue.
   if (engine.state.chapter==='ranch' && closetView(engine.state).snake==='bitten')return {ok:false,skipped:true};
-  const result = saveStore.write(engine,visualSavePosition(),ferryDeparture,gardenDeparture,portalDeparture,bankDeparture);
+  const result = saveStore.write(engine,visualSavePosition(),ferryDeparture,gardenDeparture,portalDeparture,bankDeparture,encounterDeparture);
   if (!result.ok && !result.skipped) $('#save-message').textContent = '进度未能保存：' + result.error.message;
   return result;
 }
@@ -1406,6 +1445,8 @@ async function restoreProgress(input) {
     gardenDeparture=restored.save.gardenDeparture || null;
     portalDeparture=restored.save.portalDeparture || null;
     bankDeparture=restored.save.bankDeparture || null;
+    encounterDeparture=restored.save.encounterDeparture || null;
+    lastCommand=null;
     waterNote=null;
     climbArrivalText=null;
     boatSelection='oarsman';
@@ -1509,7 +1550,12 @@ function nearby() {
   if(giantFilmView(engine.state).inDish)return targets.find(object=>object.kind==='completion_dish');
   if(aboard()) return targets.find(object=>object.id==='the_river:'+boatSelection);
   const skink=targets.find(object=>object.kind==='skink_feet' || (object.kind==='skink_hand' && !heldItem));
-  const near=skink || nearbyTarget(targets.filter(object=>!object.actorRelative),player) || targets.find(object=>object.actorRelative);
+  if(engine.state.room==='assembly_room' && !heldItem && lastCommand==='look under paper'){
+    const tool=targets.find(o=>o.id==='ranch:item:screwdriver');
+    if(tool && withinReach(player,tool))return tool;
+  }
+  const onward=!heldItem && openedPassage(engine.state.room,targets,player,lastCommand);
+  const near=skink || onward || nearbyTarget(targets.filter(object=>!object.actorRelative),player) || targets.find(object=>object.actorRelative);
   if(!near && engine.state.room==='cliff_edge'){
     const herd=herdTarget(preferences.video.effects?clock:0,player,0,true);
     if(herd && withinReach(player,herd))return herd;
@@ -1538,6 +1584,11 @@ function interact() {
   if(decision.type==='self'){
     if(heldItem==='paper_bird' && (engine.state.room==='round_pond'||decision.command==='open paper bird'))focusedItem=heldItem;
     if(decision.command)command(decision.command);else useHeldItem();
+    return;
+  }
+  if(decision.target.followThrough){
+    const exit=exits().find(e=>e.dir===decision.command);
+    if(houseExit(engine.state.room,exit))walkToRoad(exit,player);
     return;
   }
   interactWith(decision.target);
@@ -1569,7 +1620,7 @@ function interactWith(object) {
       gardenFocus=object.id;
       animateAction('inspect');
       $('#hand-status').textContent=gardenFeedback(heldItem,object,engine.state);
-    }else $('#hand-status').textContent=wabeFeedback(engine.state,heldItem,object)||crossingFeedback(engine.state,heldItem,object)||fissureFeedback(engine.state,heldItem,object)||'没有反应。';
+    }else $('#hand-status').textContent=snakeFeedback(engine.state,heldItem,object)||wabeFeedback(engine.state,heldItem,object)||crossingFeedback(engine.state,heldItem,object)||fissureFeedback(engine.state,heldItem,object)||'没有反应。';
     responseUntil=clock+3;
     return;
   }
@@ -1637,6 +1688,7 @@ function interactWith(object) {
 }
 
 function useHeldItem() {
+  if(cageLatchInHand(engine.state,heldItem))return command('open cage');
   const paper=heldItem==='paper_bird';
   const unfold=paper&&canUnfoldInJapan(engine.state);
   const detail=paper&&(unfold||engine.state.room!=='playground');
@@ -1880,6 +1932,10 @@ function bodyObstacles(){return objects().filter(o=>['woman','umbrella_woman','b
 function navigationScene(){
   const scene=activeSceneLayout(engine.state.room,engine.state);
   const bodies=bodyObstacles();
+  if(engine.state.room==='assembly_room' && closetView(engine.state).snake==='warning'){
+    const [x,y]=scene.snakeAt;
+    bodies.push({x:x-13,y:y-8,w:26,h:15});
+  }
   if(engine.state.room==='crater' && craterMetalView(engine.state).embedded)bodies.push({x:278,y:215,w:17,h:8});
   bodies.push(...closedCottageBodies(engine.state.room,engine.state));
   if(engine.state.room==='barrow')bodies.push(...barrowObstacles(engine.state));
@@ -1967,8 +2023,9 @@ function gardenBeat(story=director.getState()){
 }
 function waitForArrivalBeat(){
   if(gardenBeat())return true;
-  const event=director.getState().currentEvent;
-  if(['companion_steel','companion_standoff','ranch_closet_release','ranch_closet_escape','ranch_paper_roll','ranch_ladder','ranch_fall'].includes(event))return true;
+  const {currentEvent:event,queued}=director.getState();
+  if(queued.some(type=>type==='ranch_cellar_stairs'||type==='ranch_yard_ramp'))return true;
+  if(['companion_steel','companion_standoff','ranch_closet_release','ranch_closet_escape','ranch_paper_roll','ranch_ladder','ranch_fall','ranch_yard_ramp','ranch_cellar_stairs'].includes(event))return true;
   return event==='companion_exchange' || event==='ranch_stairs' || event==='ranch_swim' || event==='ranch_plunge' || event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
 }
 
@@ -2084,8 +2141,8 @@ function playerSceneScale(room,y){
 }
 
 function followsRoad(exit){
-  return (['prologue','tundra'].includes(engine.state.chapter) || isRanchTrail(engine.state.room,exit)) &&
-    facesRoad(player,exit);
+  return (['prologue','tundra'].includes(engine.state.chapter) || isRanchTrail(engine.state.room,exit) ||
+    houseExit(engine.state.room,exit)) && facesRoad(player,exit);
 }
 
 function visibleRouteMarker() {
@@ -2143,6 +2200,7 @@ function visibleRouteMarker() {
     const bird=objects().find(o=>o.kind==='companion_bird');
     if(bird)obstacles.push({left:bird.x-15,right:bird.x+15,top:bird.y-20,bottom:bird.y+4});
   }
+  if(engine.state.chapter==='ranch')obstacles.push(...houseMarkerObstacles(engine.state.room,objects()));
   // Tapping a route label commits a trip. Keep the skyline available for
   // inspection even when the player is standing at a neighbouring exit.
   const views=scenes[engine.state.room].lookouts;
@@ -2185,7 +2243,7 @@ function render() {
   }
   const story = director.getState(engine.state);
   const threshold=atGardenThreshold();
-  $('.location').hidden=threshold;
+  $('.location').hidden=hideLocation(['ranch_focus','bird_optics'].includes(story.currentEvent));
   if(threshold){
     drawGardenDoorWash(ctx,1);
     return;
@@ -2341,7 +2399,7 @@ function render() {
     }
   }
   if(renderRoom==='ice_cavern')drawCeilingIce(ctx,renderState,preferences.video.effects?clock:0);
-  if(renderRoom==='closet')drawClosetThreshold(ctx,renderState,scenes[renderRoom],player);
+  if(renderRoom==='closet')drawClosetThreshold(ctx,renderState,scenes[renderRoom],player,preferences.video.effects?clock:0);
   drawUndergroundAtmosphere(ctx,renderRoom,renderState,player,preferences.video.effects?clock:0,renderObjects);
   const inPram=engine.state.hasFlag('in_pram');
   const falling=pipeDrop&&renderRoom==='kitchen'&&!crossing&&pages.length&&preferences.video.effects&&
@@ -2752,7 +2810,7 @@ function walkToRoad(exit,point,running=false){
   walkTarget=null;
   walkExit=walkPath.length?exit.dir:null;
   runToExit=Boolean(walkExit && running && runnableExit(exit));
-  if(!walkExit && (['prologue','wabe','tundra'].includes(engine.state.chapter) || isRanchTrail(engine.state.room,exit)) && exitDistance(exit,player)<exit.radius)
+  if(!walkExit && (['prologue','wabe','tundra'].includes(engine.state.chapter) || isRanchTrail(engine.state.room,exit) || houseExit(engine.state.room,exit)) && exitDistance(exit,player)<exit.radius)
     transition(exit,running);
 }
 
@@ -3133,8 +3191,9 @@ $('#arbor-dark-routes').onclick = event => {
 $('#continue-save').onclick = loadSavedProgress;
 $('#load-save').onclick = loadSavedProgress;
 function retryPortal(){
-  if(bankDeparture && !busy){
-    if(window.confirm(bankRetryLabel(bankDeparture.engine.state)+'？此后的探索进度将被替换。'))restoreProgress(bankDeparture);
+  const retry=encounterDeparture||bankDeparture;
+  if(retry && !busy){
+    if(window.confirm(localRetryLabel()+'？此后的探索进度将被替换。'))restoreProgress(retry);
     return;
   }
   if(portalDeparture&&!busy&&window.confirm('回到穿过白门之前？穿门后的进度将被替换。'))

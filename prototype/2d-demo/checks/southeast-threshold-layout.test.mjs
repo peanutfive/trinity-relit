@@ -37,10 +37,12 @@ for(const face of faces){
     assert.equal(ranchDoorDetailNoun(s,cmd),face.noun);
     const expected=['look through '+face.noun,'listen to '+face.noun];
     if(face.room==='se_room')expected.push('knock on front door');
-    assert.deepEqual(ranchDoorObservationChoices(s,cmd).map(a=>a.command),expected);
     const centers=[];
     for(const open of [false,true]){
       if(open)s.setFlag(leafFlag);
+      const choices=ranchDoorObservationChoices(s,cmd);
+      assert.deepEqual(choices.map(a=>a.command),open?expected:['open '+face.noun,...expected]);
+      assert.equal(choices.some(a=>a.id==='room-push-door'),!open);
       const bare=getHotspots(s),held=getHotspots(s,{heldItem:'binoculars'}),point=open?face.open:face.closed;
       const spot=pick(bare,point),optic=pick(held,point);
       assert.equal(spot.actions[0].command,cmd);
