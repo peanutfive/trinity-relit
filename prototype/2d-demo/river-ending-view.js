@@ -60,6 +60,7 @@ export function createRiverEndingView(host,{onRestore,onRestart,onQuit,onPortal}
     prepare(data,options){
       close();result=data;language=options.language;binding=options.binding;restore.disabled=!options.canRestore;
       canRetry=Boolean(options.canRetry);
+      portal.textContent=options.retryLabel||'回到穿门前';
     },
     advance,close,
     tick(dt){if(index>=0 && !menu())elapsed+=dt;},

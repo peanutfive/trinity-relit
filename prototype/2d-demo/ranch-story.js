@@ -170,7 +170,7 @@ const dropInWater = [
   },
 ];
 
-const climbUp = 'The ladder squeaks and complains as you ascend.\n\n你沿梯向上爬，梯子吱呀作响。';
+const climbUp = 'The ladder squeaks and complains as you ascend.\n\n你扶着摇晃的梯子爬了上去。';
 const climbDown = 'The ladder groans under your weight.\n\n梯子在你的重量下发出呻吟。';
 const shore = { to: 'edge_reservoir', text: 'You climb out of the reservoir.\n\n你爬出了蓄水池。' };
 const surface = {
@@ -240,6 +240,7 @@ function roomWithDoors(roomId, passages, observations=[], roomNote='', describe=
     ...room,
     desc(s) {
       let text = describe(s);
+      if(roomId==='nw_ranch')text=text.replace('通向破败的牧场屋内','通往破败牧场屋的后院');
       for (const [door] of passages) {
         if (s.hasFlag(door.flag)) {
           text = text.replace('a closed '+door.name, 'an open '+door.name)
@@ -573,7 +574,9 @@ export const RANCH_STORY_ROOMS = {
   windmill: {
     ...RANCH.windmill,
     desc(s) {
-      const base = RANCH.windmill.desc(s);
+      const base = RANCH.windmill.desc(s).replace(
+        '你站在风车顶部附近的一处方形平台。脚下腐朽的木板在你站立时发出不祥的吱呀声。\n\n一道摇晃的梯子通向下方。',
+        '风车顶端的方形木台已经朽了。梯子从台边垂向地面。');
       if (windmillBinocularsLocation(s) !== 'windmill') return base;
       return base + "\n\nSomebody has left a nice pair of binoculars at the landing's edge.\n\n有人把一副不错的双筒望远镜留在了木台边缘。";
     },

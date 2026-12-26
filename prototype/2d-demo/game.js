@@ -182,6 +182,8 @@ import { isRepeatedItemDescription } from './text-output.js';
 import { isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryExit, nearestExitPoint, exitDistance, pointInPolygon } from './world.js';
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
 import { approachBoxes, placeRouteMarker } from './route-marker.js';
+import {bankEntry,bankRetryLabel,canRewindBank,waterLoss} from './reservoir-return.js';
+import {canRestCage,isRanchTrail,ranchClue,reservoirPages,trailControl,trailTime} from './ranch-exploration.js';
 import { canRunRanchDirection, runningHeading } from './ranch-running.js';
 import { heldRouteGesture } from './ranch-run-controls.js';
 import { DEFAULT_BINDINGS, loadPreferences, savePreferences, keyLabel } from './settings.js';
@@ -304,6 +306,8 @@ const ending=createRiverEndingView($('#river-ending'),{
 let ferryDeparture = null;
 let gardenDeparture = null;
 let portalDeparture = null;
+let bankDeparture = null;
+let waterNote = null;
 
 let engine;
 let director = createNarrativeDirector();
@@ -466,6 +470,8 @@ function reset() {
   ferryDeparture = null;
   gardenDeparture = null;
   portalDeparture = null;
+  bankDeparture = null;
+  waterNote = null;
   climbArrivalText = null;
   lastArrival = null;
   portrait = null;
@@ -530,7 +536,10 @@ function updateHud() {
   }
   $('#return-to-garden').hidden = !(started && gardenDeparture && engine.state.room!=='lancaster_walk');
   $('#return-to-garden').disabled = busy;
-  $('#return-to-portal').hidden = !(started && portalDeparture);
+  const retry=$('#return-to-portal');
+  retry.hidden=!(started && (portalDeparture||bankDeparture));
+  const retryLabel=bankDeparture?bankRetryLabel(bankDeparture.engine.state):'回到穿门前';
+  if(retry.textContent!==retryLabel)retry.textContent=retryLabel;
   $('#return-to-portal').disabled = busy;
   $('#return-to-ferry-shore').hidden = !(started && ferryDeparture && engine.state.room==='islet'
     && observedObjects.has('islet:gate') && !isletDoorView(engine.state).open);
@@ -616,6 +625,7 @@ function show(text, actions = [],inspection=null) {
   dialogSource = text;
   dialogActions = actions;
   pages = paginate(text);
+  if(language==='cn')pages=reservoirPages(pages,engine.state.room,lastCommand,preferences.video.effects);
   // A pocket rustle can otherwise separate the close-up from its action.
   if(engine.state.room==='cliff_edge' && language!=='both' &&
      ['take lemmings','take lemming','put lemming in cage','close cage'].includes(lastCommand)){
@@ -681,6 +691,14 @@ function paintDialog() {
   $('#text').textContent = pages[pageIndex];
   $('#choices').replaceChildren();
   const last = pageIndex === pages.length - 1;
+  if(last && engine.state.room==='reservoir' && waterNote){
+    const note=document.createElement('span');
+    note.className='sunk-items';
+    const {sunk,drowned}=waterNote;
+    const missing=sunk.map(id=>ITEMS[id]?.cn||'随身物品').join('、');
+    note.textContent=[missing&&'沉入水底 · '+missing,drowned&&'笼里的旅鼠淹死了。'].filter(Boolean).join('　');
+    $('#text').append(note);
+  }
   const stayLabel=engine.shedQuestion?'留在棚后':'先不下去';
   const detail=fissureScene(engine.state,lastCommand,pages[pageIndex],tunnelMoment?.kind);
   fissureMoment=detail?{mode:detail,start:clock}:null;
@@ -801,13 +819,16 @@ function toggleQuest() {
     const s=engine.state;
     const shore=s.room==='the_river' && !aboard();
     $('#quest').classList.toggle('at-landing',shore);
-    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||ferryClue(s,observedObjects,Boolean(ferryDeparture))||towerClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
+    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||ferryClue(s,observedObjects,Boolean(ferryDeparture))||towerClue(s)||ranchClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
     $('#objective').textContent=clue||chapterObjective(s.chapter);
+    if(bankDeparture && ['reservoir','underwater','edge_reservoir','south_reservoir'].includes(s.room))
+      $('#objective').textContent+=' 探索进度里可以'+bankRetryLabel(bankDeparture.engine.state)+'。';
     const key=id=>keyLabel(preferences.bindings[id]);
-    $('.quest-note').textContent=matchMedia('(pointer: coarse)').matches
-      ? (shore?'菜单里可以打开背包，也可以等候片刻。':'点路面行走，点物件靠近。可从菜单打开背包。')
+    const touch=matchMedia('(pointer: coarse)').matches,trail=trailControl(s.room,touch);
+    $('.quest-note').textContent=touch
+      ? (shore?'菜单里可以打开背包，也可以等候片刻。':trail?'点路面行走，'+trail+'。双指轻触打开菜单。':'点路面行走，点物件靠近。可从菜单打开背包。')
       : [key('interact')+' 互动',key('inventory')+' 背包',key('look')+' 环顾',
-         ...(shore?[key('wait')+' 等候']:[]),...(canSelectNearby(s)?['Tab 切换目标']:[]),key('hint')+' 收起'].join(' · ');
+         ...(trail?[trail]:[]),...(shore?[key('wait')+' 等候']:[]),...(canSelectNearby(s)?['Tab 切换目标']:[]),key('hint')+' 收起'].join(' · ');
     $('#quest').hidden = false;
   }
   stopMovement();
@@ -891,7 +912,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     && (input==='enter dory' || input==='in');
   const boardingPram = before.room==='lancaster_walk' && input==='enter pram' && !engine.state.hasFlag('in_pram');
   const crossingPortal=(input==='in'||input==='enter white door'||input==='enter door') && portalRoute(before);
-  const departure = boarding || boardingPram || crossingPortal
+  const atBank=['edge_reservoir','south_reservoir','under_windmill'].includes(before.room);
+  const departure = boarding || boardingPram || crossingPortal || atBank
     ? {version:VISUAL_SAVE_VERSION,engine:engine.serialize(),visual:visualSavePosition()} : null;
   const timerCallback = engine.state.timer?.perTurn;
   const inspectCorner=before.room==='bedroom' && ['examine corner','search corner','look in corner'].includes(input);
@@ -1018,6 +1040,10 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       previousScene = before;
       beginBarrowArrival(destination,before.room);
     }
+    if(bankDeparture && !canRewindBank(bankDeparture.engine.state,destination))bankDeparture=null;
+    if(atBank && !bankDeparture && bankEntry(before.room,destination.room) && canRewindBank(before,destination))
+      bankDeparture=departure;
+    waterNote=waterLoss(before,destination);
     if(crossingPortal && destination.room===crossingPortal.arrival && destination.hasFlag(crossingPortal.flag))
       portalDeparture=departure;
     if(portalDeparture && portalRoute(portalDeparture.engine.state)?.chapter!==destination.chapter)portalDeparture=null;
@@ -1141,7 +1167,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     updateLabels();
     const conclusion=riverEndingResult(before,destination);
     if(conclusion){
-      ending.prepare(conclusion,{language,binding:keyLabel(preferences.bindings.interact),canRestore:Boolean(saveStore.read().save),canRetry:Boolean(portalDeparture)});
+      ending.prepare(conclusion,{language,binding:keyLabel(preferences.bindings.interact),canRestore:Boolean(saveStore.read().save),canRetry:Boolean(portalDeparture||bankDeparture),retryLabel:bankDeparture&&bankRetryLabel(bankDeparture.engine.state)});
       warmRiverEndingArt();
       output=riverEndingLead(output,conclusion);
     }
@@ -1326,7 +1352,7 @@ function persistProgress({force=false}={}) {
   if (!started || engine.state.dead || (busy&&!force)) return {ok:false,skipped:true};
   // The bite gives one final turn. Keep the most recent playable position for Continue.
   if (engine.state.chapter==='ranch' && closetView(engine.state).snake==='bitten')return {ok:false,skipped:true};
-  const result = saveStore.write(engine,visualSavePosition(),ferryDeparture,gardenDeparture,portalDeparture);
+  const result = saveStore.write(engine,visualSavePosition(),ferryDeparture,gardenDeparture,portalDeparture,bankDeparture);
   if (!result.ok && !result.skipped) $('#save-message').textContent = '进度未能保存：' + result.error.message;
   return result;
 }
@@ -1379,6 +1405,8 @@ async function restoreProgress(input) {
     ferryDeparture=restored.save.ferryDeparture || null;
     gardenDeparture=restored.save.gardenDeparture || null;
     portalDeparture=restored.save.portalDeparture || null;
+    bankDeparture=restored.save.bankDeparture || null;
+    waterNote=null;
     climbArrivalText=null;
     boatSelection='oarsman';
     previousScene=null;
@@ -1501,9 +1529,9 @@ function interact() {
   const object = nearby();
   const decision=keyboardInteraction(engine.state,object,{heldItem,observed:observedObjects});
   if(!decision){
-    if(['prologue','tundra'].includes(engine.state.chapter) && !heldItem && !exitLock){
+    if(!heldItem && !exitLock){
       const exit=visibleRouteMarker()?.exit;
-      if(facesRoad(player,exit))walkToRoad(exit,player);
+      if(followsRoad(exit))walkToRoad(exit,player,keys.has('Shift'));
     }
     return;
   }
@@ -1639,6 +1667,7 @@ function cageControls(state,inventoryPanel=false){
 
 function canSetDown(){
   const s=engine.state;
+  if(canRestCage(s,heldItem))return true;
   return s.chapter==='underground' && !darkTunnel(s) && !!heldItem && heldItem!=='skink' &&
     s.carrying(heldItem) && !ITEMS[heldItem]?.fixed;
 }
@@ -1939,7 +1968,7 @@ function gardenBeat(story=director.getState()){
 function waitForArrivalBeat(){
   if(gardenBeat())return true;
   const event=director.getState().currentEvent;
-  if(['companion_steel','companion_standoff','ranch_closet_release','ranch_closet_escape','ranch_paper_roll'].includes(event))return true;
+  if(['companion_steel','companion_standoff','ranch_closet_release','ranch_closet_escape','ranch_paper_roll','ranch_ladder','ranch_fall'].includes(event))return true;
   return event==='companion_exchange' || event==='ranch_stairs' || event==='ranch_swim' || event==='ranch_plunge' || event==='ranch_wall_vault' || event==='tower_climb' || event==='companion_door' || event==='companion_drop' || event==='bird_optics';
 }
 
@@ -1991,7 +2020,8 @@ function update(dt) {
     else if(walkTarget){const target=pendingObject();walkTarget=null;if(target&&withinReach(player,target))interactWith(target);}
     else if(walkExit){
       const exit=exits().find(candidate=>candidate.dir===walkExit);walkExit=null;
-      const running=runToExit;runToExit=false;
+      const running=runToExit || (keys.has('Shift') && isRanchTrail(engine.state.room,exit));
+      runToExit=false;
       if(exit&&exitDistance(exit,player)<exit.radius){transition(exit,running);return;}
     }
   }
@@ -2053,6 +2083,11 @@ function playerSceneScale(room,y){
   return perspective.backScale+depth*(perspective.frontScale-perspective.backScale);
 }
 
+function followsRoad(exit){
+  return (['prologue','tundra'].includes(engine.state.chapter) || isRanchTrail(engine.state.room,exit)) &&
+    facesRoad(player,exit);
+}
+
 function visibleRouteMarker() {
   if (reviewRoutes || !canMovePlayer() || darkArbor() || darkTunnel(engine.state)) return null;
   const routes = exits();
@@ -2082,11 +2117,13 @@ function visibleRouteMarker() {
     n: Math.max(27, route.y - 10), s: Math.min(268, route.y - 7) }[dir] ?? route.y - 10);
   const screenDir=scenes[engine.state.room].northAtBottom?({n:'s',s:'n',e:'w',w:'e'}[dir]||dir):dir;
   const touchRun = !exit?.locked && (navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches) && runnableExit(exit);
-  const follow=['prologue','tundra'].includes(engine.state.chapter) && !heldItem && !exitLock && facesRoad(player,exit)
+  const follow=!heldItem && !exitLock && followsRoad(exit)
     && !matchMedia('(pointer: coarse)').matches && !nearby();
+  const time=trailTime(engine.state,exit,keys.has('Shift') || runToExit);
+  const extra=touchRun?' · 长按赶路':time && followsRoad(exit)?' · '+time:'';
   const prefix=follow ? keyLabel(preferences.bindings.interact)+' · ' : '';
   const caption=exit?.paintedDir ? exit.label.replace(/^[东西南北]+ · /,'') : exit?.label;
-  const text = engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? prefix+`${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${caption}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${touchRun?' · 长按赶路':''}` : '前方场景制作中';
+  const text = engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? prefix+`${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${caption}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${extra}` : '前方场景制作中';
   ctx.save();
   ctx.font = '8px serif';
   const width = ctx.measureText(text).width + 14, height = 14;
@@ -2409,7 +2446,7 @@ function render() {
       }
       const costumeAtlas=renderState.itemLoc.shroud==='worn'?cemeteryShroudAtlas():null;
       if(renderRoom==='reservoir'||renderRoom==='underwater'){
-        drawSwimmer(ctx,renderRoom,player,time,motion.moving,costumeAtlas);
+        drawSwimmer(ctx,renderRoom,player,time,motion.moving,costumeAtlas,renderState.counters?.reservoir_breath);
       }else if(renderState.chapter==='orbit'){
         const orbit=orbitView(renderState);
         renderOrbitPlayer(ctx,orbitalPose(contactProgress),time,{enclosed:!orbit.modern || orbit.frozen});
@@ -2715,7 +2752,7 @@ function walkToRoad(exit,point,running=false){
   walkTarget=null;
   walkExit=walkPath.length?exit.dir:null;
   runToExit=Boolean(walkExit && running && runnableExit(exit));
-  if(!walkExit && ['prologue','wabe','tundra'].includes(engine.state.chapter) && exitDistance(exit,player)<exit.radius)
+  if(!walkExit && (['prologue','wabe','tundra'].includes(engine.state.chapter) || isRanchTrail(engine.state.room,exit)) && exitDistance(exit,player)<exit.radius)
     transition(exit,running);
 }
 
@@ -3096,6 +3133,10 @@ $('#arbor-dark-routes').onclick = event => {
 $('#continue-save').onclick = loadSavedProgress;
 $('#load-save').onclick = loadSavedProgress;
 function retryPortal(){
+  if(bankDeparture && !busy){
+    if(window.confirm(bankRetryLabel(bankDeparture.engine.state)+'？此后的探索进度将被替换。'))restoreProgress(bankDeparture);
+    return;
+  }
   if(portalDeparture&&!busy&&window.confirm('回到穿过白门之前？穿门后的进度将被替换。'))
     restoreProgress(portalDeparture);
 }

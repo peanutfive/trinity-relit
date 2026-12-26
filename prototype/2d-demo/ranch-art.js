@@ -1,3 +1,4 @@
+import {drawCageObject} from './cottage-cage-layout.js';
 import {roomWindows} from './ranch-windows.js';
 import { paintCharacter } from './character.js';
 import {drawRanchWindow} from './ranch-window-art.js';
@@ -125,7 +126,7 @@ export function drawClosetLight(c,state,player,objects){
 function ellipse(c,x,y,rx,ry,color) {
   c.strokeStyle=color;c.lineWidth=.6;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.stroke();
 }
-export function drawSwimmer(c,room,player,time,moving=false,costumeAtlas=null) {
+export function drawSwimmer(c,room,player,time,moving=false,costumeAtlas=null,breath=3) {
   const {x,y,face}=player, phase=time*(moving?5:2);
   c.save();
   if (room==='reservoir') {
@@ -144,9 +145,13 @@ export function drawSwimmer(c,room,player,time,moving=false,costumeAtlas=null) {
     paintCharacter(c,0,17,'#837b64',sign===1?'right':'left',phase,false,
       {airborne:true,time,moving,blend:moving?.45:0,costumeAtlas});
     c.restore();c.globalAlpha=.76;
-    for(let i=0;i<3;i++){
-      const age=(time*.52+i/3)%1;
-      ellipse(c,sign*13+Math.sin(age*6)*1.8,-5-age*13,.4+age,.6+age,`rgba(173,203,182,${.55*(1-age)})`);
+    // Breath is spent by commands, never by elapsed animation time. Keep the
+    // last bubble legible in the still pose and at the top of the stroke.
+    for(let i=0;i<Math.min(3,breath);i++){
+      const bob=Math.sin(time*2+i*1.7),x=sign*(14+i%2*3)+bob,y=-7-i*5+1.3*bob;
+      const r=breath===1?2.1:1.55-i*.23;
+      ellipse(c,x,y,r,r,breath===1?'#ecbb6d':'#b1dada');
+      ellipse(c,x+.25,y+.36,r*.62,r*.62,'#315053');
     }
   }
   c.restore();
@@ -319,20 +324,24 @@ export function ranchMotion(before,after,command) {
   if((from==='front_yard' && to==='front_deck')||(from==='front_deck' && to==='front_yard'))
     return yardRamp(before,after,start,end);
   let kind,duration;
+  const cage=to==='reservoir' && after.itemLoc?.cage==='underwater' &&
+    ['inventory','windmill'].includes(before.itemLoc?.cage)
+    ?{room:before.room,itemLoc:before.itemLoc,flags:before.flags,
+      floor:before.visual?.hotspots?.find(o=>o.id==='cottage:cage')?.visualOptions?.art}:null;
   if(from==='under_windmill' && to==='reservoir' && before.counters?.windmill_strain===3 &&
     !before.flags?.includes('binoculars_broken') && after.flags?.includes('binoculars_broken')){
     const landing=RANCH_WINDMILL_LANDING_LAYOUT.windmill.sourceArrivals.under_windmill;
     const shrouded=before.itemLoc?.shroud==='worn';
     return {kind:'fall',from,to,start,end,duration:ladderSeconds+fallSeconds,
       ascent:{kind:'ladder',from,to:'windmill',start,end:landing,duration:ladderSeconds,shrouded},
-      collapse:{kind:'fall',from:'windmill',to,start:landing,end,duration:fallSeconds,reaching:false,shrouded}};
+      collapse:{kind:'fall',from:'windmill',to,start:landing,end,duration:fallSeconds,reaching:false,shrouded,cage}};
   }
   if(from==='windmill' && to==='reservoir'){kind='fall';duration=fallSeconds;}
   else if(from==='windmill' && to===from)return lemmingJump(before,after,start,end);
   else if((from==='hallway'&&to==='icehouse')||(from==='icehouse'&&to==='hallway')){kind='cellar_stairs';duration=2.2;}
   else if((from==='under_windmill'&&to==='windmill')||(from==='windmill'&&to==='under_windmill')){kind='ladder';duration=ladderSeconds;}
   else return null;
-  return {kind,duration,from,to,start,end,reaching:/^(?:take|get) /.test(command),
+  return {kind,duration,from,to,start,end,...(cage?{cage}:{}),reaching:/^(?:take|get) /.test(command),
     shrouded:before.itemLoc?.shroud==='worn'};
 }
 function returnClimbFrame(m,t){
@@ -499,6 +508,16 @@ export function drawRanchMotion(c,m,t,state,paint) {
       at(start.y,181,fall*fall)-7*Math.sin(fall*Math.PI));
     c.rotate(-fall*.96);
     paintCharacter(c,0,0,'#bca071','left',0,false,{airborne:true,action:m.reaching?'pickup':'idle',actionProgress:.5*reach,costumeAtlas});c.restore();
+    if(m.cage){
+      const from=m.cage.floor??{x:at(start.x,edge,reach)+10,y:start.y-12};
+      const drop=clamp((t-(m.cage.floor ? .24 : .34))/.35);
+      c.save();
+      c.translate(at(from.x,26,drop),at(from.y,212,drop*drop)-10*Math.sin(drop*Math.PI));
+      c.rotate(drop*3.7);
+      drawCageObject(c,{kind:'cottage_cage',visualOptions:{art:{x:0,y:0,width:16,height:17},onWall:true}},
+        m.cage,t,false,propImage);
+      c.restore();
+    }
     const slip=clamp((t-.25)/.40);
     c.save();c.translate(at(174,34,slip),at(112,179,slip*slip));c.rotate(-slip*2.6);
     drawStrap(c,0,0,slip);

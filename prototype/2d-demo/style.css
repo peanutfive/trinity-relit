@@ -127,3 +127,15 @@ main,main:fullscreen{width:100%;height:100%;height:100dvh;margin:0;padding:0;max
   .stage.at-cliff #hand-kit { left:auto; right:2cqw; transform:none; }
   .stage.at-cliff #hint { left:2cqw; bottom:16px; transform:none; }
 }
+
+.sunk-items { display:block; color:#e1c087; margin-top:0.35em; font-size:0.88em; }
+@media (max-aspect-ratio: 3/4) and (min-height: 480px) {
+  .stage #quest, .stage #quest.at-landing {
+    top:calc(100% + 8px); left:10px; right:10px; width:auto; transform:none;
+    max-height:calc((100dvh - 60vw) / 2 - 16px - env(safe-area-inset-bottom, 0px));
+    overflow:auto; overscroll-behavior:contain;
+  }
+  .stage #objective { font-size:15px; }
+  .stage .quest-note { font-size:12px; }
+  .stage #close-quest { min-height:34px; min-width:34px; }
+}

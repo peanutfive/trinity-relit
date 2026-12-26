@@ -40,6 +40,7 @@ export function cliffClue(state){
 
 export function cageStatus(state){
   const cage=cageView(state);
+  if(cage.deadLemming)return cage.open?'溺死的旅鼠 · 门开着':'溺死的旅鼠 · 已上闩';
   if(cage.lemming)return cage.open?'旅鼠在笼中 · 门开着':'旅鼠在笼中 · 已上闩';
   return cage.open?'笼门开着':'笼门关着';
 }
