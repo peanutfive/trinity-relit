@@ -1,3 +1,5 @@
+import {shedView} from './shed-clock.js';
+import {watchTravelBudget} from './desert-clock.js';
 import {ranchRoadTurns} from './ranch-road-time.js';
 import {reservoirBottomLit} from './ranch-story.js';
 
@@ -7,14 +9,24 @@ const perimeter=new Set(['shallow_crater','nw_ranch','ne_ranch','sw_ranch','se_r
   'front_yard','north_reservoir','south_reservoir','under_windmill']);
 const banks=new Set(['north_reservoir','south_reservoir','under_windmill','edge_reservoir']);
 
+// Only the fixed paved stretches get a forecast. Other directions at
+// these forks can lead to sand, shortcuts or a different legacy route.
+const highway=['shallow_crater','south_of_tower','tower_south_highway','tower_far_south_highway','tower_roadside_shed'];
+const paved=(room,target)=>{
+  const i=highway.indexOf(room),j=highway.indexOf(target);
+  return i>=0 && j>=0 && Math.abs(i-j)===1;
+};
+
 export function isRanchTrail(room,exit){
   return !!exit && !exit.locked && !exit.interactionOnly && !exit.possibleTargets?.length &&
-    room!==exit.target && perimeter.has(room) && perimeter.has(exit.target);
+    room!==exit.target && ((perimeter.has(room) && perimeter.has(exit.target)) || paved(room,exit.target));
 }
 
 export function trailTime(s,exit,running){
   if(!isRanchTrail(s.room,exit) || !Number.isSafeInteger(s.counters?.desert_clock_arrival_turn) ||
-     s.itemLoc.watch!=='worn' || ranchRoadTurns(s.room,exit.target)!==20)return '';
+     s.itemLoc.watch!=='worn' || (!paved(s.room,exit.target) && ranchRoadTurns(s.room,exit.target)!==20))return '';
+  const budget=watchTravelBudget(s);
+  if(budget!==null && budget<(running?10:20))return running?'赶路也来不及':'步行来不及';
   return running?'跑 2分30秒':'步行 5分';
 }
 
@@ -23,7 +35,7 @@ export function canRestCage(s,held){
 }
 
 export function trailControl(room,touch){
-  if(!perimeter.has(room))return '';
+  if(!perimeter.has(room) && !highway.includes(room))return '';
   return touch?'长按路标赶路':'Shift 赶路';
 }
 
@@ -32,8 +44,21 @@ export function ranchClue(s){
   const broken=s.hasFlag('binoculars_broken');
   const live=s.itemLoc.lemming==='cage';
   const carrying=live && s.itemLoc.cage==='inventory';
-  if(room==='shallow_crater')return '西北能望见高塔。坑沿东南那段平整的路面，一直伸到沙丘背后。';
-  if(room==='nw_ranch')return '铁门里是后院。沿墙往东，车辙比北面上山的岔路宽得多。';
+  const budget=watchTravelBudget(s);
+  const time=budget===null?'':budget<10?'看一眼表，连赶过下一段公路的时间都不够了。':
+    budget<20?'步行要五分钟。赶路只需两分半。':'走完一段公路要五分钟，赶路能省下一半。';
+  if(room==='shallow_crater')return (s.counters?.crater_west_route===2?'西北能望见高塔。':'左边有岔口。贴着坑沿向西北去塔底，径直往西能到塔南。')+'东南的路回牧场。'+time;
+  if(room==='nw_ranch')return '东南的铁门通后院。西北的铺面公路通向浅坑，往东则沿墙走。'+time;
+  if(room==='south_of_tower')return '北面的光束来自高塔。向南沿电线杆走，往东能回到浅坑。'+time;
+  if(room==='tower_south_highway')return '路在画面左边。朝塔走是北，顺着公路往左下走是南。'+time;
+  if(room==='tower_far_south_highway')return '沿铺面路往北能回塔南。向南还有一段直路，东南是土路。'+time;
+  if(room==='tower_roadside_shed'){
+    const {man,drivers}=shedView(s);
+    const place=drivers?'车边':'掩体旁的壕沟里';
+    const warning=s.hasFlag('shed_voice_heard')?'刚才一出声，他们就朝这边看了过来。':'';
+    return '从隐蔽处望去，'+place+'有士兵。'+(man?'掩体入口还站着一个人。':'')+warning+
+      (budget!==null&&budget<10?'这时候再往北赶，已经来不及了。':'');
+  }
   if(room==='ne_ranch'||room==='se_ranch')return '朝东的小路一直伸到池边。贴着院墙绕进前院，或许有更近的路。';
   if(room==='sw_ranch')return '石墙沿着宽路折向东边。再往南就看不见车辙了。';
   if(room==='front_yard')return '顺着坡道往东看，两条窄路绕过池壁，一条通北岸，一条通南岸。';

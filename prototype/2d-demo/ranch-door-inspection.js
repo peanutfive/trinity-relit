@@ -72,7 +72,7 @@ export function ranchDoorObservationChoices(state, input) {
   ];
   if (state.room === 'back_yard' && input === 'examine stone wall') return [
     {id:'yard-wall-over', label:'朝墙外看', command:'look over stone wall'},
-    {id:'yard-wall-climb', label:'试着攀墙', command:'climb stone wall'},
+    {id:'yard-wall-climb', label:'试着爬上墙头', command:'climb stone wall'},
   ];
   if(roomWindows[state.room]&&input==='examine window')return [
     {id:'room-window-through',label:'透过玻璃看',command:'look through window'},
@@ -110,7 +110,7 @@ export function ranchDoorObservationChoices(state, input) {
     actions.push({id:'room-outer-knock',label:'敲门',command:'knock on outer door'});
     if(door.verb==='look through')actions.push({id:'outer-under',label:'俯看门底',command:'look under outer door'});
   }
-  if(door.verb==='examine' && ['front_deck','se_room','kitchen','hallway'].includes(state.room) &&
+  if(door.verb==='examine' && ['front_deck','se_room','kitchen','hallway','spare_room','back_yard','nw_ranch'].includes(state.room) &&
      !state.hasFlag(inspectionDoor(state.room,door.noun).flag))
     actions.unshift({id:'room-push-door',label:'推开门',command:'open '+door.noun});
   return actions.filter(action => action.command !== input);

@@ -2,18 +2,21 @@ import {facesRoad} from './garden-clues.js';
 
 // A tap on the leaf still closes it. The keyboard can follow through the
 // opening from the same spot that was close enough to work the handle.
-const rooms=new Set(['front_deck','se_room','kitchen','hallway','icehouse','nw_room','assembly_room','spare_room','bathroom','bedroom']);
-export const houseExit=(room,exit)=>rooms.has(room) && exit && !exit.locked && !exit.interactionOnly;
+const rooms=new Set(['front_deck','se_room','kitchen','hallway','icehouse','nw_room','assembly_room','spare_room','bathroom','bedroom','back_yard']);
+export const houseExit=(room,exit)=>exit && (rooms.has(room) || (room==='nw_ranch' && exit.dir==='se')) && !exit.locked && !exit.interactionOnly;
 
-export function openedPassage(room,objects,player,command){
-  if(!rooms.has(room) || !command?.startsWith('open '))return;
+export function openedPassage(room,objects,player,command,openedAt){
+  if((!rooms.has(room) && room!=='nw_ranch') || !command?.startsWith('open '))return;
   const noun=command.slice(5);
-  if(!['left door','right door','front door','outer door'].includes(noun))return;
+  if(!['left door','right door','front door','outer door','screen door','iron gate'].includes(noun))return;
   const handle=objects.find(o=>o.kind==='ranch_outside_door'&&o.actions[0]?.command==='close '+noun);
   const opening=handle && objects.find(o=>o.id===handle.id+':opening');
-  if(!opening || !facesRoad(player,opening))return;
+  if(!opening)return;
   const [x,y]=handle.closedApproach;
-  if(Math.hypot(x-player.x,y-player.y)>handle.radius || Math.hypot(handle.x-player.x,handle.y-player.y)<9)return;
+  // The screen swings into arm's reach. While still at the spot of the
+  // push, prefer its passage. Tapping the swung leaf always closes it.
+  const justPushed=openedAt && openedAt.x===player.x && openedAt.y===player.y && openedAt.face===player.face;
+  if(!justPushed && (Math.hypot(x-player.x,y-player.y)>handle.radius || !facesRoad(player,opening) || Math.hypot(handle.x-player.x,handle.y-player.y)<9))return;
   return {...opening,followThrough:true};
 }
 
@@ -22,6 +25,7 @@ export function houseClue(s,observed,touch=false){
     case 'front_deck':return '面对屋子，左手那扇门在画面下方。上方那扇门的木板上有一行浅色的字。';
     case 'se_room':return '西边的门洞里透出一片暖光。北边也是一间屋子。回平台要走东边的前门。';
     case 'kitchen':return '橱柜下层有些暗。顺着炉管往左看，那扇低门通往走廊。';
+    case 'back_yard':return '沿着影子往西北看，石墙在铁门处断开。东边的纱门通屋里，往南可穿过走廊。';
     case 'hallway':return '南北两端都透着天光。西墙脚下，台阶一直伸进阴影里。';
     case 'icehouse':return '墙面湿冷。灰光从右边楼梯照进来，沿光亮能回到楼上。';
     case 'nw_room':return '南边通厨房。东边通组装室。北墙上，窗子左边还有个门洞。';
@@ -34,8 +38,14 @@ export function houseClue(s,observed,touch=false){
   }
 }
 
-export function housePages(lines,s,effects){
+export function housePages(lines,s,effects,command){
   const room=s.room;
+  if(room==='back_yard' && command==='look over stone wall' && lines[0]?.startsWith('石墙高三四英尺'))
+    return ['越过三四英尺高的墙头望去，铺面公路沿着牧场北墙向东拐去。',...lines.slice(1)];
+  if(room==='back_yard' && lines[0]?.startsWith('这片尘土位于牧场屋') && lines[1]?.startsWith('敞开的走廊'))
+    return [lines[0]+lines[1],...lines.slice(2)];
+  if(room==='hallway' && lines[0]==='你走进了走廊。' && lines[1]?.startsWith('这条短走廊'))
+    return [lines[1],...lines.slice(2)];
   if(room==='spare_room'){
     // Keep the way back visible even when neither northern destination is known.
     // Leave the incidental pocket movement on the same page as the map controls.

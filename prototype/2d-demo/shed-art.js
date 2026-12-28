@@ -51,15 +51,27 @@ function doorwayFigure(c,pose){
   c.restore();
 }
 
-function trench(c,occupied){
+// Heads rise in succession at the first call, turn towards the sound,
+// hold briefly, then settle. The game clock never advances for the gesture.
+export function sentryReaction(age,index){
+  const t=age-index*.13;
+  if(!(t>0 && t<2.35))return 0;
+  const f=Math.min(1,t/.22,(2.35-t)/.72);
+  return f*f*(3-2*f);
+}
+
+function trench(c,occupied,age){
   dot(c,'#533c36a8',436,133,17,1.2);
   dot(c,'#3a3030b8',436,132.9,14,.85);
-  if(occupied)for(const [x,y] of [[426,132],[434,131.5],[444,132.1]]){
+  if(occupied)for(const [index,[x,y]] of [[426,132],[434,131.5],[444,132.1]].entries()){
+    const rise=sentryReaction(age,index);
+    c.save();c.translate(-.48*rise,-1.46*rise);
     dot(c,'#454032',x,y+1,2.15,.95);
     dot(c,'#795743',x-.2,y-.14,.94,1.28);
     dot(c,'#353434',x,y-.97,1.32,1.05);
     dot(c,'#726951',x+.38,y-1.44,.82,.52);
-    dot(c,'#2f2928',x-.25,y-.67,1.58,.28);
+    dot(c,'#2f2928',x-.25-.35*rise,y-.67,1.58,.28);
+    c.restore();
   }
   for(let i=0;i<27;i++){
     const x=419+i*1.29,y=133.93+.28*Math.cos(i*5);
@@ -70,7 +82,27 @@ function trench(c,occupied){
 }
 
 // Geometry is in the plate's coordinate space, also used by the inset.
-export function drawShedEntrance(c,s,t,turn=s.turns){
+// A distant tap can mean several seconds of walking. Frame only the chosen
+// detail, so the figure and the shelter behind it remain distinguishable.
+export function drawShedApproach(c,target){
+  if(!target?.faceAt || target.kind!=='desert_landmark')return;
+  const [x,y]=target.faceAt;
+  const width=target.pointerShape?.rx ?? 14;
+  c.save();
+  c.translate(x,y);
+  c.beginPath();
+  for(const side of [-1,1]){
+    c.moveTo(side*(width-2),-4);
+    c.lineTo(side*width,-4);
+    c.lineTo(side*width,4);
+    c.lineTo(side*(width-2),4);
+  }
+  c.lineWidth=1.6;c.strokeStyle='#36211ccb';c.stroke();
+  c.lineWidth=.8;c.strokeStyle='#ffdf92';c.stroke();
+  c.restore();
+}
+
+export function drawShedEntrance(c,s,t,turn=s.turns,age=Infinity){
   const {pose,man,drivers}=shedView(s,turn);
   c.save();
   pool(c,405,124,12,'rgba(255,188,107,.46)');
@@ -92,13 +124,16 @@ export function drawShedEntrance(c,s,t,turn=s.turns){
       dot(c,'rgba(255,232,203,'+(.38*(1-k))+')',404-2*k,121-3*k,.34+.55*k);
     }
   }
-  if(drivers)for(const [x,y] of [[319,118],[353,119]]){
+  if(drivers)for(const [index,[x,y]] of [[319,118],[353,119]].entries()){
+    const rise=sentryReaction(age,index);
+    c.save();c.translate(-.52*rise,-.86*rise);
     dot(c,'#483a37',x,y+.6,1.9,.92);
     dot(c,'#a47858',x,y-.55,.83,1.08);
     dot(c,'#343131',x,y-1.18,1.14,.59);
-    box(c,'#b3916d',x-1,y-1.55,1.45,.21);
+    box(c,'#b3916d',x-1-.25*rise,y-1.55,1.45,.21);
+    c.restore();
   }
-  trench(c,!drivers);
+  trench(c,!drivers,age);
   c.restore();
 }
 
@@ -144,7 +179,7 @@ const crops=new Map([
   ['listen to shelter',[381,108,48,30]],['examine jeeps',[302,100,80,44]],
   ['examine soldiers',[335,109,43,27]],['listen to jeeps',[302,100,80,44]],
 ]);
-export function drawShedDetail(c,s,plate,input,t,above,turn=s.turns){
+export function drawShedDetail(c,s,plate,input,t,above,turn=s.turns,age=Infinity){
   const view=shedView(s,turn);
   if(input?.endsWith('thin man')&&!view.man)return;
   const crop=!view.drivers&&input?.endsWith('soldiers')?[413,118,46,28]:crops.get(input);
@@ -157,6 +192,6 @@ export function drawShedDetail(c,s,plate,input,t,above,turn=s.turns){
   c.beginPath();c.rect(x,y,w,h);c.clip();
   c.translate(x,y);c.scale(scale,scale);c.translate(-sx,-sy);
   c.drawImage(plate,0,0,480,288);
-  drawShedEntrance(c,s,t,turn);
+  drawShedEntrance(c,s,t,turn,age);
   c.restore();
 }

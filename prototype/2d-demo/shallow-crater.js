@@ -24,7 +24,7 @@ const views={
   // The original object response says northeast. Room description,
   // directional views and the actual exit all agree on northwest.
   road:bil('The paved road leads northeast towards the tower, and southeast into the desert.',
-    '铺面公路向东北通往高塔，向东南伸入沙漠。'),
+    '铺面公路向西北通往高塔，向东南伸入沙漠。'),
 };
 const aliases=new Map([
   ['examine crater','rim'],['查看浅坑','rim'],['观察浅坑','rim'],['look under crater','under'],['查看坑底','under'],
@@ -97,6 +97,10 @@ export function craterSlope(x,y,dx){
 // Show the road at the player's feet until the junction, without changing
 // the collision area or introducing a travel lock on reload.
 export function craterReturnMarker(scene,player){
+  // A leftward step on the lower arm commits west. Only preserve the
+  // arrival sign at the fork while facing into the scene.
+  if(player.face==='left' && player.x<68 && player.y>=136 && player.y<=165)return 'w';
+  if(player.face==='up' && player.x>=31 && player.x<68 && player.y>=110 && player.y<150)return 'nw';
   for(const from of ['base_of_tower','south_of_tower']){
     const {x,y,entrance}=scene.sourceArrivals[from];
     if(Math.hypot(player.x-x,player.y-y)<10)return entrance;

@@ -82,17 +82,18 @@ export function shedChoices(s,input){
   if(s.dead||s.room!==ROADSIDE_SHED)return [];
   const keyActions=keyChoices(s,input);
   if(keyActions.length)return keyActions;
+  const call=s.hasFlag('shed_voice_heard')?'再喊一声':'出声招呼';
   const choices={
     'examine shed':[['探头张望','look behind shed'],['俯身查看','look under shed'],['贴近听','listen to shed']],
     'examine shelter':[['往里看','look inside shelter'],['细看入口','examine entrance'],['倾听','listen to shelter'],['靠近掩体','enter shelter']],
     'examine entrance':[['靠近掩体','enter shelter']],
     'examine jeeps':[['细看士兵','examine soldiers'],['倾听','listen to jeeps']],
-    'examine soldiers':[['走近些','go to soldiers'],['倾听','listen to soldiers'],['打招呼','talk to soldiers']],
+    'examine soldiers':[['走近些','go to soldiers'],['倾听','listen to soldiers'],[call,'talk to soldiers']],
     'talk to soldiers':[['再喊一声','talk to soldiers']],
   };
   if(shedView(s).man){
-    choices['examine thin man']=[['再看一眼','examine thin man'],['倾听','listen to thin man'],['打招呼','talk to thin man']];
-    choices['listen to thin man']=[['打招呼','talk to thin man']];
+    choices['examine thin man']=[['再看一眼','examine thin man'],['倾听','listen to thin man'],[call,'talk to thin man']];
+    choices['listen to thin man']=[[call,'talk to thin man']];
     choices['talk to thin man']=[['再喊一声','talk to thin man']];
     choices['examine entrance'].unshift(['细看人影','examine thin man']);
   }

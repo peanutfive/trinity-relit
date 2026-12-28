@@ -73,6 +73,14 @@ export function getIsletHotspots(state,options={}) {
       physicalHint:label,actions:[action(label,close?'look at ground through binoculars':gather?'take all':'look down')]});
   }
   if (chapter === 'desert' && layout.lookouts) {
+    // When the jeep drivers leave their seats, the trench below the bunker
+    // becomes the place to look. Its edge overlaps the shelter, not the door.
+    if(room==='tower_roadside_shed'&&!shedView(state).drivers){
+      objects.push({id:room+':trench',kind:'desert_landmark',label:'壕沟里的士兵',baked:true,
+        x:430,y:157,radius:14,faceAt:[435,131],physicalHint:'观察',
+        pointerShape:{kind:'ellipse',x:435,y:132,rx:15,ry:5,priority:3,touchPadding:3},
+        actions:[action('观察','examine soldiers')]});
+    }
     if(room==='tower_roadside_shed'&&shedView(state).man){
       objects.push({id:room+':thin-man',kind:'desert_landmark',label:'入口人影',baked:true,
         x:395,y:154,radius:13,faceAt:[405,122],physicalHint:'观察',

@@ -20,6 +20,12 @@ export function beginDesertClock(s,origin){
   if(origin==='islet'&&s.chapter==='desert'&&s.room==='shack'&&!anchored(s))s.setCnt(arrival,s.turns);
 }
 
+// Travel advice is optional and cannot infer a deadline from legacy saves.
+export function watchTravelBudget(s){
+  if(!anchored(s)||s.itemLoc.watch!=='worn'||!Number.isSafeInteger(s.turns))return null;
+  return Math.max(0,lastMove-(s.turns-initialTurn(s)));
+}
+
 export function desertClockView(s,completedTurns=s.turns){
   if(!anchored(s))return null;
   const elapsed=Math.max(0,Math.min(lastMove,completedTurns-initialTurn(s)));

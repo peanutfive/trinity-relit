@@ -191,7 +191,7 @@ import { heldRouteGesture } from './ranch-run-controls.js';
 import { DEFAULT_BINDINGS, loadPreferences, savePreferences, keyLabel } from './settings.js';
 import { createAudio } from './audio.js';
 import {ROADSIDE_SHED,parseShedAction,shedChoices} from './roadside-shed-story.js';
-import {drawShedEntrance,drawPassingJeep,drawShedDetail,jeepPassingPage} from './shed-art.js';
+import {drawShedEntrance,drawShedApproach,drawPassingJeep,drawShedDetail,jeepPassingPage} from './shed-art.js';
 import {shedDisplayTurn} from './shed-clock.js';
 import {shelterView} from './shed-optics.js';
 import {placeShedKey} from './shed-key-motion.js';
@@ -373,7 +373,7 @@ let japanTakeoffOrigin = null;
 let orbitContactTime = -Infinity;
 let busy = false;
 let applyingCommand = false;
-let lastCommand = null;
+let lastCommand = null, lastDoorPush = null;
 let language = 'cn';
 let pages = [];
 let pageIndex = 0;
@@ -645,7 +645,7 @@ function show(text, actions = [],inspection=null) {
   pages = paginate(text);
   if(language==='cn' && engine.state.chapter==='ranch'){
     pages=reservoirPages(pages,engine.state.room,lastCommand,preferences.video.effects);
-    pages=housePages(pages,engine.state,preferences.video.effects);
+    pages=housePages(pages,engine.state,preferences.video.effects,lastCommand);
     pages=encounterPages(pages,engine.state,preferences.video.effects);
   }
   // A pocket rustle can otherwise separate the close-up from its action.
@@ -922,6 +922,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   if(orbitView(engine.state).modern)gardenFocus=null;
   else if(canSelectNearby(engine.state) && observedId)gardenFocus=observedId;
   lastCommand=input;
+  lastDoorPush=null;
   if(['front_yard','north_reservoir','south_reservoir'].includes(engine.state.room))yardLookStart=clock;
   if(engine.state.room==='front_deck'&&input==='wipe feet')wipeStart=clock;
   if(engine.state.room==='shallow_crater'&&input==='search crater'){
@@ -1127,7 +1128,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       if (scene) [player.x, player.y] = scene.spawn;
       const arrivalDirection=before.chapter==='japan'&&engine.state.room==='moor'?'out':travelDirection;
       const wallLanding=input==='jump over wall'?wallArrival(destination.room):null;
-      lastArrival=wallLanding??roomArrival(navigationScene(),{fromRoom:viaRim?'edge_reservoir':before.room,direction:arrivalDirection,exits:exits()});
+      lastArrival=wallLanding?{...wallLanding,matched:true,fromRoom:before.room}:roomArrival(navigationScene(),{fromRoom:viaRim?'edge_reservoir':before.room,direction:arrivalDirection,exits:exits()});
       const crossedDoor=ranchDoors(scene).find(door=>door.dir && door.dir===lastArrival?.entrance);
       if(crossedDoor && lastArrival.matched)engine.state.setFlag(crossedDoor.flag+'_crossed');
       if(lastArrival){player.x=lastArrival.x;player.y=lastArrival.y;player.face=lastArrival.face;}
@@ -1147,6 +1148,10 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       destination.setCnt('japan_giant_x',Math.round(point.x));destination.setCnt('japan_giant_y',Math.round(point.y));
     }
     normalizePlayerLocation();
+    // A newly swung gate may itself displace the traveller. Remember the
+    // safe feet, not a point inside the new obstacle.
+    if(!moved && input.startsWith('open ') && ['ranch','desert'].includes(destination.chapter))
+      lastDoorPush={x:player.x,y:player.y,face:player.face};
     const now=skinkCaptureView(destination),prior=skinkCaptureView(before);
     const grip=skinkGripCut(prior,now);
     gripMoment=grip?{kind:grip,time:clock,room:destination.room}:null;
@@ -1228,7 +1233,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
       }
       if(wallChoice(destination,input))
-        actions.push({id:'wall-vault',label:'翻过石墙',run:()=>{closeDialog();command('jump over wall');}});
+        actions.push({id:'wall-vault',label:'翻到墙另一边',run:()=>{closeDialog();command('jump over wall');}});
       const doorDetail=ranchDoorDetailNoun(destination,input);
       if(doorDetail)focusedItem=doorDetail;
       for(const choice of ranchDoorObservationChoices(destination,input)){
@@ -1554,7 +1559,7 @@ function nearby() {
     const tool=targets.find(o=>o.id==='ranch:item:screwdriver');
     if(tool && withinReach(player,tool))return tool;
   }
-  const onward=!heldItem && openedPassage(engine.state.room,targets,player,lastCommand);
+  const onward=!heldItem && openedPassage(engine.state.room,targets,player,lastCommand,lastDoorPush);
   const near=skink || onward || nearbyTarget(targets.filter(object=>!object.actorRelative),player) || targets.find(object=>object.actorRelative);
   if(!near && engine.state.room==='cliff_edge'){
     const herd=herdTarget(preferences.video.effects?clock:0,player,0,true);
@@ -1572,6 +1577,12 @@ function interact() {
   }
   if (cryptInspection.open) { cryptInspection.interact(); return; }
   if (!$('#quest').hidden) { back(); return; }
+  // Shift explicitly selects the sign. A lateral approach need not leave
+  // the traveller facing straight down the road, especially after a tap.
+  if(!heldItem && !exitLock && keys.has('Shift')){
+    const exit=visibleRouteMarker()?.exit;
+    if(isRanchTrail(engine.state.room,exit) && runnableExit(exit))return walkToRoad(exit,player,true);
+  }
   const object = nearby();
   const decision=keyboardInteraction(engine.state,object,{heldItem,observed:observedObjects});
   if(!decision){
@@ -2174,10 +2185,12 @@ function visibleRouteMarker() {
     n: Math.max(27, route.y - 10), s: Math.min(268, route.y - 7) }[dir] ?? route.y - 10);
   const screenDir=scenes[engine.state.room].northAtBottom?({n:'s',s:'n',e:'w',w:'e'}[dir]||dir):dir;
   const touchRun = !exit?.locked && (navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches) && runnableExit(exit);
-  const follow=!heldItem && !exitLock && followsRoad(exit)
-    && !matchMedia('(pointer: coarse)').matches && !nearby();
-  const time=trailTime(engine.state,exit,keys.has('Shift') || runToExit);
-  const extra=touchRun?' · 长按赶路':time && followsRoad(exit)?' · '+time:'';
+  const runningSign=keys.has('Shift') && isRanchTrail(engine.state.room,exit) && runnableExit(exit);
+  const follow=!heldItem && !exitLock && !matchMedia('(pointer: coarse)').matches &&
+    (runningSign || (followsRoad(exit) && !nearby()));
+  const time=trailTime(engine.state,exit,touchRun || keys.has('Shift') || runToExit);
+  const extra=touchRun?(time==='赶路也来不及'?' · '+time:' · 长按赶路'):
+    time && (runningSign || followsRoad(exit))?' · '+time:'';
   const prefix=follow ? keyLabel(preferences.bindings.interact)+' · ' : '';
   const caption=exit?.paintedDir ? exit.label.replace(/^[东西南北]+ · /,'') : exit?.label;
   const text = engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? prefix+`${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${caption}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${extra}` : '前方场景制作中';
@@ -2300,10 +2313,14 @@ function render() {
     drawBlockhouse(ctx,propImage,age,preferences.video.effects?clock:0,null,shepherdPresent(renderState),recall);
   }
   const shedTurn=renderRoom===ROADSIDE_SHED?shedDisplayTurn(renderState,pages,pageIndex):null;
+  const alertAge=renderRoom===ROADSIDE_SHED && pages.length && !inventoryOpen && pageIndex===0 &&
+    preferences.video.effects && ['talk to thin man','talk to soldiers'].includes(lastCommand) &&
+    renderState.hasFlag('shed_voice_heard') && !renderState.dead ? clock-shedLookStart : Infinity;
   if(renderRoom===ROADSIDE_SHED){
     if(renderState.itemLoc.binoculars==='inventory'||renderState.itemLoc.binoculars==='worn')propImage(shelterPlate);
-    drawShedEntrance(ctx,renderState,preferences.video.effects?clock:0,shedTurn);
+    drawShedEntrance(ctx,renderState,preferences.video.effects?clock:0,shedTurn,alertAge);
     if(jeepStart!==null&&preferences.video.effects)drawPassingJeep(ctx,clock-jeepStart);
+    if(!pages.length && walkPath.length)drawShedApproach(ctx,walkTarget);
   }
   if(renderState.chapter==='desert')drawHighwayDetails(ctx,renderRoom);
   if(renderRoom==='tower_landing')drawLanding(ctx,renderState,preferences.video.effects?clock:0);
@@ -2683,7 +2700,7 @@ function render() {
       drawShelterGlass(ctx,propImage(shelterPlate),lensPage(pages[pageIndex]),
         preferences.video.effects?clock-shedLookStart:Infinity,dialogSource.includes('You focus the binoculars'),
         !renderState.hasFlag('shelter_key_delivered')&&!renderState.itemAt('key_padlock'));
-    }else drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,$('.stage').classList.contains('watching-companion'),shedTurn);
+    }else drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,$('.stage').classList.contains('watching-companion'),shedTurn,alertAge);
   }
   if(renderRoom==='windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
     drawLandingDetail(ctx,lastCommand,player,propImage(scenes.windmill.background.image),propImage('./assets/ranch-binoculars-v1.png'));

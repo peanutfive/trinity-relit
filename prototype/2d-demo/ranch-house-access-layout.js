@@ -66,6 +66,10 @@ export const RANCH_HOUSE_ACCESS_LAYOUT = {
       [[296,154],[311,148],[329,174],[328,193],[303,194]],
     ],
     exitAnchors:{n:[237,17],s:[236,273],w:[139,176],e:[319,178]},showUnmadeExits:true,
+    exitPointerPolygons:{
+      n:[[180,0],[296,0],[294,49],[174,49]],
+      s:[[154,242],[318,242],[325,288],[148,288]],
+    },
     exitSpans:{n:[[187,17],[285,17]],s:[[158,273],[314,273]]},
     hiddenExitDirs:['d','in','out'], omitSelfExitDirs:['e'],interactionExitDirs:['w'],
     passageVisuals:{w:{label:'下楼',navigationHint:'下楼',radius:23,pointerShape:{
@@ -97,6 +101,7 @@ export const RANCH_HOUSE_ACCESS_LAYOUT = {
       along([[199,163,305],[218,164,308],[247,161,310],[276,159,312],[288,158,313]]),
     ],
     exitAnchors:{nw:[92,59],e:[409,163],s:[235,272]},exitApproaches:{nw:[-0.78,-1],e:[1,0.22]},
+    exitPointerPolygons:{s:[[166,209],[307,209],[307,288],[163,288]]},
     exitSpans:{s:[[174,272],[298,272]]},hiddenExitDirs:['n','ne','se','sw','w','in','out'],omitSelfExitDirs:['nw','e'],
     sourceArrivals:{
       nw_ranch:{x:120,y:92,face:'down',entrance:'nw'},

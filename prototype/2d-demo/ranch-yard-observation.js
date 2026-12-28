@@ -348,7 +348,7 @@ export function handleRanchYardObservation(s,e,cmd){
         break;
       }
       e.print(bil('The paved road leads northeast towards the tower, and bends east along the north side of the stone wall.',
-        '铺面公路向东北通往高塔，沿石墙北侧向东拐去。'));break;
+        '铺面公路向西北延伸，经浅坑通往高塔，另一头沿石墙北侧向东拐去。'));break;
     case 'wall':
       e.print(bil('The stone wall is three or four feet high. It completely surrounds the ranch house.','石墙高三四英尺，把牧场房屋围了一圈。'));break;
     case 'ramp':
