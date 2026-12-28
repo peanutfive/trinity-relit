@@ -138,6 +138,44 @@ function drawWornPath(c,room){
   c.restore();
 }
 
+// Loose scree on the lower fan. Delayed stones follow the same slope but
+// lose height on each bounce. Render-only, including when a page is skipped.
+export function screePose(age,index){
+  const elapsed=age-index*.048;
+  if(elapsed<0 || elapsed>=1.25 || !Number.isFinite(elapsed))return null;
+  const u=Math.min(1,elapsed/.91),phase=u*3%1;
+  const bounce=4*phase*(1-phase)*(1-u)*4;
+  const distance=u*u*(3-2*u);
+  const x=324+(index%3)*4-(27+index*1.4)*distance;
+  const ground=158+index*2.2+(33-index*.85)*distance;
+  return {x,ground,y:ground-bounce,alpha:Math.min(1,(1.25-elapsed)/.34)};
+}
+
+export function drawLooseScree(c,age){
+  c.save();
+  for(let i=0;i<7;i++){
+    const p=screePose(age,i);
+    if(!p)continue;
+    const {x,y,ground,alpha}=p;
+    c.globalAlpha=alpha;
+    const size=i%3===1?2.15:1.25;
+    c.fillStyle='#49323680';c.fillRect(x-size,ground,size*2,.65);
+    const ridge=x+size*.45*Math.cos(i+(ground-158)*.52);
+    c.fillStyle='#503a40';c.beginPath();
+    c.moveTo(x-size,y-.25);c.lineTo(ridge-size*.36,y-size*1.38);
+    c.lineTo(ridge+size*.46,y-size);c.lineTo(x+size,y);c.closePath();c.fill();
+    c.fillStyle='#edb381';c.beginPath();
+    c.moveTo(x-size,y-.25);c.lineTo(ridge-size*.36,y-size*1.38);
+    c.lineTo(ridge+size*.46,y-size);c.closePath();c.fill();
+    if(ground-y<.75){
+      const dust=c.createRadialGradient(x,ground,0,x,ground,5);
+      dust.addColorStop(0,'#eab58678');dust.addColorStop(1,'#f3c5a000');
+      c.fillStyle=dust;c.fillRect(x-5,ground-5,10,10);
+    }
+  }
+  c.restore();
+}
+
 export function drawHighwayDetails(c,room,target){
   if(views[room]?.path&&(!target||target==='path'))drawWornPath(c,room);
   if(room==='nw_of_tower'&&(!target||target==='lines'))drawJunctionLines(c);
@@ -219,10 +257,10 @@ const views = {
   tower_landing:{ropes:[96,93],searchlight:[173,85]},
   base_of_tower:{tower:[90,77],ropes:[58,67],lines:[109,198],ladder:[118,91],
     box:[185,164],padlock:[182.7,165.6],ruby:[190,159.7]},
-  southern_foothills: {mountains:[369,64], foothills:[390,143]},
+  southern_foothills: {mountains:[369,64],foothills:[390,143],tower:[24,141],truss:[24,144,1,1]},
   ranch_foothills: {mountains:[202,77], foothills:[267,97]},
   tower_eastern_foothills: {mountains:[412,60], foothills:[399,129]},
-  highway_eastern_desert: {mountains:[433,99]},
+  highway_eastern_desert: {mountains:[433,99],tower:[79,99],truss:[79,103,1,1.2]},
   southern_dirt_road: {mountains:[437,98],road:[84,143],tower:[25,99]},
   south_of_tower:{tower:[240,97],mountains:[392,98],road:[281,229],lines:[310,130],poles:true},
   tower_south_highway:{tower:[156.6,99],mountains:[389,98],road:[146,230],lines:[227,130],poles:true},

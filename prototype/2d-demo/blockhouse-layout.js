@@ -27,6 +27,7 @@ export const BLOCKHOUSE_LAYOUT={
     // on both new arrivals and saves from before the poles were drawn.
     companionExclusion:{left:318,right:378,top:117,bottom:166,rest:[338,179]},
     companionApproach:{entrance:'ne',offsets:[[-26,42]]},
+    exitPointerPolygons:{ne:[[357,127],[420,104],[437,115],[379,144]]},
     exitAnchors:{n:[260,123],ne:[399,123],e:[460,194],se:[395,264],
       s:[240,268],sw:[29,263],w:[18,192],nw:[18,127]},
     exitApproaches:{n:[0,-1],ne:[1,-.46],e:[1,0],se:[.9,1],sw:[-1,.4],nw:[-.36,-1],w:[-1,0],s:[0,1]},

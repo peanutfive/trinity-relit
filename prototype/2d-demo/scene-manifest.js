@@ -239,7 +239,9 @@ export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
     // The same slope can be impassable or a return path, depending on the approach.
     const label=(locked && scene.lockedExitLabels?.[artDir]) || scene.exitLabels?.[artDir]
       || `${labels[dir]} · ${place||rooms[target]?.cn||SCENES[target].label}`;
-    return [{dir,x,y,target,...(artDir!==dir?{paintedDir:artDir}:{}),...(value?.possibleTargets?{possibleTargets:value.possibleTargets}:{}),...(command?{command}:{}),radius:scene.exitRadii?.[artDir]??17,label,locked,spawn:activeSceneLayout(target,state).spawn,interactionOnly:!!scene.interactionExitDirs?.includes(artDir),...(approach?{approach:[...approach]}:{}),...(span?{span}:{})}];
+    // Read the declared cost, never resolve a random destination to draw a sign.
+    const duration=value?.walkTurns ? {walkTurns:value.walkTurns} : {};
+    return [{dir,x,y,target,...duration,...(artDir!==dir?{paintedDir:artDir}:{}),...(value?.possibleTargets?{possibleTargets:value.possibleTargets}:{}),...(command?{command}:{}),radius:scene.exitRadii?.[artDir]??17,label,locked,spawn:activeSceneLayout(target,state).spawn,interactionOnly:!!scene.interactionExitDirs?.includes(artDir),...(approach?{approach:[...approach]}:{}),...(span?{span}:{})}];
   });
 }
 // Production boundaries remain visible roads, rather than fake traversable

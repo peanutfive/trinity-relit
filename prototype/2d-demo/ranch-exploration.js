@@ -1,5 +1,6 @@
+import {returningToShed} from './southern-dirt-road-story.js';
 import {shedView} from './shed-clock.js';
-import {watchTravelBudget} from './desert-clock.js';
+import {watchTravelBudget,shepherdPresent} from './desert-clock.js';
 import {ranchRoadTurns} from './ranch-road-time.js';
 import {reservoirBottomLit} from './ranch-story.js';
 
@@ -9,25 +10,76 @@ const perimeter=new Set(['shallow_crater','nw_ranch','ne_ranch','sw_ranch','se_r
   'front_yard','north_reservoir','south_reservoir','under_windmill']);
 const banks=new Set(['north_reservoir','south_reservoir','under_windmill','edge_reservoir']);
 
-// Only the fixed paved stretches get a forecast. Other directions at
-// these forks can lead to sand, shortcuts or a different legacy route.
-const highway=['shallow_crater','south_of_tower','tower_south_highway','tower_far_south_highway','tower_roadside_shed'];
-const paved=(room,target)=>{
-  const i=highway.indexOf(room),j=highway.indexOf(target);
+const dirt='southern_dirt_road',shed='tower_roadside_shed',fork='tower_far_south_highway';
+const bend='tower_crossroads_highway',crossing='tower_desert_crossroads',wall='desert_blockhouse';
+// These are independent branches. The shed is not next to the bend.
+const highways=[['shallow_crater','south_of_tower','tower_south_highway',fork,shed],
+  [fork,bend,crossing,wall]];
+const paved=(room,target)=>highways.some(path=>{
+  const i=path.indexOf(room),j=path.indexOf(target);
   return i>=0 && j>=0 && Math.abs(i-j)===1;
-};
+});
+const hills='southern_foothills',flat='highway_eastern_desert';
+const sand=new Set([dirt,flat,hills]);
+
+// The same sand track may be a short way back to the junction or a
+// seven-and-a-half-minute detour to the shed. Its current exit carries the cost.
+export function sandTrail(room,exit){
+  if(!exit?.dir || exit.locked || exit.interactionOnly || room===exit.target)return false;
+  // At these forks the destination varies but the crossing is always 30 beats.
+  if(exit.possibleTargets?.length)return (room===flat || room===hills) && exit.walkTurns===30;
+  if(room===fork || room===shed)return exit.target===dirt;
+  return sand.has(room) && (sand.has(exit.target) || exit.target===shed || exit.target===fork ||
+    (room===flat && exit.target==='tower_south_highway'));
+}
 
 export function isRanchTrail(room,exit){
+  if(sandTrail(room,exit))return true;
   return !!exit && !exit.locked && !exit.interactionOnly && !exit.possibleTargets?.length &&
     room!==exit.target && ((perimeter.has(room) && perimeter.has(exit.target)) || paved(room,exit.target));
 }
 
 export function trailTime(s,exit,running){
   if(!isRanchTrail(s.room,exit) || !Number.isSafeInteger(s.counters?.desert_clock_arrival_turn) ||
-     s.itemLoc.watch!=='worn' || (!paved(s.room,exit.target) && ranchRoadTurns(s.room,exit.target)!==20))return '';
+     s.itemLoc.watch!=='worn')return '';
   const budget=watchTravelBudget(s);
-  if(budget!==null && budget<(running?10:20))return running?'赶路也来不及':'步行来不及';
+  const walk=exit.walkTurns ?? (paved(s.room,exit.target)?20:ranchRoadTurns(s.room,exit.target));
+  if(walk===1 && sandTrail(s.room,exit))return budget===0?'来不及了':'15秒';
+  if(walk!==20 && walk!==30)return '';
+  if(budget!==null && budget<walk-(running?10:0))return running?'赶路也来不及':'步行来不及';
+  if(walk===30)return running?'跑 5分':'步行 7分30秒';
   return running?'跑 2分30秒':'步行 5分';
+}
+
+// Keep distant terrain legible before the player commits to a long crossing.
+export function sandForecast(s,exit,running,touch,canRun=true){
+  const slow=trailTime(s,exit,false);
+  const fast=canRun?trailTime(s,exit,true):slow;
+  const fork=exit.possibleTargets?.length?'去向不定':'';
+  let text=slow;
+  if(s.room===shed && exit.dir==='e' && slow==='15秒' && noTimeBack(watchTravelBudget(s)))
+    text+=' · 来不及折返';
+  else if(fast==='赶路也来不及')text=fast;
+  else if(fast!==slow){
+    if(touch)text='长按'+fast;
+    else if(running)text=fast;
+    else if(slow==='步行来不及')text='只够赶路';
+  }
+  return [fork,text].filter(Boolean).join(' · ');
+}
+
+// One move around the shed and twenty more to run back.
+const noTimeBack=budget=>budget!==null && budget>0 && budget<21;
+
+// Tapping bare sand is also how one approaches the horizon to look around.
+// Walk up to an unmarked long crossing first. A second tap on its sign or
+// edge commits the trip. Painted bends and the short detour stay direct.
+export function sandApproach(room,exit,player){
+  if(!sand.has(room) || exit.walkTurns!==30 || exit.locked ||
+    (room===dirt && ['nw','w'].includes(exit.dir)))return null;
+  const dx=player.x-exit.x,dy=player.y-exit.y,distance=Math.hypot(dx,dy);
+  if(distance<55)return null;
+  return {x:exit.x+dx*26/distance,y:exit.y+dy*26/distance};
 }
 
 export function canRestCage(s,held){
@@ -35,7 +87,7 @@ export function canRestCage(s,held){
 }
 
 export function trailControl(room,touch){
-  if(!perimeter.has(room) && !highway.includes(room))return '';
+  if(!sand.has(room) && !perimeter.has(room) && !highways.some(path=>path.includes(room)))return '';
   return touch?'长按路标赶路':'Shift 赶路';
 }
 
@@ -51,13 +103,28 @@ export function ranchClue(s){
   if(room==='nw_ranch')return '东南的铁门通后院。西北的铺面公路通向浅坑，往东则沿墙走。'+time;
   if(room==='south_of_tower')return '北面的光束来自高塔。向南沿电线杆走，往东能回到浅坑。'+time;
   if(room==='tower_south_highway')return '路在画面左边。朝塔走是北，顺着公路往左下走是南。'+time;
-  if(room==='tower_far_south_highway')return '沿铺面路往北能回塔南。向南还有一段直路，东南是土路。'+time;
+  if(room===fork)return '直路往北回塔南，往南通棚屋。左上方拐弯的是铺面公路，东南是土路。'+time;
+  if(room===bend)return '沿左上方变窄的路面往西北走，能看见十字路口。回岔口要往右下走。'+time;
+  if(room===crossing)return '西北是土路。铺面公路往西南伸向碉堡，向东南拐回公路岔口。'+time;
+  if(room===wall)return (shepherdPresent(s)?'墙根下传来沉重的呼吸声。':'墙根下已经没有动静了。')+
+    '沿探照灯照亮的方向往东北走，能回十字路口。'+time;
+  const longWalk=budget===null?'':budget<20?'穿过荒地至少得五分钟，已经来不及了。':
+    budget<30?'穿过荒地得七分半，赶路只要五分钟。':'穿过荒地步行七分半，赶路五分钟。';
+  if(room===dirt){
+    const path=s.hasFlag('southern_track_seen')?'顺着车辙的弯道往西北走，':'脚下的车辙向左上方弯去，';
+    if(returningToShed(s))return path+'能绕回棚后。来时抄了近路，回程却要绕远。'+longWalk;
+    return path+'不远就是公路岔口。北面是荒地，往东能看见山脚。'+longWalk;
+  }
+  if(room===hills)return '东边的碎石坡很陡。西边的岔路难辨去向，向南或西南走能回到土路。'+longWalk;
+  if(room===flat)return '西北的塔光能帮你辨认方向。南面有土路，往东南是山脚。'+longWalk;
   if(room==='tower_roadside_shed'){
     const {man,drivers}=shedView(s);
     const place=drivers?'车边':'掩体旁的壕沟里';
     const warning=s.hasFlag('shed_voice_heard')?'刚才一出声，他们就朝这边看了过来。':'';
     return '从隐蔽处望去，'+place+'有士兵。'+(man?'掩体入口还站着一个人。':'')+warning+
-      (budget!==null&&budget<10?'这时候再往北赶，已经来不及了。':'');
+      '沿空地往正东走，可以悄悄绕到土路。'+
+      (noTimeBack(budget)?'回程要绕远，已经来不及折返了。':'')+
+      (budget!==null&&budget<10?'往北或往东南赶都来不及了。':'');
   }
   if(room==='ne_ranch'||room==='se_ranch')return '朝东的小路一直伸到池边。贴着院墙绕进前院，或许有更近的路。';
   if(room==='sw_ranch')return '石墙沿着宽路折向东边。再往南就看不见车辙了。';

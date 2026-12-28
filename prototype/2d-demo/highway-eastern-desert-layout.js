@@ -11,9 +11,14 @@ export const HIGHWAY_EASTERN_DESERT_LAYOUT={
       [[30,206],[40,199],[56,197],[70,200],[78,206],[68,213],[44,214],[30,211]],
       [[390,224],[397,218],[408,213],[421,214],[430,222],[420,229],[401,231]],
     ],
+    exitPointerPolygons:{
+      s:[[212,264],[266,264],[270,288],[208,288]],
+      se:[[372,258],[415,258],[433,288],[387,288]],
+      w:[[0,156],[23,156],[23,198],[0,198]],
+    },
     exitAnchors:{n:[237,118],ne:[392,120],e:[462,178],se:[396,268],s:[239,274],
       sw:[94,264],w:[17,177],nw:[79,119]},
-    exitLabelAnchors:{nw:[223,66]},
+    exitLabelAnchors:{nw:[113,72]},
     sourceArrivals:{
       south_of_tower:northwest,
       nw_ranch:{x:425,y:178,face:'left',entrance:'e',byDirection:{
@@ -34,7 +39,7 @@ export const HIGHWAY_EASTERN_DESERT_LAYOUT={
       southern_foothills:{x:367,y:239,face:'up',entrance:'se'},
     },
     lookouts:{
-      tower:{approach:[82,149],points:[[76,95],[82,95],[83,104],[75,104]]},
+      tower:{approach:[82,149],points:[[71,92],[87,92],[88,105],[70,105]]},
       mountains:{approach:[404,146],points:[[343,100],[361,98],[374,95],[391,99],[401,97],
         [423,95],[441,92],[451,96],[470,93],[479,94],[479,104],[343,104]]},
     },

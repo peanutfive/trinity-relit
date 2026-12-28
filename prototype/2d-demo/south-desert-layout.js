@@ -49,6 +49,17 @@ export const SOUTH_DESERT_LAYOUT={
       [[278,194],[290,189],[306,193],[313,203],[297,206],[277,201]],
       [[355,240],[373,237],[387,248],[379,262],[352,255]],
     ],
+    exitPointerPolygons:{
+      se:[[409,249],[475,221],[480,288],[423,288]],
+      sw:[[0,201],[48,189],[51,234],[0,277]],
+    },
+    exitSpans:{sw:[[18,217],[18,246]]},
+    // On retry the traveller stands on the west edge. Keep the road just
+    // inside that edge free for a tap back towards the crossing.
+    exitLabelAnchors:{sw:[96,260]},
+    // Keep the bird's finger-sized touch area clear of the southeast turn.
+    companionApproach:{entrance:'se',offsets:[[-32,-22]]},
+    companionExclusion:{left:387,right:462,top:213,bottom:273,rest:[386,207]},
     exitAnchors:{nw:[60,103],n:[220,104],w:[16,154],ne:[427,95],e:[461,159],
       se:[439,268],s:[245,275],sw:[18,234]},
     exitApproaches:{nw:[-1,-.35],n:[0,-1],w:[-1,0],ne:[1,-.35],sw:[-1,.45],se:[.6,1]},

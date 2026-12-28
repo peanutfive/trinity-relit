@@ -58,6 +58,10 @@ export async function playRanchHouse(ctx,route){
   }
   const deck='front_deck',yard='front_yard',se='se_room',hall='hallway',assembly='assembly_room';
   await load(source);
+  if(route.startsWith('--track-')){
+    const {playTrack}=await import('./browser-southern-track.mjs');
+    return playTrack({...ctx,act,mark,saved,help},route);
+  }
   if(route.startsWith('--yard-')){
     const {playYardRoute}=await import('./browser-yard-route.mjs');
     return playYardRoute({...ctx,act,mark,choose,saved,help},route);

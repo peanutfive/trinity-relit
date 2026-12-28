@@ -16,9 +16,13 @@ export const ROADSIDE_SHED_LAYOUT={
     ],
     exitAnchors:{n:[213,120],ne:[431,151],e:[458,183],se:[367,264],s:[245,267],sw:[111,268],w:[15,242],nw:[15,148]},
     exitApproaches:{n:[1,-.47],ne:[.8,-1],e:[1,0],se:[.85,1],s:[0,1],sw:[-.85,1],w:[-1,0],nw:[-.32,-1]},
-    exitSpans:{n:[[211,121],[216,121]]},
-    exitLabelAnchors:{n:[213,76],ne:[411,66],e:[410,226],nw:[80,72],w:[78,218],sw:[138,268]},
-    exitLabels:{ne:'东北 · 掩体入口',e:'向东绕过棚屋',se:'东南 · 南部土路',s:'南 · 走出棚后'},
+    exitPointerPolygons:{
+      e:[[452,157],[480,157],[480,201],[451,201]],
+      se:[[341,251],[393,251],[400,288],[334,288]],
+    },
+    exitSpans:{e:[[458,165],[458,198]],n:[[211,121],[216,121]]},
+    exitLabelAnchors:{n:[213,76],ne:[411,66],e:[401,214],nw:[80,72],w:[78,218],sw:[138,268]},
+    exitLabels:{ne:'东北 · 掩体入口',e:'东 · 绕到土路',se:'东南 · 南部土路',s:'南 · 走出棚后'},
     sourceArrivals:{
       tower_far_south_highway:{x:178,y:135,face:'down',entrance:'n'},
       junction_western_desert:{x:60,y:247,face:'right',entrance:'w',byDirection:{

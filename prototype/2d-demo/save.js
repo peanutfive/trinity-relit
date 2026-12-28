@@ -169,9 +169,9 @@ function prepare(input, options) {
   const result = prepareRoomSave(packet, options);
   if(packet.encounterDeparture!=null){
     const departure=prepareRoomSave(packet.encounterDeparture,options).save;
-    if(packet.bankDeparture!=null || packet.portalDeparture!=null ||
+    if(packet.bankDeparture!=null || (packet.portalDeparture!=null && departure.engine.state.chapter!=='desert') ||
        !canRewindEncounter(departure.engine.state,result.save.engine.state))
-      fail('ENCOUNTER_DEPARTURE','存档中的组装室入口与这次遭遇不符。');
+      fail('ENCOUNTER_DEPARTURE','存档中的来路与这次遭遇不符。');
     result.save.encounterDeparture=departure;
   }
   if(packet.bankDeparture!=null){
@@ -191,6 +191,12 @@ function prepare(input, options) {
         (origin.room==='islet' && (!isletDoorView(origin).aligned || !current.flags.includes('river_ferry_crossed'))) ||
         (origin.room==='herb_garden' && origin.flags.includes('tundra_legacy_ground')))
       fail('PORTAL_DEPARTURE','存档中的白门与本次行程不符。');
+    // The crossroads retry and the island crossing are siblings. The older
+    // crossing must still be valid after rewinding the encounter.
+    const earlier=result.save.encounterDeparture?.engine.state;
+    if(earlier && (origin.room!=='islet' || origin.turns>earlier.turns ||
+      !earlier.flags.includes(route.flag) || !earlier.flags.includes('river_ferry_crossed')))
+      fail('PORTAL_DEPARTURE','存档中的白门与遭遇前的进度不符。');
     result.save.portalDeparture=departure;
   }
   // One flat snapshot, taken before boarding. Never nest prior crossings.

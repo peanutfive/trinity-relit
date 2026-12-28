@@ -1,3 +1,7 @@
+import {roadrunnerView} from './roadrunner-story.js';
+import {shepherdPresent} from './desert-clock.js';
+import {BLOCKHOUSE,DOG_ENDING} from './blockhouse-story.js';
+
 // The safest retry is outside the room, before the bird or the snake reacts.
 // Both the live engine and an exported save can be checked without running an event.
 const has=(s,id)=>s.hasFlag?.(id)??s.flags.includes(id);
@@ -6,14 +10,23 @@ const gone=s=>has(s,'ranch_snake_gone');
 const inside=s=>s.room==='assembly_room'||s.room==='closet';
 
 export function atEncounterEntrance(s){
+  if(s.chapter==='desert')return !s.dead && s.room==='tower_desert_crossroads' &&
+    Number.isSafeInteger(s.counters?.desert_clock_arrival_turn) && roadrunnerView(s).visible;
   return s.chapter==='ranch' && !s.dead && !bitten(s) && !gone(s) &&
     (s.room==='nw_room'||s.room==='se_room'||
       (s.room==='front_deck' && has(s,'front_deck_right_door_open')));
 }
 
 export function canRewindEncounter(origin,s){
-  if(!origin || !atEncounterEntrance(origin) || s.chapter!=='ranch' ||
+  if(!origin || !atEncounterEntrance(origin) || s.chapter!==origin.chapter ||
      origin.turns>=s.turns || origin.counters.desert_clock_arrival_turn!==s.counters.desert_clock_arrival_turn)return false;
+  if(s.chapter==='desert'){
+    if(s.room!==BLOCKHOUSE || !shepherdPresent(s) || !has(s,'runner_perched_on_shepherd') ||
+       !roadrunnerView(s).visible || (s.dead && !has(s,DOG_ENDING)))return false;
+    // Re-entering can trigger an ending before posting the last travel beat.
+    const spent=s.turns-origin.turns;
+    return spent===10 || spent===20 || (s.dead && (spent===9 || spent===19));
+  }
   // A bite remains fatal even if the snake later takes its prey or the
   // traveller flees to one of the adjoining rooms on their last turn.
   if(bitten(s))return inside(s) || (s.dead && ['front_deck','nw_room','se_room'].includes(s.room));
@@ -21,6 +34,8 @@ export function canRewindEncounter(origin,s){
 }
 
 export function encounterClue(s){
+  if(s.room===BLOCKHOUSE && shepherdPresent(s) && roadrunnerView(s).visible)
+    return '墙根下的呼吸声变了。走鹃还在啄，哪怕只多看一眼，狗也可能醒来。沿灯光往东北走，能回十字路口。';
   if(s.chapter!=='ranch')return;
   if(bitten(s))return '脚踝已经肿了起来。刚才那阵响声，是它扑过来前最后的警告。';
   if(!inside(s))return;

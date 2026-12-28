@@ -32,6 +32,23 @@ export function shedView(s,turn=s.turns){
   return {man:pose>=0&&pose<4,pose,drivers:n===null||n<117,departed:!!flag(s,departed)};
 }
 
+// The road clock can report several earlier actions before describing the
+// destination. Match each page in order, including repeated entrance cycles.
+export function passingShedTurn(before,s,pages,index){
+  if(before?.room!==room || s.room===room || !Number.isSafeInteger(origin(s)) ||
+    origin(before)!==origin(s) || s.turns-before.turns>30)return null;
+  let cursor=0;
+  for(let turn=before.turns+1;turn<s.turns;turn++){
+    const pose=phase(elapsed(s,turn));
+    if(!beats[pose])continue;
+    const variants=(pose===0?[beats[0],returns]:[beats[pose]]).flatMap(text=>text.split('\n\n'));
+    const i=pages.findIndex((page,n)=>n>=cursor && variants.includes(page));
+    if(i===index)return turn;
+    if(i>=0)cursor=i+1;
+  }
+  return null;
+}
+
 export function shedDisplayTurn(s,pages,index){
   // An inspection can be followed by a separate page on which someone
   // leaves. Keep the subject in view until that page is actually read.

@@ -47,11 +47,16 @@ await mkdir(output,{recursive:true});
 
 async function play(touch){
   const device=touch?'touch':'desktop',records=[];
-  const house=process.argv.find(a=>['--house-west','--house-closet','--house-lens','--house-north','--yard-return','--yard-sprint','--yard-shed'].includes(a));
+  const track=process.argv.find(a=>['--track-shed','--track-fork','--track-hills','--track-return','--track-crossing'].includes(a));
+  const house=track || process.argv.find(a=>['--house-west','--house-closet','--house-lens','--house-north','--yard-return','--yard-sprint','--yard-shed'].includes(a));
   const lens=house==='--house-lens',north=house==='--house-north';
   const trail=process.argv.includes('--crater-to-mill') || process.argv.includes('--mill-light') || process.argv.includes('--mill-retry');
   const yard=house?.startsWith('--yard-'),early=house==='--yard-shed';
-  const source=yard ? join(process.env.PLAYED_HOUSE_DIR || (early?join(evidence,'t439','verified-road'):join(evidence,'t443','verified-north')),
+  const trackSource=track==='--track-crossing'?['t454/verified-return','early-shed','tower_roadside_shed']:
+    track==='--track-shed'?['t449/verified-shed','shed','tower_roadside_shed']:
+    track==='--track-fork'?['t449/verified-shed','junction','tower_far_south_highway']:
+    ['t434/verified-tower','crater','shallow_crater'];
+  const source=track?join(process.env.PLAYED_TRACK_DIR || join(evidence,trackSource[0]),device+'-'+trackSource[1]+'.json'):yard ? join(process.env.PLAYED_HOUSE_DIR || (early?join(evidence,'t439','verified-road'):join(evidence,'t443','verified-north')),
     device+(early?'-ranch-entry.json':'-map.json')) : north ? join(process.env.PLAYED_HOUSE_DIR || join(evidence,'t443','verified-closet'),device+'-tool.json') : house ? join(process.env.PLAYED_HOUSE_DIR || join(evidence,'t439',lens?'verified-lit':'verified-dark'),
     device+(lens?'-recovered.json':'-yard.json')) : trail ? process.argv.includes('--mill-light') ? join(evidence,'t274-crossing','crater-played.json')
     : join(process.env.PLAYED_CRATER_DIR || join(evidence,'t434/verified-tower'),device+'-crater.json')
@@ -61,7 +66,7 @@ async function play(touch){
     :outerRoad||southwestDesert?join(process.env.PLAYED_INNER_ROAD_DIR || join(evidence,'t117t119-accepted'),device+'-pavement-tower_nw_road-on-nw.json')
     :process.env.PLAYED_TOWER || join(evidence,'t117-source/tower-box-ruby-collected.json');
   const original=JSON.parse(await readFile(source)).engine.state;
-  assert.equal(original.room,yard?(early?'nw_ranch':'spare_room'):north?'assembly_room':house?(lens?'under_windmill':'front_yard'):trail?'shallow_crater':startsAtSouthernFork?'tower_far_south_highway':startsInTowerSouth?'south_of_tower':parkedJeep?outer:outerRoad||southwestDesert?road:base);
+  assert.equal(original.room,track?trackSource[2]:yard?(early?'nw_ranch':'spare_room'):north?'assembly_room':house?(lens?'under_windmill':'front_yard'):trail?'shallow_crater':startsAtSouthernFork?'tower_far_south_highway':startsInTowerSouth?'south_of_tower':parkedJeep?outer:outerRoad||southwestDesert?road:base);
   assert.equal(original.itemLoc.watch,'worn');if(!trail&&!house)assert.equal(original.itemLoc.ruby,'inventory');
   assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
@@ -93,6 +98,10 @@ async function play(touch){
       if(s.narrative.busy)await tick(160);
       else if(s.mode==='dialogue'){
         lines.push(s.dialogue.text);
+        if(track==='--track-crossing' && s.room==='tower_far_south_highway' && /烟斗|消失在掩体/.test(s.dialogue.text)){
+          await tick(65);
+          await shot(s.dialogue.text.includes('烟斗')?'look-back':'doorway');
+        }
         if(touch){
           const center=await page.locator('#next').evaluate(button=>{
             const box=button.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2;

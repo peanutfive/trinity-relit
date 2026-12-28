@@ -17,24 +17,7 @@ export async function playYardRoute(ctx,route){
     assert.equal(flags.includes('back_yard_screen_door_open'),screen);
     assert.equal(flags.includes('back_yard_iron_gate_open'),iron);
   };
-  const sprint=async(dir,approach,target)=>{
-    await point(...approach);
-    const before=await until(s=>s.routeMarker?.exit?.dir===dir&&!s.navigation.path.length,'找路 '+target);
-    const m=before.routeMarker;
-    await shot('sign-'+target);
-    await act('run '+dir,async()=>{
-      if(!touch){
-        await page.keyboard.down('Shift');
-        try{await tick(40);await page.keyboard.press('f');}finally{await page.keyboard.up('Shift');}
-      }else{
-        const box=await page.locator('canvas').boundingBox();
-        const x=box.x+(m.left+m.width/2)*box.width/480,y=box.y+(m.top+m.height/2)*box.height/288;
-        await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:0}]});
-        await page.waitForTimeout(620);
-        await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-      }
-    },target,{cost:10});
-  };
+  const sprint=roadSprint({...ctx,act});
   await doors(false,false);
   if(early){
     await act('open iron gate',[230,132],gate);
@@ -149,4 +132,25 @@ export async function playYardRoute(ctx,route){
   await act('talk to soldiers',second,shed,{cost:0});
   await until(s=>s.mode==='ending','第二次出声');
   await shot('called-twice');
+}
+
+export function roadSprint({point,until,page,touch,touchSession,shot,act,tick}){
+  return async(dir,approach,target,cost=10)=>{
+    await point(...approach);
+    const before=await until(s=>s.routeMarker?.exit?.dir===dir&&!s.navigation.path.length,'找路 '+target);
+    const m=before.routeMarker;
+    await shot('sign-'+target);
+    await act('run '+dir,async()=>{
+      if(!touch){
+        await page.keyboard.down('Shift');
+        try{await tick(40);await page.keyboard.press('f');}finally{await page.keyboard.up('Shift');}
+      }else{
+        const box=await page.locator('canvas').boundingBox();
+        const x=box.x+(m.left+m.width/2)*box.width/480,y=box.y+(m.top+m.height/2)*box.height/288;
+        await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:0}]});
+        await page.waitForTimeout(620);
+        await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      }
+    },target,{cost});
+  };
 }

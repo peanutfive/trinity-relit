@@ -10,7 +10,7 @@ import {canLowerGlasses} from './ranch-carry-story.js';
 import {waterCast,drawWaterCast} from './reservoir-cast.js';
 import {skinkCaptureView} from './skink-capture.js';
 import {drawNorthBankWindmill,drawShoreDetail} from './north-bank-art.js';
-import {drawHighwayDetails} from './mountain-optics-art.js';
+import {drawHighwayDetails,drawLooseScree} from './mountain-optics-art.js';
 import {shoreChoices} from './reservoir-observation.js';
 import {millFootChoices,drawMillFoot} from './windmill-foot.js';
 import {millDeckChoices,drawLandingDetail} from './landing-glass.js';
@@ -185,14 +185,14 @@ import { isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryE
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
 import { approachBoxes, placeRouteMarker } from './route-marker.js';
 import {bankEntry,bankRetryLabel,canRewindBank,waterLoss} from './reservoir-return.js';
-import {canRestCage,isRanchTrail,ranchClue,reservoirPages,trailControl,trailTime} from './ranch-exploration.js';
+import {canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime} from './ranch-exploration.js';
 import { canRunRanchDirection, runningHeading } from './ranch-running.js';
 import { heldRouteGesture } from './ranch-run-controls.js';
 import { DEFAULT_BINDINGS, loadPreferences, savePreferences, keyLabel } from './settings.js';
 import { createAudio } from './audio.js';
 import {ROADSIDE_SHED,parseShedAction,shedChoices} from './roadside-shed-story.js';
 import {drawShedEntrance,drawShedApproach,drawPassingJeep,drawShedDetail,jeepPassingPage} from './shed-art.js';
-import {shedDisplayTurn} from './shed-clock.js';
+import {shedDisplayTurn,passingShedTurn} from './shed-clock.js';
 import {shelterView} from './shed-optics.js';
 import {placeShedKey} from './shed-key-motion.js';
 import {steelKey,onKeyRoute} from './shed-key.js';
@@ -311,7 +311,7 @@ let portalDeparture = null;
 let bankDeparture = null;
 let encounterDeparture = null;
 function localRetryLabel(){
-  if(encounterDeparture)return '回到遭遇前';
+  if(encounterDeparture)return encounterDeparture.engine.state.chapter==='desert'?'回到十字路口':'回到遭遇前';
   if(bankDeparture)return bankRetryLabel(bankDeparture.engine.state);
   return '回到穿门前';
 }
@@ -386,7 +386,7 @@ let pipeDrop=null;
 let craterSearchStart=-Infinity;
 let westLookStart=0;
 let towerWaitStart=0;
-let shedLookStart=0;
+let shedLookStart=0, screeStart=-Infinity;
 let wipeStart=-Infinity;
 let yardLookStart=0;
 let jeepStart=-Infinity;
@@ -571,6 +571,13 @@ function updateHud() {
   updateDarkRoutes();
   const control=near?.actorRelative && matchMedia('(pointer: coarse)').matches ? '轻触人物' : keyLabel(preferences.bindings.interact);
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
+  if(near?.id==='southern_dirt_road:road' && decision?.command==='nw' && !heldItem){
+    const sign=exits().find(e=>e.dir==='nw');
+    const touch=matchMedia('(pointer: coarse)').matches;
+    const time=sandForecast(engine.state,sign,keys.has('Shift'),touch);
+    const action=touch?'轻触':keys.has('Shift')?'Shift + '+control:control;
+    $('#hint').textContent=action+' · 沿土路走'+(time?' · '+time:'');
+  }
   if(canSelectNearby(engine.state) && near && decision?.type==='target' &&
       !matchMedia('(pointer: coarse)').matches && gardenTargets(objects(),player).length>1)
     $('#hint').textContent+='　Tab 切换';
@@ -679,6 +686,8 @@ function paintDialog() {
   if(engine.state.room==='meadow' && preferences.video.effects && meadowGustLine(pages[pageIndex]))
     animateMeadowGust(clock);
   if(engine.state.room===ROADSIDE_SHED)shedLookStart=clock;
+  if(engine.state.room==='southern_foothills' && pageIndex===0 && lastCommand==='climb foothills')
+    screeStart=clock;
   if(engine.state.room==='base_of_tower')towerWaitStart=clock;
   if(engine.state.room==='west_of_tower'&&pageIndex===0)westLookStart=clock;
   const sweep=engine.state.room==='tower_desert_crossroads'&&crossingBeam(pages[pageIndex]);
@@ -844,7 +853,7 @@ function toggleQuest() {
     const touch=matchMedia('(pointer: coarse)').matches;
     const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||ferryClue(s,observedObjects,Boolean(ferryDeparture))||towerClue(s)||encounterClue(s)||houseClue(s,observedObjects,touch)||ranchClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
     $('#objective').textContent=clue||chapterObjective(s.chapter);
-    if(encounterDeparture)$('#objective').textContent+=' 探索进度里可以回到遭遇前。';
+    if(encounterDeparture)$('#objective').textContent+=' 探索进度里可以'+localRetryLabel()+'。';
     if(bankDeparture && ['reservoir','underwater','edge_reservoir','south_reservoir'].includes(s.room))
       $('#objective').textContent+=' 探索进度里可以'+bankRetryLabel(bankDeparture.engine.state)+'。';
     const key=id=>keyLabel(preferences.bindings[id]);
@@ -1070,7 +1079,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(atBank && !bankDeparture && bankEntry(before.room,destination.room) && canRewindBank(before,destination))
       bankDeparture=departure;
     if(encounterDeparture && !canRewindEncounter(encounterDeparture.engine.state,destination))encounterDeparture=null;
-    if(atEncounter && destination.room==='assembly_room' && canRewindEncounter(before,destination))
+    if(atEncounter && (destination.room==='assembly_room'||destination.room===BLOCKHOUSE) && canRewindEncounter(before,destination))
       encounterDeparture=departure;
     waterNote=waterLoss(before,destination);
     if(crossingPortal && destination.room===crossingPortal.arrival && destination.hasFlag(crossingPortal.flag))
@@ -1605,7 +1614,7 @@ function interact() {
   interactWith(decision.target);
 }
 
-function interactWith(object) {
+function interactWith(object,runTrack=false) {
   if(busy||paused||director.getState().busy)return;
   if(giantFilmView(engine.state).inDish){
     if(object.kind==='completion_dish')command('wait');
@@ -1644,7 +1653,7 @@ function interactWith(object) {
     const approach=findPath(scene,player,bend);
     const onward=findPath(scene,bend,nearestExitPoint(exit,bend));
     if(!onward.length)return;
-    walkTarget=null;walkExit=exit.dir;runToExit=false;
+    walkTarget=null;walkExit=exit.dir;runToExit=(keys.has('Shift') || runTrack) && runnableExit(exit);
     walkPath=[...approach,...onward];
     return;
   }
@@ -2077,7 +2086,7 @@ function update(dt) {
   }
   if(canWalk&&walkTarget){
     const target=pendingObject();
-    if(target&&withinReach(player,target,1)){walkPath=[];walkTarget=null;interactWith(target);return;}
+    if(target&&withinReach(player,target,1)){walkPath=[];walkTarget=null;interactWith(target,runToExit);return;}
   }
   let remainingDistance=Infinity;
   if(!dx&&!dy&&canWalk&&walkPath.length){
@@ -2085,7 +2094,7 @@ function update(dt) {
     // of a pixel early can put the feet outside a narrow lane for its full length.
     while(walkPath.length && player.x === walkPath[0][0] && player.y === walkPath[0][1]) walkPath.shift();
     if(walkPath.length){dx=walkPath[0][0]-player.x;dy=walkPath[0][1]-player.y;remainingDistance=Math.hypot(dx,dy);}
-    else if(walkTarget){const target=pendingObject();walkTarget=null;if(target&&withinReach(player,target))interactWith(target);}
+    else if(walkTarget){const target=pendingObject();walkTarget=null;if(target&&withinReach(player,target))interactWith(target,runToExit);}
     else if(walkExit){
       const exit=exits().find(candidate=>candidate.dir===walkExit);walkExit=null;
       const running=runToExit || (keys.has('Shift') && isRanchTrail(engine.state.room,exit));
@@ -2153,7 +2162,9 @@ function playerSceneScale(room,y){
 
 function followsRoad(exit){
   return (['prologue','tundra'].includes(engine.state.chapter) || isRanchTrail(engine.state.room,exit) ||
-    houseExit(engine.state.room,exit)) && facesRoad(player,exit);
+    houseExit(engine.state.room,exit)) && (facesRoad(player,exit) ||
+      (sandTrail(engine.state.room,exit) && exitDistance(exit,player)<exit.radius &&
+        ({e:'right',w:'left',n:'up',s:'down'})[exit.dir]===player.face));
 }
 
 function visibleRouteMarker() {
@@ -2188,20 +2199,16 @@ function visibleRouteMarker() {
   const runningSign=keys.has('Shift') && isRanchTrail(engine.state.room,exit) && runnableExit(exit);
   const follow=!heldItem && !exitLock && !matchMedia('(pointer: coarse)').matches &&
     (runningSign || (followsRoad(exit) && !nearby()));
-  const time=trailTime(engine.state,exit,touchRun || keys.has('Shift') || runToExit);
-  const extra=touchRun?(time==='赶路也来不及'?' · '+time:' · 长按赶路'):
+  const sand=sandTrail(engine.state.room,exit);
+  const time=sand?sandForecast(engine.state,exit,runningSign||runToExit,touchRun,runnableExit(exit)):
+    trailTime(engine.state,exit,touchRun || keys.has('Shift') || runToExit);
+  const extra=sand && time?' · '+time:touchRun?(time==='赶路也来不及'?' · '+time:' · 长按赶路'):
     time && (runningSign || followsRoad(exit))?' · '+time:'';
   const prefix=follow ? keyLabel(preferences.bindings.interact)+' · ' : '';
-  const caption=exit?.paintedDir ? exit.label.replace(/^[东西南北]+ · /,'') : exit?.label;
+  const uncertain=sand && exit.possibleTargets?.length && canvas.clientWidth<640;
+  const caption=uncertain ? exit.label.split(' · ')[0] :
+    exit?.paintedDir ? exit.label.replace(/^[东西南北]+ · /,'') : exit?.label;
   const text = engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? prefix+`${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${caption}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${extra}` : '前方场景制作中';
-  ctx.save();
-  ctx.font = '8px serif';
-  const width = ctx.measureText(text).width + 14, height = 14;
-  ctx.restore();
-
-  const minEdge = 6, maxLeft = LOGICAL_SIZE.width - width - minEdge, maxTop = LOGICAL_SIZE.height - height - minEdge;
-  const left = Math.max(minEdge, Math.min(maxLeft, x - width / 2));
-  const top = Math.max(minEdge, Math.min(maxTop, y - 9));
   // Reserve the visible character and the direct canvas targets for other roads.
   const floating = engine.state.chapter === 'orbit';
   const scale=playerSceneScale(engine.state.room,player.y);
@@ -2235,8 +2242,27 @@ function visibleRouteMarker() {
     if (other !== exit) obstacles.push({ left: other.x - 13, right: other.x + 13, top: other.y - 13, bottom: other.y + 13 });
   }
   const approaches = approachBoxes(activeSceneLayout(engine.state.room,engine.state), routes, dir);
-  const placement = placeRouteMarker({left, top, width, height, minEdge, maxLeft, maxTop}, obstacles, approaches);
-  return placement ? { exit, text, left: placement[0], top: placement[1], width, height } : null;
+  // Keep the forecast readable on a narrow canvas. Measure, draw and hit-test
+  // the same rectangle. A crowded exit can step down to its original size.
+  const forecast=engine.state.chapter==='desert' && isRanchTrail(engine.state.room,exit);
+  const desired=forecast?Math.ceil(13*LOGICAL_SIZE.width/Math.max(1,canvas.clientWidth)):8;
+  const minEdge=6;
+  ctx.save();
+  let marker=null;
+  for(let fontSize=Math.max(8,Math.min(18,desired));fontSize>=8;fontSize--){
+    ctx.font=fontSize+'px serif';
+    const width=ctx.measureText(text).width+14, height=fontSize===8?14:fontSize*2;
+    const maxLeft=LOGICAL_SIZE.width-width-minEdge, maxTop=LOGICAL_SIZE.height-height-minEdge;
+    const left=Math.max(minEdge,Math.min(maxLeft,x-width/2));
+    const top=Math.max(minEdge,Math.min(maxTop,y-height/2-2));
+    const placement=placeRouteMarker({left,top,width,height,minEdge,maxLeft,maxTop},obstacles,approaches);
+    if(placement){
+      marker={exit,text,left:placement[0],top:placement[1],width,height,fontSize};
+      break;
+    }
+  }
+  ctx.restore();
+  return marker;
 }
 
 function pointedExitLabel(point) {
@@ -2323,6 +2349,8 @@ function render() {
     if(!pages.length && walkPath.length)drawShedApproach(ctx,walkTarget);
   }
   if(renderState.chapter==='desert')drawHighwayDetails(ctx,renderRoom);
+  if(renderRoom==='southern_foothills' && preferences.video.effects && lastCommand==='climb foothills' &&
+    !inventoryOpen && !renderState.dead && clock-screeStart<1.55)drawLooseScree(ctx,clock-screeStart);
   if(renderRoom==='tower_landing')drawLanding(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='base_of_tower')drawFrame(ctx,preferences.video.effects?clock:0);
   // The beam travels from the horizon onto the deck, behind the traveller.
@@ -2702,6 +2730,18 @@ function render() {
         !renderState.hasFlag('shelter_key_delivered')&&!renderState.itemAt('key_padlock'));
     }else drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,$('.stage').classList.contains('watching-companion'),shedTurn,alertAge);
   }
+  if(!crossing && !inventoryOpen && pages.length && !ending.open && previousScene?.room===ROADSIDE_SHED){
+    const turn=passingShedTurn(previousScene,renderState,pages,pageIndex);
+    if(turn!==null){
+      // The arrival caption can occupy either edge. Keep the glimpse in the
+      // middle band, away from the traveller and either dialogue position.
+      ctx.save();
+      ctx.translate(player.x>240?-113:113,87);
+      drawShedDetail(ctx,renderState,propImage(scenes[ROADSIDE_SHED].background.image),
+        'examine entrance',preferences.video.effects?clock:0,false,turn);
+      ctx.restore();
+    }
+  }
   if(renderRoom==='windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
     drawLandingDetail(ctx,lastCommand,player,propImage(scenes.windmill.background.image),propImage('./assets/ranch-binoculars-v1.png'));
   if(['screen door','iron gate','outer door','front door','left door','right door'].includes(focusedItem) && pages.length && !crossing)
@@ -2779,8 +2819,8 @@ function render() {
   }
   const marker = crossing ? null : visibleRouteMarker();
   if (marker) {
-    const { left, top, width, height, text, exit } = marker;
-    ctx.font = '8px serif';
+    const { left, top, width, height, text, exit, fontSize } = marker;
+    ctx.font = fontSize+'px serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = exit ? '#19251ed6' : '#19251ee8';
     ctx.fillRect(left, top, width, height);
@@ -2788,7 +2828,7 @@ function render() {
     ctx.lineWidth = 0.5;
     ctx.strokeRect(left, top, width, height);
     ctx.fillStyle = exit ? '#efe0b8' : '#d1c6a3';
-    ctx.fillText(text, left + width / 2, top + 9);
+    ctx.fillText(text, left + width / 2, top + height/2 + fontSize/4);
   }
 }
 
@@ -2882,13 +2922,20 @@ function activateCanvasPoint(event,heldLabel=null){
   // A ferry's shore point is for approaching its hull. Clicking the sand walks there.
   const layout=activeSceneLayout(engine.state.room,engine.state);
   const propOnlyDirs=[...(layout.propOnlyExitDirs||[]), ...ranchDoors(layout).map(door=>door.dir)];
+  const hurry=event.shiftKey || heldLabel==='nw';
+  const takingTrack=target?.id==='southern_dirt_road:road' && target.actions[0]?.command==='nw' && !heldItem;
   const requestedExit = labelExit || (!target && (pointedOpenPassage(point) || exits().find(exit =>
     !propOnlyDirs.includes(exit.dir) && exitDistance(exit,point) < 13)));
   if(requestedExit&&!engine.state.hasFlag('in_pram')){
-    walkToRoad(requestedExit,labelExit?player:point,event.shiftKey || heldLabel===requestedExit.dir);
+    const running=event.shiftKey || heldLabel===requestedExit.dir;
+    const approach=!labelExit && !running && sandApproach(engine.state.room,requestedExit,player);
+    if(approach){
+      walkTarget=null;walkExit=null;runToExit=false;
+      walkPath=findPath(navigationScene(),player,approach,{nearest:true});
+    }else walkToRoad(requestedExit,labelExit?player:point,running);
     canvas.focus({preventScroll:true});return;
   }
-  if(target&&withinReach(player,target)){interactWith(target);return;}
+  if(target&&withinReach(player,target)){interactWith(target,takingTrack && hurry);return;}
   if(engine.state.hasFlag('in_pram')){if(heldItem)useHeldItem();else command('exit pram');return;}
   const navigation=navigationScene();
   const landing=nearestWalkable(navigation,target||point,{from:player});
@@ -2896,13 +2943,21 @@ function activateCanvasPoint(event,heldLabel=null){
   walkPath=findPath(navigation,player,landing);
   walkExit=null;
   walkTarget=target&&Math.hypot(target.x-landing.x,target.y-landing.y)<target.radius?target:null;
+  runToExit=Boolean(walkTarget && takingTrack && hurry);
   canvas.focus({preventScroll:true});
 }
 // Wait for release on touch. The first finger of a two-finger pause gesture
 // can land directly on a turn-consuming target before touchstart sees the pair.
+function touchRunTarget(point){
+  const label=pointedExitLabel(point);
+  if(label || engine.state.room!=='southern_dirt_road' || heldItem)return label;
+  const target=pointedObject(point,7);
+  if(target?.id==='southern_dirt_road:road' && target.actions[0]?.command==='nw')
+    return exits().find(exit=>exit.dir==='nw');
+}
 canvas.addEventListener('pointerdown',event=>{
   if(event.pointerType==='touch'){
-    const label=event.isPrimary && canMovePlayer() ? pointedExitLabel(pointerPoint(event)) : null;
+    const label=event.isPrimary && canMovePlayer() ? touchRunTarget(pointerPoint(event)) : null;
     pendingTouch=event.isPrimary?{id:event.pointerId,x:event.clientX,y:event.clientY,
       time:event.timeStamp,dir:runnableExit(label)?label.dir:null}:null;
   }else activateCanvasPoint(event);
@@ -2910,7 +2965,7 @@ canvas.addEventListener('pointerdown',event=>{
 canvas.addEventListener('pointerup',event=>{
   if(event.pointerType!=='touch' || pendingTouch?.id!==event.pointerId)return;
   const start=pendingTouch;pendingTouch=null;
-  const end=start.dir && pointedExitLabel(pointerPoint(event));
+  const end=start.dir && touchRunTarget(pointerPoint(event));
   activateCanvasPoint(event,heldRouteGesture(start,event,end?.dir));
 });
 canvas.addEventListener('pointercancel',()=>{pendingTouch=null;});
@@ -3210,7 +3265,8 @@ $('#load-save').onclick = loadSavedProgress;
 function retryPortal(){
   const retry=encounterDeparture||bankDeparture;
   if(retry && !busy){
-    if(window.confirm(localRetryLabel()+'？此后的探索进度将被替换。'))restoreProgress(retry);
+    if(window.confirm(localRetryLabel()+'？此后的探索进度将被替换。'))
+      restoreProgress(portalDeparture?{...retry,portalDeparture}:retry);
     return;
   }
   if(portalDeparture&&!busy&&window.confirm('回到穿过白门之前？穿门后的进度将被替换。'))
