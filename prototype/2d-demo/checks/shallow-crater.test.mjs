@@ -6,7 +6,7 @@ import {getHotspots} from '../interaction-catalog.js';
 import {pointerTarget,nearbyTarget} from '../interaction-targets.js';
 import {SCENES,sceneExits} from '../scene-manifest.js';
 import {findPath,isSegmentWalkable,approachingExit} from '../world.js';
-import {craterReturnMarker,craterSlope,craterChoices,parseCrater,rememberCraterSpade} from '../shallow-crater.js';
+import {craterReturnMarker,craterSlope,craterNorthBend,craterChoices,parseCrater,rememberCraterSpade} from '../shallow-crater.js';
 import {keyboardInteraction} from '../interaction-context.js';
 import {craterSearchPose} from '../shallow-crater-art.js';
 
@@ -141,4 +141,25 @@ test('坑边放下铲子不被衣服遮住，读档与牧场往返后仍可原�
   await act(take.command);assert.ok(engine.state.has('spade'));
   assert.match(await act('look down'),/a roadrunner on the ground/);
   assert.equal(engine.state.turns,284);
+});
+
+test('浅坑北坡和东口的落点按直行键沿弯路返回，不穿坡也不改碰撞',async()=>{
+  const {s}=await arrive(),scene=SCENES[s.room],exits=sceneExits(s.room,s);
+  const {east_of_tower:n,ranch_foothills:rim}=scene.sourceArrivals;
+  for(const [dir,origin] of [['n',n],['n',{x:292,y:112}],['e',rim.byDirection.w]]){
+    const exit=exits.find(e=>e.dir===dir);
+    for(const stride of [.5,1.53,3,4.6]){
+      let p={x:origin.x,y:origin.y},crossed=false;
+      for(let i=0;i<90;i++){
+        const [dx,dy]=dir==='n'?[craterNorthBend(p.x,p.y),-1]:[1,craterSlope(p.x,p.y,1)];
+        const k=stride/Math.hypot(dx,dy),q={x:p.x+k*dx,y:p.y+k*dy};
+        assert.ok(isSegmentWalkable(scene,[p.x,p.y],[q.x,q.y]),JSON.stringify({p,q}));
+        if(approachingExit(exit,p,q)){crossed=true;break;}
+        p=q;
+      }
+      assert.ok(crossed,dir+' '+stride);
+    }
+  }
+  for(const [x,y] of [[268,132],[180,177],[375,134],[430,139]])assert.equal(craterNorthBend(x,y),0);
+  assert.equal(craterSlope(430,139,-1),0);
 });

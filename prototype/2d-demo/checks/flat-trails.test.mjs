@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {atTower,go} from './desert-road-fixture.mjs';
 import {SCENES,sceneExits} from '../scene-manifest.js';
-import {isBlocked,approachingExit,screenBearing,exitDistance} from '../world.js';
+import {isBlocked,approachingExit,screenBearing,exitDistance,pointInPolygon} from '../world.js';
 import {canRunRanchDirection} from '../ranch-running.js';
 import {flatObstacle,northBend,ranchClue,sandApproach,sandForecast,needsSprint,isRanchTrail} from '../ranch-exploration.js';
 
@@ -117,5 +117,116 @@ test('朝南时八个出口的箭头随画面转向，进山返塔仍按实际�
     assert.match(ranchClue(g.state),room===corner?/塔东北/:/塔北/);
     await go(g,'run '+back,room,20);
     await go(g,'run '+home,base,10);
+  }
+});
+
+const hill='ranch_foothills',eastTower='east_of_tower',crater='shallow_crater';
+function walkFromPreview(s,dir){
+  const e=route(s,dir),scene=SCENES[s.room];
+  const screen=screenBearing(scene,dir),dx=Number(screen.includes('e'))-Number(screen.includes('w'));
+  const dy=Number(screen.includes('s'))-Number(screen.includes('n'));
+  const start={x:240,y:210};
+  if(exitDistance(e,start)<55)start.x=130;
+  let p=sandApproach(s.room,e,start);
+  assert.ok(p && !isBlocked(scene,p.x,p.y),s.room+' '+dir);
+  assert.ok(exitDistance(e,p)>e.radius && exitDistance(e,p)<55);
+  assert.equal(sandApproach(s.room,e,p),null);
+  for(let i=0;i<28;i++){
+    const next={x:p.x+dx,y:p.y+dy};
+    assert.ok(!isBlocked(scene,next.x,next.y),s.room+' '+dir);
+    if(approachingExit(e,p,next))return;
+    p=next;
+  }
+  assert.fail(s.room+' '+dir+' 靠近后沿画面方向走无法出发');
+}
+
+test('塔东北远点后顺着画面方向走，水平、斜向与背向画面的北口都能跨过',async()=>{
+  const g=await atTower();
+  await go(g,'run ne',corner,10);
+  for(const e of sceneExits(corner,g.state))walkFromPreview(g.state,e.dir);
+  assert.match(ranchClue(g.state),/左上.*牧场北麓.*左下.*东面山麓/);
+});
+
+test('北麓按来路辨别返程，走跑耗时不同，岔路不预选去处',async()=>{
+  for(const [cmd,room,ways,back,hint] of [
+    ['run ne',corner,['e','se'],['w','nw'],/西或西北.*塔东北/],
+    ['run e',eastTower,['ne','e','se'],['sw','w','nw'],/西南.*西北.*塔东/],
+    ['run se',crater,['ne','e'],['sw','w'],/西或西南.*浅坑/],
+  ]){
+    const g=await atTower();
+    await go(g,cmd,room,10);
+    const saved=g.serialize();
+    for(const [i,way] of ways.entries()){
+      await g.deserialize(saved);
+      const e=route(g.state,way);
+      assert.equal(sandForecast(g.state,e,false,false),'步行 5分');
+      assert.equal(sandForecast(g.state,e,true,true),'长按跑 2分30秒');
+      await go(g,'run '+way,hill,10);
+      await g.deserialize(g.serialize());
+      const s=g.state;
+      assert.match(ranchClue(s),hint);
+      for(const dir of ['e','ne','se']){
+        assert.equal(flatObstacle(hill,route(s,dir)),'陡坡');
+        assert.equal(sandForecast(s,route(s,dir),false,true),'');
+        await go(g,dir,hill,0);
+      }
+      const before=s.serialize();
+      for(const dir of ['s','sw','w','nw','n']){
+        const out=route(s,dir);
+        walkFromPreview(s,dir);
+        const run=canRunRanchDirection(s,g.currentRoom(),dir);
+        if(back.includes(dir)){
+          assert.equal(out.target,room);
+          assert.equal(sandForecast(s,out,false,false),'步行 7分30秒');
+          assert.equal(sandForecast(s,out,false,true,run),'长按跑 5分');
+        }else if(dir!=='n'){
+          assert.ok(out.possibleTargets.length>1);
+          assert.equal(run,false);
+          assert.equal(sandForecast(s,out,true,true,run),'去向不定 · 步行 7分30秒');
+        }
+      }
+      assert.deepEqual(s.serialize(),before);
+      await go(g,'run '+back[i],room,20);
+    }
+  }
+});
+
+test('塔东八向与浅坑北坡远点后能沿画面方向穿过，路肩边缘没有重叠热区',async()=>{
+  const g=await atTower();
+  await go(g,'run e',eastTower,10);
+  for(const e of sceneExits(eastTower,g.state))walkFromPreview(g.state,e.dir);
+  await go(g,'run s',crater,10);
+  for(const d of ['n','e','ne'])walkFromPreview(g.state,d);
+  for(const [room,dir,x,y] of [
+    [corner,'e',3,195],[corner,'w',479,211],[corner,'n',227,287],
+    [eastTower,'s',218,284],[eastTower,'e',478,164],[eastTower,'w',4,168],
+    [crater,'n',303,71],[crater,'ne',423,86],[crater,'e',478,124],
+    [hill,'nw',40,125],[hill,'w',2,180],[hill,'s',221,287],
+  ]){
+    const hit=Object.entries(SCENES[room].exitPointerPolygons).filter(([,shape])=>pointInPolygon(x,y,shape));
+    assert.deepEqual(hit.map(([id])=>id),[dir],room);
+  }
+});
+
+test('牧场北麓西南路口允许两键错开，单按下、横过和折回都不会切场',async()=>{
+  const g=await atTower();
+  await go(g,'run e',eastTower,10);
+  await go(g,'run ne',hill,10);
+  const sw=route(g.state,'sw');
+  const arrival=SCENES[hill].sourceArrivals[eastTower].byDirection.ne;
+  for(const [leadX,leadY] of [[0,0],[30,0],[45,0],[0,20],[0,26]]){
+    let p={x:arrival.x-leadX,y:arrival.y+leadY},crossed=false;
+    for(let i=0;i<38 && p.y<276;i++){
+      const q={x:p.x-1,y:p.y+1};
+      assert.ok(!isBlocked(SCENES[hill],q.x,q.y));
+      if(approachingExit(sw,p,q)){crossed=true;break;}
+      p=q;
+    }
+    assert.ok(crossed,[leadX,leadY].join(','));
+  }
+  for(const x of [50,78,97]){
+    const p={x,y:261};
+    for(const [dx,dy] of [[0,1],[-1,0],[1,0],[1,-1]])
+      assert.equal(approachingExit(sw,p,{x:x+dx,y:p.y+dy}),false);
   }
 });

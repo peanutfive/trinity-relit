@@ -8,6 +8,7 @@ export const RANCH_RESERVOIR_LAYOUT = {
   north_reservoir: {
     objectId:292, spawn:[211,102], looseAnchor:[214,98],
     // The companion can continue above the dialogue along the southwest bend.
+    companionExclusion:northRanchScrub.companionExclusion,
     companionApproach:{entrance:'sw',offsets:[[23,-45],[29,-54]]},
     walkablePolygons: [
       across([[0,78,99],[43,82,102],[80,83,103],[121,86,110],[150,88,114],

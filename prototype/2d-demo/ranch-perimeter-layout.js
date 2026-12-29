@@ -69,6 +69,7 @@ export const RANCH_PERIMETER_LAYOUT = {
     reservedFeatures: [],
   },
   ne_ranch: {
+    companionExclusion:northRanchScrub.companionExclusion,
     spawn: [245,127], looseAnchor: [255,165],
     walkablePolygons: [
       across([[0,76,100],[56,76,101],[105,76,105],[150,79,109],[184,84,119],

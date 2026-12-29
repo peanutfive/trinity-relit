@@ -13,6 +13,7 @@ export async function playTrack(ctx,route){
   async function sign(dir,match){
     const s=await until(s=>s.routeMarker?.exit?.dir===dir&&!s.navigation.path.length,'路牌 '+dir);
     assert.match(s.routeMarker.text,match);
+    assert.doesNotMatch(s.routeMarker.text,/undefined|null|NaN/);
     const m=s.routeMarker;
     assert.ok(m.left>=6 && m.top>=6 && m.left+m.width<=474 && m.top+m.height<=282);
     if(touch){
@@ -39,6 +40,10 @@ export async function playTrack(ctx,route){
     await shot('track');
   };
   const crossing='tower_desert_crossroads',south='tower_southern_desert',wall='desert_blockhouse';
+  if(['--track-foothill','--track-eastward','--track-north-slope'].includes(route)){
+    const {playFoothill}=await import('./browser-foothill.mjs');
+    return playFoothill({...ctx,sign,sprint,follow},route);
+  }
   if(['--track-north','--track-east','--track-ridge','--track-spurs','--track-bearing','--track-rise'].includes(route)){
     const {playFlats}=await import('./browser-flats.mjs');
     return playFlats({...ctx,sign,sprint,follow},route);

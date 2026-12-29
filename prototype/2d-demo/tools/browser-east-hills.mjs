@@ -10,7 +10,7 @@ const fromNorth=['ne',[142,235],ridge,[156,238]];
 export async function playEastHills(context){
   const {page,touch,entry,early,load,checkpoint,state,shot,records,perform,watch,menu,click,press,
     until,point,road,finishEnding,tick}=context;
-  const {label}=journeyActions(context);
+  const {label,previewLateWalk}=journeyActions(context);
   async function run(dir,at,to,spot,moves=10){
     await tick(550);
     const before=await state();
@@ -83,7 +83,7 @@ export async function playEastHills(context){
   }
   await load(entry);await run(...toNorth);
   await save('before-walk',null,276);
-  const before=await state();
+  const before=await previewLateWalk('ne');
   const {s}=await road('ne',ridge,{to:north,delta:13});
   assert.ok(s.flags.includes('desert_time_terminal_river'));
   await finishEnding(s,before,'walk');

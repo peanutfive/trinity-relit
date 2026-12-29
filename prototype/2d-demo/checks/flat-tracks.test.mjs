@@ -67,18 +67,18 @@ test('轨迹数量、距离和时间都有界，重置或关闭特效后不复�
   tracks.reset();assert.deepEqual(frame(tracks),[]);
 });
 
-test('仅四处沙地接收真实步迹，不把别处移动或旧场景轨迹画在当前场景',()=>{
+test('沙地与塔东侧的山路接收真实步迹，不把别处移动或旧场景轨迹画在当前场景',()=>{
   const tracks=createFlatTracks();
   for(const room of ['palace_gate','tower_outer_road','tower_southern_desert']){
     walk(tracks,room);assert.deepEqual(frame(tracks,{room,dir:'ne',age:.3}),[]);
   }
-  for(const room of [sand,'tower_eastern_desert','tower_southwest_desert',hills]){
+  for(const room of [sand,'tower_eastern_desert','tower_southwest_desert',hills,'ranch_foothills','north_of_tower','ne_of_tower','east_of_tower']){
     tracks.reset();walk(tracks,room);assert.equal(frame(tracks,{room}).filter(v=>v[0]==='at').length,10);
   }
   assert.deepEqual(frame(tracks,{room:sand}),[]);
 });
 
-test('无路砂粒在脚下短时回落，东麓三向陡坡有下滑碎石；无额外图标或随机消耗',()=>{
+test('无路砂粒在脚下短时回落，两处山麓的陡坡有下滑碎石，不消耗随机数',()=>{
   const original=Math.random;Math.random=()=>{throw Error('不得消耗剧情随机数');};
   try{
     const tracks=createFlatTracks(),player={x:370,y:160};
@@ -86,11 +86,11 @@ test('无路砂粒在脚下短时回落，东麓三向陡坡有下滑碎石；�
     assert.ok(sandFrame.some(v=>v[0]==='fill'));
     assert.notDeepEqual(sandFrame,frame(tracks,{player,dir:'n',age:.65}));
     assert.ok(sandFrame.filter(v=>v[0]==='move').every(v=>Math.hypot(v[1]-370,v[2]-160)<9));
-    for(const dir of ['ne','e','se']){
-      const rocks=frame(tracks,{room:hills,player,dir,age:.4});
+    for(const room of [hills,'ranch_foothills'])for(const dir of ['ne','e','se']){
+      const rocks=frame(tracks,{room,player,dir,age:.4});
       assert.ok(rocks.some(v=>v[1]==='#493f4b'));
-      assert.notDeepEqual(rocks,frame(tracks,{room:hills,player,dir,age:.8}));
-      assert.deepEqual(frame(tracks,{room:hills,player,dir,age:1.5}),[]);
+      assert.notDeepEqual(rocks,frame(tracks,{room,player,dir,age:.8}));
+      assert.deepEqual(frame(tracks,{room,player,dir,age:1.5}),[]);
     }
     assert.ok(!frame(tracks,{room:hills,player,dir:'n',age:.4}).some(v=>v[1]==='#493f4b'));
     for(const age of [-1,Infinity,NaN,2])assert.deepEqual(frame(tracks,{dir:'ne',age}),[]);

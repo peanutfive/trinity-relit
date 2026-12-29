@@ -78,3 +78,30 @@ test('宝石、木箱和空盖有独立命中，站在交互范围最近处也�
   assert.ok(lid.x-lid.radius-1-TOWER_BOX.gem[0]>=10);
   assert.equal(resolveInteraction(s,pointerTarget(getHotspots(s),{x:190,y:159})),'examine box');
 });
+
+test('牧场和水库的西北山口能直接触摸，走鹃的身体和触屏余量都避开窄道',async()=>{
+  const {getHotspots}=await import('../interaction-catalog.js');
+  for(const [room,index,from,old] of [['ne_ranch',4,'nw_ranch',[81,81]],['north_reservoir',9,'ne_ranch',[89,92]]]){
+    const s=towerState(),scene=SCENES[room];
+    s.chapter='ranch';s.room=from;
+    s.setFlag('roadrunner_at_your_side');s.setCnt('roadrunner_room',from==='nw_ranch'?3:4);
+    const before=s.serialize();
+    s.room=room;s.setCnt('roadrunner_room',index);
+    const arrival=scene.sourceArrivals[from];
+    const beat=recordCompanionArrival(before,s,scene,arrival,'w',getHotspots(s));
+    for(let i=1;i<beat.path.length;i++)assert.ok(isSegmentWalkable(scene,beat.path[i-1],beat.path[i]));
+    function check(){
+      const objects=getHotspots(s),bird=objects.find(o=>o.kind==='companion_bird');
+      const pick=(x,y)=>pointerTarget(objects,{x,y},{padding:10});
+      assert.equal(pick(bird.x,bird.y-9),bird);
+      for(const [x,y] of [[87,68],[72,59],[61,48],[16,89]])assert.ok(!pick(x,y),room);
+      if(room==='ne_ranch')assert.equal(pick(110,78).id,'ne_ranch:road');
+      else assert.ok(!pick(110,78));
+    }
+    check();
+    s.setCnt('runner_foot_x_'+room,old[0]);s.setCnt('runner_foot_y_'+room,old[1]);
+    const saved=s.serialize();
+    check();
+    assert.deepEqual(s.serialize(),saved);
+  }
+});

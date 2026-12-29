@@ -10,6 +10,11 @@ export const NORTHEAST_TOWER_LAYOUT={
       sw:[368,159],w:[461,197],nw:[347,272]},
     exitApproaches:{n:[0,1],ne:[-.7,1],e:[-1,0],se:[-.8,-1],s:[0,-1],
       sw:[.75,-1],w:[1,0],nw:[.8,1]},
+    exitPointerPolygons:{
+      e:[[0,184],[26,187],[26,216],[0,220]],
+      w:[[451,181],[480,178],[480,213],[451,213]],
+      n:[[211,265],[249,265],[255,288],[206,288]],
+    },
     exitLabelAnchors:{sw:[369,59],se:[124,101]},
     sourceArrivals:{
       base_of_tower:{x:338,y:183,face:'down',entrance:'sw'},

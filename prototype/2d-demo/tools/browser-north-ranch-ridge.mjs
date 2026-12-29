@@ -8,6 +8,18 @@ const opposite={nw:'se',n:'s',ne:'sw',e:'w',se:'nw',s:'n',sw:'ne',w:'e'};
 const chinese={n:'北',ne:'东北',e:'东',nw:'西北',se:'东南',s:'南',sw:'西南',w:'西'};
 
 export async function playNorthRanchRidge({load,walk,saveReload,state,approaches,source,records,device,evidence,page,click,menu,until,shot}){
+  async function checkSign(){
+    if(device!=='touch')return;
+    const {room,routeMarker:m}=await state();
+    const scale=(await page.locator('canvas').boundingBox()).width/480;
+    assert.equal(m?.exit?.dir,'nw',room);
+    assert.equal(m.exit.target,hill);
+    assert.ok(m.fontSize*scale>=12 && m.height*scale>=24,room+' 山口路牌需清晰可按');
+    for(const [x,y] of [[61,48],[87,68],[234,41],[373,56]]){
+      assert.ok(x<m.left||x>m.left+m.width||y<m.top||y>m.top+m.height,room+' 路牌挡住 '+[x,y]);
+    }
+    await shot('northwest-sign-'+room);
+  }
   async function checkMap(name,target,dirs){
     const before=await state();
     if(device==='touch'){await menu();await click('#tab-controls');await click('#menu-map');}
@@ -35,6 +47,7 @@ export async function playNorthRanchRidge({load,walk,saveReload,state,approaches
   await saveReload('northwest-on-approach');await walk('e',corner,'w');
   const save=name=>saveReload(name,undefined,{binoculars:'windmill'});
   const cornerStart=await save('northeast-before-northern-trails');
+  await checkSign();
   await walk('s',yard,'n',{moves:1});await walk('ne',bank,'sw',{moves:1});
   const bankStart=await save('bank-before-northern-trails');
   for(const [room,file,origin,label,dirs] of [
@@ -55,6 +68,7 @@ export async function playNorthRanchRidge({load,walk,saveReload,state,approaches
         assert.deepEqual(records.at(-2).feet,returnFeet[room][opposite[back]]);
         if(back==='se'){
           await save('returned-'+room+'-'+dir);
+          await checkSign();
           await checkMap('ranch-map-'+room+'-'+dir,'牧场北麓（新墨西哥沙漠）',dirs);
         }
       }

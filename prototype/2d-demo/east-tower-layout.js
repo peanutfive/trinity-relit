@@ -9,6 +9,11 @@ export const EAST_TOWER_LAYOUT={
       e:[461,176],se:[385,253],s:[236,273],sw:[79,257]},
     exitApproaches:{w:[-1,0],nw:[-.8,-1],n:[0,-1],ne:[.8,-1],e:[1,0],
       se:[.8,1],s:[0,1],sw:[-.8,1]},
+    exitPointerPolygons:{
+      w:[[0,154],[27,159],[27,190],[0,193]],
+      e:[[450,161],[480,156],[480,195],[450,192]],
+      s:[[214,265],[257,265],[262,288],[209,288]],
+    },
     exitLabelAnchors:{nw:[103,70]},
     sourceArrivals:{
       base_of_tower:{x:58,y:175,face:'right',entrance:'w'},

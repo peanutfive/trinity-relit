@@ -1,4 +1,5 @@
-import {nearestExitPoint} from './world.js';
+import {nearestExitPoint,exitApproachPoint} from './world.js';
+import {RANCH_FOOTHILLS as northRidge,ridgeApproach} from './southern-foothills-story.js';
 import {returningToShed} from './southern-dirt-road-story.js';
 import {southernDesertOrigin,SOUTHERN_DESERT as southern,SOUTHWEST_ROAD as highway} from './south-desert-story.js';
 import {southwestDesertOrigin,SOUTHWEST_DESERT as western,NORTHERN_DESERT as northern,
@@ -30,11 +31,13 @@ const paved=(room,target)=>highways.some(path=>{
 const hills='southern_foothills',flat='highway_eastern_desert';
 const reverseView=new Set(['north_of_tower','ne_of_tower']);
 const towerSides=new Set(['base_of_tower','west_of_tower','nw_of_tower','east_of_tower',...reverseView]);
-const towerTurn=(room,exit)=>exit.walkTurns===20 && towerSides.has(room) && towerSides.has(exit.target) &&
-  (reverseView.has(room) || reverseView.has(exit.target));
+const eastTower='east_of_tower';
+const towerTurn=(room,exit)=>exit.walkTurns===20 && (room===eastTower || exit.target===eastTower ||
+  (towerSides.has(room) && towerSides.has(exit.target) && (reverseView.has(room) || reverseView.has(exit.target))));
 const flats=new Set([northern,eastern,ridge]);
-const sand=new Set([dirt,flat,hills,southern,western,...flats]);
-const flatEntry=exit=>flats.has(exit.target) && exit.walkTurns===20;
+const sand=new Set([dirt,flat,hills,southern,western,northRidge,...flats]);
+const flatEntry=(room,exit)=>exit.walkTurns===20 && (flats.has(exit.target) ||
+  (exit.target===northRidge && (towerSides.has(room) || room==='shallow_crater')));
 
 // Guide only a straight uphill input between the two posts.
 export function northBend({x,y}){
@@ -43,7 +46,9 @@ export function northBend({x,y}){
 }
 
 export function flatObstacle(room,exit){
-  if(!exit?.locked || (!flats.has(room) && room!==western))return '';
+  if(!exit?.locked)return '';
+  if(room===northRidge)return '陡坡';
+  if(!flats.has(room) && room!==western)return '';
   return room===ridge && ['ne','e','se'].includes(exit.dir)?'陡坡':'路迹消失';
 }
 
@@ -56,7 +61,7 @@ const fromPavement=room=>room==='tower_nw_road' || room==='tower_outer_road';
 // seven-and-a-half-minute detour to the shed. Its current exit carries the cost.
 export function sandTrail(room,exit){
   if(!exit?.dir || exit.locked || exit.interactionOnly || room===exit.target)return false;
-  if(towerTurn(room,exit) || room===western || flats.has(room) || flatEntry(exit) || westShoulder(room,exit))return true;
+  if(room===northRidge || towerTurn(room,exit) || room===western || flats.has(room) || flatEntry(room,exit) || westShoulder(room,exit))return true;
   // At these forks the destination varies but the crossing is always 30 beats.
   if(exit.possibleTargets?.length)return (room===flat || room===hills || room===southern) && exit.walkTurns===30;
   if(room===southern)return exit.walkTurns===1 || exit.walkTurns===30;
@@ -88,7 +93,7 @@ export function trailTime(s,exit,running){
 // foot, even after a 20-turn approach. Do not infer a return at a fork.
 function sandTrip(s,exit){
   const ridgeTrip=(s.room===eastern && exit.target===ridge) || (s.room===ridge && exit.target===eastern);
-  if(exit.possibleTargets?.length || (!ridgeTrip && !flatEntry(exit) &&
+  if(exit.possibleTargets?.length || (!ridgeTrip && !flatEntry(s.room,exit) &&
     !(fromPavement(s.room) && westShoulder(s.room,exit))))return;
   const left=watchTravelBudget(s);
   if(left===null)return;
@@ -140,7 +145,7 @@ const noTimeBack=budget=>budget!==null && budget>0 && budget<21;
 export function sandApproach(room,exit,player,point=player){
   // A distant tap towards the tower is ambiguous. Stop short of the
   // vanishing point before spending five minutes on a single road leg.
-  const skyline=towerTurn(room,exit) || room===western || flatEntry(exit) || westShoulder(room,exit) || (exit.dir==='ne' && towerRoad.includes(room) && towerRoad.includes(exit.target)) ||
+  const skyline=towerTurn(room,exit) || room===western || flatEntry(room,exit) || westShoulder(room,exit) || (exit.dir==='ne' && towerRoad.includes(room) && towerRoad.includes(exit.target)) ||
     (['nw','se'].includes(exit.dir) && lightsRoad.includes(room) && lightsRoad.includes(exit.target)) ||
     (room===flank && exit.dir==='n');
   if(exit.locked || (!skyline && (!sand.has(room) || exit.walkTurns!==30 ||
@@ -150,6 +155,12 @@ export function sandApproach(room,exit,player,point=player){
   const edge=nearestExitPoint(exit,player);
   const dx=player.x-edge.x,dy=player.y-edge.y,distance=Math.hypot(dx,dy);
   if(distance<55)return null;
+  if(room==='shallow_crater' && exit.target===northRidge){
+    if(exit.dir==='e')return {x:434,y:131};
+    return exitApproachPoint(exit,point,26);
+  }
+  if(reverseView.has(room) || room===northRidge || room===eastTower || exit.target===eastTower)
+    return exitApproachPoint(exit,point,26);
   if(room==='base_of_tower' && exit.dir==='n')return {x:171,y:151};
   if(room==='base_of_tower' && exit.dir==='ne')return {x:307,y:140};
   if(room==='tower_outer_road' && exit.dir==='n')return {x:230,y:130};
@@ -178,12 +189,13 @@ export function ranchClue(s){
   const budget=watchTravelBudget(s);
   const time=budget===null?'':budget<10?'看一眼表，连赶过下一段公路的时间都不够了。':
     budget<20?'步行要五分钟。赶路只需两分半。':'走完一段公路要五分钟，赶路能省下一半。';
-  if(room==='shallow_crater')return (s.counters?.crater_west_route===2?'西北能望见高塔。':'左边有岔口。贴着坑沿向西北去塔底，径直往西能到塔南。')+'东南的路回牧场。'+time;
+  if(room==='shallow_crater')return (s.counters?.crater_west_route===2?'西北能望见高塔。':'左边有岔口。贴着坑沿向西北去塔底，径直往西能到塔南。')+'北坡通往塔东，东南的路回牧场。'+time;
   if(room==='nw_ranch')return '东南的铁门通后院。西北的铺面公路通向浅坑，往东则沿墙走。'+time;
   if(room==='south_of_tower')return '北面的光束来自高塔。向南沿电线杆走，往东能回到浅坑。往西穿过空地能抄近路到塔西南。'+time;
   const toTower=budget===null?'':budget<10?'已经赶不回塔底了。':budget<20?'回塔底只够赶路。':'走回塔底要五分钟，赶路只要两分半。';
-  if(room==='north_of_tower')return '现在面朝南，北在下方。向上迎着塔影走能回塔底，往左是塔东北，左下方通向山脚。'+toTower;
-  if(room==='ne_of_tower')return '面朝南，北在下方。右上方的高塔在西南。往右能到塔北，往下或左下都能到东面山麓。'+toTower;
+  if(room==='north_of_tower')return '现在面朝南，北在下方。向上迎着塔影走能回塔底，往左是塔东北，左上是塔东，左下通向山脚。'+toTower;
+  if(room==='ne_of_tower')return '面朝南，北在下方。右上方的高塔在西南。往左或左上能到牧场北麓，往下或左下能到东面山麓。往上是塔东，往右是塔北。'+toTower;
+  if(room===eastTower)return '北在上方。西边的塔影指向塔底，北边是塔东北，南边是浅坑。沿右侧山线，东北、东和东南都能到牧场北麓。'+toTower;
   if(room==='nw_of_tower')return '顺着矮杆往左上走是西北公路。沿黑色路面向右下走，才能回到塔底。南边的弯道通往塔西。两条沙路向北通往荒地。'+time;
   if(room==='tower_nw_road')return '西北的路尽头有灯光。南边的沙路通往荒漠。沿东南铺面经过塔西北，才能回到塔底。'+
     (budget!==null && budget>=10 && budget<20?'只够赶一段路，回不到塔底了。':time);
@@ -215,6 +227,23 @@ export function ranchClue(s){
       ne_of_tower:'往东南能回到塔东北。',
     }[origin];
     return '山脊在右边，往东能走到山脚。'+(bearing || '西边的沙地没有路迹，未必能循原路返回。')+longWalk;
+  }
+  if(room===northRidge){
+    const origin=ridgeApproach(s);
+    const back={
+      ne_of_tower:'向西或西北能回塔东北。南边和西南的岔路都难辨去向。',
+      east_of_tower:'西南、西和西北都能回到塔东。',
+      shallow_crater:'往西或西南能回浅坑。西北的岔路难辨去向。',
+      tower_eastern_foothills:'南边和西边有几处岔路。',
+      nw_ranch:'向南或西南能回牧场西北角。',
+      ne_ranch:'东南的豁口能回牧场东北角，往南或西南也能回去。',
+      north_reservoir:'东南的豁口能回水库北岸，往西、南或西南也能回去。',
+      under_windmill:'往西、南或西南都能回到风车下。',
+    }[origin];
+    const north='北在上方。东侧坡陡，沿山脚向北能到东面山麓。';
+    if(!origin)return north;
+    const travel=budget===null?'':budget<20?'已经来不及穿过山麓了。':'沿山脚步行要七分半，能赶路的方向只要五分钟。';
+    return north+(back || '南边的岔路难辨去向。')+travel;
   }
   if(room===ridge){
     const bearing=s.counters?.eastern_foothills_origin===2?'往南或西南能回到塔东北。':

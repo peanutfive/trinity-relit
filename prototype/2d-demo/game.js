@@ -69,7 +69,7 @@ import {bulbChoices} from './shack-bulb.js';
 import {ropeChoices} from './shack-rope.js';
 import {landingChoices} from './tower-landing.js';
 import {towerRoadChoices} from './tower-roads.js';
-import {craterChoices,craterSlope,craterReturnMarker,rememberCraterSpade} from './shallow-crater.js';
+import {craterChoices,craterSlope,craterNorthBend,craterReturnMarker,rememberCraterSpade} from './shallow-crater.js';
 import {drawShallowCrater,craterSearchPose} from './shallow-crater-art.js';
 import {drawLanding} from './tower-landing-art.js';
 import {drawFrame,towerGroundView} from './tower-frame-art.js';
@@ -780,9 +780,8 @@ function paintDialog() {
   const arrivingBird=engine.state.room==='tower_southern_desert'&&
     director.getState().groundActors?.find(o=>o.id==='companion:arrival');
   const checkSand=arrivingBird||(['junction_western_desert','tower_desert_crossroads','tower_southern_desert',ROADSIDE_SHED,BLOCKHOUSE].includes(engine.state.room)&&player.y>175);
-  const desertRefusal = !ending.pending && lastCommand && ['tower_eastern_desert','tower_northern_desert',
-    'tower_southwest_desert','tower_eastern_foothills'].includes(engine.state.room)
-    && exits().some(exit=>exit.locked && (lastCommand===exit.dir || lastCommand==='run '+exit.dir));
+  const desertRefusal = !ending.pending && lastCommand && engine.state.chapter==='desert'
+    && exits().some(exit=>flatObstacle(engine.state.room,exit) && (lastCommand===exit.dir || lastCommand==='run '+exit.dir));
   sandRebuff=desertRefusal && !inventoryOpen && pageIndex===0 ? {dir:lastCommand.replace(/^run /,''),start:clock} : null;
   if(flareStage || desertRefusal){
     // Measure this page independently. The previous page may have moved
@@ -2097,7 +2096,10 @@ function update(dt) {
   // At the foot of the bend the same road meets both screen edges.
   // A downward step here follows the southwest trail, never the south fork.
   if(engine.state.room==='tundra_4' && dy>0 && !dx && player.x<44 && player.y>231)dx=-1;
-  if(engine.state.room==='tower_outer_road' && !dx && dy<0)dx=northBend(player);
+  if(!dx && dy<0){
+    if(engine.state.room==='tower_outer_road')dx=northBend(player);
+    if(engine.state.room==='shallow_crater')dx=craterNorthBend(player.x,player.y);
+  }
   const alongRoad=dx&&!dy;
   if(dx||dy||walkPath.length){
     gardenFocus=null;
@@ -2228,7 +2230,7 @@ function visibleRouteMarker() {
     n: Math.max(27, route.y - 10), s: Math.min(268, route.y - 7) }[dir] ?? route.y - 10);
   const screenDir=screenBearing(scenes[engine.state.room],dir);
   const diagonal=dir!==screenDir && engine.state.chapter==='desert' ?
-    {ne:'↗ ',nw:'↖ ',se:'↘ ',sw:'↙ '}[screenDir] : '';
+    {ne:'↗ ',nw:'↖ ',se:'↘ ',sw:'↙ '}[screenDir] ?? '' : '';
   const touchRun = !exit?.locked && (navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches) && runnableExit(exit);
   const runningSign=keys.has('Shift') && isRanchTrail(engine.state.room,exit) && runnableExit(exit);
   const follow=!heldItem && !exitLock && !matchMedia('(pointer: coarse)').matches &&
@@ -2295,7 +2297,8 @@ function visibleRouteMarker() {
   // Keep the forecast readable on a narrow canvas. Measure, draw and hit-test
   // the same rectangle. A crowded exit can step down to its original size.
   const warning=engine.state.room==='tower_outer_road' && dir==='nw';
-  const desired=forecast||warning||obstacle?Math.ceil(13*LOGICAL_SIZE.width/Math.max(1,canvas.clientWidth)):8;
+  const northBank=engine.state.room==='ne_ranch' || engine.state.room==='north_reservoir';
+  const desired=forecast||warning||obstacle||northBank?Math.ceil(13*LOGICAL_SIZE.width/Math.max(1,canvas.clientWidth)):8;
   const minEdge=6;
   ctx.save();
   let marker=null;

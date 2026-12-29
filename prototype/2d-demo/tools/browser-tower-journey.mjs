@@ -37,6 +37,19 @@ export function journeyActions({page,touch,checkpoint,point,until,state,shot,rec
       await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     }finally{await session.detach();}
   }
+  async function previewLateWalk(dir){
+    const before=await state();
+    const exit=before.exits.find(e=>e.dir===dir);
+    await point(exit.x,exit.y);
+    const near=await until(s=>s.routeMarker?.exit.dir===dir&&!s.navigation.path.length,'临近时限先看路 '+dir);
+    assert.equal(near.room,before.room);
+    assert.equal(near.turns,before.turns);
+    assert.deepEqual(near.desertClock,before.desertClock);
+    assert.deepEqual(near.inventory,before.inventory);
+    assert.match(near.routeMarker.text,/只[够能].*跑去.*来不及折返/);
+    await shot('late-warning');
+    return near;
+  }
   async function travel(dir,at,room,turn,score,name){
     if(at)await perform('run '+dir,()=>label(dir,at));
     else await road(dir,room);
@@ -69,7 +82,7 @@ export function journeyActions({page,touch,checkpoint,point,until,state,shot,rec
     await pool('s',[236,222],'edge_reservoir',220,30);
     await pool('d',[234,222],'south_reservoir',221,30,'south-with-glasses');
   }
-  return {check,label,travel,retrieveGlasses};
+  return {check,label,travel,retrieveGlasses,previewLateWalk};
 }
 
 export async function playTowerJourney(context){

@@ -28,6 +28,14 @@ export function closestOnSegment(p,[ax,ay],[bx,by]){
 export function nearestExitPoint(exit,p){
   return exit.span?closestOnSegment(p,...exit.span):exit;
 }
+// Stop on the same axis used by the crossing sensor. From here the
+// indicated direction key leads through the mouth of the path.
+export function exitApproachPoint(exit,point,distance){
+  const [dx,dy]=exit.approach||exitVectors[exit.dir];
+  const scale=distance/Math.hypot(dx,dy);
+  const {x,y}=nearestExitPoint(exit,point);
+  return {x:x-dx*scale,y:y-dy*scale};
+}
 export function exitDistance(exit,p){
   const nearest=nearestExitPoint(exit,p);
   return Math.hypot(p.x-nearest.x,p.y-nearest.y);

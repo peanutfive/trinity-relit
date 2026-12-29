@@ -64,7 +64,7 @@ const ridgeOrigin='ranch_foothills_origin';
 const ridgeApproaches=[null,'nw_ranch','tower_eastern_foothills','east_of_tower','shallow_crater','ne_of_tower',
   'ne_ranch','north_reservoir',mill,SOUTHERN_FOOTHILLS];
 const southeastRidgeApproaches=new Set(['ne_ranch','north_reservoir']);
-const ridgeApproach=s=>ridgeApproaches[s.counters?.[ridgeOrigin]];
+export const ridgeApproach=s=>ridgeApproaches[s.counters?.[ridgeOrigin]];
 export const towerSideRidgeEntrance={to:RANCH_FOOTHILLS,walkTurns:20,
   text:'You walk for several minutes.\n\n你走了几分钟。',
   act(s){s.setCnt(ridgeOrigin,ridgeApproaches.indexOf(s.room));}};

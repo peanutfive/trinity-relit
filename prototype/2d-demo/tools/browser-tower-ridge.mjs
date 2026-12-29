@@ -11,7 +11,7 @@ const feet=s=>[s.player.x,s.player.y];
 export async function playTowerRidge(context){
   const {page,touch,entry,early,load,checkpoint,state,shot,records,perform,watch,menu,click,press,
     until,point,road,finishEnding,tick}=context;
-  const {label}=journeyActions(context);
+  const {label,previewLateWalk}=journeyActions(context);
   async function run(dir,at,to,spot,moves=10){
     await tick(550);
     const before=await state();
@@ -86,7 +86,7 @@ export async function playTowerRidge(context){
   }
   await load(entry);await run('e',[425,194],east,[58,175]);
   await save('before-walk',null,276);
-  const before=await state();
+  const before=await previewLateWalk('e');
   const {s}=await road('e',ridge,{to:east,delta:13});
   assert.ok(s.flags.includes('desert_time_terminal_river'));
   await finishEnding(s,before,'walk');

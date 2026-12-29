@@ -84,10 +84,20 @@ export function craterSpade(state,object){
     pointerShape:{kind:'ellipse',x:item.x,y:item.y-3,rx:13,ry:6,priority:3}};
 }
 
+// The wash narrows to the right of the northern arrival. Ease a straight
+// uphill input into its centre before the left rock face cuts across it.
+export function craterNorthBend(x,y){
+  if(x<276 || x>310 || y<96 || y>130)return 0;
+  return Math.max(-.9,Math.min(.9,(296-x)/Math.max(1,y-102)));
+}
+
 // Entering from the tower, the first bend runs down to the southeast.
 // Only guide an inward horizontal step. Leave up, left and all diagonals
 // available for the two independent exits on the left.
 export function craterSlope(x,y,dx){
+  // At the other end of the rim, the eastern gully curves up past a ledge.
+  if(dx>0 && x>=420 && x<452 && y>=120 && y<=148)
+    return Math.max(-1,Math.min(.4,(129-y)/Math.max(1,446-x)));
   if(dx<=0||x<37||x>=82||y>=160)return 0;
   if(y<132)return 0;
   return x<57 ? .98 : .45;

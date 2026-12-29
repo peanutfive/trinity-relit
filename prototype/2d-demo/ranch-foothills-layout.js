@@ -2,6 +2,8 @@ import {along} from './desert-trails-layout.js';
 
 // Both adjacent ranch views show this rock band and the same dry gaps between shrubs.
 export const northRanchScrub={
+  // The bird's touch silhouette reaches above its feet into the NW wash.
+  companionExclusion:{left:0,right:111,top:52,bottom:101,rest:[136,96]},
   paths:[
     along([[38,39,69],[48,46,75],[60,55,89],[68,71,101],[78,89,128],[92,102,145],[105,112,153]]),
     along([[30,217,251],[41,217,252],[57,220,255],[73,221,257],[91,227,267],[108,225,270],[128,222,265]]),
@@ -30,6 +32,15 @@ export const RANCH_FOOTHILLS_LAYOUT={ranch_foothills:{
   exitAnchors:{n:[128,139],ne:[194,156],e:[328,177],se:[453,196],
     s:[228,274],sw:[78,267],w:[18,184],nw:[51,132]},
   exitApproaches:{n:[-.4,-1],ne:[.5,-1],e:[.8,-.6],se:[1,-.15],sw:[-.7,1]},
+  // The southwest wash fans out over the sand. Keep the diagonal
+  // approach test even when one of the two movement keys lands first.
+  exitSpans:{sw:[[50,267],[97,267]]},
+  exitPointerPolygons:{
+    w:[[0,165],[29,170],[29,198],[0,202]],
+    nw:[[32,120],[62,120],[69,140],[42,144]],
+    sw:[[50,257],[98,257],[88,288],[27,288]],
+    s:[[210,264],[246,264],[251,288],[205,288]],
+  },
   forkLabel:'山间岔路',
   lockedExitLabels:{ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
   exitLabelAnchors:{n:[197,97],nw:[150,78],ne:[205,124],e:[316,143],se:[423,162]},
