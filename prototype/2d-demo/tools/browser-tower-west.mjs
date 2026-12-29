@@ -46,6 +46,9 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-pool-lens':['t605/r3/final-direct','early-ladder','under_windmill'],
+  '--track-pool-strap':['t605/r3/final-direct','early-ladder','under_windmill'],
+  '--track-pool-gather':['t605/r3/final-direct','early-ladder','under_windmill'],
   '--track-vault-direct':['t271t272-audit-first','base_of_tower-8','base_of_tower'],
   '--track-vault-look':['t271t272-audit-first','base_of_tower-8','base_of_tower'],
   '--track-clock-early':['t136-south-tower-verified','south-tower-from-base','south_of_tower'],

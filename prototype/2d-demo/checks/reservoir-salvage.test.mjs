@@ -4,6 +4,8 @@ import {atTower,restore} from './desert-road-fixture.mjs';
 import {desertClockView} from '../desert-clock.js';
 import {getHotspots} from '../interaction-catalog.js';
 import {cargoTooHeavy} from '../reservoir-salvage.js';
+import {keyboardInteraction} from '../interaction-context.js';
+import {cycleGardenTarget} from '../garden-interaction.js';
 import {pointerTarget} from '../interaction-targets.js';
 
 const pool='reservoir',bottom='underwater';
@@ -29,6 +31,23 @@ async function act(g,cmd,room=bottom,delta=1){
   assert.equal(desertClockView(g.state).seconds-time,15*delta,cmd);
   return lines.join(' ');
 }
+
+test('初潜能分别触及水下目镜与散物，用一次呼吸捞起，超重物仍留底',async()=>{
+  const g=await dive(),s=g.state,spots=getHotspots(s);
+  const lens=pointerTarget(spots,{x:323,y:154});
+  assert.equal(lens.itemId,'binoculars');
+  assert.equal(keyboardInteraction(s,lens).command,'take binoculars');
+  const group=cycleGardenTarget(spots,lens,lens.id);
+  assert.equal(group,lens.alternate);
+  assert.equal(keyboardInteraction(s,group).command,'take all');
+  const turns=s.turns,score=s.score;
+  await act(g,keyboardInteraction(s,group).command);
+  assert.equal(s.turns,turns+1);assert.equal(s.score,score+1);
+  assert.deepEqual(s.roomItems().sort(),['bandage','ruby']);
+  assert.equal(s.cnt('reservoir_breath'),2);
+  const dark=await dive({lit:false});
+  assert.ok(!getHotspots(dark.state).some(o=>o.alternate||o.itemId));
+});
 
 test('整批打捞只用一拍，重物留底，上岸卸下笼和铲后可以再潜取齐',async()=>{
   let g=await dive();

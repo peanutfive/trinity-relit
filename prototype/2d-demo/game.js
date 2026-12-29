@@ -13,7 +13,7 @@ import {drawNorthBankWindmill,drawShoreDetail} from './north-bank-art.js';
 import {drawHighwayDetails,drawLooseScree} from './mountain-optics-art.js';
 import {shoreChoices} from './reservoir-observation.js';
 import {millFootChoices,drawMillFoot} from './windmill-foot.js';
-import {millDeckChoices,drawLandingDetail} from './landing-glass.js';
+import {millDeckChoices,landingDetail,landingPoint,drawLandingDetail} from './landing-glass.js';
 import {drawSoutheastScrub} from './southeast-ranch-art.js';
 import {drawHallwayAir,drawStairDetail} from './hallway-art.js';
 import {pipeChoices,pipeFall,slidePose,drawPipeDetail,drawSlidingItem} from './kitchen-pipes.js';
@@ -195,7 +195,7 @@ import {shortOnRoadTime,northBend,flatObstacle,canRestCage,isRanchTrail,sandTrai
 import {createFlatTracks} from './flat-tracks.js';
 import {drawRoadLights} from './road-lights.js';
 import { canRunRanchDirection, runningHeading } from './ranch-running.js';
-import { heldRouteGesture } from './ranch-run-controls.js';
+import { heldRouteGesture,objectHoldLabel } from './ranch-run-controls.js';
 import { DEFAULT_BINDINGS, loadPreferences, savePreferences, keyLabel } from './settings.js';
 import { createAudio } from './audio.js';
 import {ROADSIDE_SHED,parseShedAction,shedChoices} from './roadside-shed-story.js';
@@ -598,9 +598,10 @@ function updateHud() {
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
   if(near?.alternate && decision && matchMedia('(pointer: coarse)').matches)
     $('#hint').textContent='轻触 · '+decision.hint+'　长按 · '+near.alternate.label;
-  if(pendingTouch?.dir?.startsWith('vault:') && canMovePlayer()){
+  const hold=objectHoldLabel(pendingTouch?.dir);
+  if(hold && canMovePlayer()){
     const elapsed=performance.now()-pendingTouch.time;
-    if(elapsed>120)$('#hint').textContent=elapsed>=500?'松开 · 翻过石墙':'按住 · 翻过石墙';
+    if(elapsed>120)$('#hint').textContent=(elapsed>=500?'松开 · ':'按住 · ')+hold;
   }
   if(near?.id==='southern_dirt_road:road' && decision?.command==='nw' && !heldItem){
     const sign=exits().find(e=>e.dir==='nw');
@@ -1147,6 +1148,11 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     const revelation=discovery.inspect(engine.state,{command:input,success:!engine.state.dead});
     if(revelation.text)output.push(revelation.text);
     if(observedId&&!engine.state.dead)observedObjects.add(observedId);
+    // After reaching down, the next press can surface without having to
+    // swim away from the other cargo. Movement or Tab releases this focus.
+    if(!moved && destination.room==='underwater' && input.startsWith('take ') &&
+      Object.keys(before.itemLoc).some(id=>before.itemLoc[id]==='underwater' && destination.carrying(id)))
+      gardenFocus='underwater:passage:u';
     // A live passenger gives the player a new reason to inspect the cage.
     if(moved && destination.room==='cottage' && destination.inPocket('skink') && cageView(destination).originalSpot)
       observedObjects.delete('cottage:cage');
@@ -2915,7 +2921,8 @@ function render() {
     }
   }
   if(renderRoom==='windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
-    drawLandingDetail(ctx,lastCommand,player,propImage(scenes.windmill.background.image),propImage('./assets/ranch-binoculars-v1.png'));
+    drawLandingDetail(ctx,landingDetail(lastCommand,player,visibleCanvasRows()),
+      propImage(scenes.windmill.background.image),drawRanchProp);
   if(['screen door','iron gate','outer door','front door','left door','right door'].includes(focusedItem) && pages.length && !crossing)
     drawRanchDoorDetail(ctx,propImage,engine.state,focusedItem,wallMapPortrait.matches,
       lastCommand?.startsWith('look under '),player.x,lastCommand?.startsWith('look behind '));
@@ -3046,6 +3053,15 @@ function inspectingWorkbench(){
   return engine.state.room==='assembly_room'&&pages.length&&!inventoryOpen&&!desertFlare&&!ending.active&&
     !engine.state.hasFlag('ranch_snake_bitten')&&['examine paper','examine workbench'].includes(lastCommand);
 }
+function pointedMillGlass(point){
+  if(engine.state.room!=='windmill'||inventoryOpen||desertFlare||ending.active||
+    pageIndex!==pages.length-1||!$('#optics-reach'))return;
+  const original=landingPoint(landingDetail(lastCommand,player,visibleCanvasRows()),point);
+  if(!original)return;
+  const spot=pointerTarget(objects(),original);
+  if(spot?.id==='windmill:strap')return $('#optics-strap');
+  if(spot?.itemId==='binoculars')return $('#optics-reach');
+}
 function pointedBench(point){
   if(!inspectingWorkbench()||pageIndex!==pages.length-1)return;
   const id=benchHit(benchView(lastCommand,visibleCanvasRows()),paperProps(engine.state),point);
@@ -3114,12 +3130,12 @@ function pointedWallet(point){
   return id && $('#'+id);
 }
 canvas.addEventListener('pointermove',event=>{
-  if(pendingTouch?.id===event.pointerId && pendingTouch.dir?.startsWith('vault:') &&
+  if(pendingTouch?.id===event.pointerId && objectHoldLabel(pendingTouch.dir) &&
     Math.hypot(event.clientX-pendingTouch.x,event.clientY-pendingTouch.y)>10)pendingTouch=null;
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&(viewingCaseLens()||!director.getState().busy);
   const detail=examiningMechanism();
   const grip=detail==='key'?pointedKeyBow(engine.state,p):detail==='cage'&&cageDetailLatch(engine.state,p);
-  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedBench(p)||pointedCase(p)||pointedShelter(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
+  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedMillGlass(p)||pointedBench(p)||pointedCase(p)||pointedShelter(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
 function walkToRoad(exit,point,running=false){
   const landing=nearestExitPoint(exit,point);
@@ -3152,7 +3168,7 @@ function activateCanvasPoint(event,heldLabel=null){
       else approachPoint(ground,ground);
       return;
     }
-    const detailButton=pointedBench(point)||pointedCase(point)||pointedShelter(point)||pointedDriver(point)||pointedWallet(point);
+    const detailButton=pointedMillGlass(point)||pointedBench(point)||pointedCase(point)||pointedShelter(point)||pointedDriver(point)||pointedWallet(point);
     if(detailButton){detailButton.click();return;}
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
     if(pointedPaperDetail(point)){
@@ -3239,7 +3255,8 @@ function touchRunTarget(point){
 }
 function holdTarget(event){
   const point=pointerPoint(event);
-  if(engine.state.room==='base_of_tower'||(wallTargets[engine.state.room]&&!pointedExitLabel(point))){
+  const room=engine.state.room;
+  if(room==='base_of_tower'||room==='underwater'||(wallTargets[room]&&!pointedExitLabel(point))){
     const gesture=pointedObject(point,Math.min(10,12*480/canvas.clientWidth))?.alternate;
     if(gesture)return gesture.id;
   }
@@ -3259,7 +3276,7 @@ canvas.addEventListener('pointerup',event=>{
   const end=start.dir && holdTarget(event);
   const held=heldRouteGesture(start,event,end);
   // Don't downgrade an abandoned hold to a turn-consuming tap.
-  if(start.dir?.startsWith('vault:') &&
+  if(objectHoldLabel(start.dir) &&
     (!canMovePlayer() || end!==start.dir || Math.hypot(event.clientX-start.x,event.clientY-start.y)>10))return;
   if(start.dir?.startsWith('companion:') && (!canMovePlayer() || end!==start.dir ||
     (!held && event.timeStamp-start.time>=500)))return;

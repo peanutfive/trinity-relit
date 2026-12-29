@@ -71,13 +71,44 @@ export function drawRanchProp(c,object,time=0) {
   }
   const tableware=object.kind==='ranch_tableware'||object.itemId==='knife';
   if (!tableware && object.kind!=='binoculars') return false;
-  if(object.visualOptions?.onLanding)drawStrap(c,object.x,object.y);
+  const {onLanding,underwater,falling}=object.visualOptions??{};
+  if(onLanding)drawStrap(c,object.x,object.y);
   const image=tableware?propImage('./assets/ranch-tableware-v1.png'):plate('ranch-binoculars');
   if (image) {
-    const width=tableware?12:13, height=width*image.naturalHeight/image.naturalWidth;
-    c.drawImage(image,object.x-width/2,object.y-height,width,height);
+    if(!tableware&&(onLanding||underwater||falling)){
+      drawMillGlasses(c,image,object.x,object.y,underwater,falling,time);
+    }else{
+      const width=tableware?12:13, height=width*image.naturalHeight/image.naturalWidth;
+      c.drawImage(image,object.x-width/2,object.y-height,width,height);
+    }
   }
   return true;
+}
+
+function drawMillGlasses(c,image,x,y,underwater,falling,time){
+  const width=14.5,height=width*image.naturalHeight/image.naturalWidth;
+  c.save();
+  c.translate(x,y);
+  if(!falling){
+    c.fillStyle=underwater?'rgba(12,31,27,.42)':'rgba(47,28,17,.47)';
+    c.beginPath();c.ellipse(.7,-1.25,6.3,1.8,.21,0,Math.PI*2);c.fill();
+  }
+  c.imageSmoothingEnabled=true;
+  c.drawImage(image,-width/2,-height,width,height);
+  // The illustration is too small at gameplay scale to resolve its original
+  // glass glints. Put the reflected sky back inside the two objective lenses.
+  // On the bottom a little refracted light shifts across the glass itself.
+  const drift=underwater&&time?Math.sin(time*1.15)*.26:0;
+  c.lineCap='round';
+  for(const [u,v] of [[.17,.646],[.65,.804]]){
+    const cx=(u-.5)*width,cy=(v-1)*height;
+    c.beginPath();c.ellipse(cx,cy,2.2,1.8,.66,3.12,4.37);
+    c.strokeStyle=underwater?'#a0b7a4':'#d6ac76';c.lineWidth=.56;c.stroke();
+    c.beginPath();c.moveTo(cx-.74+drift,cy-.65);
+    c.lineTo(cx-.38+drift,cy-.98);
+    c.strokeStyle=underwater?'#b8d1c2':'#e5ddbb';c.lineWidth=.86;c.stroke();
+  }
+  c.restore();
 }
 function drawClosetSnake(c,x,y,width,pose){
   const image=propImage('./assets/ranch-closet-snake-v1.png');
@@ -568,7 +599,7 @@ export function drawRanchMotion(c,m,t,state,paint) {
     const slip=clamp((t-.25)/.40);
     c.save();c.translate(at(174,34,slip),at(112,179,slip*slip));c.rotate(-slip*2.6);
     drawStrap(c,0,0,slip);
-    drawRanchProp(c,{kind:'binoculars',x:0,y:0});c.restore();
+    drawRanchProp(c,{kind:'binoculars',x:0,y:0,visualOptions:{falling:true}});c.restore();
   }else{
     const splash=clamp((t-.7)/.3);
     if(splash>.38)drawSwimmer(c,'reservoir',end,splash,false,costumeAtlas);

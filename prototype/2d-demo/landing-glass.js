@@ -37,29 +37,35 @@ export function drawStrap(c,x,y,fall=0){
 }
 
 const crops=new Map([
-  ['examine binoculars',[162,90,43,44]],['examine strap',[167,103,32,29]],
+  ['examine binoculars',[162,90,43,44]],['examine strap',[164,96,34,36]],
   ['examine planks',[200,104,70,51]],['look under planks',[182,138,81,60]],
   ['examine ladder',[278,121,62,112]],['touch ladder',[278,121,53,60]],
   ['listen to ladder',[278,121,53,60]],
 ]);
-export function drawLandingDetail(c,input,player,board,optics){
+export function landingDetail(input,player,[top,bottom]=[0,288]){
   const crop=crops.get(input);
-  if(!crop||!board?.naturalWidth)return;
-  const glass=input==='examine binoculars'||input==='examine strap';
-  if(glass&&!optics?.naturalWidth)return;
-  const [sx,sy,sw,sh]=crop,scale=Math.min(138/sw,132/sh),w=sw*scale,h=sh*scale;
-  const x=player.x<227?459-w:22,y=39;
+  if(!crop||bottom-top<28)return null;
+  const [sx,sy,sw,sh]=crop,scale=Math.min(138/sw,132/sh,(bottom-top-10)/sh);
+  const w=sw*scale,h=sh*scale;
+  return {sx,sy,scale,w,h,x:player.x<227?459-w:22,y:Math.max(top+5,Math.min(39,bottom-h-5)),
+    glass:input==='examine binoculars'||input==='examine strap'};
+}
+
+// Map close-up taps back to the same two painted objects used on the boards.
+export function landingPoint(view,{x,y}){
+  if(!view?.glass || x<view.x || y<view.y || x>view.x+view.w || y>view.y+view.h)return null;
+  return {x:view.sx+(x-view.x)/view.scale,y:view.sy+(y-view.y)/view.scale};
+}
+
+export function drawLandingDetail(c,view,board,paint){
+  if(!view||!board?.naturalWidth)return;
+  const {sx,sy,scale,w,h,x,y,glass}=view;
   c.save();
   c.fillStyle='#251c18';c.fillRect(x-2,y-2,w+4,h+4);
   c.strokeStyle='#b79b71';c.lineWidth=.75;c.strokeRect(x-1,y-1,w+2,h+2);
   c.beginPath();c.rect(x,y,w,h);c.clip();
   c.translate(x,y);c.scale(scale,scale);c.translate(-sx,-sy);
   c.drawImage(board,0,0,480,288);
-  if(glass){
-    c.imageSmoothingEnabled=true;
-    drawStrap(c,174,112);
-    const height=13*optics.naturalHeight/optics.naturalWidth;
-    c.drawImage(optics,167.5,112-height,13,height);
-  }
+  if(glass)paint(c,{kind:'binoculars',x:174,y:112,visualOptions:{onLanding:true}});
   c.restore();
 }

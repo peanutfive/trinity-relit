@@ -18,7 +18,7 @@ export const RANCH_WATER_LAYOUT = {
     walkablePolygons:[[[12,51],[469,51],[469,268],[12,268]]],
     exitAnchors:{u:[258,143]},hiddenExitDirs:[...walls,'s','d','in','out'],
     interactionExitDirs:['u'],propOnlyExitDirs:['u'],passageVisuals:{u:depthAction('浮上水面')},
-    binocularsPlacement:{at:[320,165],pointerShape:{kind:'ellipse',x:320,y:161,rx:9,ry:6,priority:4}},
+    binocularsPlacement:{at:[320,165],pointerShape:{kind:'ellipse',x:320,y:158,rx:9,ry:8,priority:4}},
   },
 };
 for(const [id,layout] of Object.entries(RANCH_WATER_LAYOUT)){

@@ -26,7 +26,7 @@ export const RANCH_WINDMILL_LANDING_LAYOUT = {
     // supplied by the chapter. The background leaves this board empty.
     binocularsPlacement:{
       at:[174,112], approach:[192,116],
-      pointerShape:{kind:'ellipse',x:174,y:110,rx:6,ry:4},
+      pointerShape:{kind:'ellipse',x:174,y:106,rx:8.5,ry:8,touchBottom:115},
     },
   },
 };

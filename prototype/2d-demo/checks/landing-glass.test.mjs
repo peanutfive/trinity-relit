@@ -4,7 +4,7 @@ import {atTower,restore} from './desert-road-fixture.mjs';
 import {getHotspots} from '../interaction-catalog.js';
 import {keyboardInteraction} from '../interaction-context.js';
 import {nearbyTarget,pointerTarget} from '../interaction-targets.js';
-import {millDeckChoices} from '../landing-glass.js';
+import {millDeckChoices,landingPoint,landingDetail} from '../landing-glass.js';
 import {desertClockView} from '../desert-clock.js';
 
 async function arrive(){
@@ -25,6 +25,22 @@ async function check(g,command,pressure,cost=1,room='windmill'){
   assert.equal(s.room,room,command);
   return lines.join(' ');
 }
+test('目镜到镜筒均能直接触及，放大观察时挂带与镜片共用相同边界',async()=>{
+  const g=await arrive(),targets=getHotspots(g.state);
+  for(const [x,y,id] of [[176,101,'ranch:item:binoculars'],[169,107,'ranch:item:binoculars'],
+    [177,110,'ranch:item:binoculars'],[179,123,'windmill:strap'],[186,127,'windmill:strap']]){
+    assert.equal(pointerTarget(targets,{x,y},{padding:10}).id,id);
+    for(const [top,bottom] of [[0,288],[0,101],[155,288]]){
+      const view=landingDetail('examine binoculars',{x:201},[top,bottom]);
+      assert.ok(view.y>top && view.y+view.h<bottom);
+      const mapped=landingPoint(view,{x:view.x+(x-view.sx)*view.scale,y:view.y+(y-view.sy)*view.scale});
+      assert.equal(pointerTarget(targets,mapped).id,id);
+      assert.equal(landingPoint(view,{x:view.x-2,y:view.y+1}),null);
+    }
+  }
+  assert.equal(landingPoint(landingDetail('examine planks',{x:210}),{x:371,y:76}),null);
+});
+
 test('木台的挂带和镜筒可分别靠近和点选，伸手只触发一次翻折',async()=>{
   const g=await arrive(),s=g.state,objects=getHotspots(s);
   const loop=pointerTarget(objects,{x:185,y:125}),body=pointerTarget(objects,{x:174,y:110});

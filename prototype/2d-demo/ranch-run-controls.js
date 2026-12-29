@@ -1,3 +1,8 @@
+export function objectHoldLabel(id){
+  if(id?.startsWith('vault:'))return '翻过石墙';
+  if(id?.startsWith('gather:'))return '打捞散物';
+}
+
 // Screen-pixel tolerance keeps a finger resting on a small marker on the same exit.
 export function heldRouteGesture(start,end,dir){
   if(!start?.dir || start.dir!==dir || start.id!==end.pointerId)return null;

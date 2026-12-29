@@ -2,7 +2,7 @@ import {wallTargets} from './ranch-wall.js';
 import {hallwayViews} from './hallway-observation.js';
 import {closestOnSegment} from './world.js';
 import {southeastHandle} from './southeast-gate.js';
-import {hasSubmergedCargo} from './reservoir-salvage.js';
+import {hasSubmergedCargo,salvageNames} from './reservoir-salvage.js';
 import {cargoAtWater} from './reservoir-cargo.js';
 import { RANCH_HOUSE_ACCESS_LAYOUT } from './ranch-house-access-layout.js';
 import { RANCH_KITCHEN_LAYOUT } from './ranch-kitchen-layout.js';
@@ -213,13 +213,15 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
     const [x,y] = placement.at;
     objects.push({id:'ranch:item:binoculars',kind:'binoculars',itemId:'binoculars',label:'望远镜',x,y,
       radius:25,pointerShape:{...placement.pointerShape,priority:4},
-      ...(state.room==='windmill'?{visualOptions:{onLanding:true}}:{}),
+      ...(state.room==='windmill'?{visualOptions:{onLanding:true}}:
+        state.room==='underwater'?{visualOptions:{underwater:true}}:{}),
       physicalHint:state.room === 'windmill' ? '伸手' : '拾取',
       actions:[{label:'拿取',command:'take binoculars'}]});
     if(state.room==='windmill')objects.push({
       id:'windmill:strap',kind:'ranch_view',label:'望远镜挂带',baked:true,
       x:201,y:126,radius:12,faceAt:[185,125],physicalHint:'细看望远镜',
-      pointerShape:{kind:'ellipse',x:185,y:125,rx:8,ry:5,priority:3},
+      pointerShape:{kind:'polygon',points:[[169,112],[174,112],[181,121],[188,122],[183,111],[186,111],
+        [194,122],[193,127],[186,130],[176,124]],touchPadding:4,priority:3},
       actions:[{label:'细看望远镜',command:'examine binoculars'}]
     });
   }
@@ -353,7 +355,20 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
       }
     }
   }
-  return [...objects,...loose];
+  const targets=[...objects,...loose];
+  if(state.room==='underwater'){
+    // Grasping a group is an explicit alternative, never an automatic
+    // pickup. Only visible items handled by the original TAKE ALL qualify.
+    const cargo=targets.filter(o=>o.itemId && salvageNames[o.itemId]);
+    if(cargo.length>1){
+      const label='打捞散物';
+      for(const spot of cargo){
+        spot.alternate={id:'gather:'+spot.id,kind:'ranch_view',x:spot.x,y:spot.y,radius:spot.radius,
+          baked:true,focusPoint:[spot.x,spot.y-10],label,physicalHint:label,actions:[{label,command:'take all'}]};
+      }
+    }
+  }
+  return targets;
 }
 
 // The surface and bottom share depth controls wherever the swimmer is.
