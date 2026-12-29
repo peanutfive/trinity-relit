@@ -1,3 +1,4 @@
+import {towerInSight} from './tower-watch.js';
 import {landingLight} from './tower-landing.js';
 
 // The lines hang beyond the lip of the landing. Keep the anchors fixed;
@@ -46,6 +47,11 @@ export function drawLanding(ctx,state,time){
     for(let i=0;i<9;i++){
       ctx.beginPath();ctx.moveTo(173,85);ctx.lineTo(389,141-i*5);
       ctx.lineTo(350,186+i*6);ctx.fill();
+    }
+    if(towerInSight(state)){
+      const light=ctx.createRadialGradient(225,179,0,225,179,78);
+      light.addColorStop(0,'#fff7e45e');light.addColorStop(1,'#fff7e400');
+      ctx.fillStyle=light;ctx.fillRect(147,101,156,156);
     }
     ctx.globalCompositeOperation='source-over';
   }

@@ -116,7 +116,19 @@ export async function playTowerRail({page,touch,load,checkpoint,perform,prop,poi
   await save('before-late-light',2);
   const light=await perform('examine searchlight',()=>inspect(false),{delta:1,to:platform,screenshot:'searchlight'});
   check(light.s);assert.match(light.lines.join(''),/探照灯把高塔/);
+  async function warning(x,y,re,name){
+    const before=await state();
+    await point(x,y);
+    const at=await until(s=>!s.navigation.path.length,'靠近亮处 '+name);
+    assert.equal(at.room,before.room);assert.equal(at.turns,before.turns);
+    const hint=await page.locator('#hint').innerText();
+    assert.match(hint,re);
+    records.push({room:at.room,turns:at.turns,hint});
+    await shot(name);
+  }
+  await warning(188,166,/下梯.*灯下/,'lit-platform');
   await move('e',shack);await save('sheltered-after-light',3);
+  await warning(70,177,/走出棚屋.*发现/,'lit-platform-from-shack');
   const last=await state();
   await tick(550);
   const {s,lines}=await perform('w',()=>prop('shack:passage:w'));

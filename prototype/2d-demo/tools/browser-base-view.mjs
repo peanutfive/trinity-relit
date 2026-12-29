@@ -108,7 +108,10 @@ export async function playBaseView({page,touch,entry,south,load,checkpoint,point
   await inspect('lines',270,64,false);
   await watch(clock(270));
 
+  if((await state()).heldItem==='binoculars')await click('#clear-hand');
   const last=await state();
+  assert.equal(last.heldItem,null);
+  assert.equal(last.turns,270);
   const {s,lines}=await perform('u',async()=>{
     if(touch)await point(119,108);
     else{

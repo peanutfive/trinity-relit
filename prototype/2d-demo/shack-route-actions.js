@@ -5,7 +5,7 @@ import { nearbyDrop } from './ranch-floor-items.js';
 import { isBlocked } from './world.js';
 import {bulbHotspots} from './shack-bulb.js';
 import {ropeHotspots} from './shack-rope.js';
-import {railHotspots} from './tower-watch.js';
+import {railHotspots,towerInSight,towerLadderWarning} from './tower-watch.js';
 import {landingHotspots} from './tower-landing.js';
 import {mountainOpticsCommand} from './mountain-optics.js';
 
@@ -19,36 +19,56 @@ export function shackRouteHotspots(state,{heldItem}={}) {
   const layout=SHACK_ROUTE_LAYOUT[state.room];
   if (!layout) return [];
   const objects=passageHotspots(state,layout,DESERT_ROOMS[state.room]);
+  if(state.room==='base_of_tower'||state.room==='tower_landing'){
+    const up=objects.find(o=>o.id===state.room+':passage:u');
+    for(const ladder of objects){
+      const dir=ladder.actions[0].command;
+      const warning=towerLadderWarning(state,dir);
+      if(warning)ladder.navigationHint+=' · '+warning;
+      else if(dir==='d')ladder.navigationHint='下梯回地面';
+    }
+    if(state.room==='base_of_tower' && up)up.focusPoint=[119,83];
+    // Only the ground viewpoint has an optical view of the ladder.
+    // Stowing the glasses must leave the very same rungs usable for climbing.
+    const aim=up && state.room==='base_of_tower' && mountainOpticsCommand(state,'ladder',heldItem);
+    if(aim){
+      up.physicalHint='举镜看梯级';
+      up.actions.push({label:up.physicalHint,command:aim});
+    }
+  }
   if(state.room==='tower_platform')objects.push(...railHotspots(state));
   if(state.room==='tower_landing')objects.push(...landingHotspots(state));
   if(state.room==='base_of_tower')objects.push({
-    id:'tower:frame',kind:'tower_view',label:'钢塔',inspectionHint:'仰望钢塔',
+    id:'tower:frame',kind:'tower_view',label:'钢塔',focusPoint:[92,78],inspectionHint:'仰望钢塔',
     baked:true,x:146,y:155,radius:12,faceAt:[88,78],
     pointerShape:{kind:'polygons',priority:1,touchPadding:4,polygons:[
       [[77,0],[104,0],[103,132],[69,140]],[[134,0],[148,0],[157,141],[135,139]]
     ]},
     actions:[{label:'仰望钢塔',command:'examine tower'}]
   },{
-    id:'tower:ropes',kind:'tower_view',label:'悬绳',inspectionHint:'看悬绳',
+    id:'tower:ropes',kind:'tower_view',label:'悬绳',focusPoint:[57,75],inspectionHint:'看悬绳',
     baked:true,x:80,y:156,radius:11,faceAt:[55,92],
     pointerShape:{kind:'polygon',priority:1,touchPadding:5,points:[[51,10],[70,10],[67,113],[42,113]]},
     actions:[{label:'观察',command:'examine ropes'}]
   },{
-    id:'tower:lines',kind:'tower_view',label:'线缆',inspectionHint:'看线缆',
+    id:'tower:lines',kind:'tower_view',label:'线缆',focusPoint:[109,194],inspectionHint:'看线缆',
     baked:true,x:136,y:184,radius:13,faceAt:[109,201],
     pointerShape:{kind:'polygon',priority:1,touchPadding:5,
       points:[[82,197],[111,190],[132,194],[132,204],[107,211],[82,215]]},
     actions:[{label:'观察',command:'examine lines'}]
   },{
-    id:'tower:ground',kind:'tower_view',label:'箱前地面',inspectionHint:'低头看',
+    id:'tower:ground',kind:'tower_view',label:'箱前地面',focusPoint:[199,180],physicalHint:'低头看',
     baked:true,x:222,y:199,radius:7,faceAt:[198,181],
-    pointerShape:{kind:'ellipse',x:198,y:181,rx:11,ry:6,priority:-1},
+    // Leave a strip of bare ground between the case and this viewpoint.
+    // The default touch expansion of an ellipse would reach under the lock.
+    pointerShape:{kind:'polygon',priority:-1,touchPadding:2,
+      points:[[187,181],[191,176],[204,176],[209,181],[204,186],[191,186]]},
     actions:[{label:'低头看',command:'look down'}]
   },{
     // Leave the right end of the lid visible even when approaching from
     // the gem's side. Keep the former keyboard stance within reach.
-    id:'tower:case',kind:'tower_case',label:'木箱',baked:true,x:158,y:183,faceAt:[183,171],radius:16,closeReach:16,
-    pointerShape:{kind:'polygon',points:[[168,162],[174,157],[202,157],[202,167],[197,171],[168,171]],priority:1,touchPadding:4},
+    id:'tower:case',kind:'tower_case',label:'木箱',focusPoint:[177,156],inspectionHint:'看木箱',baked:true,x:158,y:183,faceAt:[183,171],radius:16,closeReach:16,
+    pointerShape:{kind:'polygon',points:[[168,162],[174,157],[202,157],[202,167],[197,171],[168,171]],priority:1,touchPadding:3},
     actions:[{label:'查看',command:'examine box'}],
   });
   if(heldItem==='binoculars'){
@@ -57,12 +77,22 @@ export function shackRouteHotspots(state,{heldItem}={}) {
       if(!target)continue;
       const command=mountainOpticsCommand(state,target,heldItem);
       if(command){
-        spot.inspectionHint='举镜观察';
-        spot.actions=[{label:spot.inspectionHint,command}];
+        spot.physicalHint='举镜看'+spot.label;
+        spot.actions=[{label:spot.physicalHint,command}];
       }
     }
   }
+  if((state.room==='tower_landing'||state.room==='tower_platform')&&towerInSight(state)){
+    for(const spot of objects){
+      if(spot.kind==='tower_view')spot.physicalHint=(spot.physicalHint||spot.inspectionHint)+' · 仍在灯下';
+      if(spot.id==='tower_platform:passage:d')spot.navigationHint='下梯 · 梯台仍在灯下';
+    }
+  }
   if (state.room!=='shack') return objects;
+  if(towerInSight(state)){
+    const west=objects.find(o=>o.id==='shack:passage:w');
+    if(west)west.navigationHint='走出棚屋 · 会被发现';
+  }
   objects.push(...bulbHotspots(),...ropeHotspots());
   const door=layout.eastDoor;
   objects.push({

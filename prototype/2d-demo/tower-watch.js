@@ -1,3 +1,5 @@
+import {watchTravelBudget} from './desert-clock.js';
+
 const inside='shack',outside='tower_platform';
 const bil=(en,cn)=>en+'\n\n'+cn;
 const heard=[
@@ -39,11 +41,39 @@ export function towerWatch(s){
   return {beat,lit:beat>=4};
 }
 
+// On the ground the lamp is still on, but standing here does not add
+// exposure. Going back onto the landing would put the player in the beam.
+export function towerInSight(s){
+  const origin=s.counters?.desert_clock_arrival_turn;
+  return Number.isSafeInteger(origin) && s.turns-origin>=4 && s.counters.tower_exposure>=3;
+}
+
+export function towerLadderWarning(s,dir){
+  const left=s.itemLoc?watchTravelBudget(s):null;
+  const cost=s.room==='base_of_tower'?2:1;
+  if(left!==null && left<cost)return '时间不够了';
+  if(dir==='d')return '';
+  if(towerInSight(s))return '会被探照灯发现';
+  return left===cost?'来不及折返':'';
+}
+
 export function towerClue(s){
-  if(s.room==='tower_landing')return '这里连片遮光的屋檐都没有。脚边还有一截梯子。';
-  if(s.room==='base_of_tower')return '宽路向南通往塔南，右下方的沙路通向浅坑。梯子左边的岔口，下路通往塔西，上路沿线缆伸向西北的灯光。';
+  if(s.room==='tower_landing'){
+    const light=s.itemLoc&&watchTravelBudget(s)===0?'表针已到最后一刻，来不及下梯了。':
+      towerInSight(s)?'探照灯正照着你。再在亮处停留，就会被发现。':'这里连片遮光的屋檐都没有。';
+    return light+'左下的梯子通向地面，右上那截通往塔顶。';
+  }
+  if(s.room==='base_of_tower'){
+    const left=s.itemLoc?watchTravelBudget(s):null;
+    const light=left!==null&&left<2?'爬到梯台要半分钟，已经来不及了。':
+      towerInSight(s)?'探照灯已经对准梯台，再爬上去会被发现。':
+      left===2?'爬到梯台就得用掉剩下的半分钟。':'';
+    return light+'宽路向南通往塔南，右下方的沙路通向浅坑。梯子左边的岔口，下路通往塔西，上路沿线缆伸向西北的灯光。';
+  }
   const moment=towerWatch(s);
   if(!moment)return;
+  if(s.room===inside && towerInSight(s))return '屋里能避开探照灯。西边的平台仍在灯下，现在出去会被发现。';
+  if(s.room===outside && towerInSight(s))return '探照灯照着平台和下面的梯台。右边的棚屋能遮住光，左侧梯子通往梯台。';
   if(moment.beat<6)return s.room===inside?
     '隔着墙也能听见塔下的动静。待在这里听一会儿，比走到亮处安全。':
     moment.lit?'梯子底下有人。探照灯照得见平台，却照不进身后的棚屋。':'梯子底下还有说话声。身后的棚屋能藏身。';

@@ -1,3 +1,5 @@
+import {towerInSight} from './tower-watch.js';
+
 // The ladder is already painted on the ground plate. The structure sits
 // behind its rails, on four feet in the scrub beyond the two road shoulders.
 let frame;
@@ -136,9 +138,30 @@ function buildFrame(){
   return plate;
 }
 
-export function drawFrame(ctx,time){
+// The searchlight comes from the southwest. Its beam catches the upper
+// rungs, leaving the approach and the objects on the ground in shadow.
+function drawLadderLight(ctx,time){
+  ctx.save();
+  ctx.globalCompositeOperation='screen';
+  ctx.translate(118,26+2*Math.sin(time*1.1));
+  ctx.rotate(-.49);
+  const shaft=ctx.createLinearGradient(0,-27,0,27);
+  shaft.addColorStop(0,'#f8eddb00');
+  shaft.addColorStop(.47,'#fff2dc33');
+  shaft.addColorStop(.56,'#fff4e239');
+  shaft.addColorStop(1,'#ffebd400');
+  ctx.fillStyle=shaft;
+  ctx.beginPath();ctx.moveTo(-180,-10);ctx.lineTo(15,-27);
+  ctx.lineTo(15,27);ctx.lineTo(-180,10);ctx.fill();
+  const glow=ctx.createRadialGradient(0,0,0,0,0,46);
+  glow.addColorStop(0,'#fffce9b3');glow.addColorStop(.39,'#ffefd568');glow.addColorStop(1,'#e8edff00');
+  ctx.fillStyle=glow;ctx.fillRect(-46,-46,92,92);ctx.restore();
+}
+
+export function drawFrame(ctx,time,state){
   frame??=buildFrame();
   ctx.drawImage(frame,0,0,180,249);
+  if(state && towerInSight(state))drawLadderLight(ctx,time);
   for(const [x,drop,phase,width] of [[57,104,0,2.25],[61,114,.7,1.1],[64,96,.88,1.4]]){
     const span=new Path2D();
     span.moveTo(x,13);

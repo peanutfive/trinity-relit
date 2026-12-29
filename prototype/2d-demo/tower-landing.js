@@ -69,6 +69,9 @@ export function landingHotspots(s){
   if(s.room!==room)return [];
   const target=(id,label,x,y,faceAt,pointerShape,command)=>({
     id:'landing:'+id,kind:'tower_view',label,x,y,radius:13,baked:true,faceAt,
+    // The bottom approach faces away from the cables. Keep F free until
+    // the player turns towards them or moves up to their inspection point.
+    ...(id==='cables'?{closeReach:5}:{}),
     pointerShape:{priority:1,...pointerShape},inspectionHint:label,
     actions:[{label,command}]
   });

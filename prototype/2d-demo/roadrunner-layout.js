@@ -45,11 +45,12 @@ export function companionHotspots(state,layout,{heldItem=null}={}){
     const [x,y]=TOWER_BOX.stand,[gx,gy]=TOWER_BOX.gem;
     const lens=mountainOpticsCommand(state,'ruby',heldItem);
     objects.push({id:'base_of_tower:box-ruby',kind:'tower_ruby',itemId:'ruby',label:'红宝石',
-      x,y,faceAt:[gx,TOWER_BOX.y],drawAt:[gx,gy],depthY:TOWER_BOX.y+1,radius:12,pointerShape:ellipse(gx,gy-2,5,4),
+      x,y,faceAt:[gx,TOWER_BOX.y],focusPoint:[gx,gy-6],inspectionHint:'看红宝石',
+      ...(lens?{physicalHint:'举镜看红宝石'}:{}),drawAt:[gx,gy],depthY:TOWER_BOX.y+1,radius:12,pointerShape:ellipse(gx,gy-2,5,4),
       actions:lens?[{label:'举镜观察',command:lens}]:gemActions});
   }else if(state.room==='base_of_tower' && heldItem==='ruby' && state.carrying('ruby')){
     const [x,y]=TOWER_BOX.stand;
-    objects.push({id:'base_of_tower:box-lid',kind:'ruby_box_lid',label:'箱盖',x,y,faceAt:[TOWER_BOX.x,TOWER_BOX.y],radius:12,baked:true,
+    objects.push({id:'base_of_tower:box-lid',kind:'ruby_box_lid',label:'箱盖',x,y,focusPoint:[TOWER_BOX.x,156],faceAt:[TOWER_BOX.x,TOWER_BOX.y],radius:12,baked:true,
       pointerShape:ellipse(TOWER_BOX.x,161,17,5),actions:[{label:'放在箱盖上',command:'put ruby on box'}]});
   }
   return objects;

@@ -46,6 +46,13 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-rungs-focus':['t523/r5/final-switch','to-tower','base_of_tower'],
+  '--track-rungs-last':['t270-accepted','hand-returned','base_of_tower'],
+  '--track-rungs-now':['t270-accepted','before-325','base_of_tower'],
+  '--track-rungs-early':['t523/r5/final-switch','to-tower','base_of_tower'],
+  '--track-rungs-w':['t523/r5/final-glass','back-w','base_of_tower'],
+  '--track-rungs-s':['t523/r5/final-glass','back-s','base_of_tower'],
+  '--track-rungs-se':['t523/r5/final-glass','back-se','base_of_tower'],
   '--track-ring-crater':['t460/verified-frame','tower','base_of_tower'],
   '--track-ring-south':['t460/verified-frame','tower','base_of_tower'],
   '--track-ring-west':['t460/verified-frame','tower','base_of_tower'],

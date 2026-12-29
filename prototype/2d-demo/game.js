@@ -2420,7 +2420,7 @@ function render() {
   if(renderRoom==='southern_foothills' && preferences.video.effects && lastCommand==='climb foothills' &&
     !inventoryOpen && !renderState.dead && clock-screeStart<1.55)drawLooseScree(ctx,clock-screeStart);
   if(renderRoom==='tower_landing')drawLanding(ctx,renderState,preferences.video.effects?clock:0);
-  if(renderRoom==='base_of_tower')drawFrame(ctx,preferences.video.effects?clock:0);
+  if(renderRoom==='base_of_tower')drawFrame(ctx,preferences.video.effects?clock:0,renderState);
   // The beam travels from the horizon onto the deck, behind the traveller.
   // Keep the face readable when looking across it from the railing.
   if(renderRoom==='tower_platform')

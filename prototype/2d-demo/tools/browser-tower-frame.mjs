@@ -113,6 +113,11 @@ export async function playTowerFrame({page,touch,entry,late,load,checkpoint,perf
   check(box.s);assert.match(box.lines.join(''),/挂锁.*红宝石/);
   for(const [dir,to,x,y] of [['nw',nw,16,131],['se',foot,461,236]]){
     await tick(540);
+    const start=await state();
+    await point(x,y);
+    const sign=await until(s=>s.routeMarker?.exit?.dir===dir&&!s.navigation.path.length,'远点探路 '+dir);
+    assert.equal(sign.room,start.room);assert.equal(sign.turns,start.turns);
+    assert.deepEqual(sign.desertClock,start.desertClock);
     const result=await perform(dir,()=>point(x,y),{to,delta:20});
     const {routeMarker,player}=result.s;
     records.push({arrival:to,player,routeMarker});await shot('road-'+dir);
