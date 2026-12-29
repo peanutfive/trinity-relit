@@ -47,7 +47,7 @@ export function getHotspots(state,options={}) {
     if(object.itemId==='lump')return placedMetal(state,object);
     if(object.itemId==='garlic')return placedGarlic(state,object);
     if(object.itemId==='key_barrow')return positionDroppedSkeletonKey(state,object);
-    if(state.room==='base_of_tower'&&object.itemId==='screwdriver')return positionTowerTool(state,object);
+    if(state.room==='base_of_tower'&&['screwdriver','binoculars'].includes(object.itemId))return positionTowerTool(state,object);
     if(object.itemId==='key_padlock')return positionPossessionDrop(state,object,'steel_key');
     return positionIceItem(state,positionCompanionDrop(state,positionBookmark(state,object)));
   });

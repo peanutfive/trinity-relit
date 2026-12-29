@@ -129,10 +129,13 @@ export const SHACK_ROUTE_LAYOUT = {
     // Show the way back, but keep the central crossroads and ladder clear.
     exitLabelRadii:{se:64},
     exitLabelMaxWidth:158,
-    exitLabelAnchors:{nw:[51,94],w:[76,222],sw:[180,241],s:[271,145],se:[392,143]},
+    exitLabelAnchors:{nw:[51,94],w:[204,54],sw:[180,241],s:[271,145],se:[392,143]},
     exitLabelClearance:[
       {left:37,right:161,top:0,bottom:171},{left:142,right:210,top:148,bottom:188},
-      {left:77,right:137,top:185,bottom:220},
+      {left:24,right:138,top:184,bottom:221},
+      // Keep the sand below the poles free. The west journey sign can
+      // otherwise turn a step onto the southwest bend into a long trip.
+      {left:102,right:177,top:207,bottom:260},
       {left:194,right:286,top:177,bottom:227},{left:60,right:137,top:251,bottom:288},
     ],
     exitApproaches:{sw:[-.8,1],se:[1,.6],w:[-1,.27],nw:[-1,-.45],n:[0,-1],ne:[1,-.46],e:[1,-.25]},

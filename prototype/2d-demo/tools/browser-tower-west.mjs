@@ -46,6 +46,10 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-glass-slope':['t523/r5/final-glass','back-w','base_of_tower'],
+  '--track-glass-w':['t523/r5/final-glass','back-w','base_of_tower'],
+  '--track-glass-s':['t523/r5/final-glass','back-s','base_of_tower'],
+  '--track-glass-se':['t523/r5/final-glass','back-se','base_of_tower'],
   '--track-lid-pair':['t563/r3/final-lock','refusal','base_of_tower'],
   '--track-lid-ruby':['t557/r3/final-find','returned','base_of_tower'],
   '--track-lid-stow':['t557/r3/final-find','returned','base_of_tower'],

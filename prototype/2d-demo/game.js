@@ -793,7 +793,7 @@ function paintDialog() {
   const checkTowerGround=engine.state.room==='base_of_tower'&&
     (lastCommand==='look down'||lastCommand==='look at ground through binoculars'||
      /^show (ruby|bandage) to roadrunner$/.test(lastCommand)||
-     /^drop /.test(lastCommand)||['take screwdriver','examine screwdriver'].includes(lastCommand)||
+     /^drop /.test(lastCommand)||['take screwdriver','examine screwdriver','take binoculars'].includes(lastCommand)||
      (['examine bandage','examine ruby','take bandage','take ruby'].includes(lastCommand)&&
       !(lastCommand==='examine ruby'&&roadrunnerView(engine.state).rubyOnBox)));
   const checkMill=engine.state.room==='under_windmill'&&player.y>135&&/^(?:look |examine |touch |listen |push |pull )/.test(lastCommand);
@@ -1081,7 +1081,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       rememberSkeletonKeyDrop(before,destination,navigationScene());
     if(!moved && destination.room==='south_reservoir' && destination.inRoom('binoculars'))
       rememberPossessionDrop(before,destination,navigationScene(),'binoculars','shore_glasses');
-    if(!moved && destination.room==='base_of_tower' && destination.inRoom('screwdriver'))
+    if(!moved && destination.room==='base_of_tower')
       rememberTowerTool(before,destination,navigationScene());
     if(!moved && destination.inRoom('watch') && before.itemLoc.watch!==destination.room
       && hasLocalWatchControls(destination))
@@ -2310,7 +2310,14 @@ function visibleRouteMarker() {
       }
     }
   }
-  if(engine.state.room==='base_of_tower')obstacles.push({left:36,right:159,top:0,bottom:144});
+  if(engine.state.room==='base_of_tower'){
+    obstacles.push({left:36,right:159,top:0,bottom:144});
+    for(const o of objects()){
+      if(!o.itemId||!engine.state.inRoom(o.itemId))continue;
+      const [x,y]=o.drawAt??[o.x,o.y];
+      obstacles.push({left:x-12,right:x+12,top:y-17,bottom:y+6});
+    }
+  }
   if(engine.state.chapter==='desert'||engine.state.chapter==='ranch'){
     const bird=objects().find(o=>o.kind==='companion_bird');
     if(bird)obstacles.push({left:bird.x-15,right:bird.x+15,top:bird.y-20,bottom:bird.y+4});
