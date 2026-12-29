@@ -1,3 +1,4 @@
+import {lookoutSeat,lookoutTrench,drawLookout,drawRunner,coverPose} from './shed-sentries.js';
 import {shedView} from './shed-clock.js';
 
 const box=(c,color,...bounds)=>{c.fillStyle=color;c.fillRect(...bounds);};
@@ -60,11 +61,18 @@ export function sentryReaction(age,index){
   return f*f*(3-2*f);
 }
 
-function trench(c,occupied,age){
+function trench(c,occupied,age,t,cover){
   dot(c,'#533c36a8',436,133,17,1.2);
   dot(c,'#3a3030b8',436,132.9,14,.85);
   if(occupied)for(const [index,[x,y]] of [[426,132],[434,131.5],[444,132.1]].entries()){
     const rise=sentryReaction(age,index);
+    const motion=Number.isFinite(cover)&&coverPose(index,cover);
+    if(motion?.phase==='seat'){
+      if(index===1)drawLookout(c,lookoutSeat,t,0);
+      continue;
+    }
+    if(motion?.phase==='run'){drawRunner(c,motion);continue;}
+    if(index===1){drawLookout(c,lookoutTrench,t,rise);continue;}
     c.save();c.translate(-.48*rise,-1.46*rise);
     dot(c,'#454032',x,y+1,2.15,.95);
     dot(c,'#795743',x-.2,y-.14,.94,1.28);
@@ -102,7 +110,7 @@ export function drawShedApproach(c,target){
   c.restore();
 }
 
-export function drawShedEntrance(c,s,t,turn=s.turns,age=Infinity){
+export function drawShedEntrance(c,s,t,turn=s.turns,age=Infinity,cover=Infinity){
   const {pose,man,drivers}=shedView(s,turn);
   c.save();
   pool(c,405,124,12,'rgba(255,188,107,.46)');
@@ -126,6 +134,7 @@ export function drawShedEntrance(c,s,t,turn=s.turns,age=Infinity){
   }
   if(drivers)for(const [index,[x,y]] of [[319,118],[353,119]].entries()){
     const rise=sentryReaction(age,index);
+    if(index){drawLookout(c,lookoutSeat,t,rise);continue;}
     c.save();c.translate(-.52*rise,-.86*rise);
     dot(c,'#483a37',x,y+.6,1.9,.92);
     dot(c,'#a47858',x,y-.55,.83,1.08);
@@ -133,7 +142,7 @@ export function drawShedEntrance(c,s,t,turn=s.turns,age=Infinity){
     box(c,'#b3916d',x-1-.25*rise,y-1.55,1.45,.21);
     c.restore();
   }
-  trench(c,!drivers,age);
+  trench(c,!drivers,age,t,cover);
   c.restore();
 }
 
@@ -179,13 +188,32 @@ const crops=new Map([
   ['listen to shelter',[381,108,48,30]],['examine jeeps',[302,100,80,44]],
   ['examine soldiers',[335,109,43,27]],['listen to jeeps',[302,100,80,44]],
 ]);
-export function drawShedDetail(c,s,plate,input,t,above,turn=s.turns,age=Infinity){
-  const view=shedView(s,turn);
+function frame(view,input,above){
   if(input?.endsWith('thin man')&&!view.man)return;
   const crop=!view.drivers&&input?.endsWith('soldiers')?[413,118,46,28]:crops.get(input);
-  if(!crop||!plate?.naturalWidth)return;
+  if(!crop)return;
   const [sx,sy,sw,sh]=crop,scale=Math.min(138/sw,79/sh);
-  const w=sw*scale,h=sh*scale,x=240-w/2,y=above?186:14;
+  const w=sw*scale,h=sh*scale;
+  return {sx,sy,scale,w,h,x:240-w/2,y:above?186:14};
+}
+// Use the same crop to draw and pick. Only a passive observation can
+// follow a click inside the frame, never walking into the guards' sights.
+export function shedDetailAction(s,input,point,above){
+  const view=shedView(s);
+  const vehicle=input==='examine jeeps'&&view.drivers;
+  if(!vehicle&&!['examine shelter','look behind shed'].includes(input))return;
+  const {sx,sy,scale,w,h,x,y}=frame(view,input,above);
+  if(point.x<x||point.y<y||point.x>x+w||point.y>y+h)return;
+  const u=sx+(point.x-x)/scale,v=sy+(point.y-y)/scale;
+  if(vehicle){
+    if([[319,118],[lookoutSeat.x,lookoutSeat.y]].some(([a,b])=>Math.abs(a-u)<10&&Math.abs(b-v)<8))
+      return 'examine-soldiers';
+  }else if(u>=395&&u<=415&&v>=114&&v<=136)return 'look-inside-shelter';
+}
+export function drawShedDetail(c,s,plate,input,t,above,turn=s.turns,age=Infinity){
+  const layout=frame(shedView(s,turn),input,above);
+  if(!layout||!plate?.naturalWidth)return;
+  const {sx,sy,scale,w,h,x,y}=layout;
   c.save();
   box(c,'#211b1a',x-2,y-2,w+4,h+4);
   c.strokeStyle='#d3b786';c.lineWidth=.7;c.strokeRect(x-1,y-1,w+2,h+2);

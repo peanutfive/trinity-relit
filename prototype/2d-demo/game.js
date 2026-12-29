@@ -200,8 +200,9 @@ import { heldRouteGesture,objectHoldLabel } from './ranch-run-controls.js';
 import { DEFAULT_BINDINGS, loadPreferences, savePreferences, keyLabel } from './settings.js';
 import { createAudio } from './audio.js';
 import {ROADSIDE_SHED,parseShedAction,shedChoices} from './roadside-shed-story.js';
-import {drawShedEntrance,drawShedApproach,drawPassingJeep,drawShedDetail,jeepPassingPage} from './shed-art.js';
-import {shedDisplayTurn,passingShedTurn} from './shed-clock.js';
+import {sentryPlate,sentryView,drawSentries,takingCover} from './shed-sentries.js';
+import {shedDetailAction,drawShedEntrance,drawShedApproach,drawPassingJeep,drawShedDetail,jeepPassingPage} from './shed-art.js';
+import {shedView,shedDisplayTurn,passingShedTurn} from './shed-clock.js';
 import {shelterView} from './shed-optics.js';
 import {placeShedKey} from './shed-key-motion.js';
 import {steelKey,onKeyRoute,shedParcel} from './shed-key.js';
@@ -2522,7 +2523,9 @@ function render() {
     renderState.hasFlag('shed_voice_heard') && !renderState.dead ? clock-shedLookStart : Infinity;
   if(renderRoom===ROADSIDE_SHED){
     if(renderState.itemLoc.binoculars==='inventory'||renderState.itemLoc.binoculars==='worn')propImage(shelterPlate);
-    drawShedEntrance(ctx,renderState,preferences.video.effects?clock:0,shedTurn,alertAge);
+    propImage(sentryPlate);
+    const coverAge=takingCover(pages[pageIndex])?shelterFocusAge():Infinity;
+    drawShedEntrance(ctx,renderState,preferences.video.effects?clock:0,shedTurn,alertAge,coverAge);
     if(jeepStart!==null&&preferences.video.effects)drawPassingJeep(ctx,clock-jeepStart);
     if(!pages.length && walkPath.length)drawShedApproach(ctx,walkTarget);
   }
@@ -2926,7 +2929,15 @@ function render() {
         const [x,y]=bird.drawAt;
         drawRoadrunner(ctx,{x,y,...bird.visualOptions,...shelterBirdPose(age)},clock,!preferences.video.effects,propImage);
       }
-    }else drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,$('.stage').classList.contains('watching-companion'),shedTurn,alertAge);
+    }else{
+      const above=$('.stage').classList.contains('watching-companion');
+      if(sentryView(lastCommand,pages[pageIndex])){
+        if(!drawSentries(ctx,propImage(sentryPlate),shedView(renderState,shedTurn).drivers,above,shelterFocusAge()))
+          drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,0,above,shedTurn,alertAge);
+      }else if(lastCommand!=='examine soldiers'&&!takingCover(pages[pageIndex])){
+        drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,above,shedTurn,alertAge);
+      }
+    }
   }
   if(!crossing && !inventoryOpen && pages.length && !ending.open && pageIndex===0 &&
     (lastCommand==='nw'||lastCommand==='run nw')){
@@ -3122,6 +3133,10 @@ function shelterFocusAge(){
   return preferences.video.effects?clock-shedLookStart:Infinity;
 }
 function pointedShelter(point){
+  if(engine.state.room===ROADSIDE_SHED&&pageIndex===pages.length-1&&!inventoryOpen&&!ending.active&&!desertFlare){
+    const action=shedDetailAction(engine.state,lastCommand,point,$('.stage').classList.contains('watching-companion'));
+    if(action)return $('#shed-'+action);
+  }
   if(pageIndex!==pages.length-1||shelterFocus()!=='case'||!$('#shed-key-ask')||
     ending.active||!propImage(shelterPlate)?.naturalWidth)return;
   if(shelterKeyHit(point,shelterFocusAge()))return $('#shed-key-look');

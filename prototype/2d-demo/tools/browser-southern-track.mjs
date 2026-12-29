@@ -46,6 +46,10 @@ export async function playTrack(ctx,route){
     await shot('track');
   };
   const crossing='tower_desert_crossroads',south='tower_southern_desert',wall='desert_blockhouse';
+  if(route.startsWith('--track-watch-')){
+    const {watchSentries}=await import('./browser-sentries.mjs');
+    return watchSentries(ctx,route);
+  }
   if(route.startsWith('--track-bill-')){
     const {relayKey}=await import('./browser-road-bill.mjs');
     return relayKey(ctx,route);

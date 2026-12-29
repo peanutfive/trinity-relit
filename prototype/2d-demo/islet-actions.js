@@ -10,6 +10,7 @@ import {blockhouseLayout} from './blockhouse-layout.js';
 import { companionHotspots } from './roadrunner-layout.js';
 import { outerJeepDoorOpen } from './parked-jeep-story.js';
 import {cabinHotspots} from './jeep-interior-view.js';
+import {lookoutSeat} from './shed-sentries.js';
 import {shedView} from './shed-clock.js';
 
 const action = (label, command) => ({ label, command });
@@ -75,9 +76,15 @@ export function getIsletHotspots(state,options={}) {
   if (chapter === 'desert' && layout.lookouts) {
     // When the jeep drivers leave their seats, the trench below the bunker
     // becomes the place to look. Its edge overlaps the shelter, not the door.
-    if(room==='tower_roadside_shed'&&!shedView(state).drivers){
+    if(room==='tower_roadside_shed'&&shedView(state).drivers){
+      const {x,y}=lookoutSeat;
+      objects.push({id:room+':lookout',kind:'desert_landmark',label:'车上的士兵',baked:true,
+        x:307,y:147,radius:13,faceAt:[x,y],physicalHint:'观察',
+        pointerShape:{kind:'ellipse',x,y,rx:6,ry:4,priority:3,touchPadding:4},
+        actions:[action('观察','examine soldiers')]});
+    }else if(room==='tower_roadside_shed'){
       objects.push({id:room+':trench',kind:'desert_landmark',label:'壕沟里的士兵',baked:true,
-        x:430,y:157,radius:14,faceAt:[435,131],physicalHint:'观察',
+        x:416,y:176,radius:14,faceAt:[435,131],physicalHint:'观察',
         pointerShape:{kind:'ellipse',x:435,y:132,rx:15,ry:5,priority:3,touchPadding:3},
         actions:[action('观察','examine soldiers')]});
     }
@@ -105,7 +112,8 @@ export function getIsletHotspots(state,options={}) {
       objects.push({
         id:room+':'+noun.replaceAll(' ','-'), kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:spot.label||labels[noun], baked:true,
         ...(spot.approachSpan?{approachSpan:spot.approachSpan}:{}),
-        x,y,radius:spot.radius??16,...(spot.faceAt?{faceAt:spot.faceAt}:{}), pointerShape:{kind:'polygon',points:lensPoints||spot.points,priority:1,
+        x,y,radius:spot.radius??16,...(spot.faceAt?{faceAt:spot.faceAt}:{}), pointerShape:{
+          ...(spot.window?{kind:'polygons',polygons:[spot.points,spot.window]}:{kind:'polygon',points:lensPoints||spot.points}),priority:1,
           touchPadding:lensPoints||['tower','lines','framework','barrel','shelters'].includes(noun)?4:0},
         ...(spot.closeReach?{closeReach:spot.closeReach}:{}),physicalHint:verb, actions,
       });
