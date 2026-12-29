@@ -3,7 +3,7 @@ import {coconutMilkHotspot} from './coconut-controls.js';
 import {placedGarlic} from './cottage-cauldron-layout.js';
 import {placedMetal} from './cliff-actions.js';
 import { getRanchHotspots } from './ranch-actions.js';
-import { shackRouteHotspots, positionDesertBook, positionBookmark } from './shack-route-actions.js';
+import { shackRouteHotspots, positionDesertBook, positionBookmark, clearShackBase } from './shack-route-actions.js';
 import { carriedItemActions,positionPossessionDrop } from './loose-items.js';
 import {craterSpade} from './shallow-crater.js';
 import { positionCompanionDrop } from './roadrunner-layout.js';
@@ -71,6 +71,7 @@ export function getHotspots(state,options={}) {
       visualOptions:{...o.visualOptions,drawAt:p},
       pointerShape:{kind:'ellipse',x:p.x,y:p.y-(wood?7:4),rx:wood?11:8,ry:wood?8:6,priority:4}});
   }
+  clearShackBase(state,placed);
   for(const spot of placed){
     directBookPickup(state,spot,options);
     if(!roadGift(state,spot.itemId)||!state.inRoom(spot.itemId))continue;

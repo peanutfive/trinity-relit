@@ -1,3 +1,5 @@
+import {fixtureFootprints} from './shack-fixture-layout.js';
+
 // Every ladder has a reachable standing point and a separate painted target.
 // This lets a player tap the rungs without walking out onto the drop.
 function passage(label, points) {
@@ -37,8 +39,8 @@ export function towerFootSlope(x,y,dx){
 export const SHACK_ROUTE_LAYOUT = {
   shack: {
     chapter:'desert',objectId:507,image:'./assets/desert-shack-v1.webp',
-    spawn:[232,198],looseAnchor:[255,221],
-    obstacles:[{x:105,y:146,w:54,h:11}],
+    spawn:[230,236],looseAnchor:[255,221],
+    obstacles:[{x:105,y:146,w:54,h:11},...fixtureFootprints],
     walkablePolygons:[[[0,222],[26,192],[69,155],[85,138],[396,136],
       [415,154],[453,190],[480,221],[480,288],[0,288]]],
     sourceArrivals:{

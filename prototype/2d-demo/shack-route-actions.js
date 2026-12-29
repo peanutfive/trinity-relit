@@ -4,6 +4,7 @@ import { SHACK_ROUTE_LAYOUT } from './shack-route-layout.js';
 import { DESERT_ROOMS, shackDoorOpen } from './shack-story.js';
 import { nearbyDrop } from './ranch-floor-items.js';
 import { isBlocked,isSegmentWalkable } from './world.js';
+import {fixtureHotspots} from './shack-fixture-layout.js';
 import {bulbHotspots} from './shack-bulb.js';
 import {ropeHotspots} from './shack-rope.js';
 import {railHotspots,towerInSight,towerLadderWarning} from './tower-watch.js';
@@ -99,7 +100,7 @@ export function shackRouteHotspots(state,{heldItem}={}) {
     const west=objects.find(o=>o.id==='shack:passage:w');
     if(west)west.navigationHint='走出棚屋 · 会被发现';
   }
-  objects.push(...bulbHotspots(),...ropeHotspots());
+  objects.push(...bulbHotspots(),...ropeHotspots(),...fixtureHotspots());
   const door=layout.eastDoor;
   objects.push({
     id:'shack:white-door',kind:'shack_door',label:'白门',x:door.at[0],y:door.at[1],
@@ -120,6 +121,26 @@ export function positionDesertBook(state,object) {
     x:untouched?corner.at[0]:x,y:untouched?corner.at[1]:y,drawAt:[x,y],depthY:y,
     ...(untouched?{sideApproaches:corner.sides,radius:12}:{radius:17}),inspectionHint:'看书封',
     pointerShape:{kind:'ellipse',x,y:y-3,rx:7,ry:5,priority:4}};
+}
+
+// Saves can predate the equipment. Keep the same floor item and put
+// the pickup, touch target and drawing together on the clear lip.
+export function clearShackBase(state,spots){
+  if(state.room!=='shack')return;
+  for(const spot of spots){
+    if(!['slip','paperback'].includes(spot.itemId)||!state.inRoom(spot.itemId))continue;
+    const [x,y]=spot.drawAt||[spot.x,spot.y];
+    if(x<184||x>324||y>216||y<(x<250?146:161))continue;
+    const other=spots.filter(o=>o!==spot&&o.itemId&&state.inRoom(o.itemId));
+    const clear=dx=>other.every(o=>{
+      const [a,b]=o.drawAt||[o.x,o.y];
+      return Math.hypot(a-x-dx,b-224)>18;
+    });
+    const at=x+([0,21,-21,42,-42].find(clear)??0);
+    Object.assign(spot,{x:at,y:224,depthY:224,drawAt:[at,224],radius:17,
+      visualOptions:{...spot.visualOptions,drawAt:{x:at,y:224}},
+      pointerShape:{...spot.pointerShape,x:at,y:221}});
+  }
 }
 
 export function rememberDesertBookDrop(before,state,scene) {

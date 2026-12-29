@@ -80,6 +80,8 @@ import {drawShallowCrater,craterSearchPose} from './shallow-crater-art.js';
 import {drawLanding} from './tower-landing-art.js';
 import {drawFrame,towerGroundView} from './tower-frame-art.js';
 import {birdWaitPose} from './tower-bird-wait.js';
+import {drawShackFixture,fixtureShadow,drawFixtureView,fixtureHit,fixtureView} from './shack-fixture-art.js';
+import {fixtureChoices} from './shack-fixture-story.js';
 import {drawTangle,ropeMotion} from './shack-rope-art.js';
 import {bulbMotion,bulbFrame,drawBulb} from './shack-bulb-art.js';
 import { positionWaterTarget, ranchDoorOpen, ranchDoors } from './ranch-actions.js';
@@ -414,7 +416,7 @@ let castIntoPool=null;
 let pipeDrop=null;
 let craterSearchStart=-Infinity;
 let westLookStart=0;
-let towerWaitStart=0;
+let towerWaitStart=0,fixtureStart=0;
 let paperLookStart=0,paperFrom=null;
 let shedLookStart=0, screeStart=-Infinity;
 let wipeStart=-Infinity;
@@ -557,7 +559,7 @@ function hasLocalWatchControls(state) {
 // Render can run between HUD updates. It must not put a location label
 // back over the corner of a paper, an inspection or a lens close-up.
 function hideLocation(lensOpen){
-  return atGardenThreshold() || lensOpen || Boolean(shelterFocus()) || inspectingWorkbench() || viewingCaseLens() || (pages.length>0 &&
+  return atGardenThreshold() || Boolean(visibleFixture()) || lensOpen || Boolean(shelterFocus()) || inspectingWorkbench() || viewingCaseLens() || (pages.length>0 &&
     (Boolean(desertFlare||headlights)||(engine.state.room==='base_of_tower'&&!inventoryOpen&&
       (lastCommand==='look down'||lastCommand==='examine box'||lockDetail(lastCommand)||
         (lastCommand==='examine ruby'&&roadrunnerView(engine.state).rubyOnBox)))||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
@@ -751,6 +753,7 @@ function paintDialog() {
   if(engine.state.room==='southern_foothills' && pageIndex===0 && lastCommand==='climb foothills')
     screeStart=clock;
   if(engine.state.room==='base_of_tower')towerWaitStart=clock;
+  if(engine.state.room==='shack'&&pageIndex===0)fixtureStart=clock;
   if(engine.state.room==='west_of_tower'&&pageIndex===0)westLookStart=clock;
   const sweep=engine.state.room==='tower_desert_crossroads'&&crossingBeam(pages[pageIndex]);
   roadBeam=sweep?{start:clock,direction:sweep}:null;
@@ -1338,7 +1341,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         if(photoInside)actions.push({id:'wallet-take-photo',label:'取出照片',run:()=>command('take snapshot')});
       }
       const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        (s,cmd)=>bookmarkChoices(s,cmd,before),benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
+        (s,cmd)=>bookmarkChoices(s,cmd,before),benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,fixtureChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{
           closeDialog();
@@ -2599,6 +2602,7 @@ function render() {
   if(renderRoom==='tower_platform')
     drawTowerWatch(ctx,renderState,towerMoment?.cue,towerMoment?clock-towerMoment.start:0,preferences.video.effects);
   if(renderRoom==='shack'){
+    fixtureShadow(ctx);
     drawTangle(ctx,preferences.video.effects?tangleMotion:null,clock);
     drawBulb(ctx,currentBulb(renderState),propImage(scenes.shack.background.image));
   }
@@ -2702,6 +2706,7 @@ function render() {
     if(mark)drawThresholdLight(ctx,object.visualOptions?.drawAt||object,mark,renderState.flipped,preferences.video.effects?clock:0);
     if(testing)ctx.restore();
   }}));
+  if(renderRoom==='shack')actors.push({y:202,draw:()=>drawShackFixture(ctx,renderState,fixtureInBeam(renderState))});
   if(handle)actors.push({y:Math.max(player.y,195)+1,draw:()=>{
     ctx.save();ctx.globalAlpha*=handle.alpha;
     drawStoryProp(ctx,{kind:'umbrella',x:handle.x,y:handle.y,visualOptions:handle},renderState,clock);
@@ -3036,6 +3041,9 @@ function render() {
       ctx.restore();
     }
   }
+  if(renderRoom==='shack'&&pages.length)
+    drawFixtureView(ctx,visibleFixture(),renderState,preferences.video.effects?clock-fixtureStart:Infinity,
+      propImage(scenes.shack.background.image),fixtureInBeam(renderState));
   if(renderRoom==='assembly_room'&&inspectingWorkbench()){
     const view=benchView(lastCommand,visibleCanvasRows());
     if(view)drawPaperDetail(ctx,engine.state,drawStoryProp,view);
@@ -3149,6 +3157,21 @@ function visibleCanvasRows(){
   const sceneY=y=>Math.max(0,Math.min(288,288*(y-rect.top)/rect.height));
   if(pane.bottom<=rect.top||pane.top>=rect.bottom)return [0,288];
   return pane.top>=rect.top+rect.height/2?[0,sceneY(pane.top)-3]:[sceneY(pane.bottom)+3,288];
+}
+function fixtureInBeam(s){
+  return towerMoment?.cue!=='before'&&Boolean(towerWatch(s)?.lit);
+}
+function visibleFixture(){
+  if(engine.state.room!=='shack'||!pages.length||inventoryOpen||ending.active||desertFlare)return;
+  // Let the sweep take centre stage, then return to the part the player
+  // was touching as soon as its actions are available again.
+  if(towerMoment&&towerMoment.cue!=='before'&&pageIndex!==pages.length-1)return;
+  return fixtureView(lastCommand,visibleCanvasRows(),player.x);
+}
+function pointedFixture(point){
+  if(pageIndex!==pages.length-1)return;
+  const action=fixtureHit(visibleFixture(),point);
+  if(action)return $('#fixture-'+action);
 }
 function inspectingWorkbench(){
   return engine.state.room==='assembly_room'&&pages.length&&!inventoryOpen&&!desertFlare&&!ending.active&&
@@ -3293,7 +3316,7 @@ function activateCanvasPoint(event,heldLabel=null){
       else approachPoint(ground,ground);
       return;
     }
-    const detailButton=pointedMillGlass(point)||pointedBench(point)||pointedCase(point)||pointedBookmark(point)||pointedShelter(point)||pointedDriver(point)||pointedWallet(point);
+    const detailButton=pointedFixture(point)||pointedMillGlass(point)||pointedBench(point)||pointedCase(point)||pointedBookmark(point)||pointedShelter(point)||pointedDriver(point)||pointedWallet(point);
     if(detailButton){detailButton.click();return;}
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
     if(pointedPaperDetail(point)){
@@ -3644,7 +3667,7 @@ window.addEventListener('keydown', event => {
     if(!event.repeat)$(key==='ArrowLeft'||key==='ArrowUp'?accept:'#next').focus();
     return;
   }
-  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#travel-pack') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"]'))){
+  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#travel-pack') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"],#choices [id^="fixture-"]'))){
     event.preventDefault();
     if(!event.repeat){
       const buttons=[...$('#choices').querySelectorAll('button:not(:disabled)'),$('#next')];

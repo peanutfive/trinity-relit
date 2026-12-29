@@ -63,6 +63,7 @@ import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handl
 import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,restoreTowerExposure,towerWaitMoves,descentDeclined} from './tower-ladder.js';
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
+import {parseShackFixture,firstSphereLook} from './shack-fixture-story.js';
 import {parseShackRope} from './shack-rope.js';
 import {parseTowerView} from './tower-landing.js';
 import {towerRoadView} from './tower-roads.js';
@@ -141,7 +142,7 @@ class ExplorationParser extends Parser {
     if(pack)return pack;
     const millView=parseMillFoot(state,text);
     if(millView)return millView;
-    const fixture=parseKitchenPipes(state,text)||parseCrater(state,text)||parseTowerView(state,text)||parseBulb(state,text)||parseShackRope(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
+    const fixture=parseKitchenPipes(state,text)||parseCrater(state,text)||parseTowerView(state,text)||parseBulb(state,text)||parseShackFixture(state,text)||parseShackRope(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
       ||parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
     if(fixture)return fixture;
     const heading = runningHeading(text);
@@ -364,6 +365,7 @@ class ExplorationEngine extends GameEngine {
       this.print(this.currentRoom().desc(this.state));
       return true;
     }
+    if(firstSphereLook(this.state,this,command))return true;
     if(freeCardDetail(this.state,this,command))return true;
     if(interruptShedObservation(this.state,this,command))return true;
     if(freeShedKey(this.state,this,command)){this._autosave();return true;}

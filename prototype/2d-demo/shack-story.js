@@ -51,6 +51,7 @@ export const DESERT_ROOMS = {
       return "You're in a metal shack, barely twelve feet square. The oak floor is littered with discarded bits of rope, pulleys and other hardware. "+lamp+
         west+"\n\n你身处一间边长仅十二英尺的金属棚屋。橡木地板上散落着碎绳、滑轮和零星的五金件。"+light+
         (lit?'刺眼的强光从西墙的出口照了进来。':'西墙上有个出口。')+'\n\n'+
+        'A five-foot sphere rests on a bracket in the middle of the floor. Its surface is studded with bolts and crossed with electrical cables, all converging in a boxlike enclosure nearby.\n\n地板中央的支架上架着一个直径五英尺的球体。球面布满螺栓，纵横交错的电缆汇入旁边的接线箱。\n\n'+
         (door?'An open white door is set into the east wall.\n\n东墙上嵌着一扇敞开的白门。':'A closed white door is set into the east wall.\n\n东墙上嵌着一扇关闭的白门。');
     },
     exits:()=>({w:'tower_platform'}),
