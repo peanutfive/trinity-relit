@@ -16,8 +16,9 @@ const bend='tower_crossroads_highway',crossing='tower_desert_crossroads',wall='d
 const flank='sw_of_tower';
 // These are independent branches. The shed is not next to the bend.
 const towerRoad=[crossing,highway,flank,'base_of_tower'];
+const lightsRoad=['base_of_tower','nw_of_tower','tower_nw_road','tower_outer_road'];
 const highways=[['shallow_crater','south_of_tower','tower_south_highway',fork,shed],
-  [fork,bend,crossing,wall],towerRoad,['south_of_tower',flank,'west_of_tower']];
+  [fork,bend,crossing,wall],towerRoad,lightsRoad,['south_of_tower',flank,'west_of_tower']];
 const paved=(room,target)=>highways.some(path=>{
   const i=path.indexOf(room),j=path.indexOf(target);
   return i>=0 && j>=0 && Math.abs(i-j)===1;
@@ -84,6 +85,7 @@ export function sandApproach(room,exit,player){
   // A distant tap towards the tower is ambiguous. Stop short of the
   // vanishing point before spending five minutes on a single road leg.
   const skyline=(exit.dir==='ne' && towerRoad.includes(room) && towerRoad.includes(exit.target)) ||
+    (['nw','se'].includes(exit.dir) && lightsRoad.includes(room) && lightsRoad.includes(exit.target)) ||
     (room===flank && exit.dir==='n');
   if(exit.locked || (!skyline && (!sand.has(room) || exit.walkTurns!==30 ||
     (room===dirt && ['nw','w'].includes(exit.dir)))))return null;
@@ -101,6 +103,10 @@ export function trailControl(room,touch){
   return touch?'长按路标赶路':'Shift 赶路';
 }
 
+export function exposedRoad(s,exit){
+  return s.room==='tower_outer_road' && exit?.dir==='nw' && s.hasFlag('tower_outer_shelters_recognized');
+}
+
 export function ranchClue(s){
   const room=s.room;
   const broken=s.hasFlag('binoculars_broken');
@@ -112,6 +118,15 @@ export function ranchClue(s){
   if(room==='shallow_crater')return (s.counters?.crater_west_route===2?'西北能望见高塔。':'左边有岔口。贴着坑沿向西北去塔底，径直往西能到塔南。')+'东南的路回牧场。'+time;
   if(room==='nw_ranch')return '东南的铁门通后院。西北的铺面公路通向浅坑，往东则沿墙走。'+time;
   if(room==='south_of_tower')return '北面的光束来自高塔。向南沿电线杆走，往东能回到浅坑。往西穿过空地能抄近路到塔西南。'+time;
+  if(room==='nw_of_tower')return '顺着矮杆往左上走是西北公路。沿黑色路面向右下走，才能回到塔底。南边的弯道通往塔西。'+time;
+  if(room==='tower_nw_road')return '西北的路尽头有灯光。往东南沿铺面回去，经过塔西北才到塔底。'+
+    (budget!==null && budget>=10 && budget<20?'只够赶一段路，回不到塔底了。':time);
+  if(room==='tower_outer_road'){
+    const lights=s.hasFlag('tower_outer_shelters_recognized')?'探照灯扫到了西北的路面，再往前就会暴露。':
+      '顺着线缆望向左上，房舍前的光很刺眼。';
+    const back=budget!==null && budget<30?'时间不够赶回塔底了。':'沿东南公路回塔底还要走三段。';
+    return lights+'右侧路肩的车门朝着你。'+back+time;
+  }
   if(room==='tower_south_highway')return '路在画面左边。朝塔走是北，顺着公路往左下走是南。'+time;
   if(room===fork)return '直路往北回塔南，往南通棚屋。左上方拐弯的是铺面公路，东南是土路。'+time;
   if(room===bend)return '沿左上方变窄的路面往西北走，能看见十字路口。回岔口要往右下走。'+time;

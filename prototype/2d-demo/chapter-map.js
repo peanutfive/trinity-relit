@@ -131,6 +131,11 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
       if ((id==='north_arbor'||id==='south_arbor') && (direction==='in'||direction==='out')) continue;
       if(view.hasFlag('mesa_scaffold_crossed') && scenes[id]?.mesaArrival?.hiddenExitDirs?.includes(direction))continue;
       const exit=exits?.[direction],closed=typeof exit?.rememberedTo==='string';
+      // The same desert shoulder can accept multiple compass commands.
+      // List only its painted direction when both use the very same route.
+      const hidden=scenes[id]?.hiddenExitDirs;
+      if(selected==='desert' && exit && hidden?.includes(direction) &&
+        Object.keys(exits).some(dir=>!hidden.includes(dir) && exits[dir]===exit))continue;
       if(exit?.confirmation)continue;
       const target=closed?exit.rememberedTo:typeof exit==='string'?exit:exit?.to;
       const candidates=exit?.possibleTargets || [target];

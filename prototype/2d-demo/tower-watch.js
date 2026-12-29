@@ -41,7 +41,7 @@ export function towerWatch(s){
 
 export function towerClue(s){
   if(s.room==='tower_landing')return '这里连片遮光的屋檐都没有。脚边还有一截梯子。';
-  if(s.room==='base_of_tower')return '脚下的路向东南延伸，沙地在那里凹了下去。';
+  if(s.room==='base_of_tower')return '脚下的路向东南延伸，沙地在那里凹了下去。梯子左边有个岔口，靠上的窄路通往西北，沿着线缆能走到远处的灯光下。';
   const moment=towerWatch(s);
   if(!moment)return;
   if(moment.beat<6)return s.room===inside?

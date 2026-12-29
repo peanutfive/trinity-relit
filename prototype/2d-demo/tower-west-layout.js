@@ -73,6 +73,11 @@ export const TOWER_WEST_LAYOUT = {
       across([[318,158,172],[350,151,178],[376,145,171],[408,136,158],[442,134,153],[480,129,149]]),
     ],
     exitAnchors:{s:[156,274],se:[461,236],nw:[40,91],sw:[15,211],n:[231,112],ne:[265,100],e:[463,141]},
+    exitPointerPolygons:{
+      nw:[[0,69],[32,80],[59,92],[61,113],[25,96],[0,81]],
+      se:[[433,200],[480,204],[480,274],[445,257]],
+    },
+    exitLabelAnchors:{nw:[107,58],se:[401,252]},
     exitApproaches:{s:[-.25,1],se:[1,.39],nw:[-1,-.52],sw:[-1,.3],n:[0,-1],ne:[.65,-1],e:[1,-.16]},
     hiddenExitDirs:['w'],
     sourceArrivals:{
@@ -90,7 +95,8 @@ export const TOWER_WEST_LAYOUT = {
       mountains:{approach:[267,163],points:[[254,68],[273,65],[292,65],[317,68],[341,67],[359,65],[372,67],[371,74],[338,76],[297,75],[266,74]]},
       trail:{approach:[159,204],points:[[145,191],[151,186],[155,186],[151,194],[151,202],[145,204]]},
       lines:{approach:[120,146],faceAt:[94,142],points:[[91,132],[97,132],[98,152],[91,152]]},
-      road:{approach:[157,151],points:[[130,144],[142,150],[154,150],[143,146],[133,142]]},
+      road:{approach:[157,151],approachSpan:[[106,127],[195,159]],closeReach:15,
+        points:[[108,121],[142,136],[172,145],[186,159],[153,158],[125,145],[109,137]]},
     },
   },
   tower_nw_road:{
@@ -110,6 +116,11 @@ export const TOWER_WEST_LAYOUT = {
     exitAnchors:{se:[451,256],nw:[43,104],s:[217,274],sw:[217,274],w:[217,274],
       n:[302,116],ne:[378,109],e:[460,126]},
     exitSpans:{s:[[125,274],[230,274]]},
+    exitPointerPolygons:{
+      nw:[[0,82],[25,90],[61,103],[65,124],[36,112],[0,94]],
+      se:[[430,219],[480,218],[480,288],[422,288]],
+    },
+    exitLabelAnchors:{nw:[114,60],se:[394,224]},
     exitApproaches:{se:[1,.5],nw:[-1,-.45],s:[-.3,1],n:[0,-1],ne:[1,-.6],e:[1,0]},hiddenExitDirs:['sw','w'],
     sourceArrivals:{
       nw_of_tower:{x:397,y:222,face:'left',entrance:'se'},
@@ -123,7 +134,8 @@ export const TOWER_WEST_LAYOUT = {
     lookouts:{
       tower:{approach:[344,192],points:[[367,74],[372,74],[373,83],[367,84]]},
       mountains:{approach:[276,175],points:[[384,80],[415,77],[444,78],[458,76],[479,77],[479,88],[454,88],[433,90],[400,86],[383,87]]},
-      road:{approach:[184,167],points:[[164,165],[176,170],[187,171],[176,166],[165,162]]},
+      road:{approach:[184,167],approachSpan:[[146,152],[272,195]],closeReach:15,
+        points:[[148,143],[185,151],[218,172],[200,182],[171,171],[148,158]]},
       lines:{approach:[235,162],points:[[234,111],[240,111],[240,144],[234,144]]},
     },
   },
@@ -146,7 +158,8 @@ export const TOWER_WEST_LAYOUT = {
       ne:[440,110],e:[460,153]},
     interactionExitDirs:['in'],propOnlyExitDirs:['in'],exitRadii:{in:10},
     exitApproaches:{n:[-.65,-1],se:[1,.6],nw:[-1,-.48],sw:[-1,.25],e:[1,0],ne:[.65,-1]},
-    exitLabels:{nw:'西北 · 远处的房舍'},exitLabelAnchors:{nw:[90,52]},hiddenExitDirs:['s','w'],
+    exitLabels:{nw:'西北 · 远处的房舍'},exitLabelAnchors:{nw:[142,49],se:[398,232]},hiddenExitDirs:['s','w'],
+    exitPointerPolygons:{se:[[427,216],[480,218],[480,288],[415,288]]},
     sourceArrivals:{
       tower_northern_desert:{x:238,y:141,face:'down',entrance:'n'},
       tower_eastern_desert:{x:414,y:158,face:'left',entrance:'e',byDirection:{
@@ -160,7 +173,8 @@ export const TOWER_WEST_LAYOUT = {
       shelters:{approach:[117,119],points:[[23,84],[37,82],[57,82],[67,86],[61,91],[26,91]]},
       mountains:{approach:[302,187],points:[[309,84],[346,80],[381,80],[415,77],[448,76],[479,77],[479,88],[443,87],[404,89],[351,89],[308,89]]},
       lines:{approach:[266,159],points:[[269,124],[275,124],[277,141],[271,142]]},
-      road:{approach:[202,154],points:[[178,152],[188,157],[202,157],[191,151],[179,149]]},
+      road:{approach:[202,154],approachSpan:[[148,135],[266,184]],closeReach:15,
+        points:[[160,133],[185,141],[218,153],[222,171],[182,158],[158,145]]},
       jeep:{approach:[338,163],points:[[324,136],[334,131],[350,127],[363,128],[362,138],[351,142],[329,148],[324,144]]},
     },
     jeepDoor:{

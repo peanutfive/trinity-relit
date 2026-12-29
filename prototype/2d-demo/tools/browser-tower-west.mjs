@@ -57,6 +57,10 @@ const tracks={
   '--track-cut':['t434/verified-tower','crater','shallow_crater'],
   '--track-loop':['t460/verified-cut','early-wall','desert_blockhouse'],
   '--track-frame':['t460/verified-cut','flank','sw_of_tower'],
+  '--track-lights':['t460/verified-frame','tower','base_of_tower'],
+  '--track-risk':['t466/verified-lights','lights','tower_outer_road'],
+  '--track-driver':['t466/verified-lights','lights','tower_outer_road'],
+  '--track-portrait':['t466/verified-lights','lights','tower_outer_road'],
 };
 
 async function play(touch){
@@ -438,7 +442,8 @@ async function play(touch){
     assert.ok(!s.inventory.includes('wallet'));assert.ok(s.objects.some(o=>o.id===cabin+':wallet'));
     await cabinAction('examine seat',()=>part('seat'),{reply:/开车的人走得十分匆忙/});
     assert.doesNotMatch(records.at(-1).lines.join(' '),/钱包/);
-    s=await cabinAction('take wallet',()=>part('wallet'));
+    await cabinAction('examine wallet',()=>part('wallet'),{choice:'#wallet-pickup'});
+    s=await cabinAction('take wallet',()=>click('#wallet-pickup'));
     assert.ok(s.inventory.includes('wallet'),'原有背包能否装下钱包');
     assert.ok(!s.objects.some(o=>o.id===cabin+':wallet'));
     await selectWallet();await cabinAction('examine wallet',()=>click('#held-item'),{reply:/钱包/});
@@ -468,8 +473,8 @@ async function play(touch){
       await map(known,'before-sand-from-'+origin);
       if(origin===outer){
         await cabinAction('enter jeep',()=>part('jeep-seat'),{to:cabin});
-        await cabinAction('examine wallet',()=>part('wallet',[210,202]),{reply:/钱包/});
-        await cabinAction('take wallet',()=>part('wallet',[210,202]));
+        await cabinAction('examine wallet',()=>part('wallet',[210,202]),{reply:/钱包/,choice:'#wallet-pickup'});
+        await cabinAction('take wallet',()=>click('#wallet-pickup'));
         await cabinAction('out',()=>part('exit'),{to:outer});
         assert.ok((await state()).inventory.includes('wallet'));
       }

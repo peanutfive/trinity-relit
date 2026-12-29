@@ -27,7 +27,8 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   // The only wood on these boards is the piece the player brought in.
   if(state.room==='closet'&&object.id==='ranch:item:splinter')return find('take ');
   if(object.kind==='jeep_boarding')return actions[0].command;
-  if(object.kind==='jeep_floor_wallet')return (seen && find('take ')) || find('examine ');
+  // A full pack must never lock the player out of the contents on the floor.
+  if(object.kind==='jeep_floor_wallet')return find('examine ');
   if(object.kind==='jeep_cabin_part')return actions[0].command;
   if(object.itemId==='wallet'||object.itemId==='snapshot')return (seen && find('take ')) || find('examine ');
   if(object.id==='moor:toadstools')return find('examine ');

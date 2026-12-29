@@ -57,6 +57,8 @@ function physicalHint(command,target){
 export function keyboardInteraction(state,target,{heldItem=null,observed=new Set()}={}){
   if(canDonShroud(state,heldItem) && (!target || ['islet_ferry','islet_oarsman','completion_river'].includes(target.kind)))
     return {type:'self',command:'wear shroud',hint:'披上裹尸布'};
+  if(!target && heldItem==='snapshot' && state.carrying('snapshot'))
+    return {type:'self',command:'examine snapshot',hint:'细看照片'};
   if(!target && !heldItem && darkTunnel(state))return {type:'self',command:'look',hint:'摸索四周'};
   if(cageLatchInHand(state,heldItem))return {type:'self',command:'open cage',hint:'拨开笼闩'};
   if(state.room==='closet' && !target && closetView(state).snake==='atDoor')

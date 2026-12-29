@@ -142,8 +142,9 @@ import { drawPondRoad } from './garden-approach.js';
 import { drawLancasterLawn, lancasterSlope } from './lancaster-paths.js';
 import { drawLawnRebuff, cycleGardenTarget, gardenTargets, gardenFeedback, drawGardenFocus } from './garden-interaction.js';
 import { nearbyTarget, pointerTarget, withinReach } from './interaction-targets.js';
-import {JEEP_CABIN,SNAPSHOT_ART,cabinFocus,drawCabinFocus,drawSnapshot,snapshotLayout,snapshotContains} from './jeep-interior-view.js';
-import {parkedWalletOpen} from './parked-jeep-story.js';
+import {JEEP_CABIN,SNAPSHOT_ART,cabinFocus,drawCabinFocus,drawSnapshot,snapshotLayout,snapshotContains,
+  jeepClue,jeepStep,drawDriverSide,driverSideContains,walletChoices,walletPart,drawWallet} from './jeep-interior-view.js';
+import {outerJeepDoorOpen,parkedWalletOpen} from './parked-jeep-story.js';
 import { createChapterMapView } from './chapter-map.js';
 import { renderStorySprite, drawStoryPortrait, spriteArtStatus } from './story-atlas.js';
 import { animateMeadowGust, animateVertexMount, renderWabeSprite, resetWabeArt, wabeArtStatus, drawDialInspection, drawThresholdLight } from './wabe-art.js';
@@ -185,7 +186,8 @@ import { isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryE
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
 import { approachBoxes, placeRouteMarker } from './route-marker.js';
 import {bankEntry,bankRetryLabel,canRewindBank,waterLoss} from './reservoir-return.js';
-import {canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime} from './ranch-exploration.js';
+import {canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime,exposedRoad} from './ranch-exploration.js';
+import {drawRoadLights} from './road-lights.js';
 import { canRunRanchDirection, runningHeading } from './ranch-running.js';
 import { heldRouteGesture } from './ranch-run-controls.js';
 import { DEFAULT_BINDINGS, loadPreferences, savePreferences, keyLabel } from './settings.js';
@@ -585,6 +587,8 @@ function updateHud() {
     $('#hint').textContent=navigator.maxTouchPoints>0?'':`${control} · 推开门　${keyLabel(preferences.bindings.look)} · 摸索四周`;
   if(engine.state.room===JEEP_CABIN && decision)
     $('#hint').textContent=matchMedia('(pointer: coarse)').matches?'':`← → 环顾 · ${control} ${decision.hint}`;
+  if(near?.kind==='jeep_door' && decision?.command==='close door' && !heldItem)
+    $('#hint').textContent=matchMedia('(pointer: coarse)').matches?'轻触车座上车':`${control} · 关门　右侧是车座`;
   $('#hand-kit').hidden = frame.busy || !heldItem || !started || paused || reading || cryptInspection.open || lensOpen;
   const watchPlace=heldItem==='watch' && hasLocalWatchControls(engine.state) && engine.state.itemAt('watch');
   const inPocket=heldItem && engine.state.inPocket(heldItem);
@@ -656,8 +660,11 @@ function show(text, actions = [],inspection=null) {
     pages=encounterPages(pages,engine.state,preferences.video.effects);
   }
   // A pocket rustle can otherwise separate the close-up from its action.
-  if(engine.state.room==='cliff_edge' && language!=='both' &&
-     ['take lemmings','take lemming','put lemming in cage','close cage'].includes(lastCommand)){
+  const cliffAction=engine.state.room==='cliff_edge' &&
+    ['take lemmings','take lemming','put lemming in cage','close cage'].includes(lastCommand);
+  const jeepAction=actions.some(a=>a.id==='jeep-continue'||a.id?.startsWith('wallet-')) &&
+    !pages.some(p=>desertFlarePageStage(p));
+  if((cliffAction||jeepAction) && language!=='both'){
     const together=pages.join('　');
     if(together.length<=(language==='cn'?105:270))pages=[together];
   }
@@ -851,7 +858,7 @@ function toggleQuest() {
     const shore=s.room==='the_river' && !aboard();
     $('#quest').classList.toggle('at-landing',shore);
     const touch=matchMedia('(pointer: coarse)').matches;
-    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||ferryClue(s,observedObjects,Boolean(ferryDeparture))||towerClue(s)||encounterClue(s)||houseClue(s,observedObjects,touch)||ranchClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
+    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||ferryClue(s,observedObjects,Boolean(ferryDeparture))||towerClue(s)||encounterClue(s)||houseClue(s,observedObjects,touch)||jeepClue(s,touch)||ranchClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
     $('#objective').textContent=clue||chapterObjective(s.chapter);
     if(encounterDeparture)$('#objective').textContent+=' 探索进度里可以'+localRetryLabel()+'。';
     if(bankDeparture && ['reservoir','underwater','edge_reservoir','south_reservoir'].includes(s.room))
@@ -1223,19 +1230,19 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
           closeDialog();command('yes');
         }});
       }
+      const step=jeepStep(destination,input);
+      if(step)actions.push({id:'jeep-continue',label:step.label,run:()=>{
+        closeDialog();command(step.command,[],step.command==='open door'?'tower_outer_road:jeep-door':null);
+      }});
       const walletHere=destination.carrying('wallet') || destination.inRoom('wallet');
       const photoInside=walletHere && parkedWalletOpen(destination) && destination.itemAt('snapshot')==='wallet';
-      if((input==='examine wallet' && walletHere) || (input==='open wallet' && destination.inRoom('wallet'))){
-        const open=parkedWalletOpen(destination);
-        actions.push({id:'wallet-fold',label:open?'合上钱包':'翻开钱包',run:()=>command(open?'close wallet':'open wallet')});
-      }
+      for(const choice of walletChoices(destination,input))
+        actions.push({id:choice.id,label:choice.label,run:()=>command(choice.command)});
       if(['examine snapshot','examine boy in snapshot'].includes(input) && (photoInside || destination.carrying('snapshot') || destination.inRoom('snapshot'))){
         focusedItem='snapshot';
         if(input==='examine snapshot')actions.push({id:'wallet-recognize-boy',label:'细看男孩',run:()=>command('examine boy in snapshot')});
         if(photoInside)actions.push({id:'wallet-take-photo',label:'取出照片',run:()=>command('take snapshot')});
       }
-      if(photoInside && ['look in wallet','open wallet','examine wallet'].includes(input))
-        actions.push({id:'wallet-see-photo',label:'细看照片',run:()=>command('examine snapshot')});
       const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
         benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
@@ -1837,6 +1844,12 @@ function inventory(unload=false) {
     button.onclick=()=>{closeDialog();command(pocket?'take '+noun+' from pocket':'put '+noun+' in pocket');};
     $('#choices').append(button);
   }
+  if(heldItem==='snapshot' && engine.state.carrying('snapshot')){
+    const button=document.createElement('button');
+    button.id='inventory-snapshot-look';button.textContent='细看照片';
+    button.onclick=()=>{closeDialog();command('examine snapshot');};
+    $('#choices').append(button);
+  }
   if(heldItem==='wallet' && engine.state.carrying('wallet')){
     const open=parkedWalletOpen(engine.state);
     const controls=[['toggle',open?'合上钱包':'打开钱包',open?'close wallet':'open wallet']];
@@ -2209,7 +2222,7 @@ function visibleRouteMarker() {
     time && (runningSign || followsRoad(exit))?' · '+time:'';
   const prefix=follow ? keyLabel(preferences.bindings.interact)+' · ' : '';
   const uncertain=forecast && exit.possibleTargets?.length && canvas.clientWidth<640;
-  const caption=uncertain ? exit.label.split(' · ')[0] :
+  const caption=exposedRoad(engine.state,exit)?'西北 · 进入探照灯下':uncertain ? exit.label.split(' · ')[0] :
     exit?.paintedDir ? exit.label.replace(/^[东西南北]+ · /,'') : exit?.label;
   const text = engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? prefix+`${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${caption}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${extra}` : '前方场景制作中';
   // Reserve the visible character and the direct canvas targets for other roads.
@@ -2227,7 +2240,7 @@ function visibleRouteMarker() {
   // Tapping a route label commits a trip. Keep the skyline available for
   // inspection even when the player is standing at a neighbouring exit.
   const views=scenes[engine.state.room].lookouts;
-  for(const view of [views?.mountains,views?.foothills,views?.tower,views?.lines,views?.shelter,views?.jeeps,views?.ambient]){
+  for(const view of [views?.mountains,views?.foothills,views?.tower,views?.lines,views?.shelter,views?.shelters,views?.jeep,views?.jeeps,views?.ambient]){
     if(!view?.points?.length)continue;
     const xs=view.points.map(p=>p[0]),ys=view.points.map(p=>p[1]);
     obstacles.push({left:Math.min(...xs)-4,right:Math.max(...xs)+4,
@@ -2247,7 +2260,8 @@ function visibleRouteMarker() {
   const approaches = approachBoxes(activeSceneLayout(engine.state.room,engine.state), routes, dir);
   // Keep the forecast readable on a narrow canvas. Measure, draw and hit-test
   // the same rectangle. A crowded exit can step down to its original size.
-  const desired=forecast?Math.ceil(13*LOGICAL_SIZE.width/Math.max(1,canvas.clientWidth)):8;
+  const warning=engine.state.room==='tower_outer_road' && dir==='nw';
+  const desired=forecast||warning?Math.ceil(13*LOGICAL_SIZE.width/Math.max(1,canvas.clientWidth)):8;
   const minEdge=6;
   ctx.save();
   let marker=null;
@@ -2351,6 +2365,7 @@ function render() {
     if(!pages.length && walkPath.length)drawShedApproach(ctx,walkTarget);
   }
   if(renderState.chapter==='desert')drawHighwayDetails(ctx,renderRoom);
+  if(renderRoom==='tower_outer_road')drawRoadLights(ctx,preferences.video.effects?clock:null);
   if(renderRoom==='southern_foothills' && preferences.video.effects && lastCommand==='climb foothills' &&
     !inventoryOpen && !renderState.dead && clock-screeStart<1.55)drawLooseScree(ctx,clock-screeStart);
   if(renderRoom==='tower_landing')drawLanding(ctx,renderState,preferences.video.effects?clock:0);
@@ -2705,9 +2720,13 @@ function render() {
   }
   if(focusedItem==='cottage-wall-map' && renderRoom==='cottage' && pages.length)
     drawCottageMapDetail(ctx,propImage,engine.state.hasFlag('cottage_wall_map_additions'),wallMapPortrait.matches);
+  if(renderRoom==='tower_outer_road' && pages.length && $('#jeep-continue'))
+    drawDriverSide(ctx,propImage,scenes[renderRoom],outerJeepDoorOpen(renderState),wallMapPortrait.matches);
+  if(pages.length && $('#wallet-fold'))
+    drawWallet(ctx,propImage,scenes[JEEP_CABIN].cabin.wallet,renderState,wallMapPortrait.matches);
   if(focusedItem==='snapshot' && pages.length){
     const photo=propImage(SNAPSHOT_ART);
-    if(photo)drawSnapshot(ctx,photo,snapshotLayout(photo,wallMapPortrait.matches));
+    if(photo)drawSnapshot(ctx,photo,snapshotLayout(photo,wallMapPortrait.matches),lastCommand==='examine boy in snapshot');
   }
   if(focusedItem==='bedroom-mark' && renderRoom==='bedroom' && pages.length)
     drawBedroomMarkDetail(ctx,propImage,wallMapPortrait.matches);
@@ -2863,11 +2882,21 @@ function pointedSnapshot(point){
   const photo=propImage(SNAPSHOT_ART);
   return photo && snapshotContains(point,snapshotLayout(photo,wallMapPortrait.matches));
 }
+function pointedDriver(point){
+  return engine.state.room==='tower_outer_road' && driverSideContains(point,wallMapPortrait.matches) &&
+    $('#jeep-continue');
+}
+function pointedWallet(point){
+  if(!$('#wallet-fold'))return null;
+  const id=walletPart(point,wallMapPortrait.matches,scenes[JEEP_CABIN].cabin.wallet,
+    parkedWalletOpen(engine.state),engine.state.itemAt('snapshot')==='wallet');
+  return id && $('#'+id);
+}
 canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&!director.getState().busy;
   const detail=examiningMechanism();
   const grip=detail==='key'?pointedKeyBow(engine.state,p):detail==='cage'&&cageDetailLatch(engine.state,p);
-  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedPaperDetail(p)||pointedSnapshot(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
+  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
 function walkToRoad(exit,point,running=false){
   const landing=nearestExitPoint(exit,point);
@@ -2893,6 +2922,8 @@ function activateCanvasPoint(event,heldLabel=null){
     if(mechanism==='cage' && cageDetailLatch(engine.state,point)){$('#cage-door').click();return;}
     const cliffButton=cliffDetailButton(point);
     if(cliffButton){cliffButton.click();return;}
+    const detailButton=pointedDriver(point)||pointedWallet(point);
+    if(detailButton){detailButton.click();return;}
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
     if(pointedPaperDetail(point)){
       if(engine.state.chapter==='japan' && engine.state.hasFlag('bird_unfolded'))next();
@@ -3215,6 +3246,16 @@ window.addEventListener('keydown', event => {
     event.preventDefault();
     const accept=engine.shedQuestion?'#shed-continue':'#tower-descend-now';
     if(!event.repeat)$(key==='ArrowLeft'||key==='ArrowUp'?accept:'#next').focus();
+    return;
+  }
+  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#choices [id^="wallet-"]'))){
+    event.preventDefault();
+    if(!event.repeat){
+      const buttons=[...$('#choices').querySelectorAll('button:not(:disabled)'),$('#next')];
+      const i=buttons.indexOf(document.activeElement);
+      const backward=key==='ArrowLeft'||key==='ArrowUp';
+      buttons[i<0?(backward?buttons.length-1:0):(i+(backward?-1:1)+buttons.length)%buttons.length].focus();
+    }
     return;
   }
   if(pages.length && key===preferences.bindings.interact && event.target.matches('#choices button')){

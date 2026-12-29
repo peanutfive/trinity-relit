@@ -60,7 +60,7 @@ export async function playRanchHouse(ctx,route){
   await load(source);
   if(route.startsWith('--track-')){
     const {playTrack}=await import('./browser-southern-track.mjs');
-    return playTrack({...ctx,act,mark,saved,help},route);
+    return playTrack({...ctx,act,mark,choose,saved,help},route);
   }
   if(route.startsWith('--yard-')){
     const {playYardRoute}=await import('./browser-yard-route.mjs');
