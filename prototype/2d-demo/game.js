@@ -62,6 +62,8 @@ import {benchChoices} from './ranch-workbench.js';
 import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
 import {benchView,benchHit,paperProps} from './workbench-detail.js';
 import {cupboardChoices} from './ranch-cupboard.js';
+import {bookmarkDetail,bookmarkChoices,cardFace,versePages} from './bookmark-story.js';
+import {bookmarkDetailHit,drawBookmarkDetail} from './bookmark-art.js';
 import {caseChoices,lockDetail,resumeCase} from './tower-case.js';
 import {caseHit,caseLensHit} from './tower-case-view.js';
 import {ladderChoices,TOWER_ENDING,guardedDescent,descentQuestion,descentDeclined,descendPastGuard} from './tower-ladder.js';
@@ -411,6 +413,7 @@ let pipeDrop=null;
 let craterSearchStart=-Infinity;
 let westLookStart=0;
 let towerWaitStart=0;
+let paperLookStart=0,paperFrom=null;
 let shedLookStart=0, screeStart=-Infinity;
 let wipeStart=-Infinity;
 let yardLookStart=0;
@@ -691,6 +694,7 @@ function show(text, actions = [],inspection=null) {
   dialogSource = text;
   dialogActions = actions;
   pages = paginate(text);
+  if(lastCommand==='read poem')pages=versePages(pages,canvas.clientWidth);
   if(language==='cn' && engine.state.chapter==='ranch'){
     pages=reservoirPages(pages,engine.state.room,lastCommand,preferences.video.effects);
     pages=housePages(pages,engine.state,preferences.video.effects,lastCommand);
@@ -736,6 +740,7 @@ function paintDialog() {
   if(engine.state.room==='meadow' && preferences.video.effects && meadowGustLine(pages[pageIndex]))
     animateMeadowGust(clock);
   if(engine.state.room===ROADSIDE_SHED)shedLookStart=clock;
+  if(cardFace(lastCommand)&&(pageIndex===0||pageIndex===pages.length-1))paperLookStart=clock;
   if(engine.state.room==='southern_foothills' && pageIndex===0 && lastCommand==='climb foothills')
     screeStart=clock;
   if(engine.state.room==='base_of_tower')towerWaitStart=clock;
@@ -991,6 +996,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   if(wallTargets[engine.state.room] || orbitView(engine.state).modern ||
     (engine.state.room==='assembly_room'&&input==='look under paper'))gardenFocus=null;
   else if(canSelectNearby(engine.state) && observedId)gardenFocus=observedId;
+  paperFrom=cardFace(lastCommand);
   lastCommand=input;
   lastDoorPush=null;
   if(['front_yard','north_reservoir','south_reservoir'].includes(engine.state.room))yardLookStart=clock;
@@ -1318,7 +1324,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         if(photoInside)actions.push({id:'wallet-take-photo',label:'取出照片',run:()=>command('take snapshot')});
       }
       const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
+        bookmarkChoices,benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{
           closeDialog();
@@ -2916,6 +2922,10 @@ function render() {
     drawShoreDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,wallMapPortrait.matches,renderObjects,player);
   if(renderRoom==='under_windmill'&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare)
     drawMillFoot(ctx,propImage(currentPlate(scenes[renderRoom].background,renderState).image),lastCommand,renderObjects,player,$('.stage').classList.contains('watching-companion'));
+  if(!crossing&&pages.length){
+    const card=visibleBookmark();
+    if(card)drawBookmarkDetail(ctx,card);
+  }
   if(renderRoom===ROADSIDE_SHED&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare){
     if(lastCommand===shelterView||lastCommand==='examine steel key'&&!renderState.hasFlag('shelter_key_delivered')){
       const focus=shelterFocus();
@@ -3132,6 +3142,23 @@ function shelterFocus(){
 function shelterFocusAge(){
   return preferences.video.effects?clock-shedLookStart:Infinity;
 }
+function visibleBookmark(){
+  if(!pages.length||inventoryOpen||ending.active||desertFlare||!cardFace(lastCommand)||
+    !dialogActions.some(a=>a.id?.startsWith('leaf-')))return;
+  const first=pageIndex===0,last=pageIndex===pages.length-1;
+  if(!first&&!last)return;
+  const model=bookmarkDetail(engine.state,lastCommand);
+  if(!model)return;
+  return {...model,above:$('.stage').classList.contains('watching-companion'),
+    fromFace:first?paperFrom:model.face,age:first&&preferences.video.effects?clock-paperLookStart:Infinity};
+}
+function pointedBookmark(point){
+  if(pageIndex!==pages.length-1)return;
+  const view=visibleBookmark();
+  if(!view)return;
+  const action=bookmarkDetailHit(point,view);
+  if(action)return $('#leaf-'+action);
+}
 function pointedShelter(point){
   if(engine.state.room===ROADSIDE_SHED&&pageIndex===pages.length-1&&!inventoryOpen&&!ending.active&&!desertFlare){
     const action=shedDetailAction(engine.state,lastCommand,point,$('.stage').classList.contains('watching-companion'));
@@ -3181,7 +3208,7 @@ canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&(viewingCaseLens()||!director.getState().busy);
   const detail=examiningMechanism();
   const grip=detail==='key'?pointedKeyBow(engine.state,p):detail==='cage'&&cageDetailLatch(engine.state,p);
-  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedMillGlass(p)||pointedBench(p)||pointedCase(p)||pointedShelter(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
+  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedMillGlass(p)||pointedBench(p)||pointedCase(p)||pointedBookmark(p)||pointedShelter(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
 function walkToRoad(exit,point,running=false){
   const landing=nearestExitPoint(exit,point);
@@ -3214,7 +3241,7 @@ function activateCanvasPoint(event,heldLabel=null){
       else approachPoint(ground,ground);
       return;
     }
-    const detailButton=pointedMillGlass(point)||pointedBench(point)||pointedCase(point)||pointedShelter(point)||pointedDriver(point)||pointedWallet(point);
+    const detailButton=pointedMillGlass(point)||pointedBench(point)||pointedCase(point)||pointedBookmark(point)||pointedShelter(point)||pointedDriver(point)||pointedWallet(point);
     if(detailButton){detailButton.click();return;}
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
     if(pointedPaperDetail(point)){
@@ -3302,7 +3329,7 @@ function touchRunTarget(point){
 function holdTarget(event){
   const point=pointerPoint(event);
   const room=engine.state.room;
-  if(room==='base_of_tower'||room==='underwater'||room===ROADSIDE_SHED||keyRoad(engine.state)||(wallTargets[room]&&!pointedExitLabel(point))){
+  if(room==='shack'||room==='base_of_tower'||room==='underwater'||room===ROADSIDE_SHED||keyRoad(engine.state)||(wallTargets[room]&&!pointedExitLabel(point))){
     const gesture=pointedObject(point,Math.min(10,12*480/canvas.clientWidth))?.alternate;
     if(gesture)return gesture.id;
   }
@@ -3565,7 +3592,7 @@ window.addEventListener('keydown', event => {
     if(!event.repeat)$(key==='ArrowLeft'||key==='ArrowUp'?accept:'#next').focus();
     return;
   }
-  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#choices [id^="wallet-"]'))){
+  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"]'))){
     event.preventDefault();
     if(!event.repeat){
       const buttons=[...$('#choices').querySelectorAll('button:not(:disabled)'),$('#next')];

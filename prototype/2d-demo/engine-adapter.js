@@ -97,6 +97,7 @@ import { beginPrologueTurn, finishPrologueTurn, restoreGardenMoves } from './pro
 import {arborLight} from './arbor-light-state.js';
 import {freeArborAction,unlitArbor} from './arbor-story.js';
 import { Parser } from '../js/parser.js';
+import {parseCardDetail,setPrinting,freeCardDetail,readCardDetail} from './bookmark-story.js';
 import { ITEMS, restorePaperback, paperbackAction, unavailablePaperback, handlePaperback } from './exploration-items.js';
 import { gardenRooms } from './garden-rooms.js';
 import { ROOMS, TIMERS } from '../js/data/prologue.js';
@@ -130,6 +131,8 @@ class ExplorationParser extends Parser {
     const state=this.currentState();
     if(state?.room==='lancaster_walk' && text==='walk on the grass' && !state.hasFlag('in_pram'))
       return {type:'simple',verb:'walk',noun:'grass'};
+    const card=parseCardDetail(state,text);
+    if(card)return card;
     const keyAction=parseShedKey(state,text);
     if(keyAction)return keyAction;
     const waterCargo=parseWaterCargo(state,text);
@@ -351,6 +354,7 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     this.shedQuestion=shedQuestion(this.state,command);
     if(this.shedQuestion){this.print(this.shedQuestion.text);return true;}
+    if(freeCardDetail(this.state,this,command))return true;
     if(interruptShedObservation(this.state,this,command))return true;
     if(freeShedKey(this.state,this,command)){this._autosave();return true;}
     if(['tower_missing','crater_missing','ice_missing','pipe_missing'].includes(command.verb)){this.print(command.reply);return true;}
@@ -619,6 +623,7 @@ class ExplorationEngine extends GameEngine {
       if(birdAction==='replace')rubyReplaced(this.state);
       return true;
     }
+    if(command.verb==='card_detail')return readCardDetail(this.state,this,command);
     const action=paperbackAction(command,this.state);
     if (action) {
       handlePaperback(this.state,this,action);
@@ -827,6 +832,7 @@ class ExplorationEngine extends GameEngine {
 
   _postTurn() {
     beginDesertClock(this.state,this._turnStartRoom);
+    if(this._turnStartRoom==='islet'&&this.state.room==='shack')setPrinting(this.state);
     // At the wall the bird and the shepherd act before the loudspeaker.
     // Roadside warnings during travel have already run, up to the last step.
     const atWall=this.state.room===BLOCKHOUSE;

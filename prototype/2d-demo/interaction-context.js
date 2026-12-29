@@ -37,6 +37,7 @@ function physicalHint(command,target){
   if(command==='look at roadrunner through binoculars')return '举起望远镜';
   if(command==='put slip in book')return '夹入书中';
   if(command==='take slip')return '拾起书签';
+  if(command==='take book')return '拿起书';
   if(command==='take lemming')return '伸手轻拿';
   if(command==='put lemming in cage'||command==='put skink in cage')return '放进鸟笼';
   if(command==='ride bird')return '登上鸟背';
@@ -62,6 +63,8 @@ function physicalHint(command,target){
 export function keyboardInteraction(state,target,{heldItem=null,observed=new Set()}={}){
   if(canDonShroud(state,heldItem) && (!target || ['islet_ferry','islet_oarsman','completion_river'].includes(target.kind)))
     return {type:'self',command:'wear shroud',hint:'披上裹尸布'};
+  if(!target&&heldItem==='slip'&&state.carrying('slip')&&['desert','ranch'].includes(state.chapter))
+    return {type:'self',command:'read bookmark',hint:'细看纸片'};
   if(!target && heldItem==='snapshot' && state.carrying('snapshot'))
     return {type:'self',command:'examine snapshot',hint:'细看照片'};
   if(!target && !heldItem && darkTunnel(state))return {type:'self',command:'look',hint:'摸索四周'};

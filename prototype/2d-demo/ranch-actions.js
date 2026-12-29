@@ -377,7 +377,9 @@ export function positionWaterTarget(object,player) {
   if(object.sideApproaches){
     const [left,right]=object.sideApproaches;
     const [x,y]=player.x<(left[0]+right[0])/2?left:right;
-    return {...object,x,y};
+    // A secondary gesture must be in reach from the same side as the
+    // visible book. Never keep the left-hand approach in the nested action.
+    return object.alternate?{...object,x,y,alternate:{...object.alternate,x,y}}:{...object,x,y};
   }
   if (object.actorRelative) return {...object,x:player.x,y:player.y,
     pointerShape:{...object.pointerShape,x:player.x,y:player.y-5}};

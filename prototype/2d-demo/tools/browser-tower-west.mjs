@@ -59,6 +59,9 @@ const tracks={
   '--track-clock-key':['t593/r3/final-key','northbound','tower_south_highway'],
   '--track-clock-inspect':['t593/r3/final-inspect','northbound','tower_south_highway'],
   '--track-glass-slope':['t523/r5/final-glass','back-w','base_of_tower'],
+  '--track-leaf-cross':['t434/ferry','islet','islet'],
+  '--track-leaf-old':['t434/verified-tower','shack','shack'],
+  '--track-leaf-floor':['t434/verified-tower','shack','shack'],
   '--track-watch-early':['t271t272-audit-first','base_of_tower-8','base_of_tower'],
   '--track-watch-warn':['t617/r3/final-key','shed','tower_roadside_shed'],
   '--track-watch-zoom':['t617/r3/final-key','shed','tower_roadside_shed'],
@@ -185,7 +188,8 @@ async function play(touch){
   const original=JSON.parse(await readFile(source)).engine.state;
   assert.equal(original.room,track?trackSource[2]:yard?(early?'nw_ranch':'spare_room'):north?'assembly_room':house?(lens?'under_windmill':'front_yard'):trail?'shallow_crater':startsAtSouthernFork?'tower_far_south_highway':startsInTowerSouth?'south_of_tower':parkedJeep?outer:outerRoad||southwestDesert?road:base);
   assert.equal(original.itemLoc.watch,'worn');if(!trail&&!house)assert.equal(original.itemLoc.ruby,'inventory');
-  assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
+  if(track==='--track-leaf-cross')assert.equal(original.counters.desert_clock_arrival_turn,undefined);
+  else assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
   const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});
   // Keep the mobile device profile active after each two-finger menu gesture.

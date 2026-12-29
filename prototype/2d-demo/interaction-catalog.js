@@ -10,6 +10,7 @@ import { positionCompanionDrop } from './roadrunner-layout.js';
 import {usesTrailGround} from './mountain-optics.js';
 import {indoorFloorPoint} from './ranch-floor-items.js';
 import {positionIceItem} from './icicle-layout.js';
+import {directBookPickup} from './bookmark-story.js';
 import {roadGift} from './roadrunner-story.js';
 import {positionDroppedSkeletonKey} from './ossuary-key-layout.js';
 import {cageDoorControl,placeCageHotspots} from './cottage-cage-layout.js';
@@ -71,6 +72,7 @@ export function getHotspots(state,options={}) {
       pointerShape:{kind:'ellipse',x:p.x,y:p.y-(wood?7:4),rx:wood?11:8,ry:wood?8:6,priority:4}});
   }
   for(const spot of placed){
+    directBookPickup(state,spot,options);
     if(!roadGift(state,spot.itemId)||!state.inRoom(spot.itemId))continue;
     spot.radius=22;
     spot.physicalHint='拾起'+spot.label;
