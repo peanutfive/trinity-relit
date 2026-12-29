@@ -114,6 +114,8 @@ import {renderCompletionSprite,completionArtStatus,completionBoyMotion} from './
 import {renderPacificSprite,pacificArtStatus,pacificControlState} from './pacific-art.js';
 import {animateBookmark,resetBookmarkMotion,renderIsletSprite,renderFerryAboard,isletArtStatus} from './islet-art.js';
 import {ferryView} from './ferry-state.js';
+import {drawCapGem,drawPerch} from './islet-perch-art.js';
+import {perchChoices,perchDetail,perchFrame,perchHit,perchMotion} from './islet-perch.js';
 import {gateMotion,gateFrame} from './islet-gate.js';
 import {isletDoorView,vertexShadowView,projectedDoorSector} from './islet-shadow.js';
 import {shackDoorOpen,eastDoorChoices} from './shack-door.js';
@@ -267,6 +269,9 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
     const scale=.16+.84*growth*growth*(3-2*growth);
     return renderJapanSprite(ctx,{...object,visualOptions:{scale,flap:growth>.35&&growth<.75}},state,time);
   }
+  if(object.id==='islet:crown-ruby'){
+    drawCapGem(ctx,currentPerchPose(),propImage,preferences.video.effects?time:null);return true;
+  }
   if(object.kind==='companion_bird'){
     const [x,y]=object.drawAt||[object.x,object.y];
     const pose=state.room===BLOCKHOUSE&&shepherdPresent(state)?perchedPose(preferences.video.effects?clock-dogHop:1,
@@ -275,7 +280,8 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
       ?birdWaitPose(pages[pageIndex],clock-towerWaitStart):null;
     const peering=state.room===ROADSIDE_SHED&&lastCommand===shelterView&&lensPage(pages[pageIndex])==='bird'
       ?shelterBirdPose(preferences.video.effects?clock-shedLookStart:Infinity):null;
-    drawRoadrunner(ctx,{...pose,...object.visualOptions,...waiting,...peering,bookOpen:bookIsOpen(state)},time,!preferences.video.effects,propImage);return true;
+    const answering=state.room==='islet'?currentPerchPose()?.bird:null;
+    drawRoadrunner(ctx,{...pose,...object.visualOptions,...waiting,...peering,...answering,bookOpen:bookIsOpen(state)},time,!preferences.video.effects,propImage);return true;
   }
   if(state.room===ROADSIDE_SHED && object.kind===object.itemId && ['credit_card','dead_lemming'].includes(object.itemId))
     return drawExchangeItem(ctx,object,propImage);
@@ -392,7 +398,10 @@ function viewingCaseLens(){
 }
 let lampMotion=null;
 let tangleMotion=null,eastDoorMotion=null;
-let paperAim=null,paperCast=null,islandMotion=null;
+let paperAim=null,paperCast=null,islandMotion=null,perchBeat=null;
+function currentPerchPose(){
+  return preferences.video.effects?perchFrame(perchBeat,clock):null;
+}
 function currentPaper(){
   const cast=preferences.video.effects?paperCast:null;
   if(isParcel((paperAim||cast)?.id))return parcelFrame(paperAim,cast,player,clock);
@@ -513,7 +522,7 @@ function reset() {
   engine = createPrologueSession({ ui });
   director = createNarrativeDirector();
   resetWabeArt();
-  resetBookmarkMotion();paperAim=null;paperCast=null;islandMotion=null;
+  resetBookmarkMotion();paperAim=null;paperCast=null;islandMotion=null;perchBeat=null;
   lampMotion=null;tangleMotion=null;eastDoorMotion=null;
   eastGateSwing=null;
   gardenFlight=null;
@@ -848,7 +857,7 @@ function paintDialog() {
       button.onblur=()=>{button.textContent=action.label;$('#next').textContent=confirmLabel(stayLabel);};
     }
     button.onclick = action.run;
-    if(action.id?.startsWith('leaf-')){
+    if(action.id?.startsWith('leaf-')||action.id?.startsWith('perch-')){
       button.onfocus=()=>{button.textContent=confirmLabel(action.label);$('#next').textContent='收起';};
       button.onblur=()=>{
         button.dataset.item='';button.textContent=action.label;
@@ -944,7 +953,7 @@ function selectMark(selection){
 function closeDialog() {
   // Dismissing a throw skips its remaining frames. The first frame with
   // input enabled must already show the same floor item that F can reach.
-  paperAim=null;paperCast=null;islandMotion=null;
+  paperAim=null;paperCast=null;islandMotion=null;perchBeat=null;
   if(caseLens)director.closeLens();
   caseLens=null;
   dialView=null;
@@ -1370,6 +1379,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     paperCast=preferences.video.effects
       ?castPaper(before,after,input,sill,clock)??parcelFlight(before,after,input,sill,clock):null;
     islandMotion=preferences.video.effects?gateMotion(before,after,clock,paperCast):null;
+    perchBeat=preferences.video.effects?perchMotion(before,after,input,clock):null;
+    if(islandMotion&&perchBeat)islandMotion.delay=perchBeat.duration;
     if(companion?.kind==='door'&&islandMotion){
       // On the last open beat a newly arrived traveller sees the bird
       // go inside first. On an opening throw the parcel lands first.
@@ -1420,7 +1431,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         if(input==='examine snapshot')actions.push({id:'wallet-recognize-boy',label:'细看男孩',run:()=>command('examine boy in snapshot')});
         if(photoInside)actions.push({id:'wallet-take-photo',label:'取出照片',run:()=>command('take snapshot')});
       }
-      const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
+      const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,perchChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
         (s,cmd)=>bookmarkChoices(s,cmd,before),(s,cmd)=>floorChoices(s,cmd,before),benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,eastDoorChoices,fixtureChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{
@@ -1646,7 +1657,7 @@ async function restoreProgress(input) {
     $('#title-save-message').textContent = '';
     started = true; director = createNarrativeDirector(engine.state); portrait = null; resetWabeArt();
     japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
-    resetBookmarkMotion();paperAim=null;paperCast=null;islandMotion=null;
+    resetBookmarkMotion();paperAim=null;paperCast=null;islandMotion=null;perchBeat=null;
     lampMotion=null;tangleMotion=null;eastDoorMotion=null;
     eastGateSwing=null;
     gardenFlight=null;
@@ -3129,6 +3140,10 @@ function render() {
       }
     }
   }
+  if(!crossing&&renderRoom==='islet'&&showPerchDetail()){
+    drawPerch(ctx,renderState,propImage(scenes.islet.background.image),propImage,
+      preferences.video.effects?clock:null,currentPerchPose());
+  }
   if(!crossing && !inventoryOpen && pages.length && !ending.open && pageIndex===0 &&
     (lastCommand==='nw'||lastCommand==='run nw')){
     const bird=wallGlimpse(previousScene,renderState);
@@ -3393,6 +3408,17 @@ function pointedShelter(point){
   const bird=objects().filter(o=>o.kind==='companion_bird');
   if(pointerTarget(bird,point,{padding:4}))return $('#shed-key-ask');
 }
+function showPerchDetail(){
+  if(!pages.length||inventoryOpen||ending.open||engine.state.room!=='islet')return false;
+  if(pageIndex===0&&currentPerchPose())return true;
+  return perchDetail(engine.state,lastCommand)&&(pageIndex===0||
+    pageIndex===pages.length-1&&dialogActions.some(a=>a.id?.startsWith('perch-')));
+}
+function pointedPerch(point){
+  if(pageIndex!==pages.length-1||!showPerchDetail())return;
+  const action=perchHit(point,engine.state);
+  return action&&$('#perch-'+action);
+}
 function pointedCase(point){
   if(engine.state.room!=='base_of_tower'||inventoryOpen||desertFlare||ending.active||
     pageIndex!==pages.length-1)return;
@@ -3466,7 +3492,7 @@ function activateCanvasPoint(event,heldLabel=null){
     }
     const board=pointedBoard(point);
     if(board){closeDialog();command(board);return;}
-    const detailButton=pointedFixture(point)||pointedMillGlass(point)||pointedBench(point)||pointedCase(point)||pointedBookmark(point)||pointedShelter(point)||pointedDriver(point)||pointedWallet(point);
+    const detailButton=pointedPerch(point)||pointedFixture(point)||pointedMillGlass(point)||pointedBench(point)||pointedCase(point)||pointedBookmark(point)||pointedShelter(point)||pointedDriver(point)||pointedWallet(point);
     if(detailButton){detailButton.click();return;}
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
     if(pointedPaperDetail(point)){
@@ -3830,7 +3856,7 @@ window.addEventListener('keydown', event => {
       return;
     }
   }
-  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#travel-pack') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"],#choices [id^="fixture-"],#choices [id^="east-"]'))){
+  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#travel-pack') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"],#choices [id^="fixture-"],#choices [id^="east-"],#choices [id^="perch-"]'))){
     event.preventDefault();
     if(!event.repeat){
       const buttons=[...$('#choices').querySelectorAll('button:not(:disabled)'),$('#next')];
@@ -3942,7 +3968,7 @@ $('#surface-water').onclick=()=>{
   if(engine.state.room==='underwater' && !reservoirBottomLit(engine.state))interact();
 };
 $('#skip-event').onclick = () => {
-  if(engine.state.room==='islet'){islandMotion=null;paperCast=null;}
+  if(engine.state.room==='islet'){islandMotion=null;paperCast=null;perchBeat=null;}
   director.skip();
   if(climbArrivalText)update(0);
   updateHud();render();
@@ -4027,6 +4053,7 @@ window.render_game_to_text = () => JSON.stringify({
   closet:['closet','assembly_room'].includes(engine.state.room)?closetView(engine.state):null,
   roadrunner:['desert','ranch','islet'].includes(engine.state.chapter)?roadrunnerView(engine.state):null,
   isletDoor:engine.state.room==='islet'?isletDoorView(engine.state):null,
+  perch:engine.state.room==='islet'?{visible:Boolean(showPerchDetail()),pose:currentPerchPose()??null}:null,
   islandLight:gateFrame(engine.state,preferences.video.effects?islandMotion:null,clock),
   dialShadow:engine.state.room==='vertex'?vertexShadowView(engine.state):null,
   shackPaper:currentPaper()&&{...currentPaper(),aimed:Boolean(paperAim)},

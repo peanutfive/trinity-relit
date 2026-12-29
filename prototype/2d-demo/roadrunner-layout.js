@@ -1,3 +1,5 @@
+import {perchFeet as islandPerch,stone,perchAlternate} from './islet-perch.js';
+import {crownRuby} from './islet-ruby.js';
 import {fromTowerLid} from './bathroom-objects.js';
 import {toolOnLid} from './tower-lid.js';
 import { isBirdPage,keyRoad,birdGifts,carriedByRoadrunner,roadrunnerView,towerGift,wallBirdArea } from './roadrunner-story.js';
@@ -10,7 +12,6 @@ import {shepherdPresent} from './desert-clock.js';
 
 // Keep even the near edge of the touch approach clear of the gem.
 export const TOWER_BOX={x:185,y:171,width:34,height:14,perch:[178,161],gem:[190,161],stand:[214,180],sand:[164,179]};
-const islandPerch=[374,52];
 const birdId='companion:roadrunner';
 const beakItems=[...birdGifts,'dead_lemming'];
 const inspect={label:'观察',command:'examine roadrunner'};
@@ -78,10 +79,17 @@ export function companionHotspots(state,layout,{heldItem=null,observed}={}){
       depthY:perch?152:state.room==='south_reservoir'?py+3:py,
       visualOptions:{...run,carrying:bird.rubyInBeak,beakItem:perch?null:carriedByRoadrunner(state)},
       actions:[inspect]});
-    const alternate=towerGesture(state,heldItem,objects[0]);
+    const alternate=perch&&(bird.rubyInBeak||crownRuby(state))?perchAlternate(objects[0],'ask'):towerGesture(state,heldItem,objects[0]);
     if(alternate)objects[0].alternate=alternate;
     if(perch && bird.rubyInBeak)objects.push({id:'islet:beak-ruby',kind:'beak_ruby',itemId:'ruby',label:'红宝石',
       x:338,y:163,radius:18,baked:true,pointerOnly:true,pointerShape:{...ellipse(px+9,py-14,3,3),priority:5},actions:gemActions});
+  }
+  if(crownRuby(state)){
+    const gem={id:'islet:crown-ruby',kind:'beak_ruby',itemId:'ruby',label:'红宝石',
+      x:342,y:163,radius:17,depthY:153,faceAt:stone,drawAt:stone,
+      pointerShape:{...ellipse(stone[0],stone[1]-2,5,4),priority:5,touchPadding:2},actions:gemActions};
+    gem.alternate=perchAlternate(gem,bird.perched?'point':'reach');
+    objects.push(gem);
   }
   if(state.room==='base_of_tower' && bird.rubyOnBox){
     const [x,y]=TOWER_BOX.stand,[gx,gy]=TOWER_BOX.gem;
@@ -205,7 +213,7 @@ export function clearBirdSightline(state,scene,player,objects){
 export function recordCompanionArrival(before,state,scene,player,entrance,objects){
   const old=roadrunnerView(before),now=roadrunnerView(state);
   if(!old.alreadyCrossed && now.alreadyCrossed)
-    return {kind:'door',room:'islet',carrying:old.rubyInBeak,
+    return {kind:'door',room:'islet',carrying:now.rubyInBeak,
       path:[islandPerch,[395,51],[411,69],[413,96],[402,130],[389,157],[375,156],[363,150]]};
   const reunited=state.room==='desert_blockhouse'&&!old.visible&&old.birdRoom===state.room;
   if(!now.joined || !now.visible || (old.joined&&old.birdRoom===now.birdRoom&&!reunited))return null;

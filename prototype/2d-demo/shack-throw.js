@@ -1,4 +1,5 @@
 import {shackDoorOpen} from './shack-door.js';
+import {crownRuby,rubyBeyondReach} from './islet-ruby.js';
 import {isletDoorView} from './islet-shadow.js';
 import {BOOKMARK_ID,PAPERBACK_ID,ITEMS,handlePaperback,unavailablePaperback} from './exploration-items.js';
 import {pickupTooHeavy} from './item-mass.js';
@@ -170,7 +171,7 @@ export async function handleParcelPickup(s,e,cmd){
   const priority=id=>id===PAPERBACK_ID?Infinity:s.cnt(parcelCounter(id));
   const floor=bulk?(s.room==='shack'?shackFloorItems(s):s.roomItems().filter(id=>ITEMS[id]&&!ITEMS[id].fixed)
     .sort((a,b)=>priority(b)-priority(a))):[cmd.itemId];
-  if(!floor.length){e.print('[To what are you referring?]\n\n[你指的是什么？]');return;}
+  if(!floor.length&&!crownRuby(s)){e.print('[To what are you referring?]\n\n[你指的是什么？]');return;}
   for(const id of floor){
     if(!s.inRoom(id))continue;
     const label=id===PAPERBACK_ID?'book':id===BOOKMARK_ID?'slip of cardboard':ITEMS[id].aliases[0];
@@ -186,5 +187,9 @@ export async function handleParcelPickup(s,e,cmd){
       s.take(id);
       report((!bulk&&s.room==='islet'?'You pick up the '+id+'.':'Taken.')+'\n\n你拾起了'+ITEMS[id].cn+'。');
     }else await e._handleAction({type:'simple',verb:'take',noun:ITEMS[id].aliases[0]});
+  }
+  if(bulk&&crownRuby(s)){
+    const [en,cn]=rubyBeyondReach.split('\n\n');
+    e.print('The ruby: '+en+'\n\n红宝石：'+cn);
   }
 }

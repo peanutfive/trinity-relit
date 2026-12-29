@@ -11,6 +11,10 @@ export function objectHoldLabel(id){
   if(id==='release:slip')return '让它放下书签';
   if(id==='key:release')return '让它放下钢钥匙';
   if(id==='key:fetch')return '让它叼来钢钥匙';
+  if(id==='perch:ask')return '向它伸手讨要';
+  if(id==='perch:point')return '指向红宝石';
+  if(id==='perch:reach')return '伸手去够';
+  if(id==='perch:survey')return '仰看菌盖顶';
   if(id==='fetch:lid')return '叫它去叼红宝石';
   if(id?.startsWith('grasp:'))return '拿起红宝石';
   if(id?.startsWith('gather:'))return '打捞散物';

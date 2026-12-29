@@ -63,6 +63,7 @@ import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handl
 import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,restoreTowerExposure,towerWaitMoves,descentDeclined} from './tower-ladder.js';
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
+import {beforeTowerReunion,crownRuby,freePerchAction,parsePerch,respondToPerch,rubyBeyondReach} from './islet-ruby.js';
 import {parseDoorThrow,handleDoorThrow,parseParcelPickup,handleParcelPickup,parseShackInspection,shackFloorDescription,noteShackDrops} from './shack-throw.js';
 import {freeShackDoor,parseShackDoor,shackDoorOpen} from './shack-door.js';
 import {parseShackFixture,firstSphereLook} from './shack-fixture-story.js';
@@ -134,7 +135,7 @@ class ExplorationParser extends Parser {
     const state=this.currentState();
     if(state?.room==='lancaster_walk' && text==='walk on the grass' && !state.hasFlag('in_pram'))
       return {type:'simple',verb:'walk',noun:'grass'};
-    const doorOrInspection=parseDoorThrow(state,text)||parseShackInspection(state,text);
+    const doorOrInspection=parsePerch(state,text)||parseDoorThrow(state,text)||parseShackInspection(state,text);
     if(doorOrInspection)return doorOrInspection;
     const card=parseCardDetail(state,text);
     if(card)return card;
@@ -371,6 +372,7 @@ class ExplorationEngine extends GameEngine {
       this.print(this.currentRoom().desc(this.state));
       return true;
     }
+    if(freePerchAction(this.state,this,command)){this._autosave();return true;}
     if(freeShackDoor(this.state,this,command))return true;
     if(firstSphereLook(this.state,this,command))return true;
     if(freeCardDetail(this.state,this,command))return true;
@@ -515,7 +517,9 @@ class ExplorationEngine extends GameEngine {
     }
     const birdAction=roadrunnerAction(state,command);
     const birdRefusal=missingRoadrunnerTarget(state,birdAction,command);
-    if(birdRefusal) {this.print(birdRefusal);return true;}
+    const visibleOnCrown=crownRuby(state)&&(birdAction==='gem'||birdAction==='take'&&
+      (command.type!=='compound'||['pocket','my pocket','口袋'].includes(command.noun2)));
+    if(birdRefusal&&!visibleOnCrown) {this.print(birdRefusal);return true;}
     if (command?.type==='direction' && command.dir==='out' && state.room==='shack') {
       if(shackDoorOpen(state)){
         this.print('[Which way do you want to go out?]\n\n[你想往哪个方向出去？]');
@@ -583,6 +587,7 @@ class ExplorationEngine extends GameEngine {
 
   async _handleAction(command) {
     if(command.verb==='shack_floor'){this.print(shackFloorDescription(this.state));return true;}
+    if(respondToPerch(this.state,this,command))return true;
     if(handleDoorThrow(this.state,this,command))return true;
     if(['parcel_gather','parcel_pickup','parcel_pocket'].includes(command.verb)){
       await handleParcelPickup(this.state,this,command);
@@ -647,6 +652,7 @@ class ExplorationEngine extends GameEngine {
     }
     const birdAction=roadrunnerAction(this.state,command);
     if(birdAction) {
+      if(birdAction==='take'&&command.type!=='compound'&&crownRuby(this.state)){this.print(rubyBeyondReach);return true;}
       performRoadrunnerAction(this.state,this,birdAction,command);
       if(birdAction==='replace')rubyReplaced(this.state);
       return true;
@@ -890,6 +896,7 @@ class ExplorationEngine extends GameEngine {
     advanceSkinkCapture(this.state,this);
     advanceHiveBee(this.state,this);
     advanceFlytrap(this.state,this);
+    beforeTowerReunion(this.state);
     if(!birdOnArrival)advanceRoadrunner(this.state,this,islandWasOpen);
     trackTowerBird(this.state,this._turnStartRoom,this._shadowTurnStart);
     if(finishBlockhouse(this.state,this,this._turnStartRoom,this._shadowTurnStart))return;
