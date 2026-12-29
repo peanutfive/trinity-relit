@@ -211,6 +211,7 @@ import { screenBearing, isBlocked, findPath, nearestWalkable, approachingExit, l
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
 import { approachBoxes, placeRouteMarker, narrowMarkerLines } from './route-marker.js';
 import {bankEntry,bankRetryLabel,canRewindBank,waterLoss} from './reservoir-return.js';
+import {paintedFeet} from './wabe-reflection.js';
 import {stairForkSlope} from './cliff-route-layout.js';
 import {highwaySlope} from './south-highway-layout.js';
 import {shortOnRoadTime,northBend,flatObstacle,canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime,exposedRoad,needsSprint} from './ranch-exploration.js';
@@ -1081,7 +1082,7 @@ function gameSnapshot() {
   return { ...engine.state.serialize(), visual: { room: engine.state.room, trailSpent:observedObjects.has(trailSpent), effects:preferences.video.effects, player: { ...player }, hotspots: objects(), paperIdentified:discovery.snapshot().identified.includes(PAPER_CRAFT_ID) } };
 }
 function visualSavePosition() {
-  return {room:engine.state.room,x:player.x,y:player.y,face:player.face,
+  return {room:engine.state.room,...paintedFeet(engine.state,player),
     knowledge:{observed:[...observedObjects],paper:discovery.snapshot()}};
 }
 async function command(input, actions = [], observedId = null, confirmedDescent = false) {
@@ -1760,7 +1761,7 @@ async function restoreProgress(input) {
       heldItem='lemming';
     pipeDrop=null;
     if(observedObjects.has('shack:paperback'))observedObjects.add('desert:item:paperback');
-    player = {x:restored.visual.x,y:restored.visual.y,face:restored.visual.face,walk:0};
+    player = {...paintedFeet(engine.state,restored.visual),walk:0};
     motion = {moving:false,blend:0,action:'idle',elapsed:0,duration:0};
     // Restore has no movement to carry over. A fresh press at a saved
     // road edge can cross the entire sensor during the arrival cooldown.
@@ -2638,7 +2639,8 @@ function visibleRouteMarker() {
     top: player.y - (floating ? 54 : Math.max(40,36*scale+4)), bottom: player.y + (floating ? 20 : 7) }];
   // Inventory and prompts may be on the painting or below it, depending
   // on the viewport. Keep the complete trip warning readable and clickable.
-  if((forecast || obstacle) && (heldItem || $('#hint').textContent)){
+  const fork=['bottom_of_stairs','forest_clearing','the_river','trellises'].includes(engine.state.room);
+  if((forecast || obstacle || fork) && (heldItem || $('#hint').textContent)){
     const view=canvas.getBoundingClientRect();
     if(view.width && view.height){
       for(const control of [$('#hand-kit'),$('#hint'),$('#hand-status')]){
@@ -2688,7 +2690,7 @@ function visibleRouteMarker() {
   // the same rectangle. A crowded exit can step down to its original size.
   const warning=engine.state.room==='tower_outer_road' && dir==='nw';
   const bank=engine.state.room==='ne_ranch' || engine.state.room==='north_reservoir' || engine.state.room==='south_reservoir';
-  const desired=forecast||warning||obstacle||bank?Math.ceil(13*LOGICAL_SIZE.width/Math.max(1,canvas.clientWidth)):8;
+  const desired=forecast||warning||obstacle||bank||fork?Math.ceil(13*LOGICAL_SIZE.width/Math.max(1,canvas.clientWidth)):8;
   const minEdge=6;
   ctx.save();
   let marker=null;

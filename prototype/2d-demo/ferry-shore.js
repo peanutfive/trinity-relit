@@ -1,3 +1,4 @@
+import {otherBearing} from './wabe-reflection.js';
 import { ferryView, startFerry } from './ferry-state.js';
 import { leaveFerry, payFare, waitForFerry } from './ferry-voyage.js';
 
@@ -84,13 +85,21 @@ export function unseenFerryTarget(command) {
 
 const WATER = 'The water is unnaturally dark and still; ribbons of mist coil across its surface like ghostly fingers, obscuring what lies beyond.';
 const PATHS = "Footpaths wander north, west and northwest. Turning south, you see a magnificent hedge growing in an unbroken wall to the river's edge.";
+// Failed compass attempts on land leave even the last boarding turn intact.
+export function blockedBank(state,dir){
+  const bearing=state.flipped?otherBearing(dir):dir;
+  if(['ne','e','se'].includes(bearing))return 'The misty waters block your path.\n\n雾气笼罩的河水挡住了去路。';
+  if(['s','sw'].includes(bearing))return 'The hedge blocks your path.\n\n树篱挡住了去路。';
+  if(['u','d'].includes(bearing))return "You can't go that way.\n\n你不能往那个方向走。";
+}
+
 export function withFerryShore(room) {
   return {
     ...room,
     desc(state) {
       const aboard = ferryView(state).onboard;
       return (aboard ? "You're in a dory beside a great river." : "You're on a lifeless strip of sand beside a great river.")+' '+WATER+'\n\n'+PATHS+'\n\n'
-        +(aboard?'你身在大河边的一艘平底船上。':'你站在大河边一片毫无生气的沙地上。')+'河水黑得出奇，静得出奇。缕缕雾气像鬼魅的手指，蜷曲在水面上，遮住了彼岸。\n\n小路分别蜿蜒向北、西和西北。往南看去，一道高大的树篱绵延至河边，中间没有缺口。';
+        +(aboard?'你身在大河边的一艘平底船上。':'你站在大河边一片毫无生气的沙地上。')+'河水黑得出奇，静得出奇。缕缕雾气像鬼魅的手指，蜷曲在水面上，遮住了彼岸。\n\n小路分别蜿蜒向北、'+(state.flipped?'东和东北':'西和西北')+'。往南看去，一道高大的树篱绵延至河边，中间没有缺口。';
     },
     exits(state) {
       const routes = room.exits(state);

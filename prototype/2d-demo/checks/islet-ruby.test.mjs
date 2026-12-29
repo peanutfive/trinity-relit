@@ -29,7 +29,7 @@ async function island(save){
     await doIt('u');s.take('gnomon');await installCarriedGnomon(game);
     for(const id of ['silver_coin','spade','bandage','splinter'])s.take(id);
     s.wear('shroud');
-    for(const cmd of ['turn ring to sixth symbol','d','se'])await doIt(cmd);
+    for(const cmd of ['turn ring to sixth symbol','d','sw'])await doIt(cmd);
     for(let i=0;i<12&&!ferryView(s).docked;i++)await doIt('look');
     for(const cmd of ['enter dory','give silver coin to oarsman','s'])await doIt(cmd);
     assert.equal(s.itemAt('ruby'),'roadrunner_beak');

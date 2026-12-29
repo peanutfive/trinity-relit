@@ -82,7 +82,7 @@ test('拆下锁在第七符号的指针，渡船仍在工作，上岛时门已�
   await crossArbor(g);
   await g.play('put gnomon in hole','push lever','turn ring to seventh symbol');
   assert.equal(isletDoorView(s).aligned,true);
-  await g.play('unscrew gnomon','d','se');
+  await g.play('unscrew gnomon','d','sw');
   assert.equal(s.room,'the_river');
   // Coin acquisition and ferry fare have their own from-title playthrough.
   s.wear('shroud');s.take('silver_coin');

@@ -95,7 +95,7 @@ import {fadeUndergroundDoor} from './underground-story.js';
 import { GameEngine } from '../js/engine.js';
 import { ferryView, startFerry } from './ferry-state.js';
 import { advanceFerry, leaveFerry, waitForFerry } from './ferry-voyage.js';
-import { unseenFerryTarget } from './ferry-shore.js';
+import { blockedBank, unseenFerryTarget } from './ferry-shore.js';
 import {reportSandbarShade,parseShadowTrail,trailReply,seesRiverShadow} from './sandbar-shadow.js';
 import { missingSandbarFeature } from './sandbar-ground.js';
 import { initializeRoadrunner, restoreRoadrunner, birdAtOpenDoor, advanceRoadrunner, roadrunnerAction,
@@ -547,6 +547,10 @@ class ExplorationEngine extends GameEngine {
       }
       if (command.type === 'direction') {
         const direction = command.dir;
+        if(state.room==='the_river'&&!view.onboard){
+          const refusal=blockedBank(state,direction);
+          if(refusal){this.print(refusal);return true;}
+        }
         // The Z-machine's bare IN/OUT are direction routines. They can change
         // the player's seat without spending the move that ENTER/EXIT DORY uses.
         if (direction === 'out' && !(state.room === 'sand_bar' && view.legacyPaid)) {

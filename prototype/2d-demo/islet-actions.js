@@ -43,6 +43,12 @@ function ferryObjects(state, mooring) {
   }
   const picture = ferryShoreGeometry(state.room,view);
   if (!picture) return [];
+  if(river && view.docked && !view.fixedBerth){
+    // Examining the boat on its last turn would make it impossible to board.
+    // Keep observation available independently via Tab or a sustained touch.
+    hull.alternate={...hull,id:'shore:inspect',label:examineBoat.label,
+      inspectionHint:examineBoat.label,baked:true,actions:[examineBoat]};
+  }
   const oldFare = !river && view.legacyUnpaid;
   let travel = view.docked ? action('登艇','enter dory') : action('候船','wait');
   if (view.fixedBerth) {

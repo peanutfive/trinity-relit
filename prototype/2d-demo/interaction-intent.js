@@ -160,6 +160,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
     const offering = heldItem && actions.find(action => action.itemId === heldItem && action.command.startsWith('give '));
     if (offering) return offering.command;
     if (find('exit dory')) return 'exit dory';
+    if (object.alternate?.id==='shore:inspect')return find('enter dory');
     const observe = find('examine ') || find('look');
     return seen ? find('enter dory') || find('in') || find('out') || find('wait') || observe : observe;
   }

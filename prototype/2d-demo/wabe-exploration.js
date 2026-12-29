@@ -1,3 +1,4 @@
+import {ferryView} from './ferry-state.js';
 import {keyRoad} from './roadrunner-story.js';
 import {wallTargets} from './ranch-wall.js';
 import {markName} from './dial-inspection.js';
@@ -12,7 +13,8 @@ export const dialWalk = s=>s.chapter==='wabe' &&
   ['meadow','summit','bottom_of_stairs','vertex','south_bog','north_bog',
    'forest_clearing','trellises','arborvitaes_n','arborvitaes_s','arboretum',
    'north_arbor','south_arbor','top_of_arbor','waterfall'].includes(s.room);
-export const canSelectNearby=s=>s.chapter==='prologue'||s.room==='islet'||s.room==='sand_bar'||dialWalk(s)||s.room==='cliff_edge'||
+export const canSelectNearby=s=>s.chapter==='prologue'||s.room==='islet'||s.room==='sand_bar'||
+  (s.room==='the_river'&&ferryView(s).docked&&!ferryView(s).onboard)||dialWalk(s)||s.room==='cliff_edge'||
   (s.chapter==='desert' && (s.room==='shack'||s.room==='base_of_tower'||keyRoad(s)))||
   (s.chapter==='ranch' && (s.room==='windmill'||s.room==='underwater'||!!wallTargets[s.room]))||
   (s.chapter==='ranch' && s.room==='assembly_room' && s.hasFlag('ranch_snake_gone'))||
@@ -84,7 +86,7 @@ function shadowClue(s){
     return;
   }
   if(s.room==='vertex')return '影尖停下了，正对'+markName(v.symbol)+'。顺着长影往山下看，影子落在'+landmark+'上。';
-  if(s.room==='bottom_of_stairs')return approach+'长影的一端落在'+landmark+'上。';
+  if(s.room==='bottom_of_stairs')return (s.flipped && !room?'西南边传来渡船的水声。':approach)+'长影的一端落在'+landmark+'上。';
   if(room==='ossuary'){
     if(s.room==='waterfall')return '抬头看水帘边，石阶一路通向高处。长影越过瀑布，落在山后。';
     if(s.room==='cemetery')return '长影越过石棺，消失在北边的墓道里。里面一点光也没有。';
@@ -102,7 +104,7 @@ function shadowClue(s){
       return '西南方的白门还开着。往北看，岬角上飘起的泡泡里裹着空气。';
     const approach={
       promontory:'趁泡膜还没破，往南穿过沼泽。',bluff:'西南方的深渊通往沼泽。',
-      north_bog:'水声从西南方传来。',south_bog:'循着西边的水声走。',forest_clearing:'西北方传来水声。',
+      north_bog:'水声从西南方传来。',south_bog:'循着西边的水声走。',forest_clearing:s.flipped?'东北方传来水声。':'西北方传来水声。',
       trellises:'西北方的沼泽里水声更响。',the_bend:'水声在石阶以西。',cottage:'屋外的断崖下，沿深渊往西就是沼泽。',
     }[s.room];
     if(approach)return approach+'留意水帘旁被长影罩住的巨菌。';
@@ -177,7 +179,7 @@ export function wabeClue(s,observed,canReturn=false){
       if(fits)return '再看一眼崖壁上的石阶。高处那枚螺孔现在是哪边旋的？';
       if(tried)return '石阶往南是两座一模一样的棚架。那里的小路会一直通向原来的方向吗？';
       return '顺着崖壁往上看，走到石阶脚下试试。';
-    case 'forest_clearing':return '北侧的雾里有潮湿的木头气味。树丛往东渐渐收拢成拱形。';
+    case 'forest_clearing':return '北侧的雾里有潮湿的木头气味。树丛往'+(s.flipped?'西':'东')+'渐渐收拢成拱形。';
     case 'north_bog':return '沿雾气往南走是另一片沼泽。东南边能看见石阶。';
     case 'trellises':
       if(fits)return '往北就能回到石阶。对照一下刚才的变化。';

@@ -1,3 +1,4 @@
+import {reflectedLayout} from './wabe-reflection.js';
 import {shoreLight} from './river-sun.js';
 import {closedSoutheastLayout} from './southeast-gate.js';
 import {blockhouseLayout} from './blockhouse-layout.js';
@@ -214,7 +215,7 @@ export function activeSceneLayout(roomId,state){
   const scene=SCENES[roomId];
   if(roomId==='desert_blockhouse')return blockhouseLayout(scene,state);
   if(scene?.mesaArrival && mesaDoorView(state).modern)return scene.mesaArrival;
-  return closedSoutheastLayout(roomId,scene,state)??scene;
+  return closedSoutheastLayout(roomId,scene,state)??reflectedLayout(roomId,scene,state);
 }
 
 export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
@@ -249,7 +250,7 @@ export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
 // Production boundaries remain visible roads, rather than fake traversable
 // exits. They never submit a command, change the graph or advance a turn.
 export function sceneBoundaries(roomId,state,rooms=DEFAULT_ROOMS){
-  const scene=SCENES[roomId];if(!scene?.showUnmadeExits && !scene?.unfinishedDirections)return [];
+  const scene=activeSceneLayout(roomId,state);if(!scene?.showUnmadeExits && !scene?.unfinishedDirections)return [];
   const room=rooms[roomId],exits=typeof room.exits==='function'?room.exits(state):room.exits||{};
   const unfinished=(scene.unfinishedDirections||[]).filter(dir=>!exits[dir]).map(dir=>{
     const [x,y]=scene.exitAnchors[dir];

@@ -27,7 +27,7 @@ async function shores(save){
     await game.transitionChapter({to:'wabe',roomCandidates:['bottom_of_stairs']});
     await input('u');s.take('gnomon');await installCarriedGnomon(game);
     s.take('silver_coin');s.wear('shroud');
-    for(const cmd of ['turn ring to sixth symbol','d','se'])await input(cmd);
+    for(const cmd of ['turn ring to sixth symbol','d','sw'])await input(cmd);
     for(let n=0;n<12&&!ferryView(s).docked;n++)await input('look');
     await input('enter dory');await input('give silver coin to oarsman');
     assert.equal(s.room,'sand_bar');

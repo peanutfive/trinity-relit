@@ -228,7 +228,7 @@ test('正常渡河后沙洲没有菌门，对准影尖才可在南侧小岛穿�
   await run.enter('u');
   run.engine.state.take('gnomon'); // The ordinary prologue pickup is covered by ranch-entry.
   await installCarriedGnomon(run.engine);
-  for(const command of ['push lever','turn ring to seventh symbol','d','se']) await run.enter(command);
+  for(const command of ['push lever','turn ring to seventh symbol','d','sw']) await run.enter(command);
   run.engine.state.wear('shroud');
   run.engine.state.toPocket('silver_coin');
   for(let i=0;i<12 && !run.view().docked;i++) await run.enter('look');
@@ -329,5 +329,29 @@ test('渡口抓着裹尸布时先穿衣，穿好后交互回到船，候船的�
     await next.enter('wait');
     assert.equal(next.engine.state.turns,start+phase);
     assert.equal(next.view().phase,phase);
+  }
+});
+
+test('翻面前后河岸的雾水、树篱和上下受阻都不花掉末班登艇机会',async()=>{
+  for(const flip of [false,true]){
+    const run=await river();
+    const s=run.engine.state;
+    if(flip)for(const cmd of 'nw s se w n u s d e nw n sw'.split(' '))await run.enter(cmd);
+    assert.equal(s.flipped,flip);
+    assert.equal(s.room,'the_river');
+    s.wear('shroud');
+    await dock(run,4);
+    const before=s.serialize();
+    for(const cmd of flip?['nw','w','sw']:['ne','e','se'])assert.match(await run.enter(cmd),/misty waters/);
+    for(const cmd of flip?['s','se']:['s','sw'])assert.match(await run.enter(cmd),/hedge/);
+    for(const cmd of ['u','d'])assert.match(await run.enter(cmd),/can't go/);
+    assert.deepEqual(s.serialize(),before);
+    const boat=getHotspots(s).find(o=>o.kind==='islet_ferry');
+    assert.equal(resolveInteraction(s,boat.alternate),'examine dory');
+    assert.equal(resolveInteraction(s,boat),'enter dory');
+    assert.equal(boat.alternate.x,boat.x);
+    assert.equal(boat.x,flip?156:324);
+    await run.enter(resolveInteraction(s,boat));
+    assert.equal(run.view().onboard,true);
   }
 });

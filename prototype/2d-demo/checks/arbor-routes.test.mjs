@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPrologueSession} from '../engine-adapter.js';
-import {SCENES, sceneExits, sceneBoundaries} from '../scene-manifest.js';
+import {SCENES, activeSceneLayout, sceneExits, sceneBoundaries} from '../scene-manifest.js';
 import {getHotspots} from '../interaction-catalog.js';
 import {findPath, isBlocked, approachingExit} from '../world.js';
 import {roomArrival} from '../arrivals.js';
@@ -165,7 +165,7 @@ test('两种翻转状态下每条画面道路均有出口或制作边界，内�
     assert.equal(e.state.flipped, flipped);
     const before = e.state.serialize();
     for (const room of VIEW_ROOMS) {
-      const s = view(e.state, room), scene = SCENES[room];
+      const s = view(e.state, room), scene = activeSceneLayout(room,s);
       if (room === 'waterfall') {
         // Check every painted threshold in its traversable state.
         s.counters = {...s.counters, vertex_shadow_tick: 32};
@@ -173,7 +173,7 @@ test('两种翻转状态下每条画面道路均有出口或制作边界，内�
       }
       const exits = sceneExits(room,s,e.rooms), boundaries = sceneBoundaries(room,s,e.rooms);
       assert.deepEqual([...exits,...boundaries].map(exit=>exit.dir).sort(),
-        Object.keys(PAINTED_ROADS[room]).sort(), `${room}: all painted roads represented`);
+        Object.keys(PAINTED_ROADS[room]).map(dir=>room==='forest_clearing' && flipped && dir==='e'?'w':dir).sort(), `${room}: all painted roads represented`);
       assert.equal(isBlocked(scene,...scene.spawn), false, `${room}: spawn`);
       for (const exit of [...exits,...boundaries]) {
         assert.equal(isBlocked(scene,exit.x,exit.y), false, `${room}.${exit.dir}: foot anchor`);
@@ -199,7 +199,7 @@ test('全部受影响新旧场景连接按来源落在安全内侧，两态连�
       const state = view(e.state,room);
       for (const exit of sceneExits(room,state,e.rooms)) {
         if (exit.target === room || (!VIEW_ROOMS.includes(room) && !VIEW_ROOMS.includes(exit.target))) continue;
-        const target = SCENES[exit.target], returns = sceneExits(exit.target,view(e.state,exit.target),e.rooms);
+        const target = activeSceneLayout(exit.target,state), returns = sceneExits(exit.target,view(e.state,exit.target),e.rooms);
         const landing = roomArrival(target,{fromRoom:room,direction:exit.dir,exits:returns});
         const receipt = `${flipped?'flipped':'normal'} ${room}.${exit.dir} -> ${exit.target}`;
         assert.ok(landing,receipt);

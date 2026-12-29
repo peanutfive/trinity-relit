@@ -27,7 +27,7 @@ async function arrive(g) {
   // Cemetery acquisition and normal fare transfer have their own full-route tests.
   g.engine.state.wear('shroud');
   g.engine.state.take('silver_coin');
-  for(const input of ['d','se','wait','wait','enter dory','give silver coin to oarsman','s'])await g.input(input);
+  for(const input of ['d','sw','wait','wait','enter dory','give silver coin to oarsman','s'])await g.input(input);
   assert.equal(g.engine.state.room,'islet');
 }
 

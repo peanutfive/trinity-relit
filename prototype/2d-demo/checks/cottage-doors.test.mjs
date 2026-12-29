@@ -72,7 +72,7 @@ test('穿越拱架确实翻面，断崖两条归路与前后门按新的实地�
   await engine.transitionChapter({to:'wabe',roomCandidates:['south_bog']});
   for(const cmd of ['move log','take splinter','e','s','se','w','n','u','s','d'])await engine.processInput(cmd);
   assert.equal(engine.state.flipped,true);
-  for(const cmd of ['e','nw','w','n','ne'])await engine.processInput(cmd);
+  for(const cmd of ['e','nw','e','n','ne'])await engine.processInput(cmd);
   assert.equal(engine.state.room,'chasms_brink');
   await step('ne','promontory',1);
   await step('sw','chasms_brink',1);

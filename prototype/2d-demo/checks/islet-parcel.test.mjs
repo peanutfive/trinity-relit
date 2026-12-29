@@ -51,7 +51,7 @@ async function reachIsland(symbol,drifting=false){
   const g=await reload(await dial);
   await play(g,['pull lever','turn ring to second symbol','turn ring to '+symbol+' symbol']);
   if(!drifting)await play(g,['push lever']);
-  await play(g,['d','se']);
+  await play(g,['d','sw']);
   for(let i=0;i<12&&!ferryView(g.state).docked;i++)await play(g,['look']);
   await play(g,['enter dory','give silver coin to oarsman','s']);
   assert.equal(g.state.room,'islet');assert.equal(isletParcelDoor(g.state),true);

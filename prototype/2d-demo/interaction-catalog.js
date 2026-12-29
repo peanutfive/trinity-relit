@@ -1,3 +1,4 @@
+import {shoreContact} from './wabe-reflection.js';
 import {coconutView} from './coconut-story.js';
 import {coconutMilkHotspot} from './coconut-controls.js';
 import {placedGarlic} from './cottage-cauldron-layout.js';
@@ -110,7 +111,7 @@ export function getHotspots(state,options={}) {
         actions:[{label,command:'take all'}]};
     }
   }
-  return placed;
+  return state.flipped && state.room==='the_river'?placed.map(shoreContact):placed;
 }
 
 export function getInventoryActions(id, state) {

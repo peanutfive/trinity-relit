@@ -1,5 +1,6 @@
 import {undergroundDoorView} from './underground-story.js';
 import {drawProjectedShadow} from './projected-shadow-art.js';
+import {reflectedPlate} from './wabe-reflection.js';
 import { SCENES, BACKGROUND_ATLAS, activeSceneLayout } from './scene-manifest.js';
 import { paintCharacter } from './character.js';
 import { ranchDoorOpen, ranchDoors } from './ranch-actions.js';
@@ -100,7 +101,12 @@ export function drawScene(c,room,time,effects=true,state={},eastDoor=null,gate=n
   c.imageSmoothingEnabled=true;
   const background=SCENES[room]?.background;const atlas=backgrounds.get(backgroundSource(background,state));
   if(!atlas)ensureSceneArt(room,state).catch(()=>{});
-  if(atlas?.complete&&atlas.naturalWidth)drawPlate(c,atlas,background);
+  if(atlas?.complete&&atlas.naturalWidth){
+    const mirrored=reflectedPlate(room,state);
+    if(mirrored){c.save();c.translate(480,0);c.scale(-1,1);}
+    drawPlate(c,atlas,background);
+    if(mirrored)c.restore();
+  }
   else{box(c,0,0,480,288,'#52664a');box(c,216,0,48,288,'#c6b38b');if(room!=='broad_walk')box(c,room==='flower_walk'?0:240,143,240,40,'#c6b38b');}
   if(room==='orbit_space' && atlas?.naturalWidth && flagActive(state,'orbit_free_arrival') && (state.counters?.orbit_drift_age || 0)<2)concealSatellite(c,atlas);
   if(room==='shack'&&eastDoor)drawSlam(c,eastDoor,propImage(SHACK_CLOSED_ART));

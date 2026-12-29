@@ -9,6 +9,7 @@ import {withOssuaryDoor} from './underground-story.js';
 import {withWaterfallDoor} from './projected-doors.js';
 import {canReadBolt} from './wabe-exploration.js';
 import { boltInspection, withVertexShadow, withVertexMoor } from './vertex-story.js';
+import {withReflectedTrails} from './wabe-reflection.js';
 import { withFerryShore } from './ferry-shore.js';
 import {withChasmBridge} from './chasm-bridge.js';
 import {withCraterRooms} from './crater-metal.js';
@@ -205,4 +206,4 @@ const wabeRooms = withCemeteryItems({...withChasmBridge(withCraterRooms(withCott
 },'cemetery'))});
 
 export const ROOMS=Object.fromEntries(Object.entries(wabeRooms).map(([id,room])=>
-  [id,id==='vertex'?room:{...room,events:[...room.events,{...boltInspection,when:canReadBolt}]}]));
+  [id,id==='vertex'?room:{...withReflectedTrails(id,room),events:[...room.events,{...boltInspection,when:canReadBolt}]}]));

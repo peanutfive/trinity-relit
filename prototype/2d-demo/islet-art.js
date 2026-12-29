@@ -137,6 +137,7 @@ export function renderIsletSprite(ctx, object, state, time = 0) {
   const bob = Math.sin(time * 1.15) * 0.42;
   ctx.save();
   ctx.imageSmoothingEnabled = true;
+  if(object.visualOptions.reflected){ctx.translate(480,0);ctx.scale(-1,1);}
   passengersOnShore(ctx,layout,time);
   ctx.translate(layout.x,layout.y);
   ctx.scale(layout.scale,layout.scale);

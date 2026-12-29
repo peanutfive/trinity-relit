@@ -41,7 +41,7 @@ async function prepareSandbar(){
   await installCarriedGnomon(game);
   s.wear('shroud');
   for(const id of ['silver_coin','bandage','spade','splinter'])s.take(id);
-  for(const cmd of ['turn ring to sixth symbol','d','se'])await game.processInput(cmd);
+  for(const cmd of ['turn ring to sixth symbol','d','sw'])await game.processInput(cmd);
   for(let n=0;n<12 && !ferryView(s).docked;n++)await game.processInput('look');
   for(const cmd of ['enter dory','give silver coin to oarsman'])await game.processInput(cmd);
   assert.equal(s.room,'sand_bar');
