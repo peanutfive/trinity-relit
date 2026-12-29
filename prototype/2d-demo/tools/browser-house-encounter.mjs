@@ -58,6 +58,10 @@ export async function playRanchHouse(ctx,route){
   }
   const deck='front_deck',yard='front_yard',se='se_room',hall='hallway',assembly='assembly_room';
   const waitingForBird=original.counters.runner_leaves_dog>original.turns && original.room==='crossroads_southern_desert';
+  if(route.startsWith('--track-sun-')){
+    const {playSun}=await import('./browser-river-sun.mjs');
+    return playSun({...ctx,mark,saved},route);
+  }
   if(route.startsWith('--track-island-ruby-')){
     const {playIslandRuby}=await import('./browser-islet-ruby.mjs');
     return playIslandRuby({...ctx,act,mark,choose,saved},route);

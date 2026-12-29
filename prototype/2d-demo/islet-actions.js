@@ -1,4 +1,5 @@
 import {isletDoorView,projectedDoorSector,vertexShadowView} from './islet-shadow.js';
+import {reflectedSun} from './river-sun.js';
 import {perchAlternate} from './islet-perch.js';
 import {shadowSpot} from './islet-gate.js';
 import {mountainOpticsCommand,usesTrailGround,roadside} from './mountain-optics.js';
@@ -139,6 +140,8 @@ export function getIsletHotspots(state,options={}) {
   if (chapter === 'islet') {
     const points = ISLET_POINTS[room];
     const onIslet = room === 'islet';
+    const sun=reflectedSun(state);
+    if(sun)objects.push(sun);
     if (onIslet) objects.push({
       id:'islet:crown',kind:'islet_crown',label:'菌盖',...points.crown,radius:35,
       ...(state.hasFlag('river_ferry_crossed')&&!isletDoorView(state).legacy?

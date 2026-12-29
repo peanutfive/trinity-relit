@@ -1,3 +1,4 @@
+import {shoreLight} from './river-sun.js';
 import {closedSoutheastLayout} from './southeast-gate.js';
 import {blockhouseLayout} from './blockhouse-layout.js';
 import {GARLIC_ART,REFUSE_ART} from './cottage-cauldron-layout.js';
@@ -309,6 +310,10 @@ SCENES.under_windmill.background.variant = {
 SCENES.the_river.preloadArt = [FERRY_ABOARD_ART, FERRY_PASSENGER_ART, FERRY_BOAT_ART];
 SCENES.sand_bar.preloadArt = [FERRY_PASSENGER_ART, FERRY_BOAT_ART];
 SCENES.islet.preloadArt = [ISLET_OPEN_ART, ISLET_NEAR_ART];
+for(const room of ['islet','sand_bar','the_river','vertex','bottom_of_stairs']){
+  const scene=SCENES[room];
+  scene.preloadArt=[...(scene.preloadArt||[]),shoreLight];
+}
 SCENES.shack.preloadArt = [SHACK_CLOSED_ART,'./assets/desert-shack-paperback-v1.png',
   './assets/desert-shack-paperback-open-v1.png','./assets/desert-shack-verse-card-v1.png'];
 SCENES.sand_bar.background.variant = {

@@ -63,6 +63,7 @@ import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handl
 import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,restoreTowerExposure,towerWaitMoves,descentDeclined} from './tower-ladder.js';
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
+import {reportTwinSuns,solarView,untilDusk} from './river-sun.js';
 import {beforeTowerReunion,crownRuby,freePerchAction,parsePerch,respondToPerch,rubyBeyondReach} from './islet-ruby.js';
 import {parseDoorThrow,handleDoorThrow,parseParcelPickup,handleParcelPickup,parseShackInspection,shackFloorDescription,noteShackDrops} from './shack-throw.js';
 import {freeShackDoor,parseShackDoor,shackDoorOpen} from './shack-door.js';
@@ -135,6 +136,8 @@ class ExplorationParser extends Parser {
     const state=this.currentState();
     if(state?.room==='lancaster_walk' && text==='walk on the grass' && !state.hasFlag('in_pram'))
       return {type:'simple',verb:'walk',noun:'grass'};
+    const sun=solarView(state,text);
+    if(sun)return sun;
     const doorOrInspection=parsePerch(state,text)||parseDoorThrow(state,text)||parseShackInspection(state,text);
     if(doorOrInspection)return doorOrInspection;
     const card=parseCardDetail(state,text);
@@ -603,7 +606,7 @@ class ExplorationEngine extends GameEngine {
     if(handleMillFoot(this.state,this,command))return true;
     if(command.verb==='crater_ground'||command.verb==='tower_ground'){this.print(floorDescription(this.state,true));return true;}
     if(handleBulb(this.state,this,command))return true;
-    if(['tower_view','crater_view','ice_view'].includes(command.verb)){this.print(command.reply);return true;}
+    if(['tower_view','crater_view','ice_view','river_sun'].includes(command.verb)){this.print(command.reply);return true;}
     if(command.verb==='tower_lid'){handleLidTool(this.state,this,command);return true;}
     if(command.verb==='case_view'){this.print(caseDescription(this.state,command.action));return true;}
     if(handleCupboard(this.state,this,command))return true;
@@ -730,6 +733,7 @@ class ExplorationEngine extends GameEngine {
           moves=Math.min(moves,lamp);
       }
       if(waitingAtTrap)moves=Math.min(moves,trap.remaining+1);
+      moves=Math.min(moves,untilDusk(this.state));
       const duration=towerWaitMoves(this.state,this._shadowTurnStart,birdWaitLimit(this.state,moves));
       this.state.turns+=desertWaitMoves(this.state,this._shadowTurnStart,duration)-1;
       const birdReply=birdWaitReply(this.state,this.state.turns-this._shadowTurnStart);
@@ -891,6 +895,7 @@ class ExplorationEngine extends GameEngine {
     reportProjectedMotion(this.state,this,before,moves);
     advanceLemming(this.state,this,this._lemmingBeforeMove);
     advanceFerry(this.state,this);
+    reportTwinSuns(this.state,this,before,moves);
     advanceCoconut(this.state,this);
     advancePacificTide(this.state,this);
     advanceSkinkCapture(this.state,this);

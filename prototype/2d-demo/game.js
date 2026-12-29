@@ -116,6 +116,8 @@ import {animateBookmark,resetBookmarkMotion,renderIsletSprite,renderFerryAboard,
 import {ferryView} from './ferry-state.js';
 import {drawCapGem,drawPerch} from './islet-perch-art.js';
 import {perchChoices,perchDetail,perchFrame,perchHit,perchMotion} from './islet-perch.js';
+import {shoreLight,solarPosition,sunPage} from './river-sun.js';
+import {drawSunTrail,drawTwinSuns,solarFrame} from './river-sun-art.js';
 import {gateMotion,gateFrame} from './islet-gate.js';
 import {isletDoorView,vertexShadowView,projectedDoorSector} from './islet-shadow.js';
 import {shackDoorOpen,eastDoorChoices} from './shack-door.js';
@@ -399,6 +401,11 @@ function viewingCaseLens(){
 let lampMotion=null;
 let tangleMotion=null,eastDoorMotion=null;
 let paperAim=null,paperCast=null,islandMotion=null,perchBeat=null;
+let skyShot=null;
+function riverSkyFrame(){
+  if(!skyShot||!pages.length||inventoryOpen||ending.open||engine.state.room!==skyShot.room)return;
+  return solarFrame(skyShot.stage,clock-skyShot.start,engine.state.flipped,!preferences.video.effects);
+}
 function currentPerchPose(){
   return preferences.video.effects?perchFrame(perchBeat,clock):null;
 }
@@ -616,7 +623,7 @@ function updateHud() {
   for(const id of ['menu-time','menu-wait']){
     const button=document.getElementById(id);
     const shoreWait=id==='menu-wait' && started && paused && engine.state.room==='the_river' && !aboard();
-    const onIsland=id==='menu-wait'&&started&&paused&&engine.state.room==='islet'&&
+    const onIsland=id==='menu-wait'&&started&&paused&&['islet','sand_bar'].includes(engine.state.room)&&
       projectedDoorSector('islet',engine.state)!==undefined;
     button.hidden=!(watchMenu || shoreWait || onIsland);
     button.disabled=busy || !!pages.length || frame.busy;
@@ -789,6 +796,9 @@ function atGardenThreshold(){
     pages.slice(pageIndex).some(page=>/序章完|End of Prologue/.test(page));
 }
 function paintDialog() {
+  const stage=sunPage(engine.state,pages[pageIndex]);
+  if(stage<0)skyShot=null;
+  else if(skyShot?.stage!==stage)skyShot={stage,room:engine.state.room,start:clock};
   $('#dialogue').style.removeProperty('left');
   $('#dialogue').style.removeProperty('right');
   if(engine.state.room==='meadow' && preferences.video.effects && meadowGustLine(pages[pageIndex]))
@@ -951,6 +961,7 @@ function selectMark(selection){
   $('#next').textContent=confirmLabel(selection?'转到这里':'收起');
 }
 function closeDialog() {
+  skyShot=null;
   // Dismissing a throw skips its remaining frames. The first frame with
   // input enabled must already show the same floor item that F can reach.
   paperAim=null;paperCast=null;islandMotion=null;perchBeat=null;
@@ -987,7 +998,8 @@ function toggleQuest() {
   else {
     closeDialog();
     const s=engine.state;
-    const shore=s.room==='the_river' && !aboard();
+    const shore=s.room==='the_river'&&!aboard()||
+      ['islet','sand_bar'].includes(s.room)&&solarPosition(s)!==undefined;
     $('#quest').classList.toggle('at-landing',shore);
     const touch=matchMedia('(pointer: coarse)').matches;
     const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||ferryClue(s,observedObjects,Boolean(ferryDeparture))||towerClue(s)||encounterClue(s,player)||houseClue(s,observedObjects,touch)||jeepClue(s,touch)||ranchClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
@@ -2657,6 +2669,17 @@ function render() {
   updateLabels(renderRoom);
   const crossing=renderRoom!==engine.state.room;
   const renderState=crossing&&previousScene?.room===renderRoom?previousScene:engine.state;
+  const sky=!crossing&&!story.busy&&riverSkyFrame();
+  const panorama=sky&&propImage(shoreLight);
+  if(panorama){
+    $('.location').hidden=true;
+    const costumeAtlas=renderState.itemLoc.shroud==='worn'?cemeteryShroudAtlas():null;
+    const fromShore=renderRoom==='sand_bar'||renderRoom==='islet'||renderRoom==='the_river'&&!aboard();
+    drawTwinSuns(ctx,sky,panorama,preferences.video.effects?clock:0,!fromShore?null:(x,y,face)=>
+      drawActor(ctx,x,y,'#bca071',face,0,false,{time:preferences.video.effects?clock:0,
+        moving:false,blend:0,action:'idle',sceneScale:1.49,costumeAtlas}));
+    return;
+  }
   if(darkTunnel(renderState)){
     ctx.fillStyle='#030405';ctx.fillRect(0,0,480,288);return;
   }
@@ -2694,6 +2717,8 @@ function render() {
   const slam=renderRoom==='shack'&&!crossing?currentSlam():null;
   const gate=renderRoom==='islet'?gateFrame(renderState,preferences.video.effects&&!crossing?islandMotion:null,clock):null;
   drawScene(ctx,renderRoom,clock,preferences.video.effects,renderState,slam,gate);
+  if(renderRoom==='islet'||renderRoom==='sand_bar')
+    drawSunTrail(ctx,renderObjects.find(o=>o.kind==='river_sun'),preferences.video.effects?clock:0);
   if(renderRoom==='barrow')drawBarrowFloor(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='ossuary')drawOssuaryMouth(ctx);
   if(renderRoom==='broad_walk')drawPondRoad(ctx,propImage(scenes[renderRoom].background.image));
@@ -4054,6 +4079,7 @@ window.render_game_to_text = () => JSON.stringify({
   roadrunner:['desert','ranch','islet'].includes(engine.state.chapter)?roadrunnerView(engine.state):null,
   isletDoor:engine.state.room==='islet'?isletDoorView(engine.state):null,
   perch:engine.state.room==='islet'?{visible:Boolean(showPerchDetail()),pose:currentPerchPose()??null}:null,
+  horizon:riverSkyFrame()??null,sun:solarPosition(engine.state)??null,
   islandLight:gateFrame(engine.state,preferences.video.effects?islandMotion:null,clock),
   dialShadow:engine.state.room==='vertex'?vertexShadowView(engine.state):null,
   shackPaper:currentPaper()&&{...currentPaper(),aimed:Boolean(paperAim)},

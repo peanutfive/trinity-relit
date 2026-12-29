@@ -177,6 +177,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.id==='vertex:hole')return (heldItem==='gnomon' && find('put gnomon in hole')) || find('examine hole');
   if(object.id==='vertex:dial-gnomon')return seen?find('take gnomon'):find('examine gnomon');
   if(object.id==='vertex:fixed-gnomon')return (seen && find('unscrew gnomon')) || find('examine shadow') || find('examine gnomon');
+  if(object.kind==='river_sun')return find('examine sun');
   if(object.kind==='islet_shadow')return find('examine shadow');
   if(object.kind==='ring' && state.room==='vertex')return seen ? find('turn ') : find('examine ');
   if(object.kind==='passage')return actions.find(a=>['n','ne','e','se','s','sw','w','nw','in','out','u','d','enter white door'].includes(a.command))?.command||null;

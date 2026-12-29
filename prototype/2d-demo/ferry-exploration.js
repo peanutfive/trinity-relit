@@ -44,7 +44,10 @@ export function ferryClue(s,observed,returnAvailable=false){
     if(!leverUp)return '影尖停在沙地上，离菌柄还差一截。';
     return phase<5?'影尖正沿着沙地向菌柄靠近。':'影尖已经越过菌柄，正向南移去。';
   }
-  if(vertexShadowView(s).leverUp)return '雾里的长影还在移动。站在岛上，能看见它的尽头吗？';
+  if(vertexShadowView(s).leverUp){
+    if(s.hasFlag('twin_suns_seen'))return '水面上的光换了一边。太阳又开始走了，那道长影呢？';
+    return '雾里的长影还在移动。站在岛上，能看见它的尽头吗？';
+  }
   if(returnAvailable && observed.has('islet:gate'))
     return '这里没有影尖。探索进度里可以回到登船前，再到楼梯顶端看看。';
   return '看看菌柄，再想想登船前的影尖落在哪里。';
