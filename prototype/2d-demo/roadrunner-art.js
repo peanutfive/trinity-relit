@@ -1,3 +1,4 @@
+import {drawScrewdriver} from './ranch-workbench-art.js';
 import {caseCamera} from './tower-case-view.js';
 export {caseInset} from './tower-case-view.js';
 import {drawStillLemming} from './tundra-art.js';
@@ -213,8 +214,16 @@ function drawCaseLock(c){
 // Draw in the lock's own coordinates. The item approaches the aperture
 // briefly, then rests beside the lock so the obstruction stays visible.
 export function lockTrialPose(item,elapsed){
-  if(item!=='ruby'&&item!=='bandage')return null;
   const reach=smooth(clamp(elapsed/.43))*(1-smooth(clamp((elapsed-.58)/.41)));
+  if(item==='screwdriver'){
+    // Anchor the steel tip at the slot. The grip rises slightly on
+    // contact, then withdraws, with the shackle remaining in place.
+    const angle=.28-.16*reach,width=6.2;
+    const tipX=182.7+2.05*(1-reach),tipY=166.1+.5*(1-reach);
+    const shaft=6.6*width/14;
+    return {itemId:item,width,angle,x:tipX+Math.cos(angle)*shaft,y:tipY+Math.sin(angle)*shaft};
+  }
+  if(item!=='ruby'&&item!=='bandage')return null;
   const width=item==='ruby'?2.4:4.8;
   return {itemId:item,width,x:182.7+width*.43+3.5*(1-reach),y:165.86+1.25*(1-reach)};
 }
@@ -231,7 +240,13 @@ export function drawCaseDetail(c,resolve,showGem,focus,playerX,trial=null,elapse
   drawTowerBox(c,resolve);
   if(showGem&&focus!=='lock')drawRoadrunnerRuby(c,{x:190,y:161,groundY:161},resolve);
   const item=focus==='lock'&&lockTrialPose(trial,elapsed);
-  if(item){
+  if(item?.itemId==='screwdriver'){
+    c.save();c.translate(item.x,item.y);c.rotate(item.angle);
+    shadow(c,.03,.32,3.1,.5,.27);
+    c.scale(-item.width/14,item.width/14);
+    drawScrewdriver(c,0,0,0);
+    c.restore();
+  }else if(item){
     c.save();c.translate(item.x,item.y);c.rotate(-.14);
     const height=item.width*(trial==='ruby'?.91:.844);
     shadow(c,.22,.32,item.width*.47,height*.4,.32);

@@ -23,6 +23,7 @@ import { getHotspots as getPrologueHotspots, getInventoryActions as getPrologueI
 import { getWabeHotspots, getWabeInventoryActions } from './wabe-actions.js';
 import { getJapanHotspots, getJapanInventoryActions } from './japan-actions.js';
 import {getUndergroundHotspots,getUndergroundInventoryActions} from './underground-actions.js';
+import {positionTowerTool} from './tower-tool-ground.js';
 import { applyTerrainHotspotAdjustments } from './terrain.js';
 
 // A visual action catalog only. State mutation remains inside engine commands.
@@ -45,6 +46,7 @@ export function getHotspots(state,options={}) {
     if(object.itemId==='lump')return placedMetal(state,object);
     if(object.itemId==='garlic')return placedGarlic(state,object);
     if(object.itemId==='key_barrow')return positionDroppedSkeletonKey(state,object);
+    if(state.room==='base_of_tower'&&object.itemId==='screwdriver')return positionTowerTool(state,object);
     if(object.itemId==='key_padlock')return positionPossessionDrop(state,object,'steel_key');
     return positionIceItem(state,positionCompanionDrop(state,positionBookmark(state,object)));
   });

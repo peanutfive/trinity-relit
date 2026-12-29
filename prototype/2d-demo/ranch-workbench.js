@@ -90,7 +90,7 @@ export function handleWorkbench(s,e,cmd){
     say("You're already holding the screwdriver.",'螺丝刀已经在你手里了。');
   }else if(act==='unpack'&&!s.inPocket(tool)){
     say("The screwdriver isn't in your pocket.",'螺丝刀不在口袋里。');
-  }else if(s.room===room&&pickupTooHeavy(s,tool)){
+  }else if((s.room===room||s.room==='base_of_tower'&&s.inRoom(tool))&&pickupTooHeavy(s,tool)){
     say('Your load is too heavy.','负重太大，拿不动了。');
   }else if(s.carryCount()>=8){
     say("You're holding too much already.",'你拿不下更多东西了。');

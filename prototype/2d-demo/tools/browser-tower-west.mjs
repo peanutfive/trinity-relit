@@ -46,6 +46,10 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-tool-last':['t557/r3/final-find','returned','base_of_tower'],
+  '--track-tool-lock':['t557/r3/final-find','returned','base_of_tower'],
+  '--track-tool-ground':['t557/r3/final-find','returned','base_of_tower'],
+  '--track-tool-pocket':['t557/r3/final-find','returned','base_of_tower'],
   '--track-bench-find':['t550/r3/final-return','ranch','nw_ranch'],
   '--track-bench-items':['t550/r3/final-return','ranch','nw_ranch'],
   '--track-bench-inspect':['t550/r3/final-return','ranch','nw_ranch'],

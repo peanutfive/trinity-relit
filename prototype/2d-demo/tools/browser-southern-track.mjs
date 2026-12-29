@@ -46,6 +46,10 @@ export async function playTrack(ctx,route){
     await shot('track');
   };
   const crossing='tower_desert_crossroads',south='tower_southern_desert',wall='desert_blockhouse';
+  if(route.startsWith('--track-tool-')){
+    const {playTowerTool}=await import('./browser-tower-tool.mjs');
+    return playTowerTool(ctx,route);
+  }
   if(route.startsWith('--track-bench-')){
     const {playYardRoute}=await import('./browser-yard-route.mjs');
     return playYardRoute(ctx,route);

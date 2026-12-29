@@ -36,6 +36,7 @@ import {coconutView} from './coconut-story.js';
 import {coconutChoices,coconutToolCommand} from './coconut-controls.js';
 import {drawCoconutToss,drawPacificTide,tideChoices,TIDE_TOSS_SECONDS} from './pacific-tide-presentation.js';
 import {pacificTideView} from './pacific-tide.js';
+import {rememberTowerTool} from './tower-tool-ground.js';
 import {rememberPossessionDrop} from './loose-items.js';
 import {drawPacificShoreDoor} from './pacific-shore-door-art.js';
 import {pacificCoastView} from './pacific-coast.js';
@@ -59,7 +60,7 @@ import {benchChoices} from './ranch-workbench.js';
 import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
 import {benchView,benchHit,paperProps} from './workbench-detail.js';
 import {cupboardChoices} from './ranch-cupboard.js';
-import {caseChoices,lockDetail} from './tower-case.js';
+import {caseChoices,lockDetail,resumeCase} from './tower-case.js';
 import {caseHit,caseLensHit} from './tower-case-view.js';
 import {ladderChoices,TOWER_ENDING,guardedDescent,descentQuestion,descentDeclined,descendPastGuard} from './tower-ladder.js';
 import {landingPlate,headlightsPage,drawHeadlights} from './tower-lights-art.js';
@@ -691,6 +692,10 @@ function show(text, actions = [],inspection=null) {
   // If a flare interrupts the last line, finish the sky cutaway first.
   // Return to the bird with its actions, without repeating the inspection
   // or charging the player for another look.
+  if(!ending.pending&&desertFlarePageStage(pages.at(-1))&&engine.state.room==='base_of_tower'){
+    const focus=resumeCase(lastCommand,actions,language);
+    if(focus)pages.push(focus);
+  }
   if(!ending.pending&&desertFlarePageStage(pages.at(-1))&&actions.some(a=>a.id?.startsWith('bird-'))){
     pages.push(language==='en'?'roadrunner':language==='both'?'走鹃 · roadrunner':'走鹃');
   }
@@ -785,6 +790,7 @@ function paintDialog() {
   const checkTowerGround=engine.state.room==='base_of_tower'&&
     (lastCommand==='look down'||lastCommand==='look at ground through binoculars'||
      /^show (ruby|bandage) to roadrunner$/.test(lastCommand)||
+     /^drop /.test(lastCommand)||['take screwdriver','examine screwdriver'].includes(lastCommand)||
      (['examine bandage','examine ruby','take bandage','take ruby'].includes(lastCommand)&&
       !(lastCommand==='examine ruby'&&roadrunnerView(engine.state).rubyOnBox)));
   const checkMill=engine.state.room==='under_windmill'&&player.y>135&&/^(?:look |examine |touch |listen |push |pull )/.test(lastCommand);
@@ -1072,6 +1078,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       rememberSkeletonKeyDrop(before,destination,navigationScene());
     if(!moved && destination.room==='south_reservoir' && destination.inRoom('binoculars'))
       rememberPossessionDrop(before,destination,navigationScene(),'binoculars','shore_glasses');
+    if(!moved && destination.room==='base_of_tower' && destination.inRoom('screwdriver'))
+      rememberTowerTool(before,destination,navigationScene());
     if(!moved && destination.inRoom('watch') && before.itemLoc.watch!==destination.room
       && hasLocalWatchControls(destination))
       rememberPossessionDrop(before,destination,navigationScene(),'watch','watch_floor');
@@ -2879,7 +2887,8 @@ function render() {
     if(viewingCaseLens()&&!story.busy)drawRanchMotion(ctx,caseLens,1,engine.state);
     const gem=roadrunnerView(engine.state).rubyOnBox;
     if(lastCommand==='examine box')drawCaseDetail(ctx,propImage,gem,'box',player.x);
-    const detail=lockDetail(lastCommand);
+    const trial=lockDetail(lastCommand);
+    const detail=trial==='screwdriver'&&!engine.state.carrying(trial)?'lock':trial;
     if(detail)drawCaseDetail(ctx,propImage,gem,'lock',player.x,detail,preferences.video.effects?clock-towerWaitStart:Infinity);
     if(lastCommand==='examine ruby'&&gem)drawCaseDetail(ctx,propImage,true,'ruby',player.x);
   }

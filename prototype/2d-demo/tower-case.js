@@ -15,9 +15,12 @@ const views={
   metal:bil("Fiddling with the padlock wouldn't do anything useful.",'摆弄挂锁也没有用。'),
   quiet:bil('At the moment, the padlock is silent.','这会儿，挂锁没有发出任何声响。'),
   ruby:bil("The ruby doesn't fit into the padlock.",'红宝石塞不进挂锁的锁孔。'),
+  screwdriver:bil("You'd never fit the screwdriver into the padlock.",'螺丝刀塞不进挂锁的锁孔。'),
+  pocketTool:bil("You'll have to take it out of your pocket first.",'得先把螺丝刀从口袋里拿出来。'),
   bandage:bil("You'd never fit the bandage into the padlock.",'绷带怎么也塞不进挂锁的锁孔。'),
 };
 const trials=new Map([
+  ['put screwdriver in padlock','screwdriver'],['把螺丝刀插进挂锁','screwdriver'],
   ['put ruby in padlock','ruby'],['把红宝石放进挂锁','ruby'],
   ['put bandage in padlock','bandage'],['把绷带放进挂锁','bandage'],
 ]);
@@ -39,6 +42,11 @@ export function parseTowerCase(s,raw){
   const input=raw.replace(/\bthe /g,'').replace(/^(?:look at|x) /,'examine ')
     .replace(/\b(?:box lid|lid)$/,'box').replace(/\b(?:steel padlock|lock)$/,'padlock');
   const item=trials.get(input);
+  if(item==='screwdriver'&&!s.carrying(item)){
+    if(s.inPocket(item))return {type:'simple',verb:'case_view',action:'pocketTool'};
+    if(s.inRoom(item))return {type:'simple',verb:'tower_missing',
+      reply:bil("You're not holding a screwdriver.",'你手里没有螺丝刀。')};
+  }
   const action=item&&s.carrying(item)?item:actions.get(input);
   return action?{type:'simple',verb:'case_view',action}:null;
 }
@@ -47,6 +55,14 @@ export function caseDescription(s,action){
   const gem=s.itemAt('ruby')===TOWER_RUBY_BOX;
   return towerHandoffReply(s,bil('The closed box is several feet in length, and secured with a steel padlock.'+(gem?' On it you see a ruby.':''),
     '箱子有好几英尺长，箱盖紧闭，扣着一把钢挂锁。'+(gem?'箱盖上有一颗红宝石。':'')));
+}
+// A timed interruption may be the last line on just one screen size.
+// Restore the inspected object without issuing another command.
+export function resumeCase(input,actions,language){
+  if(!actions.some(a=>a.id?.startsWith('case-')||a.id==='tower-ground-listen'))return;
+  const name=({'examine box':['box','木箱'],'examine padlock':['padlock','挂锁'],
+    'examine ruby':['ruby','红宝石'],'look down':['ground','地面']})[input];
+  if(name)return language==='en'?name[0]:language==='both'?name[1]+' · '+name[0]:name[1];
 }
 export function caseChoices(s,input,heldItem){
   if(s.room!=='base_of_tower'||s.dead)return [];
@@ -70,8 +86,9 @@ export function caseChoices(s,input,heldItem){
       {id:'case-touch',label:'摸摸锁身',command:'touch padlock'},
       {id:'case-listen',label:'凑近听',command:'listen to padlock'},
     ];
-    if((heldItem==='ruby'||heldItem==='bandage')&&s.carrying(heldItem))
-      options.unshift({id:'case-try-item',label:heldItem==='ruby'?'试试红宝石':'试试绷带',command:'put '+heldItem+' in padlock'});
+    const labels={ruby:'试试红宝石',bandage:'试试绷带',screwdriver:'试试螺丝刀'};
+    if(Object.hasOwn(labels,heldItem)&&s.carrying(heldItem))
+      options.unshift({id:'case-try-item',label:labels[heldItem],command:'put '+heldItem+' in padlock'});
     return options;
   }
   return [];
