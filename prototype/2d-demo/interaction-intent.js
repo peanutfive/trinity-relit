@@ -28,7 +28,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(heldItem==='binoculars'&&(object.kind==='tower_case'||object.kind==='tower_ruby'||
       object.id==='base_of_tower:passage:u')&&find('look at '))
     return find('look at ');
-  if(['shack_bulb','shack_chain','shack_tangle','shack_fixture','tower_view'].includes(object.kind))return actions[0]?.command;
+  if(['shack_bulb','shack_chain','shack_tangle','shack_floor','shack_fixture','tower_view'].includes(object.kind))return actions[0]?.command;
   if(object.id==='ranch:item:screwdriver'||(state.room==='base_of_tower'&&object.id==='desert:item:screwdriver'))return find('take ');
   if(object.kind==='tower_lid_tool'||object.kind==='tower_ruby_grasp')return find('take ');
   if(state.room==='base_of_tower'&&object.delivered)return find('take ');

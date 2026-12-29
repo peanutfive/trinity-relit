@@ -6,6 +6,7 @@ import { nearbyDrop } from './ranch-floor-items.js';
 import { isBlocked,isSegmentWalkable } from './world.js';
 import {parcelOffer} from './islet-parcel.js';
 import {doorOffer} from './shack-paper-flight.js';
+import {floorJoint} from './shack-floor.js';
 import {fixtureHotspots} from './shack-fixture-layout.js';
 import {bulbHotspots} from './shack-bulb.js';
 import {ropeHotspots} from './shack-rope.js';
@@ -102,7 +103,7 @@ export function shackRouteHotspots(state,{heldItem}={}) {
     const west=objects.find(o=>o.id==='shack:passage:w');
     if(west)west.navigationHint='走出棚屋 · 会被发现';
   }
-  objects.push(...bulbHotspots(),...ropeHotspots(),...fixtureHotspots());
+  objects.push(...bulbHotspots(),...ropeHotspots(),...fixtureHotspots(),floorJoint());
   const door=layout.eastDoor;
   const offer=parcelOffer(state,heldItem)??doorOffer(state,heldItem);
   const [x,y]=offer?[379,185]:door.at;

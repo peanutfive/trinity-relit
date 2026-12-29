@@ -63,6 +63,8 @@ import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
 import {benchView,benchHit,paperProps} from './workbench-detail.js';
 import {cupboardChoices} from './ranch-cupboard.js';
 import {bookmarkDetail,bookmarkChoices,cardFace,versePages} from './bookmark-story.js';
+import {floorChoices,boardView,boardHit,boardStep,floorReceipt} from './shack-floor.js';
+import {drawBoardView,drawJoint} from './shack-floor-art.js';
 import {bookmarkDetailHit,drawBookmarkDetail} from './bookmark-art.js';
 import {caseChoices,lockDetail,resumeCase} from './tower-case.js';
 import {caseHit,caseLensHit} from './tower-case-view.js';
@@ -724,6 +726,8 @@ function show(text, actions = [],inspection=null) {
   $('#dialogue').classList.toggle('east-threshold',eastDoor);
   pages = paginate(text);
   if(lastCommand==='read poem')pages=versePages(pages,canvas.clientWidth);
+  if(language==='cn'&&lastCommand==='take all'&&engine.state.room==='shack')
+    pages=floorReceipt(pages);
   if(language==='cn' && engine.state.chapter==='ranch'){
     pages=reservoirPages(pages,engine.state.room,lastCommand,preferences.video.effects);
     pages=housePages(pages,engine.state,preferences.video.effects,lastCommand);
@@ -840,6 +844,20 @@ function paintDialog() {
       button.onblur=()=>{button.textContent=action.label;$('#next').textContent=confirmLabel(stayLabel);};
     }
     button.onclick = action.run;
+    if(action.id?.startsWith('leaf-')){
+      button.onfocus=()=>{button.textContent=confirmLabel(action.label);$('#next').textContent='收起';};
+      button.onblur=()=>{
+        button.dataset.item='';button.textContent=action.label;
+        $('#next').textContent=confirmLabel('收起');
+      };
+    }
+    if(action.id==='leaf-gather'){
+      button.onclick=()=>{
+        const single=visibleBoards()?.items.find(o=>o.id===button.dataset.item);
+        if(!single)return action.run();
+        closeDialog();command(single.command);
+      };
+    }
     $('#choices').append(button);
   }
   const stay=last&&(paperAim||dialogSource===descentQuestion||engine.shedQuestion);
@@ -1216,6 +1234,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     }
     // After reaching down, the next press can surface without having to
     // swim away from the other cargo. Movement or Tab releases this focus.
+    if(!moved&&destination.room==='shack'&&before.itemLoc.slip==='paperback'&&
+       destination.inRoom('slip')&&input==='turn page')gardenFocus='desert:item:slip';
     if(!moved && destination.room==='underwater' && input.startsWith('take ') &&
       Object.keys(before.itemLoc).some(id=>before.itemLoc[id]==='underwater' && destination.carrying(id)))
       gardenFocus='underwater:passage:u';
@@ -1389,7 +1409,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         if(photoInside)actions.push({id:'wallet-take-photo',label:'取出照片',run:()=>command('take snapshot')});
       }
       const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        (s,cmd)=>bookmarkChoices(s,cmd,before),benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,eastDoorChoices,fixtureChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
+        (s,cmd)=>bookmarkChoices(s,cmd,before),(s,cmd)=>floorChoices(s,cmd,before),benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,eastDoorChoices,fixtureChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{
           closeDialog();
@@ -2166,6 +2186,12 @@ function inventory(unload=false) {
   if(engine.state.carrying('paperback') && (heldItem==='paperback'||heldItem==='slip'&&engine.state.carrying('slip'))){
     const cover=heldItem==='paperback', open=engine.state.hasFlag('paperback_open');
     const button=document.createElement('button');
+    if(cover&&engine.state.room==='shack'){
+      const turn=document.createElement('button');
+      turn.id='inventory-page-turn';turn.textContent='翻一页';
+      turn.onclick=()=>{closeDialog();command('turn page');};
+      $('#choices').append(turn);
+    }
     button.id=cover?'inventory-book-cover':'inventory-bookmark';
     button.textContent=cover?(open?'合上书':'翻开书'):'夹回书里';
     button.onclick=()=>{closeDialog();command(cover?(open?'close book':'open book'):'put slip in book');};
@@ -2685,6 +2711,7 @@ function render() {
   if(renderRoom==='tower_platform')
     drawTowerWatch(ctx,renderState,towerMoment?.cue,towerMoment?clock-towerMoment.start:0,preferences.video.effects);
   if(renderRoom==='shack'){
+    drawJoint(ctx,shackDoorOpen(renderState)||fixtureInBeam(renderState));
     fixtureShadow(ctx);
     drawTangle(ctx,preferences.video.effects?tangleMotion:null,clock);
     drawBulb(ctx,currentBulb(renderState),propImage(scenes.shack.background.image));
@@ -3128,6 +3155,8 @@ function render() {
     }
   }
   if(renderRoom==='shack'&&pages.length&&!paperAim){
+    drawBoardView(ctx,visibleBoards(),propImage(scenes.shack.background.image),propImage,
+      preferences.video.effects?clock-fixtureStart:Infinity,$('#leaf-gather')?.dataset.item);
     drawFixtureView(ctx,visibleFixture(),renderState,preferences.video.effects?clock-fixtureStart:Infinity,
       propImage(scenes.shack.background.image),fixtureInBeam(renderState));
     drawDoorDetail(ctx,visibleEastDoor(),propImage(scenes.shack.background.image),propImage(SHACK_CLOSED_ART));
@@ -3248,6 +3277,17 @@ function visibleCanvasRows(){
 }
 function fixtureInBeam(s){
   return towerMoment?.cue!=='before'&&Boolean(towerWatch(s)?.lit);
+}
+function visibleBoards(){
+  if(engine.state.room!=='shack'||inventoryOpen||paperAim||ending.active||desertFlare||!pages.length)return;
+  const cover=lastCommand==='take all'&&Boolean($('#leaf-turn'));
+  if(!cover&&lastCommand!=='examine floor'&&lastCommand!=='turn page')return;
+  if(towerMoment&&towerMoment.cue!=='before'&&pageIndex!==pages.length-1)return;
+  return boardView(engine.state,lastCommand,visibleCanvasRows(),cover);
+}
+function pointedBoard(point){
+  if(pageIndex!==pages.length-1)return;
+  return boardHit(visibleBoards(),point);
 }
 function visibleFixture(){
   if(paperAim||engine.state.room!=='shack'||!pages.length||inventoryOpen||ending.active||desertFlare)return;
@@ -3378,7 +3418,7 @@ canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&(viewingCaseLens()||!director.getState().busy);
   const detail=examiningMechanism();
   const grip=detail==='key'?pointedKeyBow(engine.state,p):detail==='cage'&&cageDetailLatch(engine.state,p);
-  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedFixture(p)||pointedMillGlass(p)||pointedBench(p)||pointedCase(p)||pointedBookmark(p)||pointedShelter(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
+  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedBoard(p)||pointedFixture(p)||pointedMillGlass(p)||pointedBench(p)||pointedCase(p)||pointedBookmark(p)||pointedShelter(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
 function walkToRoad(exit,point,running=false){
   const landing=nearestExitPoint(exit,point);
@@ -3411,6 +3451,8 @@ function activateCanvasPoint(event,heldLabel=null){
       else approachPoint(ground,ground);
       return;
     }
+    const board=pointedBoard(point);
+    if(board){closeDialog();command(board);return;}
     const detailButton=pointedFixture(point)||pointedMillGlass(point)||pointedBench(point)||pointedCase(point)||pointedBookmark(point)||pointedShelter(point)||pointedDriver(point)||pointedWallet(point);
     if(detailButton){detailButton.click();return;}
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
@@ -3763,6 +3805,17 @@ window.addEventListener('keydown', event => {
     const accept=paperAim?'#east-throw':engine.shedQuestion?'#shed-continue':'#tower-descend-now';
     if(!event.repeat)$(key==='ArrowLeft'||key==='ArrowUp'?accept:'#next').focus();
     return;
+  }
+  if(pages.length && event.target.id==='leaf-gather' && (key==='ArrowLeft'||key==='ArrowRight')){
+    const choice=boardStep(visibleBoards(),event.target.dataset.item,key==='ArrowRight'?1:-1);
+    if(choice){
+      event.preventDefault();
+      if(!event.repeat){
+        event.target.dataset.item=choice.id;
+        event.target.textContent=confirmLabel(choice.label);
+      }
+      return;
+    }
   }
   if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#travel-pack') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"],#choices [id^="fixture-"],#choices [id^="east-"]'))){
     event.preventDefault();

@@ -63,7 +63,7 @@ import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handl
 import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,restoreTowerExposure,towerWaitMoves,descentDeclined} from './tower-ladder.js';
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
-import {parseDoorThrow,handleDoorThrow,parseParcelPickup,handleParcelPickup} from './shack-throw.js';
+import {parseDoorThrow,handleDoorThrow,parseParcelPickup,handleParcelPickup,parseShackInspection,shackFloorDescription,noteShackDrops} from './shack-throw.js';
 import {freeShackDoor,parseShackDoor,shackDoorOpen} from './shack-door.js';
 import {parseShackFixture,firstSphereLook} from './shack-fixture-story.js';
 import {parseShackRope} from './shack-rope.js';
@@ -134,8 +134,8 @@ class ExplorationParser extends Parser {
     const state=this.currentState();
     if(state?.room==='lancaster_walk' && text==='walk on the grass' && !state.hasFlag('in_pram'))
       return {type:'simple',verb:'walk',noun:'grass'};
-    const thrown=parseDoorThrow(state,text);
-    if(thrown)return thrown;
+    const doorOrInspection=parseDoorThrow(state,text)||parseShackInspection(state,text);
+    if(doorOrInspection)return doorOrInspection;
     const card=parseCardDetail(state,text);
     if(card)return card;
     const keyAction=parseShedKey(state,text);
@@ -582,6 +582,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(command.verb==='shack_floor'){this.print(shackFloorDescription(this.state));return true;}
     if(handleDoorThrow(this.state,this,command))return true;
     if(['parcel_gather','parcel_pickup','parcel_pocket'].includes(command.verb)){
       await handleParcelPickup(this.state,this,command);
@@ -763,6 +764,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleParsed(command) {
+    const shackBefore=this.state.room==='shack'?new Set(this.state.roomItems()):null;
     const assembly=this.state.room==='assembly_room'?new Set(this.state.roomItems()):null;
     const floorBefore=beforeSurfaceAction(this.state);
     const inCloset=this.state.room==='closet'&&command.verb==='drop'?new Set(this.state.roomItems()):null;
@@ -774,6 +776,7 @@ class ExplorationEngine extends GameEngine {
     const handled=command.type==='direction'&&command.running
       ?await this._handleDirection(command.dir,true):await super._handleParsed(command);
     if(handled)noteSurfaceAction(floorBefore,this.state,command);
+    if(handled&&shackBefore)noteShackDrops(this.state,shackBefore);
     if(handled&&assembly&&this.state.room==='assembly_room'){
       for(const id of this.state.roomItems())if(!assembly.has(id))this.state.setCnt('assembly_drop_'+id,this.state.turns+1);
     }

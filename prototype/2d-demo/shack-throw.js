@@ -19,8 +19,49 @@ const parcelNames=new Map(parcels.flatMap(id=>ITEMS[id].aliases.map(name=>[name,
 parcelNames.set('发光木片','splinter');
 parcelNames.set('铁锹','spade');
 const parcelCounter=id=>'islet_throw_'+id;
+const floorCounter=id=>'shack_floor_drop_'+id;
 const missing=reply=>({type:'simple',verb:'tower_missing',reply});
 const notHolding="You're not holding that.\n\n你手里没有那个东西。";
+
+export function parseShackInspection(s,input){
+  if(s?.room!=='shack')return null;
+  if(/^(?:(?:examine|x|look at|search) (?:the )?(?:floor|ground)|(?:查看|观察|察看|搜查|搜索|搜寻)(?:地板|地面))$/.test(input))
+    return {type:'simple',verb:'shack_floor'};
+  if(['look down','低头看','往下看','向下看'].includes(input))
+    return {type:'simple',verb:'tower_view',reply:"Little can be seen from where you're standing.\n\n你站的地方看不清什么。"};
+  if(/^(?:turn (?:the |a )?pages?|(?:search|look inside) (?:the )?(?:book|paperback(?: book)?)|翻(?:一)?页|翻书页|翻找(?:平装)?书|查看(?:平装)?书内)$/.test(input))
+    return {type:'simple',verb:'read',noun:'book'};
+  return null;
+}
+
+export function shackFloorItems(s){
+  if(s.room!=='shack')return [];
+  const ids=Object.keys(s.itemLoc).filter(id=>s.itemLoc[id]==='shack'&&ITEMS[id]&&!ITEMS[id].fixed);
+  const order=id=>s.counters?.[floorCounter(id)]||0;
+  // Older saves record the incoming parcels. The book starts above them
+  // and a card already loose on the floor has fallen out more recently.
+  const originalOrder=id=>id===BOOKMARK_ID?2:id===PAPERBACK_ID?1:0;
+  return ids.sort((a,b)=>order(b)-order(a)||originalOrder(b)-originalOrder(a)||
+    (s.counters?.[parcelCounter(b)]||0)-(s.counters?.[parcelCounter(a)]||0));
+}
+
+export function noteShackDrops(s,previous){
+  if(s.room!=='shack'||!previous)return;
+  for(const id of s.roomItems())if(!previous.has(id))s.setCnt(floorCounter(id),s.turns+1);
+}
+
+export function shackFloorDescription(s){
+  const ids=shackFloorItems(s),en=[],cn=[];
+  for(const id of ids){
+    const name=id===BOOKMARK_ID?'slip of cardboard':id==='paper_bird'&&s.hasFlag('bird_unfolded')?'piece of paper':ITEMS[id].aliases[0];
+    const lit=id==='splinter'||id==='lantern'&&s.hasFlag('lantern_on');
+    en.push((/^[aeiou]/i.test(name)?'an ':'a ')+name+(lit?' (providing light)':''));
+    cn.push(ITEMS[id].cn+(lit?'（发着光）':''));
+  }
+  if(!ids.length)return 'You see nothing unusual on the floor.\n\n地板上没有什么特别的。';
+  const last=en.pop();
+  return 'You see '+(en.length?en.join(', ')+' and ':'')+last+' on the floor.\n\n地板上有'+cn.join('、')+'。';
+}
 
 function parcelNotHeld(s,id){
   if(s.has(id))return null;
@@ -127,8 +168,8 @@ export async function handleParcelPickup(s,e,cmd){
   }
   const bulk=cmd.verb==='parcel_gather';
   const priority=id=>id===PAPERBACK_ID?Infinity:s.cnt(parcelCounter(id));
-  const floor=bulk?s.roomItems().filter(id=>ITEMS[id]&&!ITEMS[id].fixed)
-    .sort((a,b)=>priority(b)-priority(a)):[cmd.itemId];
+  const floor=bulk?(s.room==='shack'?shackFloorItems(s):s.roomItems().filter(id=>ITEMS[id]&&!ITEMS[id].fixed)
+    .sort((a,b)=>priority(b)-priority(a))):[cmd.itemId];
   if(!floor.length){e.print('[To what are you referring?]\n\n[你指的是什么？]');return;}
   for(const id of floor){
     if(!s.inRoom(id))continue;

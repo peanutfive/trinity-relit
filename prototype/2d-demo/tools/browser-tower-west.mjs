@@ -46,6 +46,10 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-floor-search':['t707/r3/final-open','arrival','shack'],
+  '--track-floor-single':['t707/r3/final-open','arrival','shack'],
+  '--track-floor-empty':['t707/r3/final-all','recovered','shack'],
+  '--track-floor-book':['t116-dual-accepted','shack-entry','shack'],
   '--track-outbound-open':['t707/r3/final-all','recovered','shack'],
   '--track-outbound-shut':['t707/r3/final-all','recovered','shack'],
   '--track-outbound-one':['t707/r3/final-all','recovered','shack'],
