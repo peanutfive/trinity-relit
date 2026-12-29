@@ -121,6 +121,7 @@ export const SHACK_ROUTE_LAYOUT = {
     },
     exitAnchors:{u:[119,164],se:[438,275],w:[16,187],nw:[16,131],sw:[100,275],n:[184,126],ne:[344,126],e:[464,184],s:[218,275]},
     exitSpans:{e:[[451,188],[464,184]]},
+    exitPointerPolygons:{sw:[[62,288],[94,261],[131,253],[138,266],[113,288]]},
     exitApproaches:{sw:[-.8,1],se:[1,.6],w:[-1,.27],nw:[-1,-.45],n:[0,-1],ne:[1,-.46],e:[1,-.25]},
     interactionExitDirs:['u'],propOnlyExitDirs:['u'],
     passageVisuals:{u:ladder('上梯',[[104,0],[133,0],[134,162],[104,166]])},

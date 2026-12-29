@@ -126,17 +126,25 @@ function paintGravel(c,rocky){
 const paths=new Map();
 function drawWornPath(c,room){
   const rocky=room==='junction_western_desert';
-  c.save();c.translate(204,195);c.rotate(rocky ? .32 : -.34);
+  const surface=rocky?'rock':'sand';
+  c.save();
   if(typeof OffscreenCanvas==='function'){
-    if(!paths.has(room)){
+    if(!paths.has(surface)){
       const tile=new OffscreenCanvas(480,112),brush=tile.getContext('2d');
       brush.scale(4,4);brush.translate(60,14);paintGravel(brush,rocky);
-      paths.set(room,tile);
+      paths.set(surface,tile);
     }
-    c.drawImage(paths.get(room),-60,-14,120,28);
+    c.drawImage(paths.get(surface),-60,-14,120,28);
   }else paintGravel(c,rocky);
   c.restore();
 }
+
+// Scuffed gravel turns away from the asphalt and passes above the sage.
+// The opposite shoulder picks it up in the next view.
+const shoulders={
+  south_of_tower:[[18,170,-.05,1.48],[94,162,-.14,1.6],[164,158,.07,1.2]],
+  sw_of_tower:[[302,173,-.09,1.25],[368,165,-.06,1.38],[451,164,.02,1.65]],
+};
 
 // Loose scree on the lower fan. Delayed stones follow the same slope but
 // lose height on each bounce. Render-only, including when a page is skipped.
@@ -177,7 +185,13 @@ export function drawLooseScree(c,age){
 }
 
 export function drawHighwayDetails(c,room,target){
-  if(views[room]?.path&&(!target||target==='path'))drawWornPath(c,room);
+  if(!target||target==='path'){
+    const strips=shoulders[room]??(views[room]?.path?[[204,195,room==='junction_western_desert' ? .32 : -.34,1]]:[]);
+    for(const [x,y,angle,width] of strips){
+      c.save();c.translate(x,y);c.rotate(angle);c.scale(width,1);
+      drawWornPath(c,room);c.restore();
+    }
+  }
   if(room==='nw_of_tower'&&(!target||target==='lines'))drawJunctionLines(c);
   if(views[room]?.poles&&(!target||target==='lines'))drawPoles(c,room);
   if(target&&target!=='tower')return;

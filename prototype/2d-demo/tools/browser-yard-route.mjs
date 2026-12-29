@@ -136,7 +136,7 @@ export async function playYardRoute(ctx,route){
 
 export function roadSprint({point,until,page,touch,touchSession,shot,act,tick}){
   return async(dir,approach,target,cost=10)=>{
-    await point(...approach);
+    if(approach)await point(...approach);
     const before=await until(s=>s.routeMarker?.exit?.dir===dir&&!s.navigation.path.length,'找路 '+target);
     const m=before.routeMarker;
     await shot('sign-'+target);

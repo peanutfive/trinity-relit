@@ -103,6 +103,28 @@ export function perchedPose(elapsed,age){
   return {x:153,y:154,pose:'offer',bend:Number.isFinite(elapsed)?Math.max(0,Math.sin((elapsed-.62)*6)):0,facing:'left'};
 }
 
+// The traveller rounds the corner in one beat. Keep the last glimpse of
+// the bird on the sleeper only while they are actually separated.
+export function wallGlimpse(before,s){
+  if(before?.room!=='desert_blockhouse'||s.room!=='tower_southern_desert'||
+    s.turns!==before.turns+1 || !(s.counters?.runner_leaves_dog>s.turns))return null;
+  return before.visual?.hotspots?.find(o=>o.kind==='companion_bird')??null;
+}
+
+export function drawWallGlimpse(c,resolve,plate,bird,drawBird,elapsed){
+  if(!plate?.naturalWidth || !resolve('./assets/shepherd-lying-v1.png')?.naturalWidth)return;
+  c.save();
+  c.fillStyle='#1c231e';c.fillRect(26,99,140,90);
+  c.strokeStyle='#e1c181';c.lineWidth=.8;c.strokeRect(27.5,100.5,137,87);
+  c.beginPath();c.rect(29,102,134,84);c.clip();
+  c.translate(96,144);c.scale(2.5,2.5);c.translate(-147,-151);
+  c.drawImage(plate,0,0,480,288);
+  const t=elapsed??0;
+  drawBlockhouse(c,resolve,-1,t);
+  drawBird(c,{...perchedPose(elapsed===null?Infinity:.62+t,-1),...bird.visualOptions},t,elapsed===null,resolve);
+  c.restore();
+}
+
 const inspections=new Map([
   ['examine dog',[139,151.5,6.5]],['touch dog',[147,151.5,6.5]],
   ['talk to dog',[149,151.5,6.5]],

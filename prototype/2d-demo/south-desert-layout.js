@@ -13,6 +13,9 @@ export const SOUTH_DESERT_LAYOUT={
       [[87,257],[102,250],[113,253],[118,267],[109,273],[83,271]],
       [[218,239],[236,233],[250,240],[248,251],[226,254],[213,249]],
     ],
+    exitPointerPolygons:{se:[[397,226],[439,219],[480,233],[480,288],[407,288],[386,261]]},
+    exitSpans:{se:[[424,269],[462,255]]},
+    exitLabelAnchors:{se:[391,206],s:[267,239]},
     exitAnchors:{n:[229,105],ne:[386,110],e:[458,173],se:[444,268],
       s:[260,273],sw:[135,270],w:[18,180],nw:[44,108]},
     companionTrail:{se:[[388,231],[336,191]]},
@@ -50,13 +53,17 @@ export const SOUTH_DESERT_LAYOUT={
       [[355,240],[373,237],[387,248],[379,262],[352,255]],
     ],
     exitPointerPolygons:{
+      nw:[[25,88],[78,88],[84,108],[41,112]],
+      ne:[[411,76],[455,68],[468,75],[415,96],[401,92]],
       se:[[409,249],[475,221],[480,288],[423,288]],
       sw:[[0,201],[48,189],[51,234],[0,277]],
     },
     exitSpans:{sw:[[18,217],[18,246]]},
     // On retry the traveller stands on the west edge. Keep the road just
     // inside that edge free for a tap back towards the crossing.
-    exitLabelAnchors:{sw:[96,260]},
+    exitLabelAnchors:{sw:[96,260],nw:[83,70],ne:[404,116]},
+    // The north exit is over bare sand beyond the intersection.
+    exitLabelRadii:{n:31},
     // Keep the bird's finger-sized touch area clear of the southeast turn.
     companionApproach:{entrance:'se',offsets:[[-32,-22]]},
     companionExclusion:{left:387,right:462,top:213,bottom:273,rest:[386,207]},
@@ -92,6 +99,11 @@ export const SOUTH_DESERT_LAYOUT={
       [[293,259],[308,252],[319,256],[326,265],[315,271],[294,269]],
       [[409,157],[421,151],[435,150],[445,161],[432,168],[415,167]],
     ],
+    exitPointerPolygons:{
+      ne:[[414,87],[462,69],[480,72],[447,96],[418,104]],
+      sw:[[0,218],[41,208],[50,256],[23,288],[0,288]],
+    },
+    exitLabelAnchors:{ne:[399,128],sw:[91,256]},
     exitAnchors:{ne:[442,87],sw:[22,252],n:[225,100],nw:[54,108],w:[18,161],
       e:[461,173],se:[447,267],s:[237,275]},
     exitApproaches:{ne:[1,-.46],sw:[-1,.42],n:[0,-1],nw:[-.75,-1],w:[-1,0]},
@@ -108,8 +120,9 @@ export const SOUTH_DESERT_LAYOUT={
       }},
     },
     lookouts:{
-      road:{approach:[191,183],points:[[173,190],[180,185],[194,183],[201,184],[193,189],[181,193]]},
-      lines:{approach:[260,162],faceAt:[278,129],points:[[272,119],[284,119],[284,139],[272,139]]},
+      road:{approach:[191,183],approachSpan:[[168,196],[342,138]],closeReach:15,
+        points:[[156,201],[169,189],[195,182],[211,184],[207,195],[188,203],[167,208]]},
+      lines:{approach:[276,142],faceAt:[278,129],points:[[272,119],[284,119],[284,139],[272,139]]},
       tower:{approach:[391,113],points:[[427,61],[432,61],[433,74],[426,74]]},
       mountains:{approach:[303,139],points:[[338,68],[361,66],[378,67],[399,65],[418,67],[419,73],[342,74]]},
     },

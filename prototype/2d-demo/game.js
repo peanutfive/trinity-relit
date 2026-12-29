@@ -197,7 +197,7 @@ import {shelterView} from './shed-optics.js';
 import {placeShedKey} from './shed-key-motion.js';
 import {steelKey,onKeyRoute} from './shed-key.js';
 import {drawShelterGlass,drawKeyContact,lensPage,shelterBirdPose,shelterPlate} from './shed-optics-art.js';
-import {drawBlockhouse,drawBlockhouseInspection,perchedPose,crossingBeam,drawCrossingBeam} from './blockhouse-art.js';
+import {drawBlockhouse,drawBlockhouseInspection,perchedPose,crossingBeam,drawCrossingBeam,wallGlimpse,drawWallGlimpse} from './blockhouse-art.js';
 import {BLOCKHOUSE} from './blockhouse-story.js';
 import { drawScene, drawActor, drawOcclusion, artStatus, ensureSceneArt, requestedSceneArt, currentPlate, propImage } from './art.js';
 import { ITEMS } from './exploration-items.js';
@@ -2171,16 +2171,19 @@ function visibleRouteMarker() {
   if (reviewRoutes || !canMovePlayer() || darkArbor() || darkTunnel(engine.state)) return null;
   const routes = exits();
   let route = null, exit = null, bestDistance = Infinity;
+  const committed=walkExit && isRanchTrail(engine.state.room,routes.find(e=>e.dir===walkExit));
   const returnDir=engine.state.room==='shallow_crater'?craterReturnMarker(scenes.shallow_crater,player):null;
   for (const candidate of routes) {
-    if (candidate.interactionOnly) continue;
+    if (candidate.interactionOnly || (committed && candidate.dir!==walkExit)) continue;
     const distance = candidate.dir===returnDir?0:exitDistance(candidate,player);
-    if (distance >= 55 || distance >= bestDistance) continue;
+    const range=scenes[engine.state.room].exitLabelRadii?.[candidate.dir]??55;
+    if (distance >= range || distance >= bestDistance) continue;
     exit = candidate;
     route = {...candidate,...nearestExitPoint(candidate,player)};
     bestDistance = distance;
   }
   for (const boundary of sceneBoundaries(engine.state.room, engine.state, engine.rooms)) {
+    if(committed)break;
     const distance = Math.hypot(boundary.x - player.x, boundary.y - player.y);
     if (distance >= 49 || distance >= bestDistance) continue;
     route = boundary;
@@ -2199,13 +2202,13 @@ function visibleRouteMarker() {
   const runningSign=keys.has('Shift') && isRanchTrail(engine.state.room,exit) && runnableExit(exit);
   const follow=!heldItem && !exitLock && !matchMedia('(pointer: coarse)').matches &&
     (runningSign || (followsRoad(exit) && !nearby()));
-  const sand=sandTrail(engine.state.room,exit);
-  const time=sand?sandForecast(engine.state,exit,runningSign||runToExit,touchRun,runnableExit(exit)):
+  const forecast=engine.state.chapter==='desert' && isRanchTrail(engine.state.room,exit);
+  const time=forecast?sandForecast(engine.state,exit,runningSign||runToExit,touchRun,runnableExit(exit)):
     trailTime(engine.state,exit,touchRun || keys.has('Shift') || runToExit);
-  const extra=sand && time?' · '+time:touchRun?(time==='赶路也来不及'?' · '+time:' · 长按赶路'):
+  const extra=forecast && time?' · '+time:touchRun?(time==='赶路也来不及'?' · '+time:' · 长按赶路'):
     time && (runningSign || followsRoad(exit))?' · '+time:'';
   const prefix=follow ? keyLabel(preferences.bindings.interact)+' · ' : '';
-  const uncertain=sand && exit.possibleTargets?.length && canvas.clientWidth<640;
+  const uncertain=forecast && exit.possibleTargets?.length && canvas.clientWidth<640;
   const caption=uncertain ? exit.label.split(' · ')[0] :
     exit?.paintedDir ? exit.label.replace(/^[东西南北]+ · /,'') : exit?.label;
   const text = engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? prefix+`${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${caption}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${extra}` : '前方场景制作中';
@@ -2244,7 +2247,6 @@ function visibleRouteMarker() {
   const approaches = approachBoxes(activeSceneLayout(engine.state.room,engine.state), routes, dir);
   // Keep the forecast readable on a narrow canvas. Measure, draw and hit-test
   // the same rectangle. A crowded exit can step down to its original size.
-  const forecast=engine.state.chapter==='desert' && isRanchTrail(engine.state.room,exit);
   const desired=forecast?Math.ceil(13*LOGICAL_SIZE.width/Math.max(1,canvas.clientWidth)):8;
   const minEdge=6;
   ctx.save();
@@ -2730,6 +2732,12 @@ function render() {
         !renderState.hasFlag('shelter_key_delivered')&&!renderState.itemAt('key_padlock'));
     }else drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,$('.stage').classList.contains('watching-companion'),shedTurn,alertAge);
   }
+  if(!crossing && !inventoryOpen && pages.length && !ending.open && pageIndex===0 &&
+    (lastCommand==='nw'||lastCommand==='run nw')){
+    const bird=wallGlimpse(previousScene,renderState);
+    if(bird)drawWallGlimpse(ctx,propImage,propImage(scenes[BLOCKHOUSE].background.image),
+      bird,drawRoadrunner,preferences.video.effects?clock:null);
+  }
   if(!crossing && !inventoryOpen && pages.length && !ending.open && previousScene?.room===ROADSIDE_SHED){
     const turn=passingShedTurn(previousScene,renderState,pages,pageIndex);
     if(turn!==null){
@@ -2924,7 +2932,11 @@ function activateCanvasPoint(event,heldLabel=null){
   const propOnlyDirs=[...(layout.propOnlyExitDirs||[]), ...ranchDoors(layout).map(door=>door.dir)];
   const hurry=event.shiftKey || heldLabel==='nw';
   const takingTrack=target?.id==='southern_dirt_road:road' && target.actions[0]?.command==='nw' && !heldItem;
-  const requestedExit = labelExit || (!target && (pointedOpenPassage(point) || exits().find(exit =>
+  // The northern way out touches the skyline. Shift or a long press
+  // selects the run. A plain tap still examines the mountains.
+  const passage=pointedOpenPassage(point);
+  const northRun=(event.shiftKey || heldLabel==='n') && engine.state.room===BLOCKHOUSE && !heldItem && passage?.dir==='n';
+  const requestedExit = labelExit || (northRun && passage) || (!target && (passage || exits().find(exit =>
     !propOnlyDirs.includes(exit.dir) && exitDistance(exit,point) < 13)));
   if(requestedExit&&!engine.state.hasFlag('in_pram')){
     const running=event.shiftKey || heldLabel===requestedExit.dir;
@@ -2950,10 +2962,13 @@ function activateCanvasPoint(event,heldLabel=null){
 // can land directly on a turn-consuming target before touchstart sees the pair.
 function touchRunTarget(point){
   const label=pointedExitLabel(point);
-  if(label || engine.state.room!=='southern_dirt_road' || heldItem)return label;
-  const target=pointedObject(point,7);
+  if(label || engine.state.chapter!=='desert' || heldItem)return label;
+  const target=pointedObject(point,Math.min(10,12*480/canvas.clientWidth));
   if(target?.id==='southern_dirt_road:road' && target.actions[0]?.command==='nw')
     return exits().find(exit=>exit.dir==='nw');
+  const road=pointedOpenPassage(point);
+  if((!target || (engine.state.room===BLOCKHOUSE && road?.dir==='n')) &&
+     isRanchTrail(engine.state.room,road))return road;
 }
 canvas.addEventListener('pointerdown',event=>{
   if(event.pointerType==='touch'){

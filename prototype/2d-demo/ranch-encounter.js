@@ -1,6 +1,7 @@
 import {roadrunnerView} from './roadrunner-story.js';
-import {shepherdPresent} from './desert-clock.js';
+import {DESERT_ENDING,shepherdPresent,watchTravelBudget} from './desert-clock.js';
 import {BLOCKHOUSE,DOG_ENDING} from './blockhouse-story.js';
+import {southernDesertOrigin,SOUTHERN_DESERT} from './south-desert-story.js';
 
 // The safest retry is outside the room, before the bird or the snake reacts.
 // Both the live engine and an exported save can be checked without running an event.
@@ -21,10 +22,23 @@ export function canRewindEncounter(origin,s){
   if(!origin || !atEncounterEntrance(origin) || s.chapter!==origin.chapter ||
      origin.turns>=s.turns || origin.counters.desert_clock_arrival_turn!==s.counters.desert_clock_arrival_turn)return false;
   if(s.chapter==='desert'){
-    if(s.room!==BLOCKHOUSE || !shepherdPresent(s) || !has(s,'runner_perched_on_shepherd') ||
-       !roadrunnerView(s).visible || (s.dead && !has(s,DOG_ENDING)))return false;
-    // Re-entering can trigger an ending before posting the last travel beat.
+    if(!has(s,'runner_perched_on_shepherd'))return false;
     const spent=s.turns-origin.turns;
+    const bird=roadrunnerView(s);
+    // Stay on the original crossroads save while rounding the wall. A
+    // direct trip from the crossroads also reaches this sand, but has a
+    // different return route and must never acquire the dog's retry.
+    const viaWall=southernDesertOrigin(s)===BLOCKHOUSE;
+    if(s.room===SOUTHERN_DESERT){
+      const waiting=bird.birdRoom===BLOCKHOUSE && s.counters.runner_leaves_dog>s.turns;
+      if(!viaWall || spent<11 || !bird.joined)return false;
+      if(s.dead)return has(s,DESERT_ENDING);
+      return bird.visible || waiting;
+    }
+    if(s.room!==BLOCKHOUSE || !shepherdPresent(s) || !bird.visible || (s.dead && !has(s,DOG_ENDING)))return false;
+    // Re-entry can end before the final travel beat. Even the shortest
+    // circuit costs 10 to the wall, one around it, then 19 on the return.
+    if(s.dead && viaWall && has(s,'runner_returned_to_shepherd') && spent>=30)return true;
     return spent===10 || spent===20 || (s.dead && (spent===9 || spent===19));
   }
   // A bite remains fatal even if the snake later takes its prey or the
@@ -34,8 +48,12 @@ export function canRewindEncounter(origin,s){
 }
 
 export function encounterClue(s){
-  if(s.room===BLOCKHOUSE && shepherdPresent(s) && roadrunnerView(s).visible)
-    return '墙根下的呼吸声变了。走鹃还在啄，哪怕只多看一眼，狗也可能醒来。沿灯光往东北走，能回十字路口。';
+  if(s.room===BLOCKHOUSE && shepherdPresent(s) && roadrunnerView(s).visible){
+    const budget=watchTravelBudget(s);
+    const time=budget===null?'':budget===0?'已经来不及了。':
+      '贴墙只要15秒，正北赶路要两分半。'+(budget<21?'绕过去就来不及折返了。':'');
+    return '墙根下的呼吸声变了。走鹃还在啄，哪怕只多看一眼，狗也可能醒来。沿灯光往东北走能回十字路口，贴着左边的墙角往西北可以绕开它。'+time;
+  }
   if(s.chapter!=='ranch')return;
   if(bitten(s))return '脚踝已经肿了起来。刚才那阵响声，是它扑过来前最后的警告。';
   if(!inside(s))return;

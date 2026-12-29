@@ -1,4 +1,5 @@
 import {hallwayViews} from './hallway-observation.js';
+import {closestOnSegment} from './world.js';
 import {southeastHandle} from './southeast-gate.js';
 import {hasSubmergedCargo} from './reservoir-salvage.js';
 import {cargoAtWater} from './reservoir-cargo.js';
@@ -352,6 +353,11 @@ export function positionWaterTarget(object,player) {
   if (object.actorRelative) return {...object,x:player.x,y:player.y,
     pointerShape:{...object.pointerShape,x:player.x,y:player.y-5}};
   if (object.shoreline) return {...object,x:Math.max(object.shoreline[0],Math.min(object.shoreline[1],player.x))};
-  if (object.approachSpan) return {...object,x:Math.max(object.approachSpan[0],Math.min(object.approachSpan[1],player.x))};
+  if (object.approachSpan){
+    const [a,b]=object.approachSpan;
+    // Oblique road shoulders, unlike the level concrete lip, also change depth.
+    return Array.isArray(a)?{...object,...closestOnSegment(player,a,b)}:
+      {...object,x:Math.max(a,Math.min(b,player.x))};
+  }
   return object;
 }

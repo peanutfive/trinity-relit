@@ -27,9 +27,16 @@ export const BLOCKHOUSE_LAYOUT={
     // on both new arrivals and saves from before the poles were drawn.
     companionExclusion:{left:318,right:378,top:117,bottom:166,rest:[338,179]},
     companionApproach:{entrance:'ne',offsets:[[-26,42]]},
-    exitPointerPolygons:{ne:[[357,127],[420,104],[437,115],[379,144]]},
+    exitPointerPolygons:{
+      n:[[232,102],[282,102],[282,130],[232,130]],
+      nw:[[0,108],[40,109],[39,144],[0,155]],
+      ne:[[357,127],[420,104],[437,115],[379,144]],
+    },
     exitAnchors:{n:[260,123],ne:[399,123],e:[460,194],se:[395,264],
       s:[240,268],sw:[29,263],w:[18,192],nw:[18,127]},
+    // At the wall corner the western road used to win by a
+    // single pixel. Leave the southern arrival outside both trigger radii.
+    exitSpans:{nw:[[18,127],[18,133]]},
     exitApproaches:{n:[0,-1],ne:[1,-.46],e:[1,0],se:[.9,1],sw:[-1,.4],nw:[-.36,-1],w:[-1,0],s:[0,1]},
     exitLabelAnchors:{n:[260,76],ne:[403,82],nw:[74,69]},
     exitLabels:{sw:'西南 · 公路',nw:'西北 · 绕过碉堡'},

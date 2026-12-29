@@ -38,6 +38,57 @@ export async function playTrack(ctx,route){
     assert.match(await page.locator('#hint').innerText(),/沿土路走/);
     await shot('track');
   };
+  const crossing='tower_desert_crossroads',south='tower_southern_desert',wall='desert_blockhouse';
+  if(['--track-beacon','--track-cut','--track-loop','--track-frame'].includes(route)){
+    const {playBypass}=await import('./browser-tower-bypass.mjs');
+    return playBypass({...ctx,sign,sprint,follow},route);
+  }
+  if(route==='--track-spur'){
+    await act('examine dirt road',[154,122],crossing);
+    await sprint('nw',[92,101],south);
+    await sign('se',/十字路口.*15秒/);
+    await help(/东南.*十字路口.*15秒/,'short');
+    const arrival=await mark('short-road');
+    await act('examine dirt road',[332,183],south);
+    await act('examine tower',[424,64],south);
+    await act('se',[456,247],crossing);
+    await mark('home');
+    await load(arrival);
+    await point(421,174);
+    await sign('e',/十字路口.*赶路也来不及/);
+    await shot('long-road');
+    return;
+  }
+  if(route==='--track-wall'){
+    await act('run n',follow(244,109),south,{cost:10});
+    assert.equal((await state()).roadrunner.visible,true);
+    await sign('s',/碉堡外.*赶路也来不及/);
+    await help(/两条路都得绕远/,'over-sand');
+    await mark('north');
+    await load();
+    await help(/西北.*15秒.*两分半/,'corner');
+    await point(36,161);
+    await sign('nw',/15秒.*来不及折返/);
+    await shot('wall-turn');
+    await act('nw',[21,136],south);
+    await sign('se',/碉堡外.*赶路也来不及/);
+    await help(/走鹃.*没跟上来.*绕远/,'missing');
+    const away=await mark('separated');
+    for(const [i,[what,point]] of [['dirt road',[332,183]],['tower',[424,65]],['mountains',[325,68]]].entries()){
+      await act('examine '+what,point,south);
+      assert.equal((await state()).roadrunner.visible,i===2);
+    }
+    await mark('reunited');
+    await load(away,{birdVisible:false});
+    await point(456,247);
+    await until(s=>s.lastCommand==='se','东南长路');
+    await ctx.drain();
+    const end=await until(s=>s.mode==='ending','绕远超时');
+    assert.equal(end.lastCommand,'se');assert.equal(end.desertClock.seconds,19785);
+    assert.equal(await page.locator('#ending-portal').textContent(),'回到十字路口');
+    await shot('too-late');
+    return;
+  }
   if(route==='--track-crossing'){
     const bend='tower_crossroads_highway',cross='tower_desert_crossroads',wall='desert_blockhouse';
     await sprint('n',[212,147],fork);
