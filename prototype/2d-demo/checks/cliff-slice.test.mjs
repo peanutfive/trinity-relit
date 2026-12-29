@@ -4,7 +4,7 @@ import {createPrologueSession} from '../engine-adapter.js';
 import {SCENES,sceneExits,sceneBoundaries} from '../scene-manifest.js';
 import {getHotspots} from '../interaction-catalog.js';
 import {resolveInteraction} from '../interaction-intent.js';
-import {isBlocked,isSegmentWalkable,findPath,approachingExit} from '../world.js';
+import {isBlocked,isSegmentWalkable,findPath,approachingExit,pointInPolygon} from '../world.js';
 import {roomArrival} from '../arrivals.js';
 import {createCliffPassage,sampleCliffPassage} from '../cliff-motion.js';
 import {createNarrativeDirector} from '../narrative.js';
@@ -29,7 +29,7 @@ test('四房由真实序章进入，经洞穴/坑底支线返回闭环，不改�
 });
 test('独立画面中心线可走，岩壁/坑壁与无路的背面不可穿；楼梯NE不借中心U',()=>{
  const lines={
- bottom_of_stairs:[[[237,210],[237,100],[237,25]],[[237,181],[335,160],[380,140],[409,118],[441,86],[451,62],[447,36],[448,16]],[[237,181],[130,176],[16,175]],[[237,181],[335,196],[403,221],[464,237]],[[38,16],[47,39],[48,70],[47,89],[67,115],[89,132],[118,147],[170,163],[237,181]]],
+ bottom_of_stairs:[[[237,210],[237,100],[237,25]],[[237,181],[335,160],[380,140],[409,118],[441,86],[451,62],[447,36],[448,16]],[[237,181],[130,176],[16,175]],[[237,181],[281,199],[322,219],[351,237],[393,261],[418,275]],[[38,16],[47,39],[48,70],[47,89],[67,115],[89,132],[118,147],[170,163],[237,181]]],
  under_cliff:[[[16,157],[124,171],[241,186],[365,170],[464,152]],[[24,273],[101,228],[241,186],[353,227],[455,272]],[[235,275],[230,241],[241,186],[248,147],[237,105]]],
  ice_cavern:[[[46,132],[64,145],[95,168],[134,187],[240,205],[370,210]]],
  craters_edge:[[[16,116],[85,119],[120,157],[170,187],[223,219],[247,275]],[[16,226],[72,202],[125,168],[140,109],[94,57],[49,16]],[[176,189],[224,212],[285,205],[310,175],[330,143],[340,129]]],
@@ -42,6 +42,30 @@ test('独立画面中心线可走，岩壁/坑壁与无路的背面不可穿；�
   const a=path[i-1],b=path[i],steps=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.25);
   for(let j=0;j<=steps;j++)assert.ok(!isBlocked(SCENES.bottom_of_stairs,a[0]+(b[0]-a[0])*j/steps,a[1]+(b[1]-a[1])*j/steps),'左路点击石阶须连续通行，不得漏过亚像素转角裂缝');
  }
+});
+test('东南路随画面离开，回河路落在安全段，旧存档不再留在灌木里',async()=>{
+ const e=await garden(),scene=SCENES.bottom_of_stairs;
+ const exits=sceneExits('bottom_of_stairs',e.state,e.rooms);
+ const arrival=roomArrival(scene,{fromRoom:'the_river',direction:'nw',exits});
+ assert.equal(arrival.entrance,'se');
+ assert.ok(Math.hypot(arrival.x-356,arrival.y-240)<5);
+ for(const [fromRoom,direction] of [['the_river','nw'],['forest_clearing','ne']]){
+   const foot=roomArrival(scene,{fromRoom,direction,exits});
+   const exit=exits.find(x=>x.target===fromRoom);
+   assert.ok(foot.matched&&isSegmentWalkable(scene,foot,exit));
+   assert.ok(Math.hypot(exit.x-foot.x,exit.y-foot.y)>92*.5+exit.radius);
+ }
+ for(const [x,y] of [[335,196],[403,221],[446,220],[280,235],[117,208]]){
+   assert.ok(isBlocked(scene,x,y));
+   assert.ok(!pointInPolygon(x,y,scene.exitPointerPolygons.se));
+ }
+ for(const [x,y] of [[384,253],[418,275],[430,281]])assert.ok(pointInPolygon(x,y,scene.exitPointerPolygons.se));
+ const packet=makeVisualSave(e,{room:e.state.room,x:396,y:217,face:'left'});
+ assert.ok(Math.hypot(packet.visual.x-364,packet.visual.y-245)<2);
+ for(const exit of exits)assert.ok(Math.hypot(exit.x-packet.visual.x,exit.y-packet.visual.y)>exit.radius+8);
+ const restored=await restoreVisualSave(createPrologueSession(),packet);
+ assert.deepEqual(restored.save.visual,packet.visual);
+ assert.equal(restored.save.engine.state.turns,e.state.turns);
 });
 test('出入口方向与原章一致，来源入口内侧出现且向内走不立刻返程',async()=>{
  const e=await garden();

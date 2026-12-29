@@ -198,6 +198,7 @@ import { screenBearing, isBlocked, findPath, nearestWalkable, approachingExit, l
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
 import { approachBoxes, placeRouteMarker, narrowMarkerLines } from './route-marker.js';
 import {bankEntry,bankRetryLabel,canRewindBank,waterLoss} from './reservoir-return.js';
+import {stairForkSlope} from './cliff-route-layout.js';
 import {highwaySlope} from './south-highway-layout.js';
 import {shortOnRoadTime,northBend,flatObstacle,canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime,exposedRoad,needsSprint} from './ranch-exploration.js';
 import {createFlatTracks} from './flat-tracks.js';
@@ -2306,6 +2307,8 @@ function update(dt) {
   }
   if(!dx && dy && engine.state.room==='tower_south_highway')dx=highwaySlope(player,dy);
   const alongRoad=dx&&!dy;
+  const stairFork=engine.state.room==='bottom_of_stairs'&&dx;
+  if(stairFork)dy=stairForkSlope(player.x,player.y,dx,dy);
   if(dx||dy||walkPath.length){
     gardenFocus=null;
     if(responseUntil)clearResponse();
@@ -2343,7 +2346,7 @@ function update(dt) {
     const step = stride / Math.hypot(dx, dy);
     const nx = reachCorner ? walkPath[0][0] : player.x + dx * step;
     const ny = reachCorner ? walkPath[0][1] : player.y + dy * step;
-    if((walkPath.length||(alongRoad&&dy)||engine.state.room==='tower_platform')&&!solid(nx,ny)){player.x=nx;player.y=ny;}
+    if((walkPath.length||((alongRoad||stairFork)&&dy)||engine.state.room==='tower_platform')&&!solid(nx,ny)){player.x=nx;player.y=ny;}
     else {
       if (!solid(nx, player.y)) player.x = nx;
       if (!solid(player.x, ny)) player.y = ny;

@@ -41,7 +41,7 @@ const routes={
  south_bog:[['chasms_brink',[[302,116],[363,70],[400,30]],['d','w']]],
  north_bog:[['chasms_brink',[[360,140],[440,125]],['d']],['promontory',[[235,82],[231,39]],['w']]],
  trellises:[['the_river',[[360,146],[440,146]],['d']]],
- bottom_of_stairs:[['the_river',[[335,196],[403,221],[440,233]],['d']]],
+ bottom_of_stairs:[['the_river',[[281,199],[322,219],[351,237]],['d']]],
 };
 try{
  await page.goto(process.env.DEMO_URL||'http://127.0.0.1:8080/2d-demo/?reviewRoutes=1');await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).art==='loaded');await page.click('#start');await drain();

@@ -18,15 +18,54 @@ export function craterSlopeAlias(room,target,direction){
   return (room==='craters_edge' && target==='crater' && direction!=='d')
     || (room==='crater' && target==='craters_edge' && direction!=='u');
 }
+// The two lower paths leave the plaza at a shallower angle than a
+// diagonal key pair. Use the very same centre lines for walking and steering.
+const riverPath=[[237,181],[281,199],[322,219],[351,237],[393,261],[441,288]];
+const clearingPath=[[237,181],[183,206],[129,230],[30,288]];
+function branchAt(path,x){
+  for(let i=1;i<path.length;i++){
+    const [a,b]=path[i-1],[c,d]=path[i];
+    if(x>=Math.min(a,c)&&x<=Math.max(a,c)){
+      const slope=(d-b)/(c-a);
+      return {y:b+(x-a)*slope,slope};
+    }
+  }
+}
+export function stairForkSlope(x,y,dx,dy){
+  if(!dx)return dy;
+  const side=Math.sign(x-237), distance=Math.abs(x-237);
+  const branch=branchAt(side<0?clearingPath:riverPath,x);
+  if(!branch||Math.abs(branch.y-y)>18)return dy;
+  // Keep the E/W road, the straight path south and deliberate turns free.
+  // Assist only after heading down a fork, or while retracing one.
+  const outward=dx===side;
+  if(dy ? (outward?dy<0:dy>0) : (y<195||distance<28))return dy;
+  return Math.max(-1,Math.min(1,dx*branch.slope+(branch.y-y)*.085));
+}
+// Pre-retrace saves can be halfway along the former SE path, now bushes.
+// Preserve progress along that path, clear of the exit sensor.
+export function recoverStairFork({room,x,y}){
+  if(room!=='bottom_of_stairs'||!Number.isFinite(x)||!Number.isFinite(y)||x<282||x>468)return;
+  const former=branchAt([[237,181],[335,196],[403,221],[480,241]],x);
+  if(Math.abs(y-former.y)>16)return;
+  const foot=Math.min(388,237+(x-237)*.8);
+  return [foot,branchAt(riverPath,foot).y];
+}
 export const CLIFF_ROUTE_LAYOUT={
   bottom_of_stairs:{chapter:'wabe',objectId:575,image:'./assets/bottom-of-stairs-v2.png',spawn:[237,217],
+    // An immediate turn back must have room for a full half-second stride
+    // (46 units) before entering either 17-unit sensor on a diagonal trail.
+    sourceArrivals:{
+      the_river:{x:356,y:240,face:'left',entrance:'se'},
+      forest_clearing:{x:110,y:241,face:'right',entrance:'sw'},
+    },
     walkablePolygons:[strip([[0,175],[130,176],[237,181],[350,180],[480,177]],34),
       strip([[237,0],[237,91],[237,181],[232,236],[231,288]],32),
       // The painted stair flight widens toward its base. Its apron is a broad
       // continuous surface, not the thin seam between two route strips.
       [[225,0],[249,0],[250,57],[257,106],[268,151],[275,178],[262,195],[219,195],[203,175],[208,142],[219,84]],
-      [[207,166],[277,166],[280,193],[260,212],[210,205],[196,189]],
-      strip([[30,288],[129,230],[237,181],[335,196],[403,221],[480,241]],30),
+      [[207,166],[277,166],[280,193],[263,211],[248,218],[212,217],[196,189]],
+      strip(clearingPath,30),strip(riverPath,30),
       strip([[33,0],[47,39],[48,70],[47,89],[67,115],[89,132],[118,147],[170,163],[237,181]],28),
       strip([[237,181],[335,160],[380,140],[409,118],[441,86],[451,62],[447,36],[448,0]],28)],
     blockedPolygons:[],obstacles:[],
@@ -35,10 +74,10 @@ export const CLIFF_ROUTE_LAYOUT={
       nw:[[17,0],[51,0],[67,60],[30,60]],ne:[[432,0],[466,0],[470,62],[435,62]],
       u:[[218,0],[256,0],[260,89],[213,89]],s:[[211,248],[252,248],[252,288],[211,288]],
       w:[[0,158],[42,158],[42,192],[0,192]],e:[[438,161],[480,161],[480,194],[438,194]],
-      sw:[[6,288],[72,245],[95,262],[56,288]],se:[[432,214],[480,225],[480,259],[430,242]],
+      sw:[[6,288],[72,245],[95,262],[56,288]],se:[[365,259],[383,239],[467,288],[414,288]],
     },
-    exitAnchors:{ne:[448,16],e:[464,178],se:[464,237],s:[231,275],sw:[51,275],w:[16,175],nw:[38,16],u:[237,25]},
-    exitApproaches:{ne:[0,-1],e:[1,0],se:[1,.3],s:[0,1],sw:[-1,.6],w:[-1,0],nw:[0,-1],u:[0,-1]},showUnmadeExits:true},
+    exitAnchors:{ne:[448,16],e:[464,178],se:[418,275],s:[231,275],sw:[51,275],w:[16,175],nw:[38,16],u:[237,25]},
+    exitApproaches:{ne:[0,-1],e:[1,0],se:[1,.58],s:[0,1],sw:[-1,.6],w:[-1,0],nw:[0,-1],u:[0,-1]},showUnmadeExits:true},
   under_cliff:{chapter:'wabe',objectId:400,sourceArrivals:{ice_cavern:{x:238,y:128,face:'down',entrance:'in'}},image:'./assets/under-cliff-v2.webp',spawn:[241,187],
     walkablePolygons:[strip([[0,153],[124,171],[241,186],[365,170],[480,148]],34),
       strip([[0,288],[101,228],[241,186],[353,227],[480,288]],33),

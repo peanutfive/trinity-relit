@@ -228,7 +228,7 @@ async function alignAClosedStart() {
     tap: (point, command) => tap(command, 'vertex', point),
   }, 7);
   await tap('d','bottom_of_stairs',[200,222],{entrance:'u'});
-  await road('se','the_river','nw',[[335,196],[403,221],[440,233]],['d']);
+  await road('se','the_river','nw',[[281,199],[322,219],[351,237]],['d']);
   for (let i = 0; i < 10 && !(await state()).ferry.docked; i++) {
     await run('wait','the_river', () => page.keyboard.press('r'), { label: 'R', ferryWait: true });
   }

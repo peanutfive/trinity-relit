@@ -66,6 +66,10 @@ const tracks={
   '--track-clock-key':['t593/r3/final-key','northbound','tower_south_highway'],
   '--track-clock-inspect':['t593/r3/final-inspect','northbound','tower_south_highway'],
   '--track-glass-slope':['t523/r5/final-glass','back-w','base_of_tower'],
+  '--track-stair-immediate':['t434/ferry','river','the_river'],
+  '--track-stair-east':['t434/ferry','river','the_river'],
+  '--track-stair-west':['t434/ferry','river','the_river'],
+  '--track-stair-dial':['t434/ferry','river','the_river'],
   '--track-paper-book':['t116-dual-accepted','shack-entry','shack'],
   '--track-paper-open':['t116-dual-accepted','shack-entry','shack'],
   '--track-paper-slip':['t434/verified-tower','shack','shack'],
@@ -206,7 +210,7 @@ async function play(touch){
   const original=JSON.parse(await readFile(source)).engine.state;
   assert.equal(original.room,track?trackSource[2]:yard?(early?'nw_ranch':'spare_room'):north?'assembly_room':house?(lens?'under_windmill':'front_yard'):trail?'shallow_crater':startsAtSouthernFork?'tower_far_south_highway':startsInTowerSouth?'south_of_tower':parkedJeep?outer:outerRoad||southwestDesert?road:base);
   assert.equal(original.itemLoc.watch,'worn');if(!trail&&!house)assert.equal(original.itemLoc.ruby,'inventory');
-  if(track==='--track-leaf-cross'||track==='--track-shack-cross')assert.equal(original.counters.desert_clock_arrival_turn,undefined);
+  if(track==='--track-leaf-cross'||track==='--track-shack-cross'||track?.startsWith('--track-stair-'))assert.equal(original.counters.desert_clock_arrival_turn,undefined);
   else assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
   const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});
@@ -279,7 +283,9 @@ async function play(touch){
     await progress();await page.locator('#save-file').setInputFiles(file);
     await until(s=>s.mode!=='paused'&&s.room===saved.room&&s.turns===saved.turns,'读取已走过的存档');await drain();
     const s=await state();
-    assert.equal(s.score,saved.score);assert.equal(s.roadrunner.visible,birdVisible??(saved.room!==cabin));
+    assert.equal(s.score,saved.score);
+    if(track?.startsWith('--track-stair-'))assert.equal(s.roadrunner,null);
+    else assert.equal(s.roadrunner.visible,birdVisible??(saved.room!==cabin));
     if(saved.counters.desert_clock_arrival_turn==null)assert.equal(s.desertClock,null);
     else assert.equal(s.desertClock.seconds,4*3600+58*60+45+(saved.turns-saved.counters.desert_clock_arrival_turn)*15);
   }

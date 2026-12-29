@@ -276,7 +276,7 @@ async function alignAndCrossAgain() {
   assert.equal((await state()).dialShadow.symbol,7);
   await shot('locked-seventh-shadow');
   await touchAction([200,222],'d');
-  await walkRoad([[335,196],[403,221]],['d','s'],'the_river','nw');
+  await walkRoad([[281,199],[322,219],[351,237]],['d','s'],'the_river','nw');
   for (let wait = 0; wait < 7 && !(await state()).ferry.docked; wait++) {
     const before = await state();
     await page.keyboard.press('r');
