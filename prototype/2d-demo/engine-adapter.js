@@ -710,7 +710,7 @@ class ExplorationEngine extends GameEngine {
       const skinkWait=skinkWaitMoves(this.state);
       const quietWait=waitingAtTrap || skinkWait!==null || atModernScaffoldLanding(this.state) || darkTunnel(this.state);
       let moves=projected ?? (quietWait?4:lamp);
-      if(projected!==null && this.state.hasFlag('lantern_on') && this.state.room!=='waterfall')moves=Math.min(moves,lamp);
+      if(projected!==null && this.state.hasFlag('lantern_on') && !['waterfall','islet'].includes(this.state.room))moves=Math.min(moves,lamp);
       if(!this.currentRoom().onWait && roadrunnerWait(this.state))moves++;
       const ice=icicleWaitMoves(this.state);
       if(ice!==null){
@@ -728,7 +728,7 @@ class ExplorationEngine extends GameEngine {
       this.state.turns+=desertWaitMoves(this.state,this._shadowTurnStart,duration)-1;
       const birdReply=birdWaitReply(this.state,this.state.turns-this._shadowTurnStart);
       if(birdReply){this.print(birdReply);return true;}
-      if(['shack','tower_platform','tower_landing'].includes(this.state.room)){
+      if(['shack','tower_platform','tower_landing'].includes(this.state.room)||(this.state.room==='islet'&&projected!==null)){
         this.print('Time passes.\n\n时间流逝。');
         return true;
       }
@@ -871,6 +871,11 @@ class ExplorationEngine extends GameEngine {
     reportTowerWatch(this.state,this,this._shadowTurnStart);
     if (this.state.chapter==='wabe') initializeShadow(this.state);
     const islandWasOpen=this._birdDoorOpenAtStart || birdAtOpenDoor(this.state);
+    // On arrival the bird can already see an open doorway before this move
+    // advances the shadow. When today's first opening happens on the move,
+    // the ordinary end-of-turn bird event follows the opening instead.
+    const birdOnArrival=this._turnStartRoom==='sand_bar'&&birdAtOpenDoor(this.state);
+    if(birdOnArrival)advanceRoadrunner(this.state,this,true);
     const before=vertexShadowView(this.state), moves=Math.max(1,this.state.turns-this._shadowTurnStart);
     advanceShadow(this.state,moves);
     fadeMesaDoor(this.state,this,before,moves);
@@ -885,7 +890,7 @@ class ExplorationEngine extends GameEngine {
     advanceSkinkCapture(this.state,this);
     advanceHiveBee(this.state,this);
     advanceFlytrap(this.state,this);
-    advanceRoadrunner(this.state,this,islandWasOpen);
+    if(!birdOnArrival)advanceRoadrunner(this.state,this,islandWasOpen);
     trackTowerBird(this.state,this._turnStartRoom,this._shadowTurnStart);
     if(finishBlockhouse(this.state,this,this._turnStartRoom,this._shadowTurnStart))return;
     if(atWall&&finishDesertClock(this.state,this,this._shadowTurnStart,this._turnStartRoom))return;

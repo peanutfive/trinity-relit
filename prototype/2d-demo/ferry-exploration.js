@@ -39,7 +39,13 @@ export function ferryClue(s,observed,returnAvailable=false){
   }
   if(s.room==='sand_bar')return '船夫不肯载人回头。朝南看，沙地在雾里渐渐变宽。';
   if(isletDoorView(s).open)return '长影尽头，巨菌的柄上露出一个窄窄的门洞。';
+  if(isletDoorView(s).near){
+    const {leverUp,phase}=vertexShadowView(s);
+    if(!leverUp)return '影尖停在沙地上，离菌柄还差一截。';
+    return phase<5?'影尖正沿着沙地向菌柄靠近。':'影尖已经越过菌柄，正向南移去。';
+  }
+  if(vertexShadowView(s).leverUp)return '雾里的长影还在移动。站在岛上，能看见它的尽头吗？';
   if(returnAvailable && observed.has('islet:gate'))
     return '这里没有影尖。探索进度里可以回到登船前，再到楼梯顶端看看。';
-  return vertexShadowView(s).leverUp?'长影正在挪动。它会扫过菌柄吗？':'看看菌柄，再想想登船前的影尖落在哪里。';
+  return '看看菌柄，再想想登船前的影尖落在哪里。';
 }

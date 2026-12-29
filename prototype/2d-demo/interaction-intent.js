@@ -155,7 +155,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='water_edge')return find('enter water');
   if(object.kind==='pacific_gate')return seen?find('in'):find('examine ');
   if(object.kind==='tundra_gate')return seen?find('in'):find('look');
-  if (object.kind === 'islet_gate') return seen ? find('enter door') : find('examine ') || find('look');
+  if (object.kind === 'islet_gate') return (seen||object.revealed) ? find('enter door') : find('examine ') || find('look');
   if (object.kind === 'islet_ferry' || object.kind === 'islet_oarsman') {
     const offering = heldItem && actions.find(action => action.itemId === heldItem && action.command.startsWith('give '));
     if (offering) return offering.command;

@@ -114,7 +114,8 @@ import {renderCompletionSprite,completionArtStatus,completionBoyMotion} from './
 import {renderPacificSprite,pacificArtStatus,pacificControlState} from './pacific-art.js';
 import {animateBookmark,resetBookmarkMotion,renderIsletSprite,renderFerryAboard,isletArtStatus} from './islet-art.js';
 import {ferryView} from './ferry-state.js';
-import {isletDoorView,vertexShadowView} from './islet-shadow.js';
+import {gateMotion,gateFrame} from './islet-gate.js';
+import {isletDoorView,vertexShadowView,projectedDoorSector} from './islet-shadow.js';
 import {shackDoorOpen,eastDoorChoices} from './shack-door.js';
 import {SHACK_CLOSED_ART} from './shack-route-art.js';
 import {isletParcelDoor} from './shack-throw.js';
@@ -125,7 +126,7 @@ import {slamAt,slamFrame,doorDetail,doorHit,drawDoorDetail} from './shack-door-a
 import {shoreReunion,stepShoreRunner} from './shore-runner.js';
 import { keyRoad,roadrunnerView,wallBirdArea } from './roadrunner-story.js';
 import { clearBirdSightline, recordCompanionArrival, rememberCompanionDrops, settleAfterExchange, TOWER_BOX } from './roadrunner-layout.js';
-import { drawExchangeItem, drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox, drawCaseDetail } from './roadrunner-art.js';
+import { sampleRoadrunnerBeat, drawExchangeItem, drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox, drawCaseDetail } from './roadrunner-art.js';
 import {riverEndingResult,riverEndingLead} from './river-ending-story.js';
 import {createRiverEndingView} from './river-ending-view.js';
 import {drawRiverEnding,warmRiverEndingArt} from './river-ending-art.js';
@@ -391,7 +392,7 @@ function viewingCaseLens(){
 }
 let lampMotion=null;
 let tangleMotion=null,eastDoorMotion=null;
-let paperAim=null,paperCast=null;
+let paperAim=null,paperCast=null,islandMotion=null;
 function currentPaper(){
   const cast=preferences.video.effects?paperCast:null;
   if(isParcel((paperAim||cast)?.id))return parcelFrame(paperAim,cast,player,clock);
@@ -512,7 +513,7 @@ function reset() {
   engine = createPrologueSession({ ui });
   director = createNarrativeDirector();
   resetWabeArt();
-  resetBookmarkMotion();paperAim=null;paperCast=null;
+  resetBookmarkMotion();paperAim=null;paperCast=null;islandMotion=null;
   lampMotion=null;tangleMotion=null;eastDoorMotion=null;
   eastGateSwing=null;
   gardenFlight=null;
@@ -606,7 +607,9 @@ function updateHud() {
   for(const id of ['menu-time','menu-wait']){
     const button=document.getElementById(id);
     const shoreWait=id==='menu-wait' && started && paused && engine.state.room==='the_river' && !aboard();
-    button.hidden=!(watchMenu || shoreWait);
+    const onIsland=id==='menu-wait'&&started&&paused&&engine.state.room==='islet'&&
+      projectedDoorSector('islet',engine.state)!==undefined;
+    button.hidden=!(watchMenu || shoreWait || onIsland);
     button.disabled=busy || !!pages.length || frame.busy;
   }
   $('#return-to-garden').hidden = !(started && gardenDeparture && engine.state.room!=='lancaster_walk');
@@ -622,6 +625,7 @@ function updateHud() {
   const near = started && !cryptInspection.open && !reading && !hintOpen && !paused && !frame.busy ? nearby() : null;
   $('#skip-event').textContent=frame.busy&&gardenBeat(frame)&&!matchMedia('(pointer: coarse)').matches?'跳过演出 · '+keyLabel(preferences.bindings.interact):'跳过演出';
   $('#skip-event').hidden = !frame.busy || paused || Boolean(headlights);
+  $('#skip-event').classList.toggle('clear-canopy',frame.busy&&engine.state.room==='islet');
   $('#skip-event').classList.toggle('crossing-wall',frame.busy && lastCommand==='jump over wall');
   const decision=started&&!reading&&!hintOpen&&!paused&&!frame.busy?keyboardInteraction(engine.state,near,{heldItem,observed:observedObjects}):null;
   const darkTouch=decision?.command==='u' && engine.state.room==='underwater'
@@ -940,7 +944,7 @@ function selectMark(selection){
 function closeDialog() {
   // Dismissing a throw skips its remaining frames. The first frame with
   // input enabled must already show the same floor item that F can reach.
-  paperAim=null;paperCast=null;
+  paperAim=null;paperCast=null;islandMotion=null;
   if(caseLens)director.closeLens();
   caseLens=null;
   dialView=null;
@@ -1365,6 +1369,14 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     eastGateSwing=preferences.video.effects?southeastGateSwing(before,after,clock):null;
     paperCast=preferences.video.effects
       ?castPaper(before,after,input,sill,clock)??parcelFlight(before,after,input,sill,clock):null;
+    islandMotion=preferences.video.effects?gateMotion(before,after,clock,paperCast):null;
+    if(companion?.kind==='door'&&islandMotion){
+      // On the last open beat a newly arrived traveller sees the bird
+      // go inside first. On an opening throw the parcel lands first.
+      if(before.room==='sand_bar'&&isletDoorView(before).open)
+        islandMotion.delay=sampleRoadrunnerBeat('door',0,companion).duration;
+      else companion.delay=islandMotion.delay;
+    }
     if(paperCast)resetBookmarkMotion();
     else if(preferences.video.effects)animateBookmark(before,after,clock);
     if(preferences.video.effects) animateVertexMount(before,after,clock);
@@ -1634,7 +1646,7 @@ async function restoreProgress(input) {
     $('#title-save-message').textContent = '';
     started = true; director = createNarrativeDirector(engine.state); portrait = null; resetWabeArt();
     japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
-    resetBookmarkMotion();paperAim=null;paperCast=null;
+    resetBookmarkMotion();paperAim=null;paperCast=null;islandMotion=null;
     lampMotion=null;tangleMotion=null;eastDoorMotion=null;
     eastGateSwing=null;
     gardenFlight=null;
@@ -2669,7 +2681,8 @@ function render() {
   if(shot)frameGarden(ctx,shot);
   warmWindmillArt(renderRoom);
   const slam=renderRoom==='shack'&&!crossing?currentSlam():null;
-  drawScene(ctx,renderRoom,clock,preferences.video.effects,renderState,slam);
+  const gate=renderRoom==='islet'?gateFrame(renderState,preferences.video.effects&&!crossing?islandMotion:null,clock):null;
+  drawScene(ctx,renderRoom,clock,preferences.video.effects,renderState,slam,gate);
   if(renderRoom==='barrow')drawBarrowFloor(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='ossuary')drawOssuaryMouth(ctx);
   if(renderRoom==='broad_walk')drawPondRoad(ctx,propImage(scenes[renderRoom].background.image));
@@ -2970,7 +2983,7 @@ function render() {
     actor.draw();
     // Both baked occluders in the southeast yard depict the fully open
     // iron leaf. For every other angle, reuse the moving bars as foreground.
-    if(gateFraction===0 || renderRoom!=='se_yard')drawOcclusion(ctx,renderRoom,actor.y,renderState);
+    if(gateFraction===0 || renderRoom!=='se_yard')drawOcclusion(ctx,renderRoom,actor.y,renderState,gate);
     if(gateFraction>0 && renderRoom==='se_yard' && actor.y<205)
       drawSoutheastGate(ctx,renderRoom,gateFraction,propImage,true);
   });
@@ -3929,6 +3942,7 @@ $('#surface-water').onclick=()=>{
   if(engine.state.room==='underwater' && !reservoirBottomLit(engine.state))interact();
 };
 $('#skip-event').onclick = () => {
+  if(engine.state.room==='islet'){islandMotion=null;paperCast=null;}
   director.skip();
   if(climbArrivalText)update(0);
   updateHud();render();
@@ -4013,6 +4027,7 @@ window.render_game_to_text = () => JSON.stringify({
   closet:['closet','assembly_room'].includes(engine.state.room)?closetView(engine.state):null,
   roadrunner:['desert','ranch','islet'].includes(engine.state.chapter)?roadrunnerView(engine.state):null,
   isletDoor:engine.state.room==='islet'?isletDoorView(engine.state):null,
+  islandLight:gateFrame(engine.state,preferences.video.effects?islandMotion:null,clock),
   dialShadow:engine.state.room==='vertex'?vertexShadowView(engine.state):null,
   shackPaper:currentPaper()&&{...currentPaper(),aimed:Boolean(paperAim)},
   shackDoor:engine.state.room==='shack'?{open:shackDoorOpen(engine.state),closing:currentSlam()?.closed??null}:null,

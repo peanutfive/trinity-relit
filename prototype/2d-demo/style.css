@@ -134,6 +134,13 @@ main,main:fullscreen{width:100%;height:100%;height:100dvh;margin:0;padding:0;max
     overscroll-behavior:contain;
   }
 }
+/* The bird, its beak and the first wing stroke occupy the upper right. */
+.stage #skip-event.clear-canopy { right:50%; transform:translateX(50%); }
+@media (max-aspect-ratio: 3/4) and (min-height: 480px) {
+  .stage #skip-event.clear-canopy {
+    top:auto; bottom:calc(100% + 8px); right:10px; transform:none; min-height:40px;
+  }
+}
 /* A full bag can be taller than the letterbox below the scene. Let it
    extend upward instead of hiding the last action under the lower edge. */
 @media (max-aspect-ratio: 3/4) and (min-height: 480px) {

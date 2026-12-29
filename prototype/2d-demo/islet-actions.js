@@ -1,4 +1,5 @@
-import { isletDoorView } from './islet-shadow.js';
+import {isletDoorView,projectedDoorSector,vertexShadowView} from './islet-shadow.js';
+import {shadowSpot} from './islet-gate.js';
 import {mountainOpticsCommand,usesTrailGround,roadside} from './mountain-optics.js';
 import {shelterLensCommand} from './shed-optics.js';
 import { groundItems, carriedItemActions } from './loose-items.js';
@@ -142,16 +143,18 @@ export function getIsletHotspots(state,options={}) {
       pointerOnly:true,baked:true,actions:[action('观察毒菌','examine toadstool')],
     });
     const door = onIslet && isletDoorView(state);
-    if (door && !door.legacy && (door.near || door.aligned)) objects.push({
-      id:'islet:shadow',kind:'islet_shadow',label:'影尖',x:326,y:166,radius:19,baked:true,
-      pointerShape:{kind:'polygon',priority:3,points:door.aligned
-        ? [[333,153],[362,146],[366,149],[340,157]]
-        : [[312,163],[336,155],[340,158],[319,167]]},
-      actions:[action('查看影尖','examine shadow')],
-    });
+    const moving=onIslet&&projectedDoorSector('islet',state)!==undefined&&vertexShadowView(state).leverUp;
+    const tip=onIslet&&shadowSpot(state);
+    if(tip){
+      if(moving&&!door.open)tip.alternate={...tip,id:'islet:watch',kind:'tower_view',
+        label:'守候',physicalHint:'守候',actions:[action('守候','wait')]};
+      objects.push(tip);
+    }
     if (onIslet || ferryView(state).fixedBerth) objects.push({
       id: `${room}:gate`, kind: 'islet_gate', label: '毒菌白门', ...points.gate, radius: 35,
       baked: true, navigationHint: door && !door.open ? '试着推门' : '穿过白门',
+      ...(moving&&door.open?{revealed:true,alternate:{...points.gate,id:'islet:inspect',kind:'tower_view',
+        label:'看白门',physicalHint:'看白门',radius:35,baked:true,actions:[action('看白门','examine door')]}}:{}),
       eventId: onIslet ? 'enter_door_to_desert' : 'enter_door_to_desert_sb',
       ...(onIslet ? { itemId: 'toadstool_islet' } : {}),
       actions: [action('观察', onIslet ? (door.legacy?'examine toadstool':'examine door') : 'look'), action('进入', 'enter door')],

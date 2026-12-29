@@ -9,7 +9,7 @@ const gone='The white door you saw here before is gone now.\n\n你先前在这�
 const closed='The white door is closed.\n\n白门关着。';
 
 function direction(state,room,leaving=false) {
-  if(room==='moor')return ['southward','向南'];
+  if(room==='moor'||room==='islet')return ['southward','向南'];
   if(room==='wabe_mesa')return state.flipped?['westward','向西']:['eastward','向东'];
   if(room==='herb_garden')return state.flipped?['southwestward','向西南']:['southeastward','向东南'];
   if(room==='waterfall' && !leaving)return ['northward','向北'];
@@ -73,7 +73,7 @@ export function withWaterfallDoor(room) {
 
 export function freeProjectedAction(state,command) {
   const room=state.room;
-  if(projectedDoorSector(room)===undefined)return null;
+  if(projectedDoorSector(room,state)===undefined)return null;
   if(room==='moor' && state.hasFlag('moor_door_spent') && (command?.dir==='in' || names.includes(command?.noun)))return gone;
   if(command?.verb==='examine' && shadows.includes(command.noun) && vertexShadowView(state).sector!==projectedDoorSector(room))return missing;
   if(room!=='waterfall')return null;
@@ -89,7 +89,7 @@ export function freeProjectedAction(state,command) {
 export function projectedWaitMoves(state) {
   const room=state.room;
   if(room==='scaffold' && !state.hasFlag('mesa_scaffold_crossed'))return null;
-  if(projectedDoorSector(room)===undefined && !['underground_3','platform','scaffold'].includes(room))return null;
+  if(projectedDoorSector(room,state)===undefined && !['underground_3','platform','scaffold'].includes(room))return null;
   const {sector,phase,leverUp}=vertexShadowView(state);
   if(!leverUp)return 4;
   if(room==='underground_3' && !state.hasFlag('underground_projected_entry'))return null;
@@ -103,7 +103,7 @@ export function projectedWaitMoves(state) {
       if(tick===4*13+7 && !state.hasFlag('ossuary_door_spent') && !state.hasFlag('ossuary_door_closed_away'))return n;
     } else {
       const local=projectedDoorSector(room)*13;
-      if([0,5,6,7,11,13].includes(tick-local))return n;
+      if([0,5,6,7,11,13].includes((tick-local+169)%169))return n;
     }
   }
   return 4;
@@ -111,25 +111,27 @@ export function projectedWaitMoves(state) {
 
 export function reportProjectedMotion(state,eng,before,moves) {
   const room=state.room;
-  if(!before.leverUp || projectedDoorSector(room)===undefined)return;
+  if(!before.leverUp || projectedDoorSector(room,state)===undefined)return;
   if(room==='herb_garden' && state.hasFlag('tundra_legacy_ground'))return;
   if(room==='moor' && legacyJapanPassage(state))return;
   const local=projectedDoorSector(room)*13, view=projectedDoorView(state,room);
   for(let n=1;n<=moves;n++) {
     const tick=(before.sector*13+before.phase+n)%169;
-    if(tick<local || tick>local+13)continue;
-    if(tick===local)eng.print('The edge of a shadow inches into view.\n\n一道影子的边缘缓缓移入视野。');
-    else if(tick===local+5) {
+    const phase=(tick-local+169)%169;
+    if(phase===0)eng.print('The edge of a shadow inches into view.\n\n一道影子的边缘缓缓移入视野。');
+    else if(phase===5) {
       eng.print('The tip of the shadow touches the toadstool.\n\n影尖触到了毒菌。');
       if(!view.gone)eng.print('With a faint creak, the white door in the toadstool swings open.\n\n伴着轻微的吱呀声，菌柄上的白门打开了。');
-    } else if(tick===local+6) {
-      eng.print(view.gone?'The shadow creeps across the toadstool.\n\n影子缓缓掠过毒菌。':"The shadow creeps across the toadstool's open door.\n\n影子徐徐掠过菌柄上敞开的白门。");
-    } else if(tick===local+7) {
-      eng.print(view.gone?'The shadow inches away from the toadstool.\n\n影子慢慢从毒菌上移开。':'The shadow inches away from the toadstool, and the door in the stem swings shut with a faint creak.\n\n影子慢慢移开，菌柄上的门在轻微的吱呀声中合拢。');
-    } else if(tick===local+11) {
+    } else if(phase===6) {
+      const motion=room==='islet'?'inches':'creeps';
+      eng.print(view.gone?'The shadow creeps across the toadstool.\n\n影子缓缓掠过毒菌。':"The shadow "+motion+" across the toadstool's open door.\n\n影子徐徐掠过菌柄上敞开的白门。");
+    } else if(phase===7) {
+      const motion=room==='islet'?'creeps':'inches';
+      eng.print(view.gone?'The shadow inches away from the toadstool.\n\n影子慢慢从毒菌上移开。':'The shadow '+motion+' away from the toadstool, and the door in the stem swings shut with a faint creak.\n\n影子慢慢移开，菌柄上的门在轻微的吱呀声中合拢。');
+    } else if(phase===11) {
       const [dir,cnDir]=direction(state,room);
       eng.print("The shadow creeps "+dir+". It's almost out of sight.\n\n影子缓缓"+cnDir+"移去，就快看不见了。");
-    } else if(tick===local+13) {
+    } else if(phase===13) {
       const [dir,cnDir]=direction(state,room,true);
       eng.print('The edge of the shadow disappears '+dir+'.\n\n影子的边缘消失在'+cnDir.slice(1)+'方。');
     }

@@ -76,7 +76,12 @@ test('岛上连续观察运动的影尖，白门只在影尖掠过门洞的两�
   ];
   for(const phrase of steps) {
     assert.equal(isletDoorView(s).open,phrase==='across the open door');
+    const start=s.turns;
     assert.ok((await g.input('examine shadow')).includes(phrase),phrase);
+    if(phrase==="can't see any"){
+      assert.equal(s.turns,start);
+      await g.input('look');
+    }else assert.equal(s.turns,start+1);
     assert.equal(s.room,'islet');
   }
 });

@@ -46,6 +46,14 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-shadow-late':['t68-cemetery-river','river-played','the_river'],
+  '--track-shadow-still':['t725/land','moving','islet'],
+  '--track-shadow-skip':['t725/land','moving','islet'],
+  '--track-shadow-bank':['t68-cemetery-river','river-played','the_river'],
+  '--track-shadow-early':['t725/land','moving','islet'],
+  '--track-shadow-first':['t725/land','moving','islet'],
+  '--track-shadow-last':['t725/land','moving','islet'],
+  '--track-shadow-watch':['t725/land','moving','islet'],
   '--track-floor-search':['t707/r3/final-open','arrival','shack'],
   '--track-floor-single':['t707/r3/final-open','arrival','shack'],
   '--track-floor-empty':['t707/r3/final-all','recovered','shack'],
@@ -210,7 +218,7 @@ async function play(touch){
   const trail=process.argv.includes('--crater-to-mill') || process.argv.includes('--mill-light') || process.argv.includes('--mill-retry');
   const yard=house?.startsWith('--yard-'),early=house==='--yard-shed';
   const trackSource=tracks[track];
-  const source=track?join(process.env.PLAYED_TRACK_DIR || join(evidence,trackSource[0]),(track.startsWith('--track-parcel-')?'':device+'-')+trackSource[1]+'.json'):yard ? join(process.env.PLAYED_HOUSE_DIR || (early?join(evidence,'t439','verified-road'):join(evidence,'t443','verified-north')),
+  const source=track?join(process.env.PLAYED_TRACK_DIR || join(evidence,trackSource[0]),(track.startsWith('--track-parcel-')||trackSource?.[2]==='the_river'?'':device+'-')+trackSource[1]+'.json'):yard ? join(process.env.PLAYED_HOUSE_DIR || (early?join(evidence,'t439','verified-road'):join(evidence,'t443','verified-north')),
     device+(early?'-ranch-entry.json':'-map.json')) : north ? join(process.env.PLAYED_HOUSE_DIR || join(evidence,'t443','verified-closet'),device+'-tool.json') : house ? join(process.env.PLAYED_HOUSE_DIR || join(evidence,'t439',lens?'verified-lit':'verified-dark'),
     device+(lens?'-recovered.json':'-yard.json')) : trail ? process.argv.includes('--mill-light') ? join(evidence,'t274-crossing','crater-played.json')
     : join(process.env.PLAYED_CRATER_DIR || join(evidence,'t434/verified-tower'),device+'-crater.json')
@@ -221,8 +229,13 @@ async function play(touch){
     :process.env.PLAYED_TOWER || join(evidence,'t117-source/tower-box-ruby-collected.json');
   const original=JSON.parse(await readFile(source)).engine.state;
   assert.equal(original.room,track?trackSource[2]:yard?(early?'nw_ranch':'spare_room'):north?'assembly_room':house?(lens?'under_windmill':'front_yard'):trail?'shallow_crater':startsAtSouthernFork?'tower_far_south_highway':startsInTowerSouth?'south_of_tower':parkedJeep?outer:outerRoad||southwestDesert?road:base);
-  assert.equal(original.itemLoc.watch,'worn');if(!trail&&!house)assert.equal(original.itemLoc.ruby,'inventory');
-  if(track==='--track-leaf-cross'||track==='--track-shack-cross'||track?.startsWith('--track-stair-')||track?.startsWith('--track-parcel-'))assert.equal(original.counters.desert_clock_arrival_turn,undefined);
+  assert.equal(original.itemLoc.watch,'worn');
+  const movingShadow=track?.startsWith('--track-shadow-');
+  if(movingShadow){
+    assert.equal(original.itemLoc.gnomon,'vertex_socket');
+    assert.ok(original.flags.includes('vertex_gnomon_scored')&&!original.flags.includes('vertex_legacy_controls'));
+  }else if(!trail&&!house)assert.equal(original.itemLoc.ruby,'inventory');
+  if(movingShadow||track==='--track-leaf-cross'||track==='--track-shack-cross'||track?.startsWith('--track-stair-')||track?.startsWith('--track-parcel-'))assert.equal(original.counters.desert_clock_arrival_turn,undefined);
   else assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
   const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});
@@ -296,7 +309,7 @@ async function play(touch){
     await until(s=>s.mode!=='paused'&&s.room===saved.room&&s.turns===saved.turns,'读取已走过的存档');await drain();
     const s=await state();
     assert.equal(s.score,saved.score);
-    if(track?.startsWith('--track-stair-'))assert.equal(s.roadrunner,null);
+    if(track?.startsWith('--track-stair-')||trackSource?.[2]==='the_river')assert.equal(s.roadrunner,null);
     else assert.equal(s.roadrunner.visible,birdVisible??(saved.room!==cabin));
     if(saved.counters.desert_clock_arrival_turn==null)assert.equal(s.desertClock,null);
     else assert.equal(s.desertClock.seconds,4*3600+58*60+45+(saved.turns-saved.counters.desert_clock_arrival_turn)*15);

@@ -48,7 +48,7 @@ export function sampleRoadrunnerBeat(kind, elapsed, options={}) {
   if (!points.length) return terminal;
   const start=points[0], gem=point(options.dropAt), drops=kind==='drop';
   const atDoor=kind==='door', initialFacing=options.facing || (drops && usable(gem) ? facing(start,gem,'right') : 'right');
-  const lead=drops ? 1.03 : atDoor ? .26 : .07;
+  const lead=drops ? 1.03 : atDoor ? .76+(options.delay||0) : .07;
   const length=points.reduce((sum,p,i)=>sum+(i ? distance(points[i-1],p) : 0),0);
   const travel=length/(atDoor ? 105 : options.catchUp ? 112 : 77);
   const duration=lead+travel+(atDoor ? .13 : .12);
@@ -69,10 +69,17 @@ export function sampleRoadrunnerBeat(kind, elapsed, options={}) {
     }
     return result;
   }
+  if(atDoor&&t<lead){
+    const nod=Math.sin(Math.PI*clamp((t-lead+.5)/.4));
+    result.bird={...start,facing:'right',carrying:options.carrying??true,pose:'offer',bend:nod};
+    return result;
+  }
   const moving=length>0 && t>lead && t<lead+travel;
   const firstHop=drops && moving && position.segment===1;
-  const descending=atDoor && moving;
-  result.bird={...position,carrying:atDoor,pose:moving ? 'run' : 'idle',stride:position.travelled};
+  // Land on the sand, then run the last two strides through the jamb.
+  const descending=atDoor && moving && position.segment<=points.length-3;
+  result.bird={...position,carrying:atDoor&&(options.carrying??true),pose:moving ? 'run' : 'idle',stride:position.travelled};
+  if(atDoor&&position.segment===points.length-1)result.bird.scale=1-.46*smooth(position.t);
   if(options.beakItem)result.bird.beakItem=options.beakItem;
   if (firstHop || descending) {
     result.bird.pose=descending ? 'flutter' : 'hop';
@@ -89,7 +96,10 @@ export function sampleRoadrunnerBeat(kind, elapsed, options={}) {
       result.bird.lift=5.4*(span/.36)**2*4*phase*(1-phase);
     }
   }
-  if (atDoor && t>=lead+travel) result.bird.opacity=1-smooth(clamp((t-lead-travel)/.13));
+  if(atDoor&&t>=lead+travel){
+    result.bird.pose='run';
+    result.bird.opacity=1-smooth(clamp((t-lead-travel)/.13));
+  }
   return result;
 }
 

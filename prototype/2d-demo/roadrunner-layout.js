@@ -205,7 +205,8 @@ export function clearBirdSightline(state,scene,player,objects){
 export function recordCompanionArrival(before,state,scene,player,entrance,objects){
   const old=roadrunnerView(before),now=roadrunnerView(state);
   if(!old.alreadyCrossed && now.alreadyCrossed)
-    return {kind:'door',room:'islet',path:[islandPerch,[396,61],[405,88],[395,113],[375,139],[362,151]]};
+    return {kind:'door',room:'islet',carrying:old.rubyInBeak,
+      path:[islandPerch,[395,51],[411,69],[413,96],[402,130],[389,157],[375,156],[363,150]]};
   const reunited=state.room==='desert_blockhouse'&&!old.visible&&old.birdRoom===state.room;
   if(!now.joined || !now.visible || (old.joined&&old.birdRoom===now.birdRoom&&!reunited))return null;
   if(scene.birdPerch&&shepherdPresent(state))return null;

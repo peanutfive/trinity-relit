@@ -3,7 +3,8 @@ import {drawProjectedShadow} from './projected-shadow-art.js';
 import { SCENES, BACKGROUND_ATLAS, activeSceneLayout } from './scene-manifest.js';
 import { paintCharacter } from './character.js';
 import { ranchDoorOpen, ranchDoors } from './ranch-actions.js';
-import { doorwayLayer, SHACK_CLOSED_ART } from './shack-route-art.js';
+import {drawIslandGate} from './islet-gate.js';
+import { doorwayLayer, ISLET_OPEN_ART, SHACK_CLOSED_ART } from './shack-route-art.js';
 import {drawSlam} from './shack-door-art.js';
 import { ROADRUNNER_ART } from './roadrunner-art.js';
 import { roadrunnerView } from './roadrunner-story.js';
@@ -68,7 +69,8 @@ function shadeSceneEdges(c) {
   c.fillStyle=gradient;
   c.fillRect(0,0,480,288);
 }
-function drawDoorwayLayer(c, room, state) {
+function drawDoorwayLayer(c, room, state, gate) {
+  if(room==='islet'&&gate)return drawIslandGate(c,gate,propImage(ISLET_OPEN_ART));
   const src = doorwayLayer(room, state);
   const image = src && backgrounds.get(src);
   if (image?.complete && image.naturalWidth) c.drawImage(image, 0, 0, 480, 288);
@@ -94,7 +96,7 @@ function drawPlate(c,atlas,background){
   const [x,y,w,h]=background.frame??[0,background.panelIndex/background.panels,1,1/background.panels];
   c.drawImage(atlas,x*atlas.naturalWidth,y*atlas.naturalHeight,w*atlas.naturalWidth,h*atlas.naturalHeight,0,0,480,288);
 }
-export function drawScene(c,room,time,effects=true,state={},eastDoor=null){
+export function drawScene(c,room,time,effects=true,state={},eastDoor=null,gate=null){
   c.imageSmoothingEnabled=true;
   const background=SCENES[room]?.background;const atlas=backgrounds.get(backgroundSource(background,state));
   if(!atlas)ensureSceneArt(room,state).catch(()=>{});
@@ -102,7 +104,7 @@ export function drawScene(c,room,time,effects=true,state={},eastDoor=null){
   else{box(c,0,0,480,288,'#52664a');box(c,216,0,48,288,'#c6b38b');if(room!=='broad_walk')box(c,room==='flower_walk'?0:240,143,240,40,'#c6b38b');}
   if(room==='orbit_space' && atlas?.naturalWidth && flagActive(state,'orbit_free_arrival') && (state.counters?.orbit_drift_age || 0)<2)concealSatellite(c,atlas);
   if(room==='shack'&&eastDoor)drawSlam(c,eastDoor,propImage(SHACK_CLOSED_ART));
-  else drawDoorwayLayer(c,room,state);
+  else drawDoorwayLayer(c,room,state,gate);
   const jeepDoor=SCENES[room]?.jeepDoor;
   if(jeepDoor && outerJeepDoorOpen(state)){
     const openDoor=propImage(jeepDoor.image);
@@ -168,7 +170,7 @@ function clipOutline(c,points) {
   c.clip();
 }
 // Repaint only traced foreground silhouettes over actors standing behind them.
-export function drawOcclusion(c,room,footY,state){
+export function drawOcclusion(c,room,footY,state,gate=null){
   const scene=activeSceneLayout(room,state),background=scene?.background,atlas=backgrounds.get(backgroundSource(background,state));
   if(!atlas?.complete||!atlas.naturalWidth)return;
   for(const cover of currentPlate(background,state)?.occluders ?? scene.occluders ?? []){
@@ -177,7 +179,7 @@ export function drawOcclusion(c,room,footY,state){
     if(cover.material==='iron-bars'){const mask=ironMask(cover,atlas,background);c.globalAlpha*=.72;c.drawImage(mask.canvas,mask.x,mask.y,mask.w,mask.h);}
     else{
       drawPlate(c,atlas,background);
-      drawDoorwayLayer(c,room,state);
+      drawDoorwayLayer(c,room,state,gate);
     }
     c.restore();
   }

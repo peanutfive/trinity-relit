@@ -71,15 +71,19 @@ const projectedSites = {
   waterfall:{sector:2,spent:'waterfall_door_spent'},
   ossuary:{sector:4,spent:'ossuary_door_spent'},
   wabe_mesa:{sector:6,spent:'mesa_door_spent'},
+  islet:{sector:12},
 };
 
-export function projectedDoorSector(room) { return projectedSites[room]?.sector; }
+export function projectedDoorSector(room,state) {
+  if(room==='islet'&&state&&(state.itemLoc?.gnomon!==VERTEX_SOCKET||isletDoorView(state).legacy))return undefined;
+  return projectedSites[room]?.sector;
+}
 
 export function projectedDoorView(state,room) {
   const site=projectedSites[room];
   const {sector,centered}=vertexShadowView(state);
   const here=sector===site.sector, aligned=here && centered;
-  const gone=flag(state,site.spent);
+  const gone=Boolean(site.spent&&flag(state,site.spent));
   return {open:aligned && !gone,aligned,near:here && !centered,gone};
 }
 
@@ -95,6 +99,16 @@ export function isletDoorView(state) {
   const aligned = sector===12 && centered;
   const legacy = flag(state,'legacy_islet_crater') || (flag(state,'ferry_paid') || flag(state,'wabe_to_islet_used')) && !flag(state,'river_ferry_crossed');
   return {open:legacy || aligned,aligned,near:sector===12 && !aligned,legacy};
+}
+
+// A view or a restored snapshot can keep the same door open. Only a real
+// clock transition on the island should start a gate animation.
+export function isletGateBeat(before,after){
+  if(!['islet','sand_bar'].includes(before?.room)||after?.room!=='islet'||projectedDoorSector('islet',after)===undefined)return null;
+  const moves=after.turns-before.turns;
+  const end=vertexShadowView(after);
+  if(!end.leverUp||end.sector!==12||!(moves>0&&moves<=4)||(tick(before)+moves)%169!==tick(after))return null;
+  return ({5:'open',6:'sweep',7:'close'})[end.phase]??null;
 }
 
 export function setShadowSymbol(state, symbol) {
