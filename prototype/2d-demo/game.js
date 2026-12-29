@@ -186,7 +186,7 @@ import { isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryE
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
 import { approachBoxes, placeRouteMarker } from './route-marker.js';
 import {bankEntry,bankRetryLabel,canRewindBank,waterLoss} from './reservoir-return.js';
-import {canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime,exposedRoad} from './ranch-exploration.js';
+import {canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime,exposedRoad,needsSprint} from './ranch-exploration.js';
 import {drawRoadLights} from './road-lights.js';
 import { canRunRanchDirection, runningHeading } from './ranch-running.js';
 import { heldRouteGesture } from './ranch-run-controls.js';
@@ -502,6 +502,7 @@ function reset() {
 
 function updateLabels(roomId=engine.state.room) {
   $('.stage').classList.toggle('at-cliff',roomId==='cliff_edge');
+  $('.stage').classList.toggle('at-sand-shoulder',roomId==='tower_nw_road');
   $('.location').classList.toggle('clear-left-landmark',roomId==='bedroom'||roomId==='back_yard');
   $('.location').classList.toggle('clear-northwest-road',roomId==='nw_ranch'||roomId==='base_of_tower');
   const room = engine.rooms[roomId];
@@ -2220,7 +2221,9 @@ function visibleRouteMarker() {
     trailTime(engine.state,exit,touchRun || keys.has('Shift') || runToExit);
   const extra=forecast && time?' · '+time:touchRun?(time==='赶路也来不及'?' · '+time:' · 长按赶路'):
     time && (runningSign || followsRoad(exit))?' · '+time:'';
-  const prefix=follow ? keyLabel(preferences.bindings.interact)+' · ' : '';
+  const sprintKey=forecast && !heldItem && !exitLock && !touchRun && runnableExit(exit) &&
+    (runningSign || needsSprint(engine.state,exit));
+  const prefix=sprintKey||follow ? (sprintKey?'Shift+':'')+keyLabel(preferences.bindings.interact)+' · ' : '';
   const uncertain=forecast && exit.possibleTargets?.length && canvas.clientWidth<640;
   const caption=exposedRoad(engine.state,exit)?'西北 · 进入探照灯下':uncertain ? exit.label.split(' · ')[0] :
     exit?.paintedDir ? exit.label.replace(/^[东西南北]+ · /,'') : exit?.label;
@@ -2231,6 +2234,19 @@ function visibleRouteMarker() {
   const halfWidth = floating ? 36 : Math.max(12,10*scale);
   const obstacles = [{ left: player.x - halfWidth, right: player.x + halfWidth,
     top: player.y - (floating ? 54 : Math.max(40,36*scale+4)), bottom: player.y + (floating ? 20 : 7) }];
+  // Inventory and prompts may be on the painting or below it, depending
+  // on the viewport. Keep the complete trip warning readable and clickable.
+  if(forecast && heldItem){
+    const view=canvas.getBoundingClientRect();
+    if(view.width && view.height){
+      for(const control of [$('#hand-kit'),$('#hint'),$('#hand-status')]){
+        const r=control.getBoundingClientRect();
+        if(!r.width || !r.height || r.top>=view.bottom || r.bottom<=view.top)continue;
+        obstacles.push({left:(r.left-view.left)*480/view.width-3,right:(r.right-view.left)*480/view.width+3,
+          top:(r.top-view.top)*288/view.height-3,bottom:(r.bottom-view.top)*288/view.height+3});
+      }
+    }
+  }
   if(engine.state.room==='base_of_tower')obstacles.push({left:36,right:159,top:0,bottom:144});
   if(engine.state.chapter==='desert'||engine.state.chapter==='ranch'){
     const bird=objects().find(o=>o.kind==='companion_bird');
@@ -2971,7 +2987,7 @@ function activateCanvasPoint(event,heldLabel=null){
     !propOnlyDirs.includes(exit.dir) && exitDistance(exit,point) < 13)));
   if(requestedExit&&!engine.state.hasFlag('in_pram')){
     const running=event.shiftKey || heldLabel===requestedExit.dir;
-    const approach=!labelExit && !running && sandApproach(engine.state.room,requestedExit,player);
+    const approach=!labelExit && !running && sandApproach(engine.state.room,requestedExit,player,point);
     if(approach){
       walkTarget=null;walkExit=null;runToExit=false;
       walkPath=findPath(navigationScene(),player,approach,{nearest:true});

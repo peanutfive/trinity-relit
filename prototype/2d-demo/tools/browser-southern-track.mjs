@@ -43,7 +43,7 @@ export async function playTrack(ctx,route){
     const {playBypass}=await import('./browser-tower-bypass.mjs');
     return playBypass({...ctx,sign,sprint,follow},route);
   }
-  if(['--track-lights','--track-risk','--track-driver','--track-portrait'].includes(route)){
+  if(['--track-shoulder','--track-dunes','--track-retreat','--track-lights','--track-risk','--track-driver','--track-portrait'].includes(route)){
     const {playLights}=await import('./browser-road-lights.mjs');
     return playLights({...ctx,sign,sprint,follow},route);
   }

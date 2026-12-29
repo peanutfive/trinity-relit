@@ -124,6 +124,8 @@ main,main:fullscreen{width:100%;height:100%;height:100dvh;margin:0;padding:0;max
 
 /* Keep the return trail and the held animal reachable at the same time. */
 @media (min-aspect-ratio: 3/4) {
+  /* Leave the full southern opening between the boulders available for travel. */
+  .stage.at-sand-shoulder :is(#hand-kit,#hint) { left:70%; }
   .stage.at-cliff #hand-kit { left:auto; right:2cqw; transform:none; }
   .stage.at-cliff #hint { left:2cqw; bottom:16px; transform:none; }
 }

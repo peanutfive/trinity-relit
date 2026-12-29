@@ -57,6 +57,9 @@ const tracks={
   '--track-cut':['t434/verified-tower','crater','shallow_crater'],
   '--track-loop':['t460/verified-cut','early-wall','desert_blockhouse'],
   '--track-frame':['t460/verified-cut','flank','sw_of_tower'],
+  '--track-shoulder':['t460/verified-frame','tower','base_of_tower'],
+  '--track-dunes':['t466/verified-lights','lights','tower_outer_road'],
+  '--track-retreat':['t466/verified-portrait','departed','tower_nw_road'],
   '--track-lights':['t460/verified-frame','tower','base_of_tower'],
   '--track-risk':['t466/verified-lights','lights','tower_outer_road'],
   '--track-driver':['t466/verified-lights','lights','tower_outer_road'],
@@ -255,7 +258,17 @@ async function play(touch){
     let after,input;
     const crossed=s=>s.room!==before.room||(interrupted&&s.dead)||(refused&&s.lastCommand===dir&&s.mode==='dialogue');
     if(touch){
-      input='touch';await point(exit.x,exit.y);after=await until(crossed,'触屏走出 '+dir);
+      input='touch';
+      if(before.room===sand && dir==='ne' && exitDistance(exit,near.player)>=55){
+        assert.equal(near.routeMarker?.exit?.dir===dir,false);
+        await point(exit.x,exit.y);
+        const preview=await until(s=>s.routeMarker?.exit?.dir===dir&&!s.navigation.path.length,'东北远点先看路');
+        assert.equal(preview.room,before.room);
+        assert.equal(preview.turns,before.turns);
+        assert.deepEqual(preview.inventory,before.inventory);
+        assert.deepEqual(preview.desertClock,before.desertClock);
+      }
+      await point(exit.x,exit.y);after=await until(crossed,'触屏走出 '+dir);
     }else{
       input=await walkWithKeys(before.room,rest);
       after=await until(crossed,'沿绘制道路持键 '+input.join(','));

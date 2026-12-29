@@ -9,7 +9,7 @@ import {keyboardInteraction} from '../interaction-context.js';
 import {resolveInteraction} from '../interaction-intent.js';
 import {nearbyTarget,pointerTarget} from '../interaction-targets.js';
 import {positionWaterTarget} from '../ranch-actions.js';
-import {isRanchTrail,ranchClue,sandApproach,sandForecast,exposedRoad} from '../ranch-exploration.js';
+import {isRanchTrail,ranchClue,sandApproach,sandForecast,exposedRoad,needsSprint,trailTime} from '../ranch-exploration.js';
 import {JEEP_CABIN,jeepStep,jeepClue,driverSideContains,walletChoices,walletPart} from '../jeep-interior-view.js';
 import {roadrunnerView} from '../roadrunner-story.js';
 
@@ -143,5 +143,61 @@ test('手指和鼠标按放大后的夹层位置取景，合着或空着时不�
     assert.equal(walletPart({x,y},portrait,wallet,true,false),'wallet-fold');
     assert.equal(walletPart({x,y},portrait,wallet,false,true),'wallet-fold');
     assert.equal(walletPart({x:450,y:35},portrait,wallet,true,true),undefined);
+  }
+});
+
+test('西南荒漠进沙和回程不同价，余量以可继续操作的最后一拍为界',()=>{
+  const s=new GameState();
+  s.chapter='desert';s.wear('watch');s.setCnt('desert_clock_arrival_turn',200);
+  for(const [room,dir] of [[inner,'s'],[outer,'sw']]){
+    s.room=room;
+    const e=route(s,dir);
+    for(const [left,expected,sprint] of [[9,/赶路也来不及/,false],[10,/只够跑去.*来不及折返/,true],
+      [19,/只够跑去/,true],[20,/^来不及折返$/,false],[29,/来不及折返/,false],
+      [30,/来回都得赶路/,true],[39,/来回都得赶路/,true],[40,/至少跑一程/,false],
+      [49,/至少跑一程/,false],[50,/步行 5分/,false]]){
+      s.turns=324-left;
+      const before=s.serialize();
+      assert.match(sandForecast(s,e,false,false),expected);
+      assert.equal(needsSprint(s,e),sprint);
+      assert.deepEqual(s.serialize(),before);
+    }
+    s.turns=308;
+    assert.match(sandForecast(s,e,false,true),/长按跑去.*来不及折返/);
+    s.take('watch');
+    assert.equal(sandForecast(s,e,false,true),'');
+    assert.equal(needsSprint(s,e),false);
+    s.wear('watch');
+  }
+  s.setCnt('desert_clock_arrival_turn',-1);
+  assert.equal(sandForecast(s,route(s,'sw'),false,true),'');
+  s.room=inner;
+  const exit=route(s,'s');
+  for(const x of [148,217]){
+    const finger={x,y:274};
+    const stop=sandApproach(inner,exit,{x:397,y:222},finger);
+    assert.deepEqual(stop,{x,y:248});
+    assert.equal(sandApproach(inner,exit,stop,finger),null);
+  }
+});
+
+test('荒漠从两段公路进入后北、东北回原路，正东是否确定取决于来向',async()=>{
+  for(const road of [inner,outer]){
+    const g=await atLights();
+    if(road===inner)await go(g,'run se',inner,10);
+    await go(g,road===inner?'run s':'run sw','tower_southwest_desert',10);
+    const save=g.serialize();
+    for(const dir of ['n','ne']){
+      await g.deserialize(save);
+      const s=g.state,back=route(s,dir);
+      assert.match(ranchClue(s),road===outer?/东北.*正北.*灯光公路/:/北边.*塔西北公路/);
+      assert.equal(back.target,road);
+      assert.equal(trailTime(s,back,false),'步行 7分30秒');
+      assert.equal(trailTime(s,back,true),'跑 5分');
+      const east=sandForecast(s,route(s,'e'),false,false);
+      assert.equal(east.includes('去向不定'),road===outer);
+      assert.equal(sandForecast(s,route(s,'w'),false,false),'');
+      await go(g,'run '+dir,road,20);
+    }
   }
 });
