@@ -109,13 +109,21 @@ test('同一符号读数不能修正略过的影尖；用压下的杆转至六�
   assert.equal(state.chapter,'desert');
   assert.match(await g.input('examine book'),/DESERT ISLAND DECAMERON/);
   assert.equal(shackDoorOpen(state),true);
+  assert.match(await g.input('out'),/Which way/);
+  const firstStep=state.turns;
   assert.match(await g.input('e'),/slams shut/);
   assert.equal(state.room,'shack');
   assert.equal(shackDoorOpen(state.serialize()),false);
   const again=game();await again.engine.deserialize(structuredClone(g.engine.serialize()));
   assert.match(await again.input('open door'),/won't budge/);
   assert.match(await again.input('e'),/white door is closed/);
-  assert.match(await again.input('out'),/Which way/);
+  assert.equal(again.engine.state.turns,firstStep+1);
+  const onlyWest=game();await onlyWest.engine.deserialize(structuredClone(again.engine.serialize()));
+  await onlyWest.input('out');
+  assert.equal(onlyWest.engine.state.room,'tower_platform');
+  // Neither the slam nor walking east into the closed door is a tick.
+  for(let i=0;i<3;i++)await again.input('wait');
+  assert.equal(again.engine.state.turns,firstStep+4);
   const returnTrip=game();await returnTrip.engine.deserialize(structuredClone(again.engine.serialize()));
   for(const cmd of ['w','d','u','e'])await returnTrip.input(cmd);
   assert.equal(returnTrip.engine.state.room,'shack');

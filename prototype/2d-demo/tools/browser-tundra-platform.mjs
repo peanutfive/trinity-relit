@@ -381,7 +381,7 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
       return s;
     };
     await stepIn();
-    await act('e',()=>tap('shack:white-door'));
+    await act('e',()=>tap('shack:white-door'),{turns:0});
     assert.equal((await state()).shackDoor.open,false);
     await shot('slammed');
     await reload('after-slam');
@@ -414,6 +414,16 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     await act('d',()=>tap('tower_landing:passage:d'),{to:'base_of_tower'});
     await keep('tower-foot');
     if(saveLight)return;
+    // Long desert crossings now approach a sign before committing the
+    // time. Take that step on the road, then confirm the same direction.
+    const base=await state();
+    const road=base.exits.find(o=>o.dir==='se'&&o.target==='shallow_crater');
+    assert.ok(road);
+    await click([road.x,road.y]);
+    const sign=await until(s=>s.room==='base_of_tower'&&!s.navigation.path.length&&
+      s.routeMarker?.exit?.dir==='se','塔脚东南路口');
+    assert.equal(sign.turns,base.turns);
+    assert.equal(sign.desertClock.seconds,base.desertClock.seconds);
     await route('se','shallow_crater',{turns:20});
     const crater=await reload('shallow-crater');
     assert.equal(crater.turns,entry.turns+28);

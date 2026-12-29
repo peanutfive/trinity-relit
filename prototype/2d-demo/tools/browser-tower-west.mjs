@@ -66,6 +66,8 @@ const tracks={
   '--track-clock-key':['t593/r3/final-key','northbound','tower_south_highway'],
   '--track-clock-inspect':['t593/r3/final-inspect','northbound','tower_south_highway'],
   '--track-glass-slope':['t523/r5/final-glass','back-w','base_of_tower'],
+  '--track-east-open':['t116-dual-accepted','shack-entry','shack'],
+  '--track-east-closed':['t434/verified-tower','shack','shack'],
   '--track-shack-dark':['t116-dual-accepted','shack-entry','shack'],
   '--track-shack-lamp':['t434/verified-tower','shack','shack'],
   '--track-shack-cross':['t434/ferry','islet','islet'],

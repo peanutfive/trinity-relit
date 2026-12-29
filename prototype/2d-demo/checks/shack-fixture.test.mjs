@@ -17,6 +17,30 @@ async function arrive(){
   return e;
 }
 
+test('裸称外壳免费；设备和球体指向同次观察，切换语言或读档都不重置',async()=>{
+  for(const [first,again] of [['look at the device','察看球体'],['观察装置','x device'],['examine sphere','查看设备']]){
+    const e=await arrive(),s=e.state,turn=s.turns,score=s.score,loc={...s.itemLoc};
+    const lines=[];
+    e.ui.text=e.ui.system=t=>lines.push(t);
+    for(const cmd of ['examine shell','观察外壳']){
+      await e.processInput(cmd);
+      assert.match(lines.at(-1),/这里看不到外壳/);
+      assert.equal(s.turns,turn);
+      assert.ok(!s.hasFlag('shack_sphere_quote'));
+    }
+    await e.processInput(first);
+    assert.ok(s.hasFlag('shack_sphere_quote'));
+    assert.equal(s.turns,turn);
+    const saved=createPrologueSession();
+    await saved.deserialize(e.serialize());
+    await saved.processInput(again);
+    assert.equal(saved.state.turns,turn+1);
+    assert.equal(saved.state.score,score);
+    assert.deepEqual(saved.state.itemLoc,loc);
+    assert.equal(parseShackFixture({room:'tower_platform'},first),null);
+  }
+});
+
 test('棚屋内观察球体仅首次引文免费，照明和存读不改变观察结果',async()=>{
   for(const lamp of [false,true]){
     const e=await arrive();

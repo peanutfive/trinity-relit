@@ -207,3 +207,18 @@ main,main:fullscreen{width:100%;height:100%;height:100dvh;margin:0;padding:0;max
   #dialogue:has(#leaf-poem, #leaf-diagram) :is(.dialogue-top, #text) { grid-column:1/-1; margin:0; }
   #dialogue:has(#leaf-poem, #leaf-diagram) :is(#choices, #next) { margin:0; }
 }
+
+/* Leave the east sill, the swinging leaf and the traveller in view. */
+@media (min-aspect-ratio: 4/3) and (max-height: 560px) {
+  .stage #dialogue.east-threshold:not([hidden]) {
+    right:23%;
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:end;
+    gap:5px;
+    padding-block:7px;
+  }
+  #dialogue.east-threshold :is(.dialogue-top,#text) { grid-column:1/-1; margin:0; }
+  #dialogue.east-threshold :is(#choices,#next) { margin:0; }
+  #dialogue.east-threshold #text { line-height:1.45; }
+}

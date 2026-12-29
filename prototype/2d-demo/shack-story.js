@@ -8,19 +8,11 @@ import {bulbOn} from './shack-bulb.js';
 import {shallowCraterDescription} from './shallow-crater.js';
 import {mountainOpticsEvents} from './mountain-optics.js';
 
-export function shackDoorOpen(state) {
-  return !(state.hasFlag?.('shack_door_shut') ?? state.flags?.has?.('shack_door_shut') ?? state.flags?.includes?.('shack_door_shut'));
-}
+import {shackDoorOpen,approachShackDoor} from './shack-door.js';
+export {shackDoorOpen,approachShackDoor};
 
 const whiteDoor = ['door','white door','门','白门'];
-const shut = 'The white door is closed.\n\n白门关着。';
 const refuses = "The white door won't budge.\n\n白门纹丝不动。";
-
-export function approachShackDoor(state, engine) {
-  if (!shackDoorOpen(state)) return engine.print(shut);
-  state.setFlag('shack_door_shut');
-  engine.print('BANG! The door slams shut at your approach.\n\n砰！你刚一走近，门就猛地关上了。');
-}
 
 export const DESERT_ROOMS = {
   ...DESERT,

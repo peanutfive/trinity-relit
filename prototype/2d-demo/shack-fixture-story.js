@@ -23,7 +23,8 @@ const lines={
 };
 const commands=new Map([
   ['examine frame','frame'],['查看框架','frame'],
-  ['examine sphere','sphere'],['查看球体','sphere'],['查看球面','sphere'],
+  ['examine sphere','sphere'],['examine device','sphere'],['查看设备','sphere'],['查看装置','sphere'],
+  ['查看球体','sphere'],['查看球面','sphere'],['查看球体外壳','sphere'],
   ['examine cables','cables'],['查看电缆','cables'],
   ['examine bolts','bolts'],['查看螺栓','bolts'],
   ['examine box','box'],['查看接线箱','box'],['查看箱子','box'],
@@ -36,9 +37,11 @@ const commands=new Map([
 ]);
 export function parseShackFixture(s,input){
   if(s.room!=='shack')return null;
-  const text=input.replace(/\bthe /g,'').replace(/^look at /,'examine ')
+  const text=input.replace(/\bthe /g,'').replace(/^(?:look at|x) /,'examine ').replace(/^(?:观察|察看)/,'查看')
     .replace(/ with (?:my )?hands$/,'').replace(/\b(?:surface|ball|gadget|bracket|(?:shell|surface) of sphere|metal sphere)$/,'sphere')
     .replace(/\baccess panel$/,'panel').replace(/\benclosure$/,'box').replace(/\bscrew$/,'screws');
+  if(text==='examine shell'||text==='查看外壳')
+    return {type:'simple',verb:'tower_missing',reply:bil("You can't see any shell here.",'这里看不到外壳。')};
   const action=commands.get(text);
   if(!action)return null;
   if(action==='sphere'&&!s.hasFlag(seen))return {type:'simple',verb:'shack_quote'};

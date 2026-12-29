@@ -104,7 +104,11 @@ export function shackRouteHotspots(state,{heldItem}={}) {
   const door=layout.eastDoor;
   objects.push({
     id:'shack:white-door',kind:'shack_door',label:'白门',x:door.at[0],y:door.at[1],
-    radius:21,baked:true,pointerShape:{kind:'polygon',points:door.points,priority:3},
+    radius:21,faceAt:[445,150],focusPoint:[442,135],baked:true,
+    pointerShape:{kind:'polygon',points:door.points,priority:3},
+    alternate:{id:'east:inspect',kind:'shack_door',label:'细看白门',physicalHint:'细看白门',
+      x:door.at[0],y:door.at[1],radius:21,baked:true,faceAt:[445,150],focusPoint:[442,135],
+      actions:[{label:'细看白门',command:'examine door'}]},
     physicalHint:shackDoorOpen(state)?'走向门口':'推门',
     actions:[{label:'互动',command:shackDoorOpen(state)?'e':'open door'}],
   });

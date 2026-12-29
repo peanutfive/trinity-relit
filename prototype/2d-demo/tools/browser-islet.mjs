@@ -143,9 +143,10 @@ async function pressF(command, target) {
 async function touchAction(point, command, screenshot) {
   const before = await state();
   await page.touchscreen.tap(...await canvasPoint(...point));
-  const after = await until(s => !s.processing && s.turns>before.turns, `触摸未完成 ${command}`);
+  const slam=before.room==='shack'&&command==='e'&&before.shackDoor?.open;
+  const after = await until(s => !s.processing && (slam?!s.shackDoor?.open:s.turns>before.turns), `触摸未完成 ${command}`);
   assert.equal(after.lastCommand,command);
-  const cost=before.room==='base_of_tower'&&command==='u'?2:1;
+  const cost=slam?0:before.room==='base_of_tower'&&command==='u'?2:1;
   assert.equal(after.turns,before.turns+cost);
   if (screenshot) await shot(screenshot);
   const pages = await drain();
@@ -275,7 +276,7 @@ async function alignAndCrossAgain() {
   assert.equal((await state()).dialShadow.symbol,7);
   await shot('locked-seventh-shadow');
   await touchAction([200,222],'d');
-  await walkRoad([[335,196],[403,221],[440,233]],'d','the_river','nw');
+  await walkRoad([[335,196],[403,221]],['d','s'],'the_river','nw');
   for (let wait = 0; wait < 7 && !(await state()).ferry.docked; wait++) {
     const before = await state();
     await page.keyboard.press('r');
@@ -322,6 +323,9 @@ async function visitShackRoute() {
   assert.equal((await state()).shackDoor.open,false);
   // The high platforms share a four-turn limit. Check the upper flight
   // separately, then resume the played save for the trip to the crater.
+  await page.keyboard.press('r');
+  await until(s=>s.lastCommand==='wait'&&s.towerWatch?.beat===4,'探照灯照进棚屋');
+  await drain();
   await page.keyboard.press('r');
   await until(s=>s.lastCommand==='wait'&&s.towerWatch?.beat===5,'在棚屋等到风声盖过人声');
   await drain();

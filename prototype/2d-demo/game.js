@@ -113,7 +113,9 @@ import {renderPacificSprite,pacificArtStatus,pacificControlState} from './pacifi
 import {animateBookmark,resetBookmarkMotion,renderIsletSprite,renderFerryAboard,isletArtStatus} from './islet-art.js';
 import {ferryView} from './ferry-state.js';
 import {isletDoorView,vertexShadowView} from './islet-shadow.js';
-import {shackDoorOpen} from './shack-story.js';
+import {shackDoorOpen,eastDoorChoices} from './shack-door.js';
+import {SHACK_CLOSED_ART} from './shack-route-art.js';
+import {slamAt,slamFrame,doorDetail,doorHit,drawDoorDetail} from './shack-door-art.js';
 import {shoreReunion,stepShoreRunner} from './shore-runner.js';
 import { keyRoad,roadrunnerView,wallBirdArea } from './roadrunner-story.js';
 import { clearBirdSightline, recordCompanionArrival, rememberCompanionDrops, settleAfterExchange, TOWER_BOX } from './roadrunner-layout.js';
@@ -377,7 +379,10 @@ function viewingCaseLens(){
     !desertFlare && !headlights && !ending.pending && !ending.open;
 }
 let lampMotion=null;
-let tangleMotion=null;
+let tangleMotion=null,eastDoorMotion=null;
+function currentSlam(){
+  return preferences.video.effects?slamFrame(eastDoorMotion,clock):null;
+}
 function currentBulb(s){
   return bulbFrame(s,preferences.video.effects?lampMotion:null,clock);
 }
@@ -491,7 +496,7 @@ function reset() {
   director = createNarrativeDirector();
   resetWabeArt();
   resetBookmarkMotion();
-  lampMotion=null;tangleMotion=null;
+  lampMotion=null;tangleMotion=null;eastDoorMotion=null;
   eastGateSwing=null;
   gardenFlight=null;
   resetCageFlight();
@@ -697,6 +702,9 @@ function show(text, actions = [],inspection=null) {
   closeQuest();
   dialogSource = text;
   dialogActions = actions;
+  const eastDoor=engine.state.room==='shack'&&
+    ['e','open door','examine door','listen to door','look through door','look under door'].includes(lastCommand);
+  $('#dialogue').classList.toggle('east-threshold',eastDoor);
   pages = paginate(text);
   if(lastCommand==='read poem')pages=versePages(pages,canvas.clientWidth);
   if(language==='cn' && engine.state.chapter==='ranch'){
@@ -715,9 +723,12 @@ function show(text, actions = [],inspection=null) {
   // them alongside the card, keeping the ordering and both score changes.
   const newSlip=lastCommand==='take all'&&engine.state.room===ROADSIDE_SHED&&
     actions.some(a=>a.id==='leaf-poem');
-  if((cliffAction||jeepAction||newSlip) && language!=='both'){
+  const shackDetail=(eastDoor||actions.some(a=>a.id?.startsWith('fixture-'))) &&
+    !pages.some(p=>towerCue(p)||desertFlarePageStage(p));
+  if((cliffAction||jeepAction||newSlip||shackDetail) && language!=='both'){
     const together=pages.join('　');
-    if(together.length<=(language==='cn'?105:270))pages=[together];
+    const limit=shackDetail&&canvas.clientWidth<800?(language==='cn'?63:145):(language==='cn'?105:270);
+    if(together.length<=limit)pages=[together];
   }
   if(engine.state.room==='underground_1' && (tunnelMoment?.capture || lastCommand==='take skink'))
     pages=fissurePages(pages,language,lastCommand==='take skink');
@@ -898,6 +909,7 @@ function closeDialog() {
   roadBeam=null;
   if(dogHop===Infinity)dogHop=-Infinity;
   $('.stage').classList.remove('watching-lemming','watching-companion');
+  $('#dialogue').classList.remove('east-threshold');
   focusedItem = null;basinDrain=null;desertFlare=null;headlights=null;towerMoment=null;
   if(gripMoment?.kind==='hold')gripMoment=null;
   if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
@@ -1296,6 +1308,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(leavingAfterTheft(before,destination))observedObjects.add(trailSpent);
     const after = gameSnapshot();
     lampMotion=preferences.video.effects?bulbMotion(before,after,input,clock):null;
+    eastDoorMotion=preferences.video.effects?slamAt(before,after,clock):null;
     tangleMotion=preferences.video.effects?ropeMotion(after,input,clock):null;
     eastGateSwing=preferences.video.effects?southeastGateSwing(before,after,clock):null;
     if(preferences.video.effects)animateBookmark(before,after,clock);
@@ -1341,7 +1354,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         if(photoInside)actions.push({id:'wallet-take-photo',label:'取出照片',run:()=>command('take snapshot')});
       }
       const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        (s,cmd)=>bookmarkChoices(s,cmd,before),benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,fixtureChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
+        (s,cmd)=>bookmarkChoices(s,cmd,before),benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,eastDoorChoices,fixtureChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{
           closeDialog();
@@ -1567,7 +1580,7 @@ async function restoreProgress(input) {
     started = true; director = createNarrativeDirector(engine.state); portrait = null; resetWabeArt();
     japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
     resetBookmarkMotion();
-    lampMotion=null;tangleMotion=null;
+    lampMotion=null;tangleMotion=null;eastDoorMotion=null;
     eastGateSwing=null;
     gardenFlight=null;
     resetCageFlight();
@@ -2560,7 +2573,8 @@ function render() {
   const shot=preferences.video.effects && story.shot;
   if(shot)frameGarden(ctx,shot);
   warmWindmillArt(renderRoom);
-  drawScene(ctx, renderRoom, clock, preferences.video.effects,renderState);
+  const slam=renderRoom==='shack'&&!crossing?currentSlam():null;
+  drawScene(ctx,renderRoom,clock,preferences.video.effects,renderState,slam);
   if(renderRoom==='barrow')drawBarrowFloor(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='ossuary')drawOssuaryMouth(ctx);
   if(renderRoom==='broad_walk')drawPondRoad(ctx,propImage(scenes[renderRoom].background.image));
@@ -2812,7 +2826,7 @@ function render() {
         }else{
           const hop=renderRoom==='barrow' && preferences.video.effects && !crossing && !motion.moving
             ?stepAside(renderState,clock):null;
-          const exchange=hop??searchPose??story.actorVisuals?.exchangeHero;
+          const exchange=hop??searchPose??(pages.length?slam?.pose:null)??story.actorVisuals?.exchangeHero;
           const wipe=renderRoom==='front_deck'&&pages.length&&preferences.video.effects&&lastCommand==='wipe feet'&&!crossing
             ?wipePose(clock-wipeStart):null;
           if(wipe)Object.assign(animation,wipe);
@@ -3041,9 +3055,11 @@ function render() {
       ctx.restore();
     }
   }
-  if(renderRoom==='shack'&&pages.length)
+  if(renderRoom==='shack'&&pages.length){
     drawFixtureView(ctx,visibleFixture(),renderState,preferences.video.effects?clock-fixtureStart:Infinity,
       propImage(scenes.shack.background.image),fixtureInBeam(renderState));
+    drawDoorDetail(ctx,visibleEastDoor(),propImage(scenes.shack.background.image),propImage(SHACK_CLOSED_ART));
+  }
   if(renderRoom==='assembly_room'&&inspectingWorkbench()){
     const view=benchView(lastCommand,visibleCanvasRows());
     if(view)drawPaperDetail(ctx,engine.state,drawStoryProp,view);
@@ -3168,8 +3184,15 @@ function visibleFixture(){
   if(towerMoment&&towerMoment.cue!=='before'&&pageIndex!==pages.length-1)return;
   return fixtureView(lastCommand,visibleCanvasRows(),player.x);
 }
+function visibleEastDoor(){
+  if(engine.state.room!=='shack'||!pages.length||inventoryOpen||ending.active||desertFlare)return;
+  if(towerMoment&&towerMoment.cue!=='before'&&pageIndex!==pages.length-1)return;
+  return doorDetail(lastCommand,visibleCanvasRows(),shackDoorOpen(engine.state));
+}
 function pointedFixture(point){
   if(pageIndex!==pages.length-1)return;
+  const door=doorHit(visibleEastDoor(),point);
+  if(door)return $('#east-'+door);
   const action=fixtureHit(visibleFixture(),point);
   if(action)return $('#fixture-'+action);
 }
@@ -3283,7 +3306,7 @@ canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&(viewingCaseLens()||!director.getState().busy);
   const detail=examiningMechanism();
   const grip=detail==='key'?pointedKeyBow(engine.state,p):detail==='cage'&&cageDetailLatch(engine.state,p);
-  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedMillGlass(p)||pointedBench(p)||pointedCase(p)||pointedBookmark(p)||pointedShelter(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
+  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedFixture(p)||pointedMillGlass(p)||pointedBench(p)||pointedCase(p)||pointedBookmark(p)||pointedShelter(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
 function walkToRoad(exit,point,running=false){
   const landing=nearestExitPoint(exit,point);
@@ -3667,7 +3690,7 @@ window.addEventListener('keydown', event => {
     if(!event.repeat)$(key==='ArrowLeft'||key==='ArrowUp'?accept:'#next').focus();
     return;
   }
-  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#travel-pack') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"],#choices [id^="fixture-"]'))){
+  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#travel-pack') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"],#choices [id^="fixture-"],#choices [id^="east-"]'))){
     event.preventDefault();
     if(!event.repeat){
       const buttons=[...$('#choices').querySelectorAll('button:not(:disabled)'),$('#next')];
@@ -3864,7 +3887,7 @@ window.render_game_to_text = () => JSON.stringify({
   roadrunner:['desert','ranch','islet'].includes(engine.state.chapter)?roadrunnerView(engine.state):null,
   isletDoor:engine.state.room==='islet'?isletDoorView(engine.state):null,
   dialShadow:engine.state.room==='vertex'?vertexShadowView(engine.state):null,
-  shackDoor:engine.state.room==='shack'?{open:shackDoorOpen(engine.state)}:null,
+  shackDoor:engine.state.room==='shack'?{open:shackDoorOpen(engine.state),closing:currentSlam()?.closed??null}:null,
   ferry:['the_river','sand_bar'].includes(engine.state.room)?{...ferryView(engine.state),selection:aboard()?boatSelection:null}:null,
   coordinateSystem: 'origin top-left; x right, y down; 480x288', room: engine.state.room,
   player: { x: Math.round(player.x), y: Math.round(player.y), facing: player.face, phase: player.walk, animation: animationState() },

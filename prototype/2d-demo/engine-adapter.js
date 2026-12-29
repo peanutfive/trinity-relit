@@ -63,6 +63,7 @@ import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handl
 import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,restoreTowerExposure,towerWaitMoves,descentDeclined} from './tower-ladder.js';
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
+import {freeShackDoor,parseShackDoor,shackDoorOpen} from './shack-door.js';
 import {parseShackFixture,firstSphereLook} from './shack-fixture-story.js';
 import {parseShackRope} from './shack-rope.js';
 import {parseTowerView} from './tower-landing.js';
@@ -142,7 +143,7 @@ class ExplorationParser extends Parser {
     if(pack)return pack;
     const millView=parseMillFoot(state,text);
     if(millView)return millView;
-    const fixture=parseKitchenPipes(state,text)||parseCrater(state,text)||parseTowerView(state,text)||parseBulb(state,text)||parseShackFixture(state,text)||parseShackRope(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
+    const fixture=parseKitchenPipes(state,text)||parseCrater(state,text)||parseTowerView(state,text)||parseBulb(state,text)||parseShackDoor(state,text)||parseShackFixture(state,text)||parseShackRope(state,text)||parseTowerWatch(state,text)||parseTowerLadder(state,text)
       ||parseTowerCase(state,text)||parseCupboard(state,text)||parseWorkbench(state,text);
     if(fixture)return fixture;
     const heading = runningHeading(text);
@@ -365,6 +366,7 @@ class ExplorationEngine extends GameEngine {
       this.print(this.currentRoom().desc(this.state));
       return true;
     }
+    if(freeShackDoor(this.state,this,command))return true;
     if(firstSphereLook(this.state,this,command))return true;
     if(freeCardDetail(this.state,this,command))return true;
     if(interruptShedObservation(this.state,this,command))return true;
@@ -510,8 +512,11 @@ class ExplorationEngine extends GameEngine {
     const birdRefusal=missingRoadrunnerTarget(state,birdAction,command);
     if(birdRefusal) {this.print(birdRefusal);return true;}
     if (command?.type==='direction' && command.dir==='out' && state.room==='shack') {
-      this.print('[Which way do you want to go out?]\n\n[你想往哪个方向出去？]');
-      return true;
+      if(shackDoorOpen(state)){
+        this.print('[Which way do you want to go out?]\n\n[你想往哪个方向出去？]');
+        return true;
+      }
+      command={...command,dir:'w'};
     }
     if (command && (state.room === 'the_river' || state.room === 'sand_bar')) {
       const view = ferryView(state);
