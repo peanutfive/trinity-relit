@@ -616,7 +616,7 @@ function updateHud() {
   }
   if(canSelectNearby(engine.state) && near && decision?.type==='target' &&
       !matchMedia('(pointer: coarse)').matches && gardenTargets(objects(),player).length>1)
-    $('#hint').textContent+=near.alternate?.id.startsWith('pair:')||near.alternate?.id.startsWith('grasp:')
+    $('#hint').textContent+=objectHoldLabel(near.alternate?.id)
       ?'　Tab · '+near.alternate.label:'　Tab 切换';
   if(decision?.command==='open closet door' && unlitCloset())
     $('#hint').textContent=navigator.maxTouchPoints>0?'':`${control} · 推开门　${keyLabel(preferences.bindings.look)} · 摸索四周`;
@@ -808,6 +808,7 @@ function paintDialog() {
   const checkCrater=engine.state.room==='shallow_crater'&&['look down','take spade','drop spade'].includes(lastCommand);
   const checkTowerGround=engine.state.room==='base_of_tower'&&
     (lastCommand==='look down'||lastCommand==='look at ground through binoculars'||
+     lastCommand==='roadrunner, take ruby'||lastCommand==='point at ruby'||
      /^show (ruby|bandage) to roadrunner$/.test(lastCommand)||
      /^drop /.test(lastCommand)||['take screwdriver','examine screwdriver','take binoculars'].includes(lastCommand)||
      (['examine bandage','examine ruby','take bandage','take ruby'].includes(lastCommand)&&
@@ -1650,6 +1651,10 @@ function nearby() {
     const selected=gardenFocus && (targets.find(o=>o.id===gardenFocus && withinReach(player,o)) ||
       targets.find(o=>o.alternate?.id===gardenFocus && withinReach(player,o))?.alternate);
     if(selected)return selected;
+    if(!heldItem&&engine.state.room==='base_of_tower'){
+      const delivered=targets.filter(o=>o.delivered&&withinReach(player,o));
+      if(delivered.length)return delivered.find(o=>o.itemId==='ruby')??delivered[0];
+    }
     if(engine.state.room===ROADSIDE_SHED){
       const pair=targets.filter(o=>o.alternate?.id.startsWith('pair:') && withinReach(player,o));
       if(pair.length===2)return pair.find(o=>o.itemId===steelKey);
@@ -2757,7 +2762,7 @@ function render() {
             ctx.save();ctx.beginPath();ctx.rect(0,0,480,player.y-6);ctx.clip();
           }
           drawActor(ctx,player.x+(exchange?.offsetX??0),player.y+(exchange?.offsetY??0),
-            '#bca071',exchange?.face??player.face,story.currentEvent==='ranch_closet_escape'?story.elapsed*20:(wipe?.walk??searchPose?.walk??player.walk),false,animation);
+            '#bca071',exchange?.face??player.face,story.currentEvent==='ranch_closet_escape'?story.elapsed*20:(wipe?.walk??exchange?.walk??player.walk),false,animation);
           if(waistDeep){
             ctx.restore();wadingWake(ctx,player.x,player.y,time,motion.moving);
           }

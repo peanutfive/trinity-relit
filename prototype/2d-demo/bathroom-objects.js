@@ -1,4 +1,4 @@
-import {birdGifts} from './roadrunner-story.js';
+import {birdGifts,TOWER_RUBY_BOX} from './roadrunner-story.js';
 import {usesTrailGround} from './mountain-optics.js';
 
 // A floor inspection lists loose objects in reverse placement order. In
@@ -8,7 +8,8 @@ const tracked=s=>s.room==='bathroom'||s.room==='kitchen'||s.room==='base_of_towe
 const rank=(s,id)=>s.room+'_order_'+id;
 export function beforeSurfaceAction(s){
   if(!tracked(s))return null;
-  return {loose:new Set(s.roomItems()),fetch:s.cnt('runner_fetch_count')};
+  return {loose:new Set(s.roomItems()),fetch:s.cnt('runner_fetch_count'),
+    lid:s.room==='base_of_tower'&&s.itemAt('ruby')===TOWER_RUBY_BOX};
 }
 export function noteSurfaceAction(before,s,cmd){
   if(!tracked(s))return;
@@ -24,12 +25,20 @@ export function noteSurfaceAction(before,s,cmd){
     // an already loose item to the front of the room's list.
     if(fetched&&s.inRoom(fetched)&&(!before.loose.has(fetched)||cmd.action==='order'))dropped.unshift(fetched);
   }
+  const fromLid=before.lid&&before.fetch!==s.cnt('runner_fetch_count')&&dropped.includes('ruby');
   for(const id of dropped){
     s.setCnt(sequence,s.cnt(sequence)+1);
     s.setCnt(rank(s,id),s.cnt(sequence));
+    // Each parcel retains its own pickup gesture when its neighbour
+    // leaves. Putting it down again gets a fresh, unrelated floor rank.
+    if(fromLid)s.setCnt('tower_delivery_'+id,s.cnt(sequence));
   }
   if(cmd.verb==='bedroom_observe'&&cmd.noun==='floor'&&['inspect','search'].includes(cmd.observation))
     s.setCnt(seen,s.cnt(sequence));
+}
+export function fromTowerLid(s,id){
+  return s.room==='base_of_tower'&&s.inRoom(id)&&s.cnt('tower_delivery_'+id)>0&&
+    s.cnt('tower_delivery_'+id)===s.cnt(rank(s,id));
 }
 export function surfaceFloor(s,items){
   if(!tracked(s))return items;

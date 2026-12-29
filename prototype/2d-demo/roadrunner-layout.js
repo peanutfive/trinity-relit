@@ -1,3 +1,5 @@
+import {fromTowerLid} from './bathroom-objects.js';
+import {toolOnLid} from './tower-lid.js';
 import { birdGifts,carriedByRoadrunner,roadrunnerView,towerGift,wallBirdArea } from './roadrunner-story.js';
 import {shoreRunner} from './shore-runner.js';
 import {nearbyDrop} from './ranch-floor-items.js';
@@ -34,6 +36,11 @@ function rememberedFeet(state,layout){
 // alternate intention shares the bird's approach and has no sprite.
 function towerGesture(state,heldItem,bird){
   const id=heldItem||bird.visualOptions.beakItem;
+  if(!id&&!state.dead&&state.room==='base_of_tower'&&roadrunnerView(state).rubyOnBox){
+    const label='叫它去叼红宝石';
+    return {id:'fetch:lid',kind:'tower_bird_gesture',x:bird.x,y:bird.y,radius:bird.radius,
+      label,physicalHint:label,focusPoint:[bird.x,bird.y-22],actions:[{label,command:'roadrunner, take ruby'}]};
+  }
   if(!towerGift(state,id)||state.dead||(heldItem&&!state.carrying(id)))return;
   const name=id==='ruby'?'红宝石':'绷带';
   const label=(heldItem?'亮出':'开口索回')+name;
@@ -277,7 +284,13 @@ export function positionCompanionDrop(state,object){
   const placed=positionPossessionDrop(state,object,id+'_floor');
   if(state.room==='base_of_tower'&&(id==='bandage'||id==='ruby')){
     const cloth=id==='bandage';
-    return {...placed,radius:16,focusPoint:[placed.x,placed.y-(cloth?11:7)],
+    const delivered=fromTowerLid(state,id);
+    const pair=delivered&&fromTowerLid(state,cloth?'ruby':'bandage')&&state.roomItems().length===2&&!toolOnLid(state);
+    const label='一起拾起';
+    return {...placed,radius:delivered?22:16,focusPoint:[placed.x,placed.y-(cloth?11:7)],
+      ...(delivered?{physicalHint:cloth?'拾起绷带':'拾起红宝石',delivered:true}:{}),
+      ...(pair?{alternate:{id:'pair:'+placed.id,kind:'ridge_ground',x:placed.x,y:placed.y,radius:22,
+        label,physicalHint:label,focusPoint:[placed.x,placed.y-11],baked:true,actions:[{label,command:'take all'}]}}:{}),
       inspectionHint:cloth?'看地上的绷带':'看地上的红宝石',
       pointerShape:ellipse(placed.x,placed.y-(cloth?3:2),cloth?7:5,cloth?5:4)};
   }

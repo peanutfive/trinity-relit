@@ -339,7 +339,7 @@ export function createNarrativeDirector(initialState={}) {
       else if(frame.hideGroundRuby)hiddenKinds.push(m.kind==='exchange'?'ruby':'tower_ruby');
       if(frame.bird){
         const bird=frame.bird;
-        const depthY=m.kind==='door'?152:m.kind==='drop'?Math.max(TOWER_BOX.y+.5,bird.y):bird.y;
+        const depthY=m.kind==='door'?152:m.kind==='drop'?Math.max(TOWER_BOX.y+.5,bird.y):bird.depthY??bird.y;
         groundActors.push({id:'companion:arrival',kind:'companion_bird',x:bird.x,y:bird.y,depthY,visualOptions:bird});
       }
       if(frame.props){

@@ -22,7 +22,10 @@ export async function bringGem(ctx,route){
       await page.keyboard.press('f');
     }
   };
-  if(route==='--track-vault-close'){
+  if(route==='--track-vault-call'||route==='--track-vault-pair'){
+    const {callForGem}=await import('./browser-box-fetch.mjs');
+    await callForGem(ctx,route==='--track-vault-pair');
+  }else if(route==='--track-vault-close'){
     await act('examine ruby',[190,159],base,{choice:'#case-take'});
     await shot('close');
     await act('take ruby','#case-take',base,{score:1});

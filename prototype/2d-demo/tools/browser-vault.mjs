@@ -4,8 +4,8 @@ import {roadSprint} from './browser-yard-route.mjs';
 export async function playVault(ctx,route){
   const {original,act,saved,state,until,mark,touch,page,touchSession,point,shot,tick}=ctx;
   const sprint=roadSprint(ctx),yard='back_yard',outer='nw_ranch';
-  const ruby=route==='--track-vault-gem'||route==='--track-vault-close';
-  const offset=!ruby?0:route==='--track-vault-gem'?30:45;
+  const offset=({'--track-vault-gem':30,'--track-vault-close':45,'--track-vault-call':30,'--track-vault-pair':75})[route]??0;
+  const ruby=offset>0;
   const time=async seconds=>assert.equal((await state()).desertClock.seconds,seconds+offset);
   assert.equal(original.itemLoc.splinter,'inventory');
   if(ruby){

@@ -1,4 +1,4 @@
-import {TOWER_RUBY_BOX} from './roadrunner-story.js';
+import {TOWER_RUBY_BOX,roadrunnerView} from './roadrunner-story.js';
 import {toolOnLid,lidListing,parseLidTool} from './tower-lid.js';
 import {towerHandoffReply} from './tower-bird-wait.js';
 
@@ -73,8 +73,15 @@ export function caseChoices(s,input,heldItem){
   if(input==='look at box through binoculars'&&(s.carrying('binoculars')||s.wearing('binoculars')))
     return [{id:'case-lens-lock',label:'移向挂锁',command:'look at padlock through binoculars'},
       ...(onLid?[{id:'case-lens-ruby',label:'移向红宝石',command:'look at ruby through binoculars',observe:'base_of_tower:box-ruby'}]:[])];
-  if(input==='examine ruby'&&onLid)
-    return [{id:'case-take',label:'拿起红宝石',command:'take ruby',approach:'tower_ruby'}];
+  if(onLid){
+    const send={id:'case-fetch',label:'叫它叼来',command:'roadrunner, take ruby'};
+    const bird=roadrunnerView(s).visible;
+    if(input==='examine ruby')return [
+      {id:'case-take',label:'拿起红宝石',command:'take ruby',approach:'tower_ruby'},
+      ...(bird?[{id:'case-point',label:'指给走鹃看',command:'point at ruby'},send]:[]),
+    ];
+    if(bird&&input==='point at ruby')return [send];
+  }
   if(input==='examine box')return [
     {id:'case-lock',label:'细看挂锁',command:'examine padlock'},
     ...(onLid?[{id:'case-ruby',label:'细看红宝石',command:'examine ruby',observe:'base_of_tower:box-ruby'}]:[]),

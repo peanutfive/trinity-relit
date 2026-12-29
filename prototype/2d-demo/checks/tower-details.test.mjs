@@ -88,7 +88,11 @@ test('读回喙中物仍可开口索回或伸手取回，两者用时和落点�
       await game.processInput(input);
       assert.equal(state.turns,turn+(ask?2:3));
       assert.equal(state.itemAt(id),ask?'base_of_tower':'inventory');
-      assert.equal(find(state,null).alternate,undefined);
+      const empty=find(state,null);
+      if(id==='bandage'){
+        assert.equal(empty.alternate.id,'fetch:lid');
+        assert.equal(decision(state,empty.alternate),'roadrunner, take ruby');
+      }else assert.equal(empty.alternate,undefined);
     }
   }
 });
