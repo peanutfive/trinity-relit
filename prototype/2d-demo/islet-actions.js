@@ -1,6 +1,7 @@
 import {isletDoorView,projectedDoorSector,vertexShadowView} from './islet-shadow.js';
 import {reflectedSun} from './river-sun.js';
 import {perchAlternate} from './islet-perch.js';
+import {sandbarSpot} from './sandbar-shadow.js';
 import {shadowSpot} from './islet-gate.js';
 import {mountainOpticsCommand,usesTrailGround,roadside} from './mountain-optics.js';
 import {shelterLensCommand} from './shed-optics.js';
@@ -150,7 +151,7 @@ export function getIsletHotspots(state,options={}) {
     });
     const door = onIslet && isletDoorView(state);
     const moving=onIslet&&projectedDoorSector('islet',state)!==undefined&&vertexShadowView(state).leverUp;
-    const tip=onIslet&&shadowSpot(state);
+    const tip=onIslet?shadowSpot(state):sandbarSpot(state);
     if(tip){
       if(moving&&!door.open)tip.alternate={...tip,id:'islet:watch',kind:'tower_view',
         label:'守候',physicalHint:'守候',actions:[action('守候','wait')]};

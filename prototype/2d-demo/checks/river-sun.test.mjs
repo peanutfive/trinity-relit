@@ -9,6 +9,8 @@ import {createPrologueSession} from '../engine-adapter.js';
 import {installCarriedGnomon} from './vertex-install-fixture.mjs';
 import {ferryView} from '../ferry-state.js';
 import {solarPosition,reflectedSun,sunPage,untilDusk} from '../river-sun.js';
+import {roomArrival} from '../arrivals.js';
+import {sandbarMotion,sandbarFrame} from '../sandbar-shadow.js';
 import {solarFrame} from '../river-sun-art.js';
 
 async function shores(save){
@@ -107,4 +109,57 @@ test('关掉动态仍能看清双日截于地平线，东方与西方分别对�
       assert.ok(last.rising.power>.99&&last.falling.power===0);
     }
   }
+});
+
+test('沙洲影缘与班船各自截断等候，同一拍先船后影，固定状态不偷走日晷的步数',async()=>{
+  const {s,input}=await shores();
+  s.setCnt('vertex_shadow_tick',142);s.setFlag('vertex_lever_up');
+  s.setCnt('river_ferry_phase',9);
+  const before=s.turns;
+  for(const cmd of ['examine shadow','point at shadow','ask bird about door','follow tip'])await input(cmd);
+  assert.equal(s.turns,before);
+  for(const [tick,reply] of [
+    [143,/空船.*影子的边缘慢慢/s],[144,/消失在雾里/],[148,/时间/],[150,/影子缓缓向南/],
+    [152,/现了身/],[153,/驶近/],[154,/下船.*影子缓缓向南/s],[155,/空船/],[156,/消失在雾里.*边缘消失/s],
+  ]){
+    assert.match(await input('wait'),reply);
+    assert.equal(s.counters.vertex_shadow_tick,tick);
+    assert.equal(s.turns-before,tick-142);
+  }
+  s.setCnt('vertex_shadow_tick',145);s.clearFlag('vertex_lever_up');
+  assert.match(await input('examine tip'),/静静/);
+  assert.match(await input('follow shadow'),/一动也不动/);await input('wait');
+  assert.equal(s.room,'sand_bar');assert.equal(s.counters.vertex_shadow_tick,145);
+  await input('s');assert.equal(s.room,'islet');
+});
+
+test('沙洲三角影与点击同步，跟随最后一拍沿南口入岛，再跟不会把人自动送进门',async()=>{
+  const {s,input,save}=await shores();
+  s.setFlag('vertex_lever_up');
+  for(let tick=142;tick<=156;tick++){
+    s.setCnt('vertex_shadow_tick',tick);
+    const list=getIsletHotspots(s);
+    const mark=list.find(o=>o.id==='sand_bar:shadow');
+    const frame=sandbarFrame(s,null,0);
+    if(tick===142||tick===156){assert.equal(mark,undefined);assert.equal(frame,undefined);continue;}
+    assert.deepEqual(mark.faceAt,[frame.x,frame.y]);
+    assert.equal(pointerTarget(list,{x:frame.x-4,y:frame.y+1},{padding:10}).id,mark.id);
+    assert.equal(resolveInteraction(s,mark),'examine shadow');
+    assert.equal(resolveInteraction(s,mark.alternate),'point at shadow');
+    assert.ok(!isBlocked(SCENES.sand_bar,mark.x,mark.y));
+  }
+  s.setCnt('vertex_shadow_tick',154);
+  const prev=s.serialize();
+  assert.match(await input('point at shadow'),/指向影尖/);
+  const motion=sandbarMotion(prev,s,0);
+  assert.ok(sandbarFrame(s,motion,.1).y<sandbarFrame(s,motion,1).y);
+  const g=await shores(save());
+  const lines=await g.input('follow shadow');
+  assert.match(lines,/跟着影子向南.*移入视野/s);assert.doesNotMatch(lines,/消失在南方/);
+  assert.equal(g.s.room,'islet');
+  const arrive=direction=>roomArrival(SCENES.islet,{fromRoom:'sand_bar',direction,exits:[{dir:'n',x:238,y:16,radius:16,target:'sand_bar'}]});
+  assert.deepEqual(arrive('follow shadow'),arrive('s'));assert.equal(arrive('s').entrance,'n');
+  g.s.setCnt('vertex_shadow_tick',161);
+  assert.match(await g.input('follow shadow'),/河水挡住/);
+  assert.equal(g.s.room,'islet');
 });

@@ -1,3 +1,4 @@
+import {sandbarShade,missingShade,readSandbarShade,sandbarDescription} from './sandbar-shadow.js';
 import { isletDoorView, vertexShadowView } from './islet-shadow.js';
 
 const sandbar = 'At first glance, this isolated spit seems hopelessly mired in the fog blowing in off the surrounding river. But the sand looks a bit firmer to the south.\n\n乍看之下，这片孤零零的沙嘴完全困在河面吹来的浓雾里。南边的沙地似乎要坚实些。';
@@ -7,7 +8,9 @@ const absentFeatures = new Map([
   ...['toadstool','mushroom','毒菌','蘑菇'].map(noun=>[noun,"You can't see any toadstool here.\n\n你在这里看不见毒菌。"]),
 ]);
 
-export function missingSandbarFeature(command) {
+export function missingSandbarFeature(command,state) {
+  if(command.verb==='examine'&&['shadow','shadow tip','影尖','影子'].includes(command.noun)&&!sandbarShade(state))
+    return missingShade;
   if (['examine','enter','go'].includes(command.verb)) return absentFeatures.get(command.noun);
 }
 
@@ -50,8 +53,11 @@ export function withIsletGround(room) {
 export function withSandbarGround(room) {
   return {
     ...room,
-    desc: () => sandbar,
+    desc: s => [sandbar,sandbarDescription(s)].filter(Boolean).join('\n\n'),
     events: [{
+      id:'sandbar_examine_shadow',match:{verb:['examine'],noun:['shadow','shadow tip','影尖','影子']},
+      text:readSandbarShade,
+    },{
       id: 'sandbar_examine_ground',
       match: {verb:['examine'], noun:['sand','river','沙地','沙子','河流','河水']},
       text: sandbar,

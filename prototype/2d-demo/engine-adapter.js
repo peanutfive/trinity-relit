@@ -96,6 +96,7 @@ import { GameEngine } from '../js/engine.js';
 import { ferryView, startFerry } from './ferry-state.js';
 import { advanceFerry, leaveFerry, waitForFerry } from './ferry-voyage.js';
 import { unseenFerryTarget } from './ferry-shore.js';
+import {reportSandbarShade,parseShadowTrail,trailReply,seesRiverShadow} from './sandbar-shadow.js';
 import { missingSandbarFeature } from './sandbar-ground.js';
 import { initializeRoadrunner, restoreRoadrunner, birdAtOpenDoor, advanceRoadrunner, roadrunnerAction,
   missingRoadrunnerTarget, performRoadrunnerAction, roadrunnerWait } from './roadrunner-story.js';
@@ -140,6 +141,8 @@ class ExplorationParser extends Parser {
       return {type:'simple',verb:'walk',noun:'grass'};
     if(state.room==='islet'&&/^go through (?:the )?(?:white )?door$/.test(text))
       return {type:'simple',verb:'enter',noun:'door'};
+    const trail=parseShadowTrail(state,text);
+    if(trail)return trail;
     const sun=solarView(state,text);
     if(sun)return sun;
     const doorOrInspection=parseAttention(state,text)||parsePerch(state,text)||parseDoorThrow(state,text)||parseShackInspection(state,text);
@@ -379,6 +382,7 @@ class ExplorationEngine extends GameEngine {
       this.print(this.currentRoom().desc(this.state));
       return true;
     }
+    if(command.verb==='shadow_trail'&&command.free){this.print(trailReply(this.state,command));return true;}
     if(command.verb==='islet_attention'&&command.free){this.print(command.reply);return true;}
     if(freePerchAction(this.state,this,command)){this._autosave();return true;}
     if(freeShackDoor(this.state,this,command))return true;
@@ -538,7 +542,7 @@ class ExplorationEngine extends GameEngine {
     if (command && (state.room === 'the_river' || state.room === 'sand_bar')) {
       const view = ferryView(state);
       if (state.room === 'sand_bar' && !view.fixedBerth) {
-        const missing = missingSandbarFeature(command);
+        const missing = missingSandbarFeature(command,state);
         if (missing) { this.print(missing); return true; }
       }
       if (command.type === 'direction') {
@@ -595,6 +599,14 @@ class ExplorationEngine extends GameEngine {
 
   async _handleAction(command) {
     if(command.verb==='shack_floor'){this.print(shackFloorDescription(this.state));return true;}
+    if(command.verb==='shadow_trail'){
+      this.print(trailReply(this.state,command));
+      if(seesRiverShadow(this.state)&&vertexShadowView(this.state).leverUp){
+        if(this.state.room==='sand_bar')return this._handleDirection('s');
+        this.print('The misty waters block your path.\n\n雾中的河水挡住了去路。');
+      }
+      return true;
+    }
     if(command.verb==='islet_attention'){this.print(command.reply);return true;}
     if(respondToPerch(this.state,this,command))return true;
     if(handleDoorThrow(this.state,this,command))return true;
@@ -901,6 +913,7 @@ class ExplorationEngine extends GameEngine {
     reportProjectedMotion(this.state,this,before,moves);
     advanceLemming(this.state,this,this._lemmingBeforeMove);
     advanceFerry(this.state,this);
+    reportSandbarShade(this.state,this,before,moves);
     reportTwinSuns(this.state,this,before,moves);
     advanceCoconut(this.state,this);
     advancePacificTide(this.state,this);

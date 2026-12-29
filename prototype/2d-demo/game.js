@@ -120,6 +120,7 @@ import {drawCapGem,drawPerch} from './islet-perch-art.js';
 import {perchChoices,perchDetail,perchFrame,perchHit,perchMotion} from './islet-perch.js';
 import {shoreLight,solarPosition,sunPage} from './river-sun.js';
 import {drawSunTrail,drawTwinSuns,solarFrame} from './river-sun-art.js';
+import {seesRiverShadow,sandbarMotion,sandbarFrame,drawSandbarShade} from './sandbar-shadow.js';
 import {gateMotion,gateFrame} from './islet-gate.js';
 import {isletDoorView,vertexShadowView,projectedDoorSector} from './islet-shadow.js';
 import {shackDoorOpen,eastDoorChoices} from './shack-door.js';
@@ -402,7 +403,7 @@ function viewingCaseLens(){
 }
 let lampMotion=null;
 let tangleMotion=null,eastDoorMotion=null;
-let islandAim=null,vigil=null;
+let islandAim=null,vigil=null,shoalMotion=null;
 let paperAim=null,paperCast=null,islandMotion=null,perchBeat=null;
 let skyShot=null;
 function riverSkyFrame(){
@@ -529,7 +530,7 @@ const ui = {
 
 function reset() {
   if (busy) return;
-  ending.close();
+  ending.close();shoalMotion=null;
   engine = createPrologueSession({ ui });
   director = createNarrativeDirector();
   resetWabeArt();
@@ -935,6 +936,11 @@ function paintDialog() {
     }else if(low.length){
       $('.stage').classList.add('watching-companion');
     }
+  }else if(!ending.pending&&!inventoryOpen&&engine.state.room==='sand_bar'){
+    const shade=sandbarFrame(engine.state,null,clock);
+    if(player.y>121||!shade)clearTravelPanel(shade,9);
+  }else if(engine.state.room==='islet'&&lastCommand==='follow shadow'&&player.y>175&&!inventoryOpen){
+    clearTravelPanel(null,6);
   }else if(!flareStage&&(checkSand||(!ending.pending&&(checkCrater||checkTowerGround||checkMill||checkSwimmer)))){
     clearTravelPanel(arrivingBird,checkSwimmer?15:4);
   }else if(!flareStage&&!ending.pending&&onKeyRoute(engine.state)&&player.y>175&&engine.state.room!=='base_of_tower'){
@@ -973,7 +979,7 @@ function selectMark(selection){
   $('#next').textContent=confirmLabel(selection?'转到这里':'收起');
 }
 function closeDialog() {
-  skyShot=null;islandAim=null;
+  skyShot=null;islandAim=null;shoalMotion=null;
   // Dismissing a throw skips its remaining frames. The first frame with
   // input enabled must already show the same floor item that F can reach.
   paperAim=null;paperCast=null;islandMotion=null;perchBeat=null;
@@ -1404,6 +1410,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     eastGateSwing=preferences.video.effects?southeastGateSwing(before,after,clock):null;
     paperCast=preferences.video.effects
       ?castPaper(before,after,input,sill,clock)??parcelFlight(before,after,input,sill,clock):null;
+    shoalMotion=preferences.video.effects?sandbarMotion(before,after,clock):null;
     islandMotion=preferences.video.effects?gateMotion(before,after,clock,paperCast):null;
     perchBeat=preferences.video.effects?perchMotion(before,after,input,clock):null;
     const gaze=preferences.video.effects&&attentionBeat(before,input,clock,player.x);
@@ -1440,6 +1447,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     }
     if(watching&&vigil)vigil=nextVigil(before,destination,output,clock);
     if (output.length&&!vigil) {
+      if(['examine shadow','point at shadow'].includes(input)&&seesRiverShadow(destination))
+        actions.push({id:'follow-shade',label:'跟着影子走',run:followShade});
       if(offerVigil(destination,input))actions.push({
         id:'keep-watch',label:input==='wait'?'继续守候':'守候片刻',run:beginVigil,
       });
@@ -1636,6 +1645,25 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   }
 }
 
+function followShade(){
+  const s=engine.state;
+  if(busy||paused||!seesRiverShadow(s))return;
+  closeDialog();
+  if(!vertexShadowView(s).leverUp)return command('follow shadow');
+  const south=s.room==='sand_bar'?exits().find(e=>e.dir==='s'):{x:246,y:215};
+  if(!south)return;
+  // Walk up to the actual water or the actual way south. Interrupting
+  // this path must not spend a turn or transfer the player to the islet.
+  const scene=navigationScene();
+  const end=nearestWalkable(scene,south,{from:player});
+  if(!end)return;
+  const spot={...end,id:s.room+':follow',kind:'follow_shadow',radius:4,room:s.room,turn:s.turns,
+    actions:[{command:'follow shadow'}]};
+  if(withinReach(player,spot))return interactWith(spot);
+  walkPath=findPath(scene,player,spot);
+  walkTarget=walkPath.length?spot:null;
+}
+
 function beginVigil(){
   if(busy||paused||!canKeepWatch(engine.state)||!$('#keep-watch'))return;
   closeDialog();
@@ -1703,7 +1731,7 @@ async function restoreProgress(input) {
     }
     $('#save-message').textContent = restored.repositioned ? '已恢复进度，角色已移至附近安全位置。' : '已恢复探索进度。';
     $('#title-save-message').textContent = '';
-    started = true; director = createNarrativeDirector(engine.state); portrait = null; resetWabeArt();
+    started = true; director = createNarrativeDirector(engine.state); portrait = null; resetWabeArt();shoalMotion=null;
     japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
     resetBookmarkMotion();paperAim=null;paperCast=null;islandMotion=null;perchBeat=null;
     lampMotion=null;tangleMotion=null;eastDoorMotion=null;
@@ -1806,6 +1834,8 @@ function objects() {
 function aboard() { return engine.state.room==='the_river' && ferryView(engine.state).onboard; }
 function exits() { return aboard() ? [] : sceneExits(engine.state.room, engine.state, engine.rooms); }
 function pendingObject(){
+  if(walkTarget?.kind==='follow_shadow')return walkTarget.room===engine.state.room&&
+    walkTarget.turn===engine.state.turns&&seesRiverShadow(engine.state)?walkTarget:null;
   if(walkTarget?.kind==='tundra_herd' && engine.state.room==='cliff_edge')return walkTarget;
   const choices=objects();
   const current=choices.find(object=>object.id===walkTarget?.id) ||
@@ -1918,6 +1948,9 @@ function interactWith(object,runTrack=false) {
   }else{
     if(!withinReach(player,object))return;
     faceObject(object);
+  }
+  if(object.kind==='follow_shadow'){
+    player.face='down';command('follow shadow');return;
   }
   if(object.kind==='completion_oak' && chasmBridgeView(engine.state).phase==='teetering'){
     show('The oak tree is falling!\n\n橡树就要倒了！',oakPushChoices());
@@ -2760,6 +2793,8 @@ function render() {
   if(renderRoom==='islet'||renderRoom==='sand_bar')
     drawSunTrail(ctx,vigilTrail(renderObjects.find(o=>o.kind==='river_sun'),
       preferences.video.effects?vigil:null,clock),preferences.video.effects?clock:0);
+  if(renderRoom==='sand_bar')drawSandbarShade(ctx,sandbarFrame(renderState,
+    preferences.video.effects&&!crossing?shoalMotion:null,clock));
   if(renderRoom==='barrow')drawBarrowFloor(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='ossuary')drawOssuaryMouth(ctx);
   if(renderRoom==='broad_walk')drawPondRoad(ctx,propImage(scenes[renderRoom].background.image));
@@ -3982,7 +4017,7 @@ window.addEventListener('keydown', event => {
       return;
     }
   }
-  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#keep-watch') || $('#jeep-continue') || $('#travel-pack') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"],#choices [id^="fixture-"],#choices [id^="east-"],#choices [id^="perch-"]'))){
+  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#follow-shade') || $('#keep-watch') || $('#jeep-continue') || $('#travel-pack') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"],#choices [id^="fixture-"],#choices [id^="east-"],#choices [id^="perch-"]'))){
     event.preventDefault();
     if(!event.repeat){
       const buttons=[...$('#choices').querySelectorAll('button:not(:disabled)'),$('#next')];
@@ -4186,6 +4221,7 @@ window.render_game_to_text = () => JSON.stringify({
   isletDoor:engine.state.room==='islet'?isletDoorView(engine.state):null,
   perch:engine.state.room==='islet'?{aim:islandAim,visible:Boolean(showPerchDetail()),pose:currentPerchPose()??null}:null,
   keepingWatch:!!vigil,horizon:riverSkyFrame()??null,sun:solarPosition(engine.state)??null,
+  shoalLight:engine.state.room==='sand_bar'?sandbarFrame(engine.state,preferences.video.effects?shoalMotion:null,clock):null,
   islandLight:gateFrame(engine.state,preferences.video.effects?islandMotion:null,clock),
   dialShadow:engine.state.room==='vertex'?vertexShadowView(engine.state):null,
   shackPaper:currentPaper()&&{...currentPaper(),aimed:Boolean(paperAim)},

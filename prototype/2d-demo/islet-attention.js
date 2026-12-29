@@ -1,3 +1,4 @@
+import {sandbarShade,missingShade} from './sandbar-shadow.js';
 import {roadrunnerView} from './roadrunner-story.js';
 import {isletDoorView,vertexShadowView} from './islet-shadow.js';
 
@@ -37,14 +38,19 @@ export function parseAttention(s,text){
   if(!match)return;
   const ask=match[1].startsWith('ask');
   const word=({'white door':'door',crown:'toadstool',mushroom:'toadstool'})[match[2]]||match[2];
-  if(shoal&&word!=='sun')return;
+  if(shoal&&(word==='door'||word==='toadstool')){
+    const reply=ask?"Those things aren't here.\n\n这里两样都没有。":word==='door'
+      ?"You can't see any door here.\n\n你在这里看不见门。"
+      :"You can't see any toadstool here.\n\n你在这里看不见毒菌。";
+    return {type:'simple',verb:'islet_attention',free:true,reply};
+  }
   const target=subjects.find(o=>o.word===word);
   const bird=roadrunnerView(s).perched;
-  const absent=word==='shadow'&&vertexShadowView(s).sector!==12;
+  const absent=word==='shadow'&&(shoal?!sandbarShade(s):vertexShadowView(s).sector!==12);
   const turn=bird&&!absent&&word!=='sun';
   let reply;
   if(ask&&!bird)reply="You can't see any roadrunner here.\n\n这里看不到走鹃。";
-  else if(!ask&&absent)reply="You can't see any at the moment.\n\n眼下看不到影子。";
+  else if(!ask&&absent)reply=shoal?missingShade:"You can't see any at the moment.\n\n眼下看不到影子。";
   else if(!bird)reply='You point at the '+target.noun+', but nothing '+target.silence+' happens.\n\n你指向'+target.label+'，没发生什么特别的事。';
   else if(turn)reply='The roadrunner glances at the '+target.noun+', turns back to you and cocks its head as if to say, "So?"\n\n走鹃瞥了一眼'+target.label+'，回头望着你，歪了歪脑袋，好像在问：“然后呢？”';
   else reply='The roadrunner looks perplexed.\n\n走鹃一脸困惑。';

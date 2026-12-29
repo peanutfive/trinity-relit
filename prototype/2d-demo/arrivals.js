@@ -18,6 +18,7 @@ function atDistance(path,distance){
 // this never creates a return exit or changes the original map.
 export function roomArrival(scene,{fromRoom,direction,exits=[]}={}){
   if(fromRoom==='herb_garden' && direction==='enter white door')direction='in';
+  if(fromRoom==='sand_bar' && direction==='follow shadow')direction='s';
   const returns=exits.filter(exit=>exit.target===fromRoom || exit.possibleTargets?.includes(fromRoom));
   const source = scene.sourceArrivals?.[fromRoom];
   const directed = source?.byDirection?.[direction];

@@ -32,6 +32,10 @@ export async function playShadow(ctx,route){
     await point(...points.reduce(([x,y],[px,py])=>[x+px/points.length,y+py/points.length],[0,0]));
   };
   await load(source,{birdVisible:true});
+  if(route.includes('shoal-')&&!route.endsWith('bank')){
+    const {playSpit}=await import('./browser-sandbar-shadow.mjs');
+    return playSpit(ctx,route,{step,road,wait,watch});
+  }
   if(route.endsWith('bank')||route.endsWith('late')){
     await step('nw',()=>road('nw'),'bottom_of_stairs');
     await step('u',[245,102],'vertex');
@@ -44,7 +48,12 @@ export async function playShadow(ctx,route){
     assert.ok((await state()).ferry.docked);
     await step('enter dory',()=>vessel('ferry'),'the_river');
     await choose(/^银币/);
-    await step('give silver coin to oarsman',()=>vessel('oarsman'),'sand_bar');
+    const disembark=await step('give silver coin to oarsman',()=>vessel('oarsman'),'sand_bar');
+    if(route.endsWith('shoal-bank')){
+      assert.match(disembark,/三角形/);
+      const {playSpit}=await import('./browser-sandbar-shadow.mjs');
+      return playSpit(ctx,route,{step,road,wait,watch});
+    }
     if(route.endsWith('late')){
       for(let i=0;i<13;i++)await step('look',watch,'sand_bar');
       const lines=await step('s',()=>road('s'),'islet',async b=>{
