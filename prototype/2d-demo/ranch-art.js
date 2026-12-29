@@ -220,6 +220,25 @@ export function drawBottomVisibility(c,player,lit,bottomLight,lantern,time=0) {
   if(!lit){c.fillStyle='#040c0e';c.fillRect(0,0,480,288);return;}
   drawSubmergedDetails(c,time);
   const at=bottomLight||player;
+  if(lantern&&bottomLight){
+    // A sunk lamp casts a pool across the sediment. A narrow circular
+    // beam at its feet hid both the diver and the opposite row of items.
+    const x=at.x,y=at.y-8;
+    c.save();
+    c.translate(x,y);
+    c.scale(1,.58);
+    const spill=c.createRadialGradient(0,0,5,(240-x)*.72,(161-y)*1.2,294);
+    spill.addColorStop(0,'#f5d28a58');
+    spill.addColorStop(.16,'#c8964520');
+    spill.addColorStop(.49,'#1d413310');
+    spill.addColorStop(.65,'#09272c40');
+    spill.addColorStop(.84,'#041a20a3');
+    spill.addColorStop(1,'#030e13ec');
+    c.fillStyle=spill;
+    c.fillRect(-x,-y/.58,480,288/.58);
+    c.restore();
+    return;
+  }
   const glow=c.createRadialGradient(at.x,at.y,10,at.x,at.y,136);
   glow.addColorStop(0,lantern?'#e2c98c55':'#ccbf6233');glow.addColorStop(.28,'#1d342d14');
   glow.addColorStop(.68,'#041a20a3');glow.addColorStop(1,'#030e13ec');

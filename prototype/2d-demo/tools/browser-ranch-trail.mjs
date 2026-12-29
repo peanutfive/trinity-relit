@@ -87,7 +87,7 @@ export async function playRanchTrail(ctx){
   await playReservoir(ctx,{road,packet,help,checkTime,light});
 }
 
-async function playReservoir(ctx,{road,packet,help,checkTime,light}){
+export async function playReservoir(ctx,{road,packet,help,checkTime,light,lamp}){
   const {page,state,click,menu,until,tick,records,drain,point,shot,touch,saveReload}=ctx;
   const saved=async()=> (await packet()).engine.state;
   async function action(command,to,input,{cost=1,score=0,frame}={}){
@@ -140,6 +140,7 @@ async function playReservoir(ctx,{road,packet,help,checkTime,light}){
     assert.equal((await saved()).itemLoc.cage,'under_windmill');
     await shot('cage-on-bank');
   }
+  if(lamp)await lamp();
   const origin=await saved();
   const listen=await action('u','windmill',()=>point(272,118));
   assert.equal((listen.match(/吱呀/g)||[]).length,1);
@@ -179,6 +180,7 @@ async function playReservoir(ctx,{road,packet,help,checkTime,light}){
   const south=await saved();
   assert.equal(south.itemLoc.binoculars,light?'inventory':'underwater');
   await shot('south-return');
+  if(lamp)return;
   if(light){
     await road('ne','under_windmill',20,[466,4]);
     const cage=(await state()).objects.find(o=>o.id==='cottage:cage');

@@ -413,18 +413,28 @@ export function ranchClue(s){
   if(room==='sw_ranch')return '石墙沿着宽路折向东边。再往南就看不见车辙了。';
   if(room==='front_yard')return '顺着坡道往东看，两条窄路绕过池壁，一条通北岸，一条通南岸。';
   if(!banks.has(room) && !['windmill','reservoir','underwater'].includes(room))return;
-  if(live && banks.has(room) && s.itemLoc.cage===room)return '笼子还在岸上，里面传来细小的抓挠声。';
+  const darkPool=!broken && !reservoirBottomLit(s) && s.itemLoc.lantern==='inventory' &&
+    (s.counters?.lantern_charge??30)>0;
+  if(live && banks.has(room) && s.itemLoc.cage===room){
+    const bank='笼子还在岸上，里面传来细小的抓挠声。';
+    return room==='under_windmill'&&darkPool?bank+'低头看去，水面下黑得透不进一丝光。':bank;
+  }
   if(room==='underwater')return reservoirBottomLit(s)?
     '每动一次，胸口的气就少一点。留意气泡，等换过气再潜下来。':
     '水底一片漆黑。空手摸不出东西，先浮上去换气。有什么光到了水下也不会熄？';
   if(room==='reservoir')return '贴近南面的水泥沿就能攀上去。游到开阔处，试着往水下看。';
   if(room==='edge_reservoir')return carrying?'笼里的旅鼠不停扒着笼门。要是水漫过头顶，它怎么呼吸？':
     '脚下的短阶通回南岸。沿池壁走，比在水里找风车容易。';
-  if(room==='windmill')return '木板一响，木台就跟着晃。往左看，池水就在木台边缘下方。';
+  if(room==='windmill'){
+    if(carrying)return '木台一晃，笼里的小家伙就抓紧了笼条。木梯下还有一块干燥的沙地。';
+    if(darkPool)return '脚下的木板在晃。水底黑沉沉的，腰间那盏防水灯还没亮。';
+    return '木板一响，木台就跟着晃。往左看，池水就在木台边缘下方。';
+  }
   if(room==='under_windmill'){
     if(broken)return '折下的木台已经承不住人。绕去南岸，那里有一截水泥台阶。';
     if(carrying)return '木梯旁有块干燥的沙地。笼里的小家伙怕水，最好给它找个稳当的地方。';
-    return '梯子通到池水上方。木头已经朽了，留意脚下的动静。';
+    return darkPool?'梯子通到池水上方。水下黑得看不清，只有水面映出腰间的灯。':
+      '梯子通到池水上方。木头已经朽了，留意脚下的动静。';
   }
   if(broken && s.itemLoc.binoculars==='underwater' && !reservoirBottomLit(s))return room==='south_reservoir'?
     '池壁中间的短阶通往水边。水下很暗，有什么能在水里发光？':'池壁太高。绕回前院，南岸那段台阶离水更近。';
@@ -437,8 +447,15 @@ export function ranchClue(s){
 // arrival lines so an interruption (a flare, for example) retains its own page.
 export function reservoirPages(lines,room,command,effects){
   if(room==='windmill' && command==='u' && lines[0]==='你扶着摇晃的梯子爬了上去。' &&
-     lines[1]?.startsWith('风车顶端的方形木台') && /^(木台承受|脚下的木板|木板危险)/.test(lines[2])){
-    return [lines.slice(effects?1:0,3).join(''),...lines.slice(3)];
+     lines[1]?.startsWith('风车顶端的方形木台')){
+    // Continuous play can interleave the pocket and charge notices before
+    // the first creak. Preserve both, and leave unrelated events untouched.
+    const creak=lines.findIndex((line,i)=>i>=2&&/^(木台承受|脚下的木板|木板危险)/.test(line));
+    const notices=lines.slice(2,creak);
+    if(creak>=2&&notices.every(line=>/^(石龙子在你的口袋里|口袋里的石龙子|你感觉到石龙子在口袋里|灯笼的光|灯光闪了闪)/.test(line))){
+      const scene=lines.slice(effects?1:0,2).join('')+lines[creak];
+      return [scene,...(notices.length?[notices.join('')]:[]),...lines.slice(creak+1)];
+    }
   }
   if(room==='reservoir' && command==='take binoculars' && lines[0]?.startsWith('木板发出刺耳') &&
      lines[1]?.includes('伸出手') && lines[2]?.startsWith('咔嚓！') && lines[3]?.startsWith('……水便') &&
