@@ -67,7 +67,8 @@ export const SHACK_ROUTE_LAYOUT = {
     interactionExitDirs:['e','d'],propOnlyExitDirs:['e','d'],
     passageVisuals:{
       e:passage('走进棚屋',[[375,36],[415,41],[415,133],[375,123]]),
-      d:ladder('下梯',[[151,157],[182,160],[178,287],[150,287]]),
+      // A restore can leave the boots over the right post, facing the rail.
+      d:{...ladder('下梯',[[151,157],[182,160],[178,287],[150,287]]),closeReach:16},
     },
   },
   tower_landing: {

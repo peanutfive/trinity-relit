@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 const top='tower_platform',mid='tower_landing',foot='base_of_tower';
 const insist='#tower-descend-now',question=/你真的要现在下去吗/;
-const positions={shack:[68,181],tower_platform:[181,162],tower_landing:[166,198]};
+const positions={shack:[68,181],tower_platform:[179,164],tower_landing:[166,198]};
 
 export async function playTowerGuard({page,touch,entry,load,checkpoint,clockShortcut,prop,
   until,click,state,tick,shot,records}){
@@ -11,7 +11,7 @@ export async function playTowerGuard({page,touch,entry,load,checkpoint,clockShor
   const next=(id='#next')=>touch?click(id):page.keyboard.press('f');
   async function hint(go){
     const labels=await page.locator('#tower-descend-now, #next').allTextContents();
-    assert.deepEqual(labels,go?['现在下梯 F','先不下去']:['现在下梯','先不下去 F']);
+    assert.deepEqual(labels,touch?['现在下梯','先不下去']:go?['现在下梯 F','先不下去']:['现在下梯','先不下去 F']);
   }
   function check(s,beat,room=top){
     assert.equal(s.room,room);assert.equal(s.turns,165+beat);assert.equal(s.score,29);

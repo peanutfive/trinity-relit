@@ -18,28 +18,30 @@ export function parcelFrame(aim,cast,player,now){
   const windup=heavy?.29:.19,hit=windup+(heavy?.31:.37);
   const fall=soft?.57:.43;
   if(t<0||t>=hit+(cast?.sill?fall:.2))return;
-  const side=p.x>363?-1:1;
+  const inside=(aim||cast).inside;
+  const gate=inside?{x:cast?.sill?426:431,y:130,floor:170}:{x:363,y:136,floor:151};
+  const side=p.x>gate.x?-1:1;
   const lift=clamp(t/windup),reach=lift*(2-lift),relax=1-clamp((t-windup)/.28);
   const pose=relax?{face:side<0?'left':'right',action:'inspect',actionProgress:(.4+.29*reach)*relax,
     offsetX:side*2*reach*relax,moving:false,blend:0}:null;
   const u=clamp((t-windup)/(hit-windup));
   const spin=side*(heavy?1.4:soft?1.8:2.5);
-  if(t<hit)return {id,pose,x:lerp(p.x+side*(10+4*reach),363,u),
-    y:lerp(p.y-32-6*reach,136,u)-(heavy?31:43)*u*(1-u),
-    angle:side*(-.34-.16*reach)+spin*u,shadow:u?lerp(p.y,151,u):null};
+  if(t<hit)return {id,pose,x:lerp(p.x+side*(10+4*reach),gate.x,u),
+    y:lerp(p.y-32-6*reach,gate.y,u)-(heavy?31:43)*u*(1-u),
+    angle:side*(-.34-.16*reach)+spin*u,shadow:u?lerp(p.y,gate.floor,u):null};
   if(!cast.sill){
     const v=(t-hit)/.2;
-    return {id,x:363+side*4*v,y:136-3*v,through:true,scale:1-.6*v,
+    return {id,inside,x:gate.x+side*4*v,y:gate.y-3*v,through:true,scale:1-.6*v,
       opacity:1-v*v,angle:spin-.5*side};
   }
   const v=clamp((t-hit)/fall),s=v*(2-v);
   const impact=soft?1:.76;
   const bounce=Math.sin(Math.PI*clamp((v-impact)/.24))*(heavy?1.7:3);
-  return {id,x:lerp(363,cast.sill.x,s),y:lerp(136,cast.sill.y-4,clamp(v/impact)**2)-bounce,
-    angle:lerp(spin-.5*side,art[id].angle,s),shadow:lerp(151,cast.sill.y,s)};
+  return {id,x:lerp(gate.x,cast.sill.x,s),y:lerp(gate.y,cast.sill.y-4,clamp(v/impact)**2)-bounce,
+    angle:lerp(spin-.5*side,art[id].angle,s),shadow:lerp(gate.floor,cast.sill.y,s)};
 }
 
-export function drawParcel(c,{id,x,y,shadow,angle,scale=1,through,opacity},image){
+export function drawParcel(c,{id,x,y,shadow,angle,scale=1,through,inside,opacity},image){
   const sprite=art[id],sheet=image(sprite.path);
   if(!sheet?.naturalWidth)return;
   const width=sheet.naturalWidth/3;
@@ -50,7 +52,10 @@ export function drawParcel(c,{id,x,y,shadow,angle,scale=1,through,opacity},image
     c.ellipse(x,shadow,sprite.width*.58,1.6,0,0,Math.PI*2);c.fill();
   }
   if(through){
-    c.beginPath();c.rect(354,118,18,34);c.clip();c.globalAlpha*=opacity;
+    c.beginPath();
+    if(inside)c.rect(417,98,25,55);
+    else c.rect(354,118,18,34);
+    c.clip();c.globalAlpha*=opacity;
   }
   c.translate(x,y);c.scale(scale,scale);c.rotate(angle??sprite.angle);
   if(id==='splinter'){

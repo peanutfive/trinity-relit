@@ -76,8 +76,8 @@ export async function playShedChoice({page,touch,entry,late,load,checkpoint,poin
     return near;
   }
   async function hints(yes){
-    assert.equal(await page.locator(go).innerText(),yes?'继续前进 F':'继续前进');
-    assert.equal(await page.locator('#next').innerText(),yes?'留在棚后':'留在棚后 F');
+    assert.equal(await page.locator(go).innerText(),!touch&&yes?'继续前进 F':'继续前进');
+    assert.equal(await page.locator('#next').innerText(),touch||yes?'留在棚后':'留在棚后 F');
     assert.equal(await page.locator(go+':focus').isVisible(),yes);
   }
   for(const [source,turn,score,commands] of [[entry,240,30,['s','run ne','enter shelter']],[late,286,31,['ne','run s','enter shelter']]]){

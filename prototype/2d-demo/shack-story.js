@@ -5,11 +5,23 @@ import {SOUTH_OF_TOWER,westFromCrater,hasLegacyCraterEast} from './south-tower-s
 import {craterDesertEntrance} from './highway-desert-story.js';
 import {platformDescription,towerWatch} from './tower-watch.js';
 import {bulbOn} from './shack-bulb.js';
+import {garments} from './cemetery-story.js';
 import {shallowCraterDescription} from './shallow-crater.js';
 import {mountainOpticsEvents} from './mountain-optics.js';
 
 import {shackDoorOpen,approachShackDoor} from './shack-door.js';
 export {shackDoorOpen,approachShackDoor};
+
+// Keep the same cloth when it comes through the door in a pocket or worn.
+// In the shack, wearing it straight from the pocket is a single action.
+const shackCloth=garments.filter(event=>['wear_bandage','remove_bandage','inspect_bandage'].includes(event.id))
+  .map(event=>event.id!=='wear_bandage'?event:{...event,act(s,e){
+    if(s.inPocket('bandage')){
+      e.print('[taking the bandage out of your pocket first]\n\n[你先从口袋里取出了绷带。]');
+      s.take('bandage');
+    }
+    event.act(s,e);
+  }});
 
 const whiteDoor = ['door','white door','门','白门'];
 const refuses = "The white door won't budge.\n\n白门纹丝不动。";
@@ -48,6 +60,7 @@ export const DESERT_ROOMS = {
     },
     exits:()=>({w:'tower_platform'}),
     events:[
+      ...shackCloth,
       {id:'shack_inspect_door',match:{verb:['examine'],noun:whiteDoor},text:s=>shackDoorOpen(s)?'The open white door is of stately residential design.\n\n这扇敞开的白门庄重气派，像是大宅的正门。':'The closed white door is of stately residential design.\n\n这扇关着的白门庄重气派，像是大宅的正门。'},
       {id:'shack_enter_door',match:{verb:['enter'],noun:whiteDoor},act:approachShackDoor,text:''},
       {id:'shack_open_door',match:{verb:['open'],noun:whiteDoor},act(s,eng){if(shackDoorOpen(s))approachShackDoor(s,eng);else eng.print(refuses);},text:''},

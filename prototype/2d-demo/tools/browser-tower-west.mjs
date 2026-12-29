@@ -46,6 +46,9 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-outbound-open':['t707/r3/final-all','recovered','shack'],
+  '--track-outbound-shut':['t707/r3/final-all','recovered','shack'],
+  '--track-outbound-one':['t707/r3/final-all','recovered','shack'],
   '--track-parcel-pocket':['t707/islands','aligned-islet-played','islet'],
   '--track-parcel-open':['t707/islands','aligned-islet-played','islet'],
   '--track-parcel-shut':['t707/islands','closed-islet-played','islet'],

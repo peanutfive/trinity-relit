@@ -58,6 +58,10 @@ export async function playRanchHouse(ctx,route){
   }
   const deck='front_deck',yard='front_yard',se='se_room',hall='hallway',assembly='assembly_room';
   const waitingForBird=original.counters.runner_leaves_dog>original.turns && original.room==='crossroads_southern_desert';
+  if(route.startsWith('--track-outbound-')){
+    const {playOutbound}=await import('./browser-islet-parcel.mjs');
+    return playOutbound({...ctx,act,mark,choose,saved},route);
+  }
   if(route.startsWith('--track-parcel-')){
     const {playParcel}=await import('./browser-islet-parcel.mjs');
     return playParcel({...ctx,act,mark,choose,saved},route);

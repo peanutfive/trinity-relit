@@ -46,9 +46,9 @@ export function parseDoorThrow(s,text){
     ||/^put (.+) in (?:white )?door$/.exec(words)
     ||/^(?:把|将)?(.+?)(?:扔|投|掷|丢|放)(?:过|向|进)(?:白门|门)$/.exec(words)
     ||/^(?:向|往)(?:白门|门)(?:扔|投|掷)(.+)$/.exec(words);
-  const itemId=match&&(island?parcelNames:names).get(match[1]);
+  const itemId=match&&(parcelNames.get(match[1])||(!island&&names.get(match[1])));
   if(!itemId)return null;
-  const reply=island?parcelNotHeld(s,itemId):notHeld(s,itemId);
+  const reply=parcels.includes(itemId)?parcelNotHeld(s,itemId):notHeld(s,itemId);
   return reply?missing(reply):{type:'simple',verb:'door_throw',itemId};
 }
 
@@ -56,18 +56,18 @@ export function handleDoorThrow(s,e,cmd){
   const id=cmd.itemId;
   if(cmd.verb!=='door_throw')return false;
   const island=isletParcelDoor(s);
-  const paper=id===PAPERBACK_ID||id===BOOKMARK_ID;
-  if(!(island&&parcels.includes(id))&&!(s.room==='shack'&&paper))return false;
-  const refusal=island?parcelNotHeld(s,id):notHeld(s,id);
+  const paper=id===PAPERBACK_ID||id===BOOKMARK_ID,parcel=parcels.includes(id);
+  if(!(island&&parcel)&&!(s.room==='shack'&&(paper||parcel)))return false;
+  const refusal=parcel?parcelNotHeld(s,id):notHeld(s,id);
   if(refusal)e.print(refusal);
   else if(s.inPocket(id))e.print("You'll have to take it out of your pocket first.\n\n得先把它从口袋里拿出来。");
   else{
     const open=island?isletDoorView(s).open:shackDoorOpen(s),book=id===PAPERBACK_ID;
-    if(island&&s.wearing(id))e.print('[taking off the bandage first]\n\n[你先解下了绷带。]');
+    if(parcel&&s.wearing(id))e.print('[taking off the bandage first]\n\n[你先解下了绷带。]');
     s.placeItem(id,open?(island?'shack':'beyond_shack_door'):s.room);
-    if(island)s.setCnt(parcelCounter(id),s.turns+1);
+    if(parcel)s.setCnt(parcelCounter(id),s.turns+1);
     if(book)s.setFlag('paperback_moved');
-    const en=island?'The '+id:book?'The book':'The slip of cardboard',cn=island?ITEMS[id].cn:book?'书':'硬纸片';
+    const en=parcel?'The '+id:book?'The book':'The slip of cardboard',cn=parcel?ITEMS[id].cn:book?'书':'硬纸片';
     e.print(open?en+' disappears through the open door.\n\n'+cn+'穿过敞开的门，消失了。':
       en+' strikes the closed door and lands at your feet.\n\n'+cn+'撞上关着的门，落在你脚边。');
   }
@@ -75,6 +75,8 @@ export function handleDoorThrow(s,e,cmd){
 }
 
 export function parseParcelPickup(s,input){
+  if(s?.room==='shack'&&s.inPocket('bandage')&&/^(?:remove (?:the )?bandage|取下绷带)$/.test(input))
+    return {type:'simple',verb:'parcel_pickup',itemId:'bandage'};
   if(s?.inPocket('bandage')&&(isletParcelDoor(s)||s.chapter==='desert'||s.chapter==='ranch')&&
      /^(?:take (?:the )?bandage (?:from|out of) (?:my |your |the )?pocket|从口袋(?:里|中)?(?:拿出|取出)绷带)$/.test(input))
     return {type:'simple',verb:'parcel_pickup',itemId:'bandage'};

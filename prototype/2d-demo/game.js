@@ -118,7 +118,7 @@ import {SHACK_CLOSED_ART} from './shack-route-art.js';
 import {isletParcelDoor} from './shack-throw.js';
 import {isParcel,parcelHeld,landParcel,parcelFlight} from './islet-parcel.js';
 import {parcelFrame,drawParcel} from './islet-parcel-art.js';
-import {doorOffer,sillDrop,castPaper,paperFrame,drawCast} from './shack-paper-flight.js';
+import {sillDrop,castPaper,paperFrame,drawCast} from './shack-paper-flight.js';
 import {slamAt,slamFrame,doorDetail,doorHit,drawDoorDetail} from './shack-door-art.js';
 import {shoreReunion,stepShoreRunner} from './shore-runner.js';
 import { keyRoad,roadrunnerView,wallBirdArea } from './roadrunner-story.js';
@@ -392,7 +392,7 @@ let tangleMotion=null,eastDoorMotion=null;
 let paperAim=null,paperCast=null;
 function currentPaper(){
   const cast=preferences.video.effects?paperCast:null;
-  if(engine.state.room==='islet'&&(paperAim||cast))return parcelFrame(paperAim,cast,player,clock);
+  if(isParcel((paperAim||cast)?.id))return parcelFrame(paperAim,cast,player,clock);
   if(engine.state.room==='shack')return paperFrame(paperAim,cast,player,clock);
 }
 function currentSlam(){
@@ -626,8 +626,10 @@ function updateHud() {
     && navigator.maxTouchPoints>0 && !reservoirBottomLit(engine.state);
   $('#surface-water').hidden=!darkTouch;
   updateDarkRoutes();
-  const control=near?.actorRelative && matchMedia('(pointer: coarse)').matches ? '轻触人物' : keyLabel(preferences.bindings.interact);
-  $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
+  const control=matchMedia('(pointer: coarse)').matches
+    ? near?.actorRelative?'轻触人物':decision?.type==='self'?(heldItem?'轻触手中物品':null):'轻触'
+    : keyLabel(preferences.bindings.interact);
+  $('#hint').textContent=control&&decision&&!darkTouch?`${control} · ${decision.hint}`:'';
   if(near?.alternate && decision && matchMedia('(pointer: coarse)').matches)
     $('#hint').textContent='轻触 · '+decision.hint+'　长按 · '+near.alternate.label;
   const hold=objectHoldLabel(pendingTouch?.dir);
@@ -717,10 +719,8 @@ function show(text, actions = [],inspection=null) {
   closeQuest();
   dialogSource = text;
   dialogActions = actions;
-  const eastDoor=engine.state.room==='islet'&&(paperAim||/^throw (spade|bandage|splinter) through door$/.test(lastCommand))||
-    engine.state.room==='shack'&&
-    (paperAim||['e','open door','examine door','listen to door','look through door','look under door',
-      'throw book through door','throw bookmark through door'].includes(lastCommand));
+  const eastDoor=paperAim||(['islet','shack'].includes(engine.state.room)&&/^throw .+ through door$/.test(lastCommand))||
+    (engine.state.room==='shack'&&['e','open door','examine door','listen to door','look through door','look under door'].includes(lastCommand));
   $('#dialogue').classList.toggle('east-threshold',eastDoor);
   pages = paginate(text);
   if(lastCommand==='read poem')pages=versePages(pages,canvas.clientWidth);
@@ -761,6 +761,7 @@ function show(text, actions = [],inspection=null) {
   }
   pageIndex = 0;
   inventoryOpen = false;
+  $('#dialogue').classList.remove('bag-open');
   stopMovement();
   paintDialog();
   canvas.focus({ preventScroll: true });
@@ -835,16 +836,15 @@ function paintDialog() {
     if(action.id)button.id=action.id;
     button.textContent = action.label;
     if(action.id==='tower-descend-now'||action.id==='shed-continue'||action.id==='east-throw'){
-      const key=keyLabel(preferences.bindings.interact);
-      button.onfocus=()=>{button.textContent=action.label+' '+key;$('#next').textContent=stayLabel;};
-      button.onblur=()=>{button.textContent=action.label;$('#next').textContent=stayLabel+' '+key;};
+      button.onfocus=()=>{button.textContent=confirmLabel(action.label);$('#next').textContent=stayLabel;};
+      button.onblur=()=>{button.textContent=action.label;$('#next').textContent=confirmLabel(stayLabel);};
     }
     button.onclick = action.run;
     $('#choices').append(button);
   }
   const stay=last&&(paperAim||dialogSource===descentQuestion||engine.shedQuestion);
   const label=stay?stayLabel:ending.pending&&language==='en'?'→':last&&!ending.pending?'收起':'继续';
-  $('#next').textContent = label+' '+keyLabel(preferences.bindings.interact);
+  $('#next').textContent = confirmLabel(label);
   updateHud();
   // The bird can stay by the entrance when the player returns for a tool.
   // Measure the actual panel: on portrait screens it usually clears the scene.
@@ -911,10 +911,13 @@ function dialBounds(){
   const rect=canvas.getBoundingClientRect();
   return dialBox(288*($('#dialogue').getBoundingClientRect().top-rect.top)/rect.height,dialView?.flipped);
 }
+function confirmLabel(label){
+  return matchMedia('(pointer: coarse)').matches?label:label+' '+keyLabel(preferences.bindings.interact);
+}
 function selectMark(selection){
   dialView.selection=selection;
   $('#page').textContent=inspectionLabel(dialView,matchMedia('(pointer: coarse)').matches);
-  $('#next').textContent=(selection?'转到这里 ':'收起 ')+keyLabel(preferences.bindings.interact);
+  $('#next').textContent=confirmLabel(selection?'转到这里':'收起');
 }
 function closeDialog() {
   // Dismissing a throw skips its remaining frames. The first frame with
@@ -929,7 +932,7 @@ function closeDialog() {
   roadBeam=null;
   if(dogHop===Infinity)dogHop=-Infinity;
   $('.stage').classList.remove('watching-lemming','watching-companion');
-  $('#dialogue').classList.remove('east-threshold');
+  $('#dialogue').classList.remove('east-threshold','bag-open');
   focusedItem = null;basinDrain=null;desertFlare=null;headlights=null;towerMoment=null;
   if(gripMoment?.kind==='hold')gripMoment=null;
   if(tunnelMoment && tunnelMoment.time===null)tunnelMoment.time=clock;
@@ -1830,7 +1833,7 @@ function interactWith(object,runTrack=false) {
     return;
   }
   if(object.id==='shack:white-door'||object.id==='islet:gate'){
-    const offer=object.offer??doorOffer(engine.state,heldItem);
+    const offer=object.offer;
     if(offer){
       // Pointing at the door only raises the item. F on the canvas, Esc
       // and backing away must not send the player's only copy through it.
@@ -1985,6 +1988,7 @@ function inventory(unload=false) {
   dialView=null;
   fissureMoment=null;
   inventoryOpen = true;
+  $('#dialogue').classList.add('bag-open');
   pages = ['背包'];
   pageIndex = 0;
   dialogActions = [];
@@ -2039,7 +2043,7 @@ function inventory(unload=false) {
       note.textContent=' · '+status;note.setAttribute('aria-hidden','true');
       button.setAttribute('aria-description',status);button.append(note);
     }
-    button.onclick = () => {heldItem=id;if(orbitView(engine.state).modern || gardenFocus==='cottage:cage-door'||engine.state.room==='islet')gardenFocus=null;clearResponse();closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);updateHud();};
+    button.onclick = () => {heldItem=id;if(orbitView(engine.state).modern || gardenFocus==='cottage:cage-door'||['islet','shack'].includes(engine.state.room))gardenFocus=null;clearResponse();closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);updateHud();};
     $('#choices').append(button);
   }
   if(engine.state.carryCount()>=8&&packingMoves(engine.state,engine.currentRoom()).length){
@@ -2070,7 +2074,8 @@ function inventory(unload=false) {
   }
   const pocketCloth=heldItem==='bandage'&&(
     (['islet','desert','ranch'].includes(engine.state.chapter)&&engine.state.inPocket(heldItem))||
-    ((isletParcelDoor(engine.state)||engine.state.room==='bathroom')&&engine.state.carrying(heldItem)));
+    ((isletParcelDoor(engine.state)||engine.state.room==='shack')&&parcelHeld(engine.state,heldItem))||
+    (engine.state.room==='bathroom'&&engine.state.carrying(heldItem)));
   const pocketTool=heldItem==='screwdriver'&&['ranch','desert'].includes(engine.state.chapter)
     ||heldItem===steelKey&&onKeyRoute(engine.state);
   const pocketPage=['slip','paperback'].includes(heldItem)&&['desert','ranch'].includes(engine.state.chapter);
@@ -2188,7 +2193,7 @@ function inventory(unload=false) {
     drop.onclick=()=>dropCarriedItem(heldItem);
     $('#choices').append(drop);
   }
-  $('#next').textContent = `收起 ${keyLabel(preferences.bindings.interact)}`;
+  $('#next').textContent = confirmLabel('收起');
   updateHud();
   if(onKeyRoute(engine.state)&&player.y>175)clearTravelPanel();
   ($('#choices button')||canvas).focus({ preventScroll: true });

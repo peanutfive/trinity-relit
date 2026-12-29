@@ -105,6 +105,7 @@ test('塔顶护栏、远光独立命中，两侧入口都能走到跟前，不�
   }
   assert.equal(watchChoices(e.state,'examine rail').length,3);
   assert.equal(nearbyTarget(objects,{x:162,y:167,face:'left'})?.label,'下梯');
+  assert.equal(nearbyTarget(objects,{x:183,y:162,face:'up'})?.label,'下梯');
   assert.notEqual(nearbyTarget(objects,{x:154,y:167,face:'left'})?.label,'下梯');
   await act('wait');await act('wait');await act('d');await act('d');
   assert.equal(e.state.room,'base_of_tower');

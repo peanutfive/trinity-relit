@@ -32,6 +32,7 @@ export async function playParcel(ctx,route){
       if(touch)await click('#next');else await key('f');
       const b=await until(s=>!s.shackPaper&&s.mode==='exploring','收回手');
       assert.equal(b.turns,before.turns);assert.equal(b.heldItem,id);
+      assert.match(await page.locator('#hint').innerText(),touch?/^轻触 · 举起绷带/:/^F · 举起绷带/);
       if(touch)await door();else await key('f');
       await raised();
     }
@@ -57,7 +58,7 @@ export async function playParcel(ctx,route){
     if(touch){await ctx.menu();await click('#tab-controls');await click('#menu-bag');}
     else await key('i');
     const before=await state();
-    await click('#inventory-bandage-pocket');
+    await click(where==='worn'?'#inventory-wear-bandage':'#inventory-bandage-pocket');
     const b=await until(s=>s.turns!==before.turns,action);
     assert.equal(b.lastCommand,action);
     assert.equal(b.turns,before.turns+1);assert.equal(b.score,before.score);
@@ -84,6 +85,13 @@ export async function playParcel(ctx,route){
     await cloth('take bandage from pocket','inventory');
     assert.equal((await state()).desertClock.seconds,17940);
     await mark('unpacked');
+    await cloth('put bandage in pocket','pocket');
+    await mark('repacked');
+    await cloth('wear bandage','worn');
+    await cloth('put bandage in pocket','pocket');
+    await cloth('take bandage from pocket','inventory');
+    assert.equal((await state()).desertClock.seconds,18000);
+    await mark('recovered');
     return;
   }
   const ground=await state(),room=ground.room;
@@ -126,6 +134,89 @@ export async function playParcel(ctx,route){
   await act('w',[45,138],'tower_platform');
   await act('d',[164,194],'tower_landing');
   await act('d',[151,241],'base_of_tower');
+  assert.equal((await state()).desertClock.seconds,18045);
+  await mark('tower');
+}
+
+export async function playOutbound(ctx,route){
+  const {load,source,act,mark,choose,saved,point,until,drain,state,tick,click,shot,records,page,touch,touchSession}=ctx;
+  const open=route.endsWith('open'),single=route.endsWith('one');
+  const names={bandage:/^绷带/,spade:/^铲子/,splinter:/^木片/};
+  const goods=single?['bandage']:Object.keys(names);
+  const key=k=>page.keyboard.press(k);
+  const door=[432,135];
+  await load(source,{birdVisible:false});
+  const start=await state();
+  assert.equal(start.desertClock.seconds,17940);
+  if(!open)await act('e',door,'shack',{cost:0});
+  for(const id of goods){
+    const before=await state(),cmd='throw '+id+' through door';
+    await choose(names[id]);
+    await point(...door);
+    const aim=await until(s=>s.shackPaper?.aimed,'棚内举起 '+id);
+    assert.equal(aim.shackPaper.id,id);
+    assert.equal(aim.turns,before.turns);
+    assert.equal(aim.shackDoor.open,open);
+    const labels=await page.locator('#east-throw,#next').allTextContents();
+    assert.equal(labels[1],touch?'收回手':'收回手 F');
+    if(id==='bandage'){
+      if(touch)await click('#next');else await key('f');
+      const withdrawn=await until(s=>s.mode==='exploring'&&!s.shackPaper,'棚内收回');
+      assert.equal(withdrawn.heldItem,id);assert.equal(withdrawn.turns,before.turns);
+      assert.match(await page.locator('#hint').innerText(),touch?/^轻触 · 举起绷带.*长按 · 细看白门/:/^F · 举起绷带/);
+      if(touch)await point(...door);else await key('f');
+      await until(s=>s.shackPaper?.aimed,'再次举起');
+    }
+    if(touch)await click('#east-throw');
+    else {await key('ArrowLeft');await key('f');}
+    const b=await until(s=>s.turns!==before.turns,cmd);
+    assert.equal(b.shackPaper.id,id);
+    assert.equal(b.lastCommand,cmd);assert.equal(b.score,start.score);
+    assert.equal(b.desertClock.seconds,before.desertClock.seconds+15);
+    if(id==='spade'){await tick(408);await shot('flight');await tick(790);}
+    await drain();
+    assert.equal((await state()).shackPaper,undefined);
+    assert.equal((await saved()).itemLoc[id],open?'beyond_shack_door':'shack');
+    records.push({command:cmd,room:b.room,turns:b.turns,score:b.score});
+  }
+  await mark('floor');
+  const floor=await state();
+  const spots=floor.objects.filter(o=>goods.includes(o.itemId));
+  assert.equal(spots.length,open?0:goods.length);
+  if(!open){
+    await shot('sill');
+    const nearest=spots.find(o=>o.label===floor.nearby);
+    assert.ok(nearest?.parcel);
+    const [x,y]=nearest.drawAt;
+    if(single){
+      await act('take bandage',touch?[x,y-4]:'f','shack');
+      for(let i=0;i<2;i++)await act('wait','r','shack');
+    }else{
+      await act('take all',async()=>{
+        if(!touch){
+          await key('Tab');
+          assert.equal((await state()).nearby,'一起拾起');
+          return key('f');
+        }
+        const b=await page.locator('canvas').boundingBox();
+        const finger={x:b.x+x*b.width/480,y:b.y+(y-4)*b.height/288,id:0};
+        await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[finger]});
+        await page.waitForTimeout(650);await tick(65);
+        await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      },'shack');
+    }
+  }else await act('wait','r','shack');
+  assert.equal((await state()).desertClock.seconds,18000);
+  await act('w',[45,138],'tower_platform');
+  if(open){
+    await act('e',[399,109],'shack');
+    assert.ok(!(await state()).objects.some(o=>goods.includes(o.itemId)));
+    await mark('returned');
+    return;
+  }
+  await act('d',[164,194],'tower_landing');
+  await act('d',[151,241],'base_of_tower');
+  for(const id of goods)assert.equal((await saved()).itemLoc[id],'inventory');
   assert.equal((await state()).desertClock.seconds,18045);
   await mark('tower');
 }

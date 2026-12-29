@@ -134,6 +134,16 @@ main,main:fullscreen{width:100%;height:100%;height:100dvh;margin:0;padding:0;max
     overscroll-behavior:contain;
   }
 }
+/* A full bag can be taller than the letterbox below the scene. Let it
+   extend upward instead of hiding the last action under the lower edge. */
+@media (max-aspect-ratio: 3/4) and (min-height: 480px) {
+  .stage:has(#dialogue:not([hidden])) #dialogue.bag-open {
+    top:auto;
+    bottom:calc(50% - 50dvh + 8px + env(safe-area-inset-bottom, 0px));
+    max-height:calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+  #dialogue.bag-open :is(#choices button, #next) { min-height:40px; }
+}
 @media (max-aspect-ratio: 3/4) and (min-height: 680px) {
   .stage #text { font-size:clamp(15px, 3.8cqw, 18px); }
   .stage .dialogue-top { font-size:12px; }

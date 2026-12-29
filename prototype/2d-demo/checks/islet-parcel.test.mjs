@@ -179,3 +179,50 @@ test('部分取回时每拿一件重算负重和手数，留在地上的物品�
     at(copy,['spade'],'inventory');at(copy,['slip'],'paperback');
   }
 });
+
+test('棚屋反投使用掷出前的门态，闭门一拍取回，敞门后重返不复制物件',async()=>{
+  const g=await reachIsland('seventh');
+  for(const id of goods)await act(g,'throw '+id+' through door',1);
+  await act(g,'enter door',1);
+  await act(g,'take all',1);
+  const score=g.state.score;
+  for(const open of [true,false]){
+    const h=await reload(g);
+    if(!open)await act(h,'e',0);
+    for(const id of goods)await act(h,'throw '+id+' through door',1);
+    const place=open?'beyond_shack_door':'shack';
+    at(h,goods,place);
+    assert.equal(desertClockView(h.state).seconds,arrival+60);
+    const after=await reload(h);
+    if(open){
+      await act(after,'take spade',0);
+      await play(after,['w','e']);
+      assert.equal(after.state.room,'shack');
+      at(after,goods,place);
+    }else{
+      await act(after,'take all',1);at(after,goods,'inventory');
+      assert.equal(desertClockView(after.state).seconds,arrival+75);
+    }
+    assert.equal(after.state.score,score);
+  }
+});
+
+test('棚屋的绷带可从袋内直接缠上或取出，佩戴入袋同拍解下',async()=>{
+  const g=await reachIsland('seventh');
+  await act(g,'enter door',1);
+  assert.equal(g.state.room,'shack');
+  await act(g,'put bandage in pocket',1);
+  const pocket=await reload(g);
+  for(const cmd of ['take bandage','remove bandage','take bandage out of pocket']){
+    const branch=await reload(pocket);
+    assert.match(await act(branch,cmd,1),/out of your pocket/);
+    at(branch,['bandage'],'inventory');
+  }
+  assert.match(await act(g,'wear bandage',1),/put on the bandage/);
+  at(g,['bandage'],'worn');
+  assert.match(await act(g,'put bandage in pocket',1),/taking off the bandage first/);
+  at(g,['bandage'],'pocket');
+  await act(g,'take bandage from pocket',1);at(g,['bandage'],'inventory');
+  await act(g,'wear bandage',1);at(g,['bandage'],'worn');
+  assert.equal(desertClockView(g.state).seconds,18000);
+});

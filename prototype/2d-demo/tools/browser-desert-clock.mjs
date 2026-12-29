@@ -176,14 +176,16 @@ async function play(touch){
     }
     throw Error('叙事未结束');
   }
+  // Keep the same touch profile after closing the two-finger menu.
+  // Detaching per gesture silently changed this page to a fine pointer.
+  const menuTouch=touch?await page.context().newCDPSession(page):null;
+  if(touch)await menuTouch.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
   async function menu(){
     if(!touch)return page.keyboard.press('Escape');
-    const b=await page.locator('canvas').boundingBox(),cdp=await page.context().newCDPSession(page);
-    try{
-      await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[.35,.65].map((x,id)=>({id,x:b.x+x*b.width,y:b.y+b.height*.45}))});
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    }finally{await cdp.detach();}
+    const b=await page.locator('canvas').boundingBox();
+    await menuTouch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[.35,.65].map((x,id)=>({id,x:b.x+x*b.width,y:b.y+b.height*.45}))});
+    await menuTouch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    assert.equal(await page.evaluate(()=>matchMedia('(pointer: coarse)').matches),true);
   }
   async function point(x,y){
     const b=await page.locator('canvas').boundingBox(),coords=[b.x+x*b.width/480,b.y+y*b.height/288];
