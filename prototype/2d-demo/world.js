@@ -14,6 +14,12 @@ const footPerimeter = Array.from({length:16}, (_,index) => {
 const point = value => Array.isArray(value) ? { x: value[0], y: value[1] } : value;
 
 const exitVectors={n:[0,-1],ne:[1,-1],e:[1,0],se:[1,1],s:[0,1],sw:[-1,1],w:[-1,0],nw:[-1,-1],u:[0,-1],d:[0,1],in:[1,0],out:[-1,0]};
+// Project a compass bearing only for display and the player's facing.
+// Movement, arrival matching and saved commands keep the compass bearing.
+const opposite={n:'s',ne:'sw',e:'w',se:'nw',s:'n',sw:'ne',w:'e',nw:'se'};
+export function screenBearing(scene,dir){
+  return scene?.northAtBottom ? opposite[dir]??dir : dir;
+}
 export function closestOnSegment(p,[ax,ay],[bx,by]){
   const dx=bx-ax,dy=by-ay,lengthSquared=dx*dx+dy*dy;
   const t=lengthSquared?Math.max(0,Math.min(1,((p.x-ax)*dx+(p.y-ay)*dy)/lengthSquared)):0;

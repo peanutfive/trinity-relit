@@ -49,6 +49,8 @@ export const DESERT_ARRIVAL_LAYOUT = {
     exitAnchors:{w:[16,185],nw:[78,162],n:[207,156],ne:[354,157],e:[462,180],se:[457,214],s:[235,274],sw:[129,268]},
     unfinishedDirections:['s'],
     exitLabels:{n:'北 · 荒漠',nw:'西北 · 荒漠',ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},
+    // Keep the short strip between the east and southeast slopes tappable.
+    exitLabelAnchors:{e:[403,238]},
     exitApproaches:{nw:[-.8,-1],ne:[.9,-1],se:[1,.55]},
     sourceArrivals:{
       ranch_foothills:{x:235,y:237,face:'up',entrance:'s',byDirection:{

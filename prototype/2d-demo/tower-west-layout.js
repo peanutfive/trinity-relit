@@ -159,7 +159,12 @@ export const TOWER_WEST_LAYOUT = {
     interactionExitDirs:['in'],propOnlyExitDirs:['in'],exitRadii:{in:10},
     exitApproaches:{n:[-.65,-1],se:[1,.6],nw:[-1,-.48],sw:[-1,.25],e:[1,0],ne:[.65,-1]},
     exitLabels:{nw:'西北 · 远处的房舍'},exitLabelAnchors:{nw:[142,49],se:[398,232]},hiddenExitDirs:['s','w'],
-    exitPointerPolygons:{se:[[427,216],[480,218],[480,288],[415,288]]},
+    exitPointerPolygons:{
+      e:[[449,138],[480,132],[480,169],[451,168]],
+      ne:[[427,100],[467,99],[455,121],[423,128]],
+      n:[[184,99],[203,98],[227,110],[236,116],[226,119],[205,112],[194,110]],
+      se:[[427,216],[480,218],[480,288],[415,288]],
+    },
     sourceArrivals:{
       tower_northern_desert:{x:238,y:141,face:'down',entrance:'n'},
       tower_eastern_desert:{x:414,y:158,face:'left',entrance:'e',byDirection:{
@@ -302,7 +307,8 @@ export const TOWER_WEST_LAYOUT = {
     exitAnchors:{n:[230,114],ne:[377,113],e:[461,172],se:[389,269],s:[236,274],
       sw:[139,269],w:[17,169],nw:[43,114]},
     exitApproaches:{n:[0,-1],ne:[1,-.65],e:[1,0],se:[.8,1],s:[0,1],
-      sw:[-.8,1],w:[-1,0],nw:[-.8,-1]},
+      // The last few steps past the rocks can be straight down.
+      sw:[-.55,1],w:[-1,0],nw:[-.8,-1]},
     exitLabels:{n:'北 · 旷野',ne:'东北 · 荒地',nw:'西北 · 沙地'},
     sourceArrivals:{
       nw_of_tower:{x:235,y:234,face:'up',entrance:'s',byDirection:{

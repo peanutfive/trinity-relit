@@ -28,6 +28,14 @@ test('塔东的东西向来路标识为东北岔口留出直接点击的地面',
   }
 });
 
+test('大号触屏路牌同时避开主角和邻近出口，优先留在当前路口旁',()=>{
+  const preferred={left:6,top:242,width:260,height:32,minEdge:6,maxLeft:214,maxTop:250};
+  const player={left:121,right:145,top:206,bottom:253};
+  const leftExit={left:5,right:40,top:156,bottom:191};
+  const southExit={left:223,right:249,top:261,bottom:287};
+  assert.deepEqual(placeRouteMarker(preferred,[player,leftExit,southExit],[]),[40,174]);
+});
+
 test('反向画面按实际入口坐标留地，不为隐藏和仅交互的路线加禁区',()=>{
   const scene=SCENES.north_of_tower;
   assert.ok(scene.northAtBottom);

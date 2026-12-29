@@ -40,7 +40,7 @@ export async function playTowerRing({page,touch,entry,bank,load,checkpoint,point
     const m=near.routeMarker;
     assert.equal(m?.exit.dir,dir,before.room+' '+dir+' @ '+feet(near));
     assert.equal(m.exit.target,target);
-    if(touch)assert.match(m.text,/长按赶路/);
+    if(touch)assert.match(m.text,/长按(?:赶路|跑 2分30秒)/);
     if(!covered.has(before.room))await shot(before.room+'-'+dir);
     const {s,lines}=await perform('run '+dir,async()=>{
       const x=m.left+m.width/2,y=m.top+m.height/2;
@@ -102,8 +102,14 @@ export async function playTowerRing({page,touch,entry,bank,load,checkpoint,point
     await save(name+'-return',173+route.length*10);
   }
   await load(entry);
-  await road('nw',nw,{to:nw,delta:20});
-  await road('se',base,{to:base,delta:20});
+  for(const [dir,destination] of [['nw',nw],['se',base]]){
+    const before=await state(),exit=before.exits.find(e=>e.dir===dir);
+    await point(exit.x,exit.y);
+    const near=await until(s=>s.routeMarker?.exit.dir===dir&&!s.navigation.path.length,'公路预览 '+dir);
+    assert.equal(near.turns,before.turns);
+    assert.deepEqual(near.desertClock,before.desertClock);
+    await road(dir,destination,{to:destination,delta:20});
+  }
   await save('walked-northwest-and-back',213);
   await session?.detach();
 }

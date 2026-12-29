@@ -23,7 +23,11 @@ export async function playSandCrossing(context){
     const saved=await checkpoint(name);
     const restored=await state();
     assert.deepEqual(feet(restored),spot);
-    if(context.touch)assert.match(restored.routeMarker.text,/长按赶路/);
+    if(context.touch){
+      const expected=turn===273?/赶路也来不及/:turn===233?/长按赶路.*往返至少跑一程/:
+        s.room===road?(turn===253?/来回都要长按跑/:/长按跑.*来不及折返/):/长按跑 5分/;
+      assert.match(restored.routeMarker.text,expected,name);
+    }
     records.push({turn,dir,room:s.room,feet:spot,bird:[bird.x,bird.y],marker:restored.routeMarker?.text});
     await shot(name);return saved;
   }

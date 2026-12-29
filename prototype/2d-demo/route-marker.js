@@ -32,6 +32,18 @@ export function placeRouteMarker({left, top, width, height, minEdge, maxLeft, ma
       consider(left, b.top - height, boxes);
       consider(left, b.bottom, boxes);
     }
+    // A wide time notice can be boxed in on both axes. Before sending it
+    // across the whole view, try a sideways step into the next free row.
+    if(height<24 || distance<=height*height)return;
+    for(const b of boxes){
+      for(const x of [b.left-width,b.right]){
+        if(x<minEdge || x>maxLeft || (x-left)**2>=distance)continue;
+        for(const row of boxes){
+          consider(x,row.top-height,boxes);
+          consider(x,row.bottom,boxes);
+        }
+      }
+    }
   }
   search(approaches.length ? obstacles.concat(approaches) : obstacles);
   // A crowded painting may lack a free strip. Never sacrifice a marker

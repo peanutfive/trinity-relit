@@ -58,6 +58,12 @@ const tracks={
   '--track-loop':['t460/verified-cut','early-wall','desert_blockhouse'],
   '--track-frame':['t460/verified-cut','flank','sw_of_tower'],
   '--track-shoulder':['t460/verified-frame','tower','base_of_tower'],
+  '--track-east':['t466/verified-lights','lights','tower_outer_road'],
+  '--track-bearing':['t460/verified-frame','tower','base_of_tower'],
+  '--track-rise':['t460/verified-frame','tower','base_of_tower'],
+  '--track-ridge':['t460/verified-frame','tower','base_of_tower'],
+  '--track-spurs':['t460/verified-frame','tower','base_of_tower'],
+  '--track-north':['t466/verified-lights','lights','tower_outer_road'],
   '--track-dunes':['t466/verified-lights','lights','tower_outer_road'],
   '--track-retreat':['t466/verified-portrait','departed','tower_nw_road'],
   '--track-lights':['t460/verified-frame','tower','base_of_tower'],
@@ -259,10 +265,12 @@ async function play(touch){
     const crossed=s=>s.room!==before.room||(interrupted&&s.dead)||(refused&&s.lastCommand===dir&&s.mode==='dialogue');
     if(touch){
       input='touch';
-      if(before.room===sand && dir==='ne' && exitDistance(exit,near.player)>=55){
+      const flats=['tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower'];
+      if(!refused && exitDistance(exit,near.player)>=55 &&
+        (before.room===sand && dir==='ne' || flats.includes(exit.target) || flats.includes(before.room))){
         assert.equal(near.routeMarker?.exit?.dir===dir,false);
         await point(exit.x,exit.y);
-        const preview=await until(s=>s.routeMarker?.exit?.dir===dir&&!s.navigation.path.length,'东北远点先看路');
+        const preview=await until(s=>s.routeMarker?.exit?.dir===dir&&!s.navigation.path.length,'远点先看路 '+dir);
         assert.equal(preview.room,before.room);
         assert.equal(preview.turns,before.turns);
         assert.deepEqual(preview.inventory,before.inventory);

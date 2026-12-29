@@ -39,6 +39,10 @@ export async function playTrack(ctx,route){
     await shot('track');
   };
   const crossing='tower_desert_crossroads',south='tower_southern_desert',wall='desert_blockhouse';
+  if(['--track-north','--track-east','--track-ridge','--track-spurs','--track-bearing','--track-rise'].includes(route)){
+    const {playFlats}=await import('./browser-flats.mjs');
+    return playFlats({...ctx,sign,sprint,follow},route);
+  }
   if(['--track-beacon','--track-cut','--track-loop','--track-frame'].includes(route)){
     const {playBypass}=await import('./browser-tower-bypass.mjs');
     return playBypass({...ctx,sign,sprint,follow},route);

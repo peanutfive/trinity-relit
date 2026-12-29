@@ -73,7 +73,8 @@ export async function playEasternSandRun(context){
   await load(entry);await run(...towerNorth);
   await save('before-walk',276);
   const before=await state();
-  const {s}=await road('n',sand,{to:north,delta:13});
+  // A distant tap now stops inside the room for a free watch preview.
+  const {s}=await perform('n',()=>label('n',[236,274],false),{to:north,delta:13});
   assert.ok(s.flags.includes('desert_time_terminal_river'));
   await finishEnding(s,before,'walk');
 }

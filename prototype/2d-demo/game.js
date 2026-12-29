@@ -182,11 +182,12 @@ import { roomArrival } from './arrivals.js';
 import { createVisualSaveStore, VISUAL_SAVE_VERSION, canRevisitGarden, portalRoute } from './save.js';
 import { createNarrativeDirector, drawStoryProp, setStorySpriteRenderer } from './narrative.js';
 import { isRepeatedItemDescription } from './text-output.js';
-import { isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryExit, nearestExitPoint, exitDistance, pointInPolygon } from './world.js';
+import { screenBearing, isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryExit, nearestExitPoint, exitDistance, pointInPolygon } from './world.js';
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
 import { approachBoxes, placeRouteMarker } from './route-marker.js';
 import {bankEntry,bankRetryLabel,canRewindBank,waterLoss} from './reservoir-return.js';
-import {canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime,exposedRoad,needsSprint} from './ranch-exploration.js';
+import {northBend,flatObstacle,canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime,exposedRoad,needsSprint} from './ranch-exploration.js';
+import {createFlatTracks} from './flat-tracks.js';
 import {drawRoadLights} from './road-lights.js';
 import { canRunRanchDirection, runningHeading } from './ranch-running.js';
 import { heldRouteGesture } from './ranch-run-controls.js';
@@ -365,6 +366,12 @@ let walkExit = null;
 let runToExit = false;
 let pendingTouch = null;
 let previousScene = null;
+const flatTracks=createFlatTracks();
+let sandRebuff=null;
+function clearTracks(){
+  flatTracks.reset();
+  sandRebuff=null;
+}
 let lastArrival = null;
 let orbitArrivalTime = -Infinity;
 let japanAirTime = -Infinity;
@@ -485,6 +492,7 @@ function reset() {
   lastCommand = null;
   waterNote = null;
   climbArrivalText = null;
+  clearTracks();
   lastArrival = null;
   portrait = null;
   // New games enter the first room once, matching the current text entry point.
@@ -775,6 +783,7 @@ function paintDialog() {
   const desertRefusal = !ending.pending && lastCommand && ['tower_eastern_desert','tower_northern_desert',
     'tower_southwest_desert','tower_eastern_foothills'].includes(engine.state.room)
     && exits().some(exit=>exit.locked && (lastCommand===exit.dir || lastCommand==='run '+exit.dir));
+  sandRebuff=desertRefusal && !inventoryOpen && pageIndex===0 ? {dir:lastCommand.replace(/^run /,''),start:clock} : null;
   if(flareStage || desertRefusal){
     // Measure this page independently. The previous page may have moved
     // the dialogue above the traveller and their companion.
@@ -1145,6 +1154,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       if (scene) [player.x, player.y] = scene.spawn;
       const arrivalDirection=before.chapter==='japan'&&engine.state.room==='moor'?'out':travelDirection;
       const wallLanding=input==='jump over wall'?wallArrival(destination.room):null;
+      clearTracks();
       lastArrival=wallLanding?{...wallLanding,matched:true,fromRoom:before.room}:roomArrival(navigationScene(),{fromRoom:viaRim?'edge_reservoir':before.room,direction:arrivalDirection,exits:exits()});
       const crossedDoor=ranchDoors(scene).find(door=>door.dir && door.dir===lastArrival?.entrance);
       if(crossedDoor && lastArrival.matched)engine.state.setFlag(crossedDoor.flag+'_crossed');
@@ -1474,6 +1484,7 @@ async function restoreProgress(input) {
     boatSelection='oarsman';
     previousScene=null;
     cabinSelection=null;
+    clearTracks();
     lastArrival=null;
     cryptInspection.hide();
     discovery=createDiscovery(restored.visual.knowledge.paper);observedObjects=new Set(restored.visual.knowledge.observed);heldItem=null;gardenFocus=null;clearResponse();
@@ -2086,6 +2097,7 @@ function update(dt) {
   // At the foot of the bend the same road meets both screen edges.
   // A downward step here follows the southwest trail, never the south fork.
   if(engine.state.room==='tundra_4' && dy>0 && !dx && player.x<44 && player.y>231)dx=-1;
+  if(engine.state.room==='tower_outer_road' && !dx && dy<0)dx=northBend(player);
   const alongRoad=dx&&!dy;
   if(dx||dy||walkPath.length){
     gardenFocus=null;
@@ -2135,6 +2147,7 @@ function update(dt) {
   motion.blend += (Number(motion.moving) - motion.blend) * (1 - Math.exp(-dt * 20));
   if (motion.blend < 0.001) motion.blend = 0;
   if (motion.moving) {
+    if(engine.state.chapter==='desert')flatTracks.step(engine.state.room,{x:oldX,y:oldY},player);
     player.walk = (player.walk + distance / 46 * Math.PI * 2) % (Math.PI * 2);
     motion.action = 'idle';
     for (const exit of exits()) {
@@ -2175,10 +2188,12 @@ function playerSceneScale(room,y){
 }
 
 function followsRoad(exit){
+  const dir=screenBearing(scenes[engine.state.room],exit?.dir);
+  const facing=exit && dir!==exit.dir ? {...exit,dir} : exit;
   return (['prologue','tundra'].includes(engine.state.chapter) || isRanchTrail(engine.state.room,exit) ||
-    houseExit(engine.state.room,exit)) && (facesRoad(player,exit) ||
+    houseExit(engine.state.room,exit)) && (facesRoad(player,facing) ||
       (sandTrail(engine.state.room,exit) && exitDistance(exit,player)<exit.radius &&
-        ({e:'right',w:'left',n:'up',s:'down'})[exit.dir]===player.face));
+        ({e:'right',w:'left',n:'up',s:'down'})[dir]===player.face));
 }
 
 function visibleRouteMarker() {
@@ -2211,7 +2226,9 @@ function visibleRouteMarker() {
   const x = anchor?.[0] ?? Math.max(52, Math.min(416, route.x));
   const y = anchor?.[1] ?? ({ ne: Math.max(49, route.y - 10), nw: Math.max(49, route.y - 10),
     n: Math.max(27, route.y - 10), s: Math.min(268, route.y - 7) }[dir] ?? route.y - 10);
-  const screenDir=scenes[engine.state.room].northAtBottom?({n:'s',s:'n',e:'w',w:'e'}[dir]||dir):dir;
+  const screenDir=screenBearing(scenes[engine.state.room],dir);
+  const diagonal=dir!==screenDir && engine.state.chapter==='desert' ?
+    {ne:'↗ ',nw:'↖ ',se:'↘ ',sw:'↙ '}[screenDir] : '';
   const touchRun = !exit?.locked && (navigator.maxTouchPoints>0 || matchMedia('(pointer: coarse)').matches) && runnableExit(exit);
   const runningSign=keys.has('Shift') && isRanchTrail(engine.state.room,exit) && runnableExit(exit);
   const follow=!heldItem && !exitLock && !matchMedia('(pointer: coarse)').matches &&
@@ -2225,9 +2242,10 @@ function visibleRouteMarker() {
     (runningSign || needsSprint(engine.state,exit));
   const prefix=sprintKey||follow ? (sprintKey?'Shift+':'')+keyLabel(preferences.bindings.interact)+' · ' : '';
   const uncertain=forecast && exit.possibleTargets?.length && canvas.clientWidth<640;
-  const caption=exposedRoad(engine.state,exit)?'西北 · 进入探照灯下':uncertain ? exit.label.split(' · ')[0] :
+  const obstacle=flatObstacle(engine.state.room,exit);
+  const caption=obstacle?exit.label.split(' · ')[0]+' · '+obstacle:exposedRoad(engine.state,exit)?'西北 · 进入探照灯下':uncertain ? exit.label.split(' · ')[0] :
     exit?.paintedDir ? exit.label.replace(/^[东西南北]+ · /,'') : exit?.label;
-  const text = engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? prefix+`${{ n: '↑ ', w: '← ' }[screenDir] ?? ''}${caption}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${extra}` : '前方场景制作中';
+  const text = obstacle ? caption : engine.state.room==='lancaster_walk'&&exit?.locked&&exit.dir==='e' ? exit.label : exit ? prefix+`${{ n: '↑ ', w: '← ' }[screenDir] ?? diagonal}${caption}${{ e: ' →', s: ' ↓' }[screenDir] ?? ''}${extra}` : '前方场景制作中';
   // Reserve the visible character and the direct canvas targets for other roads.
   const floating = engine.state.chapter === 'orbit';
   const scale=playerSceneScale(engine.state.room,player.y);
@@ -2236,7 +2254,7 @@ function visibleRouteMarker() {
     top: player.y - (floating ? 54 : Math.max(40,36*scale+4)), bottom: player.y + (floating ? 20 : 7) }];
   // Inventory and prompts may be on the painting or below it, depending
   // on the viewport. Keep the complete trip warning readable and clickable.
-  if(forecast && heldItem){
+  if((forecast || obstacle) && heldItem){
     const view=canvas.getBoundingClientRect();
     if(view.width && view.height){
       for(const control of [$('#hand-kit'),$('#hint'),$('#hand-status')]){
@@ -2277,19 +2295,24 @@ function visibleRouteMarker() {
   // Keep the forecast readable on a narrow canvas. Measure, draw and hit-test
   // the same rectangle. A crowded exit can step down to its original size.
   const warning=engine.state.room==='tower_outer_road' && dir==='nw';
-  const desired=forecast||warning?Math.ceil(13*LOGICAL_SIZE.width/Math.max(1,canvas.clientWidth)):8;
+  const desired=forecast||warning||obstacle?Math.ceil(13*LOGICAL_SIZE.width/Math.max(1,canvas.clientWidth)):8;
   const minEdge=6;
   ctx.save();
   let marker=null;
   for(let fontSize=Math.max(8,Math.min(18,desired));fontSize>=8;fontSize--){
     ctx.font=fontSize+'px serif';
-    const width=ctx.measureText(text).width+14, height=fontSize===8?14:fontSize*2;
+    // Leave room on the ground for a second path beside the return sign.
+    // Wrap only at the boundary between the destination and its watch advice.
+    const wrap=forecast && time && ctx.measureText(text).width>220;
+    const lines=wrap?[text.slice(0,-extra.length),time]:[text];
+    const width=Math.max(...lines.map(line=>ctx.measureText(line).width))+14;
+    const height=wrap?fontSize*3:fontSize===8?14:fontSize*2;
     const maxLeft=LOGICAL_SIZE.width-width-minEdge, maxTop=LOGICAL_SIZE.height-height-minEdge;
     const left=Math.max(minEdge,Math.min(maxLeft,x-width/2));
     const top=Math.max(minEdge,Math.min(maxTop,y-height/2-2));
     const placement=placeRouteMarker({left,top,width,height,minEdge,maxLeft,maxTop},obstacles,approaches);
     if(placement){
-      marker={exit,text,left:placement[0],top:placement[1],width,height,fontSize};
+      marker={exit,text,lines,left:placement[0],top:placement[1],width,height,fontSize};
       break;
     }
   }
@@ -2381,6 +2404,10 @@ function render() {
     if(!pages.length && walkPath.length)drawShedApproach(ctx,walkTarget);
   }
   if(renderState.chapter==='desert')drawHighwayDetails(ctx,renderRoom);
+  if(renderState.chapter==='desert' && !crossing){
+    const refusal=pages.length && !inventoryOpen ? sandRebuff : null;
+    flatTracks.draw(ctx,renderRoom,clock,player,refusal?.dir,refusal?clock-refusal.start:0,preferences.video.effects);
+  }
   if(renderRoom==='tower_outer_road')drawRoadLights(ctx,preferences.video.effects?clock:null);
   if(renderRoom==='southern_foothills' && preferences.video.effects && lastCommand==='climb foothills' &&
     !inventoryOpen && !renderState.dead && clock-screeStart<1.55)drawLooseScree(ctx,clock-screeStart);
@@ -2862,7 +2889,7 @@ function render() {
   }
   const marker = crossing ? null : visibleRouteMarker();
   if (marker) {
-    const { left, top, width, height, text, exit, fontSize } = marker;
+    const { left, top, width, height, lines, exit, fontSize } = marker;
     ctx.font = fontSize+'px serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = exit ? '#19251ed6' : '#19251ee8';
@@ -2871,7 +2898,7 @@ function render() {
     ctx.lineWidth = 0.5;
     ctx.strokeRect(left, top, width, height);
     ctx.fillStyle = exit ? '#efe0b8' : '#d1c6a3';
-    ctx.fillText(text, left + width / 2, top + height/2 + fontSize/4);
+    lines.forEach((line,i)=>ctx.fillText(line,left+width/2,top+(i+.5)*height/lines.length+fontSize/4));
   }
 }
 
@@ -2886,6 +2913,15 @@ function pointedOpenPassage(point){
   const outlines=scenes[engine.state.room]?.exitPointerPolygons;
   if(!outlines)return null;
   return exits().find(exit=>!exit.locked && outlines[exit.dir] && pointInPolygon(point.x,point.y,outlines[exit.dir]));
+}
+// A touch hold and a click must resolve the same spot on the painting.
+// Some paths only have a point at the edge, not a painted passage polygon.
+function pointedGroundExit(point){
+  const passage=pointedOpenPassage(point);
+  if(passage)return passage;
+  const layout=activeSceneLayout(engine.state.room,engine.state);
+  const propOnlyDirs=[...(layout.propOnlyExitDirs||[]), ...ranchDoors(layout).map(door=>door.dir)];
+  return exits().find(exit=>!propOnlyDirs.includes(exit.dir) && exitDistance(exit,point)<13);
 }
 function cliffDetailButton(point){
   if(engine.state.room!=='cliff_edge'||inventoryOpen||pageIndex!==pages.length-1)return;
@@ -2975,16 +3011,13 @@ function activateCanvasPoint(event,heldLabel=null){
   const touchedDoor=['ranch_door_writing','ranch_outside_door','cottage_door','cottage_threshold','coast_button','coast_box'].includes(target?.kind)||target?.id.endsWith(':opening');
   const labelExit=touchedDoor?null:pointedExitLabel(point);
   // A ferry's shore point is for approaching its hull. Clicking the sand walks there.
-  const layout=activeSceneLayout(engine.state.room,engine.state);
-  const propOnlyDirs=[...(layout.propOnlyExitDirs||[]), ...ranchDoors(layout).map(door=>door.dir)];
   const hurry=event.shiftKey || heldLabel==='nw';
   const takingTrack=target?.id==='southern_dirt_road:road' && target.actions[0]?.command==='nw' && !heldItem;
   // The northern way out touches the skyline. Shift or a long press
   // selects the run. A plain tap still examines the mountains.
-  const passage=pointedOpenPassage(point);
+  const passage=target?pointedOpenPassage(point):pointedGroundExit(point);
   const northRun=(event.shiftKey || heldLabel==='n') && engine.state.room===BLOCKHOUSE && !heldItem && passage?.dir==='n';
-  const requestedExit = labelExit || (northRun && passage) || (!target && (passage || exits().find(exit =>
-    !propOnlyDirs.includes(exit.dir) && exitDistance(exit,point) < 13)));
+  const requestedExit = labelExit || ((!target || northRun) && passage);
   if(requestedExit&&!engine.state.hasFlag('in_pram')){
     const running=event.shiftKey || heldLabel===requestedExit.dir;
     const approach=!labelExit && !running && sandApproach(engine.state.room,requestedExit,player,point);
@@ -3013,7 +3046,7 @@ function touchRunTarget(point){
   const target=pointedObject(point,Math.min(10,12*480/canvas.clientWidth));
   if(target?.id==='southern_dirt_road:road' && target.actions[0]?.command==='nw')
     return exits().find(exit=>exit.dir==='nw');
-  const road=pointedOpenPassage(point);
+  const road=target?pointedOpenPassage(point):pointedGroundExit(point);
   if((!target || (engine.state.room===BLOCKHOUSE && road?.dir==='n')) &&
      isRanchTrail(engine.state.room,road))return road;
 }
@@ -3021,7 +3054,7 @@ canvas.addEventListener('pointerdown',event=>{
   if(event.pointerType==='touch'){
     const label=event.isPrimary && canMovePlayer() ? touchRunTarget(pointerPoint(event)) : null;
     pendingTouch=event.isPrimary?{id:event.pointerId,x:event.clientX,y:event.clientY,
-      time:event.timeStamp,dir:runnableExit(label)?label.dir:null}:null;
+      time:event.timeStamp,dir:!label?.locked && runnableExit(label)?label.dir:null}:null;
   }else activateCanvasPoint(event);
 });
 canvas.addEventListener('pointerup',event=>{
