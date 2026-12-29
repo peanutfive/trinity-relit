@@ -4,6 +4,7 @@ import {createPrologueSession} from '../engine-adapter.js';
 import {roadrunnerView,TOWER_RUBY_BOX} from '../roadrunner-story.js';
 import {installCarriedGnomon} from './vertex-install-fixture.mjs';
 import {ferryView} from '../ferry-state.js';
+import {attentionTargets,attentionBeat,attentionFrame,attentionChoice} from '../islet-attention.js';
 import {perchFrame,perchHit,perchMotion,perchChoices} from '../islet-perch.js';
 import {resolveInteraction} from '../interaction-intent.js';
 import {getHotspots} from '../interaction-catalog.js';
@@ -112,4 +113,49 @@ test('鸟、宝石、菌盖和门从画面上分别点，离开的鸟没有隔�
   assert.deepEqual(perchChoices(s,'examine ruby').map(a=>a.command),['take ruby']);
   await doIt('n',1);await doIt('s',1);
   assert.equal(s.itemAt('ruby'),'islet_crown');assert.ok(!roadrunnerView(s).visible);
+});
+
+test('沿视线选中已经出现的景物，询问不等于指向，也不会索取红宝石',async()=>{
+  const {s,doIt,save}=await island();
+  s.setCnt('vertex_shadow_tick',155);s.setFlag('vertex_lever_up');
+  const focus=()=>attentionTargets(getHotspots(s));
+  assert.deepEqual(focus().map(o=>o.word),['sun','door','toadstool']);
+  assert.match(await doIt('point at shadow',0),/眼下看不到/);
+  for(const noun of ['sun','shadow','door','mushroom','crown']){
+    const response=await doIt('ask roadrunner about '+noun,0);
+    assert.match(response,['sun','shadow'].includes(noun)?/困惑/:/歪了歪/);
+  }
+  assert.equal(s.counters.vertex_shadow_tick,155);
+  await doIt('point to crown',1);
+  assert.equal(s.counters.vertex_shadow_tick,156);
+  for(const target of focus()){
+    const [x,y]=target.focusPoint;
+    assert.equal(pointerTarget(focus(),{x,y},{padding:4})?.word,target.word);
+  }
+  assert.match(await doIt('ask bird about shadow',0),/影尖/);
+  beforeOpening(s);
+  const base=save();
+  for(const noun of ['door','toadstool','sun','shadow']){
+    const g=await island(base);
+    const result=await g.doIt('point at '+noun,1);
+    assert.match(result,/(困惑|歪了歪).*打开了.*穿过/s);
+    assert.equal(g.s.itemAt('ruby'),'roadrunner_beak');
+    assert.deepEqual(attentionChoice(g.s,'examine roadrunner'),[]);
+    assert.match(await g.doIt('ask roadrunner about '+noun,0),/看不到走鹃/);
+    assert.match(await g.doIt('point at '+noun,1),/没发生/);
+  }
+  await doIt('n',1);
+  assert.match(await doIt('point at sun',1),/没发生/);
+});
+
+test('鸟依照目标转头再看人，含石时嘴始终闭合，日光不引发瞥视',async()=>{
+  const {s}=await island();beforeOpening(s);
+  const pose=word=>attentionBeat(s.serialize(),'ask roadrunner about '+word,3,288);
+  const turn=pose('toadstool');
+  const early=attentionFrame(turn,3.3).bird,late=attentionFrame(turn,3.8).bird;
+  assert.equal(early.facing,'right');assert.equal(late.facing,'left');
+  assert.ok(early.headTilt>0&&late.headTilt<0);
+  assert.equal(early.gape+late.gape,0);assert.ok(early.carrying&&late.carrying);
+  assert.equal(attentionFrame(turn,4.3),undefined);
+  assert.equal(attentionFrame(pose('sun'),3.3).bird.lean,0);
 });

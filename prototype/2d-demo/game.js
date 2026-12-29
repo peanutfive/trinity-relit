@@ -114,6 +114,7 @@ import {renderCompletionSprite,completionArtStatus,completionBoyMotion} from './
 import {renderPacificSprite,pacificArtStatus,pacificControlState} from './pacific-art.js';
 import {animateBookmark,resetBookmarkMotion,renderIsletSprite,renderFerryAboard,isletArtStatus} from './islet-art.js';
 import {ferryView} from './ferry-state.js';
+import {attentionTargets,attentionInput,attentionChoice,attentionBeat,attentionFrame} from './islet-attention.js';
 import {drawCapGem,drawPerch} from './islet-perch-art.js';
 import {perchChoices,perchDetail,perchFrame,perchHit,perchMotion} from './islet-perch.js';
 import {shoreLight,solarPosition,sunPage} from './river-sun.js';
@@ -400,6 +401,7 @@ function viewingCaseLens(){
 }
 let lampMotion=null;
 let tangleMotion=null,eastDoorMotion=null;
+let islandAim=null;
 let paperAim=null,paperCast=null,islandMotion=null,perchBeat=null;
 let skyShot=null;
 function riverSkyFrame(){
@@ -407,7 +409,8 @@ function riverSkyFrame(){
   return solarFrame(skyShot.stage,clock-skyShot.start,engine.state.flipped,!preferences.video.effects);
 }
 function currentPerchPose(){
-  return preferences.video.effects?perchFrame(perchBeat,clock):null;
+  if(!preferences.video.effects)return null;
+  return perchBeat?.gaze?attentionFrame(perchBeat.gaze,clock):perchFrame(perchBeat,clock);
 }
 function currentPaper(){
   const cast=preferences.video.effects?paperCast:null;
@@ -676,7 +679,13 @@ function updateHud() {
     $('#hint').textContent=matchMedia('(pointer: coarse)').matches?'':`← → 环顾 · ${control} ${decision.hint}`;
   if(near?.kind==='jeep_door' && decision?.command==='close door' && !heldItem)
     $('#hint').textContent=matchMedia('(pointer: coarse)').matches?'轻触车座上车':`${control} · 关门　右侧是车座`;
-  $('#hand-kit').hidden = frame.busy || !heldItem || !started || paused || reading || cryptInspection.open || lensOpen;
+  if(islandAim){
+    const target=attentionTargets(objects()).find(o=>o.id===islandAim.id);
+    $('#hint').textContent=matchMedia('(pointer: coarse)').matches
+      ?'轻触景物问它 · 长按指向 · 点空处退出'
+      :'← →  '+(target?.label||'')+'　'+keyLabel(preferences.bindings.interact)+(islandAim.point?' 指向':' 问它')+'　Tab 切换';
+  }
+  $('#hand-kit').hidden = !!islandAim || frame.busy || !heldItem || !started || paused || reading || cryptInspection.open || lensOpen;
   const watchPlace=heldItem==='watch' && hasLocalWatchControls(engine.state) && engine.state.itemAt('watch');
   const inPocket=heldItem && engine.state.inPocket(heldItem);
   const clothing=heldItem&&engine.state.wearing(heldItem)&&({bandage:'头上',shroud:'身上',binoculars:'颈上'})[heldItem];
@@ -961,7 +970,7 @@ function selectMark(selection){
   $('#next').textContent=confirmLabel(selection?'转到这里':'收起');
 }
 function closeDialog() {
-  skyShot=null;
+  skyShot=null;islandAim=null;
   // Dismissing a throw skips its remaining frames. The first frame with
   // input enabled must already show the same floor item that F can reach.
   paperAim=null;paperCast=null;islandMotion=null;perchBeat=null;
@@ -1392,6 +1401,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       ?castPaper(before,after,input,sill,clock)??parcelFlight(before,after,input,sill,clock):null;
     islandMotion=preferences.video.effects?gateMotion(before,after,clock,paperCast):null;
     perchBeat=preferences.video.effects?perchMotion(before,after,input,clock):null;
+    const gaze=preferences.video.effects&&attentionBeat(before,input,clock,player.x);
+    if(gaze)perchBeat={gaze,duration:gaze.duration};
     if(islandMotion&&perchBeat)islandMotion.delay=perchBeat.duration;
     if(companion?.kind==='door'&&islandMotion){
       // On the last open beat a newly arrived traveller sees the bird
@@ -1443,11 +1454,15 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         if(input==='examine snapshot')actions.push({id:'wallet-recognize-boy',label:'细看男孩',run:()=>command('examine boy in snapshot')});
         if(photoInside)actions.push({id:'wallet-take-photo',label:'取出照片',run:()=>command('take snapshot')});
       }
-      const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,perchChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
+      const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,perchChoices,attentionChoice,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
         (s,cmd)=>bookmarkChoices(s,cmd,before),(s,cmd)=>floorChoices(s,cmd,before),benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,eastDoorChoices,fixtureChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{
           closeDialog();
+          if(choice.id==='perch-focus'){
+            islandAim={id:'islet:gate',point:false};
+            updateHud();return;
+          }
           if(!choice.approach)return command(choice.command,[],choice.observe);
           // Looking at the lid from the lock is free of movement. Picking
           // something up still uses the walkable approach on the far side.
@@ -2342,7 +2357,7 @@ function updateDarkRoutes(){
 }
 
 function canMovePlayer() {
-  return started && engine.state.room!==JAPAN_AIR && engine.state.room!==JAPAN_BIRD_AIR && !pages.length && !busy && !paused && !cryptInspection.open && !chapterMap.isOpen()
+  return !islandAim && started && engine.state.room!==JAPAN_AIR && engine.state.room!==JAPAN_BIRD_AIR && !pages.length && !busy && !paused && !cryptInspection.open && !chapterMap.isOpen()
     && !engine.state.dead && !director.getState().busy && !engine.state.hasFlag('in_pram') && !giantFilmView(engine.state).inDish && !orbitView(engine.state).modern && !aboard()
     && engine.state.room!==JEEP_CABIN && $('#quest').hidden;
 }
@@ -3269,6 +3284,11 @@ function render() {
     const detail=threadDetail(engine.state,lastCommand);
     if(detail)drawThreadDetail(ctx,detail,preferences.video.effects?clock-threadStart:2);
   }
+  if(islandAim){
+    const target=attentionTargets(renderObjects).find(o=>o.id===islandAim.id);
+    if(target)drawGardenFocus(ctx,target,preferences.video.effects?clock:0);
+    return;
+  }
   if(!crossing && canSelectNearby(engine.state) && !pages.length && !story.busy && !paused &&
      !busy && started && !engine.state.hasFlag('in_pram') && $('#quest').hidden && !motion.moving){
     const target=nearby();
@@ -3434,13 +3454,14 @@ function pointedShelter(point){
   if(pointerTarget(bird,point,{padding:4}))return $('#shed-key-ask');
 }
 function showPerchDetail(){
-  if(!pages.length||inventoryOpen||ending.open||engine.state.room!=='islet')return false;
+  if(inventoryOpen||ending.open||engine.state.room!=='islet')return false;
+  if(!pages.length)return !!currentPerchPose()?.gaze&&director.getState().currentEvent==='companion_door';
   if(pageIndex===0&&currentPerchPose())return true;
   return perchDetail(engine.state,lastCommand)&&(pageIndex===0||
     pageIndex===pages.length-1&&dialogActions.some(a=>a.id?.startsWith('perch-')));
 }
 function pointedPerch(point){
-  if(pageIndex!==pages.length-1||!showPerchDetail())return;
+  if(pageIndex!==pages.length-1||!showPerchDetail()||currentPerchPose()?.gaze)return;
   const action=perchHit(point,engine.state);
   return action&&$('#perch-'+action);
 }
@@ -3477,9 +3498,15 @@ function pointedWallet(point){
   return id && $('#'+id);
 }
 canvas.addEventListener('pointermove',event=>{
-  if(pendingTouch?.id===event.pointerId && pendingTouch.dir &&
+  if(pendingTouch?.id===event.pointerId && (pendingTouch.dir||islandAim) &&
     Math.hypot(event.clientX-pendingTouch.x,event.clientY-pendingTouch.y)>10)pendingTouch=null;
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&(viewingCaseLens()||!director.getState().busy);
+  if(active&&islandAim){
+    const at=pointOfInterest(event);
+    canvas.style.cursor=at?'pointer':'default';
+    if(at&&at.id!==islandAim.id){islandAim.id=at.id;updateHud();}
+    return;
+  }
   const detail=examiningMechanism();
   const grip=detail==='key'?pointedKeyBow(engine.state,p):detail==='cage'&&cageDetailLatch(engine.state,p);
   canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedBoard(p)||pointedFixture(p)||pointedMillGlass(p)||pointedBench(p)||pointedCase(p)||pointedBookmark(p)||pointedShelter(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
@@ -3494,9 +3521,19 @@ function walkToRoad(exit,point,running=false){
     transition(exit,running);
 }
 
+function pointOfInterest(event){
+  return pointerTarget(attentionTargets(objects()),pointerPoint(event),{padding:event.pointerType==='touch'?4:1});
+}
+function finishAttention(target,point=false){
+  islandAim=null;stopMovement();
+  if(target)return command(attentionInput(target,point));
+  updateHud();
+}
+
 function activateCanvasPoint(event,heldLabel=null){
   if(ending.open)return;
   if(!started||paused||busy||chapterMap.isOpen()||event.button!==0)return;
+  if(islandAim)return finishAttention(pointOfInterest(event),islandAim.point);
   if(pages.length){
     const point=pointerPoint(event);
     if(inspectingRing()){
@@ -3618,12 +3655,17 @@ canvas.addEventListener('pointerdown',event=>{
   if(event.pointerType==='touch'){
     const dir=event.isPrimary && canMovePlayer() ? holdTarget(event) : null;
     pendingTouch=event.isPrimary?{id:event.pointerId,x:event.clientX,y:event.clientY,
-      time:event.timeStamp,dir}:null;
+      time:event.timeStamp,dir,aim:islandAim?pointOfInterest(event)?.id:null}:null;
   }else activateCanvasPoint(event);
 });
 canvas.addEventListener('pointerup',event=>{
   if(event.pointerType!=='touch' || pendingTouch?.id!==event.pointerId)return;
   const start=pendingTouch;pendingTouch=null;
+  if(islandAim){
+    const target=pointOfInterest(event);
+    if(start.aim!==target?.id||Math.hypot(event.clientX-start.x,event.clientY-start.y)>10)return;
+    return finishAttention(target,event.timeStamp-start.time>=500);
+  }
   const end=start.dir && holdTarget(event);
   const held=heldRouteGesture(start,event,end);
   // Don't downgrade an abandoned hold to a turn-consuming tap.
@@ -3696,6 +3738,7 @@ function selectTab(tab) {
 function setPaused(value) {
   if(value && ending.active)return;
   if (paused === value) return;
+  islandAim=null;
   paused = value;
   captureBinding = null;
   stopMovement();
@@ -3780,6 +3823,23 @@ window.addEventListener('keydown', event => {
     storeSettings(); paintBindings();
     $('#binding-message').textContent = '新键位已保存。';
     return;
+  }
+  if(islandAim&&!event.metaKey&&!event.altKey&&!event.ctrlKey){
+    if(isMovementKey(key)||[preferences.bindings.interact,'Tab','Escape'].includes(key)){
+      event.preventDefault();
+      if(event.repeat)return;
+      const targets=attentionTargets(objects());
+      const i=targets.findIndex(o=>o.id===islandAim.id);
+      if(key==='Escape')return finishAttention();
+      if(key===preferences.bindings.interact)return finishAttention(targets[i],islandAim.point);
+      if(key==='Tab')islandAim.point=!islandAim.point;
+      else{
+        const previous=['ArrowLeft','ArrowDown',preferences.bindings.left,preferences.bindings.down].includes(key);
+        islandAim.id=targets[(i+targets.length+(previous?-1:1))%targets.length].id;
+      }
+      updateHud();return;
+    }
+    if(key==='m'||Object.values(preferences.bindings).includes(key))finishAttention();
   }
   if(inspectingRing()&&!paused&&!chapterMap.isOpen()&&!event.metaKey&&!event.ctrlKey&&!event.altKey){
     const left=key==='ArrowLeft'||key===preferences.bindings.left;
@@ -3935,7 +3995,11 @@ window.addEventListener('keydown', event => {
   }
   actionKey(key);
 });
-canvas.addEventListener('contextmenu',event=>{event.preventDefault();if(event.pointerType!=='touch' && !pendingTouch && started&&!chapterMap.isOpen())setPaused(true);});
+canvas.addEventListener('contextmenu',event=>{
+  event.preventDefault();
+  if(event.pointerType==='touch'||pendingTouch||!started||chapterMap.isOpen())return;
+  if(islandAim)finishAttention();else setPaused(true);
+});
 $('.stage').addEventListener('touchstart',event=>{if(event.touches.length===2){pendingTouch=null;event.preventDefault();if(chapterMap.isOpen())chapterMap.close('gesture');else setPaused(!paused);}}, {passive:false});
 window.addEventListener('keyup', event => keys.delete(normalKey(event.key)));
 window.addEventListener('blur', stopMovement);
@@ -4078,7 +4142,7 @@ window.render_game_to_text = () => JSON.stringify({
   closet:['closet','assembly_room'].includes(engine.state.room)?closetView(engine.state):null,
   roadrunner:['desert','ranch','islet'].includes(engine.state.chapter)?roadrunnerView(engine.state):null,
   isletDoor:engine.state.room==='islet'?isletDoorView(engine.state):null,
-  perch:engine.state.room==='islet'?{visible:Boolean(showPerchDetail()),pose:currentPerchPose()??null}:null,
+  perch:engine.state.room==='islet'?{aim:islandAim,visible:Boolean(showPerchDetail()),pose:currentPerchPose()??null}:null,
   horizon:riverSkyFrame()??null,sun:solarPosition(engine.state)??null,
   islandLight:gateFrame(engine.state,preferences.video.effects?islandMotion:null,clock),
   dialShadow:engine.state.room==='vertex'?vertexShadowView(engine.state):null,

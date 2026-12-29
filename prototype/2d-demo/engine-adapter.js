@@ -64,6 +64,7 @@ import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,rest
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
 import {reportTwinSuns,solarView,untilDusk} from './river-sun.js';
+import {parseAttention} from './islet-attention.js';
 import {beforeTowerReunion,crownRuby,freePerchAction,parsePerch,respondToPerch,rubyBeyondReach} from './islet-ruby.js';
 import {parseDoorThrow,handleDoorThrow,parseParcelPickup,handleParcelPickup,parseShackInspection,shackFloorDescription,noteShackDrops} from './shack-throw.js';
 import {freeShackDoor,parseShackDoor,shackDoorOpen} from './shack-door.js';
@@ -138,7 +139,7 @@ class ExplorationParser extends Parser {
       return {type:'simple',verb:'walk',noun:'grass'};
     const sun=solarView(state,text);
     if(sun)return sun;
-    const doorOrInspection=parsePerch(state,text)||parseDoorThrow(state,text)||parseShackInspection(state,text);
+    const doorOrInspection=parseAttention(state,text)||parsePerch(state,text)||parseDoorThrow(state,text)||parseShackInspection(state,text);
     if(doorOrInspection)return doorOrInspection;
     const card=parseCardDetail(state,text);
     if(card)return card;
@@ -375,6 +376,7 @@ class ExplorationEngine extends GameEngine {
       this.print(this.currentRoom().desc(this.state));
       return true;
     }
+    if(command.verb==='islet_attention'&&command.free){this.print(command.reply);return true;}
     if(freePerchAction(this.state,this,command)){this._autosave();return true;}
     if(freeShackDoor(this.state,this,command))return true;
     if(firstSphereLook(this.state,this,command))return true;
@@ -590,6 +592,7 @@ class ExplorationEngine extends GameEngine {
 
   async _handleAction(command) {
     if(command.verb==='shack_floor'){this.print(shackFloorDescription(this.state));return true;}
+    if(command.verb==='islet_attention'){this.print(command.reply);return true;}
     if(respondToPerch(this.state,this,command))return true;
     if(handleDoorThrow(this.state,this,command))return true;
     if(['parcel_gather','parcel_pickup','parcel_pocket'].includes(command.verb)){

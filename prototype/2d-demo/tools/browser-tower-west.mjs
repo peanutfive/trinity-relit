@@ -46,6 +46,10 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-attention-ask':['t725/land','moving','islet'],
+  '--track-attention-point':['t725/land','moving','islet'],
+  '--track-attention-cancel':['t725/land','moving','islet'],
+  '--track-attention-stone':['t725/land','moving','islet'],
   '--track-sun-first':['t725/r3/final-watch','passing','islet'],
   '--track-sun-still':['t725/r3/final-watch','passing','islet'],
   '--track-sun-repeat':['t725/r3/final-watch','passing','islet'],
@@ -238,7 +242,7 @@ async function play(touch){
   const original=JSON.parse(await readFile(source)).engine.state;
   assert.equal(original.room,track?trackSource[2]:yard?(early?'nw_ranch':'spare_room'):north?'assembly_room':house?(lens?'under_windmill':'front_yard'):trail?'shallow_crater':startsAtSouthernFork?'tower_far_south_highway':startsInTowerSouth?'south_of_tower':parkedJeep?outer:outerRoad||southwestDesert?road:base);
   assert.equal(original.itemLoc.watch,'worn');
-  const movingShadow=track?.startsWith('--track-sun-')||track?.startsWith('--track-shadow-')||track?.startsWith('--track-island-ruby-');
+  const movingShadow=track?.startsWith('--track-attention-')||track?.startsWith('--track-sun-')||track?.startsWith('--track-shadow-')||track?.startsWith('--track-island-ruby-');
   if(movingShadow){
     assert.equal(original.itemLoc.gnomon,'vertex_socket');
     assert.ok(original.flags.includes('vertex_gnomon_scored')&&!original.flags.includes('vertex_legacy_controls'));

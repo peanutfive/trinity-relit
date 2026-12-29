@@ -4,13 +4,15 @@ import {roadrunnerView} from './roadrunner-story.js';
 import {perchGlass,perchFeet,stone} from './islet-perch.js';
 
 export function drawCapGem(c,pose,resolve,time){
-  const gem=pose?pose.gem:{x:stone[0],y:stone[1]};
+  const gem=pose&&!pose.gaze?pose.gem:{x:stone[0],y:stone[1]};
   if(gem)drawRoadrunnerRuby(c,{width:4.4,facet:true,time,groundY:stone[1],...gem},resolve);
 }
 
 export function drawPerch(c,s,plate,resolve,time,pose){
   if(!plate?.naturalWidth)return;
-  const {x,y,r,scale,focusX,focusY}=perchGlass(s);
+  const {x,y,r,scale,focusX,focusY}=pose?.gaze
+    ?{...perchGlass(s),x:168,y:68,r:55,scale:3.1,focusX:374,focusY:45}
+    :perchGlass(s);
   c.save();
   c.translate(x,y);
   c.beginPath();c.arc(0,0,r,0,2*Math.PI);
