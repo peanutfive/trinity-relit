@@ -20,6 +20,7 @@ const perimeter=new Set(['shallow_crater','nw_ranch','ne_ranch','sw_ranch','se_r
 const banks=new Set(['north_reservoir','south_reservoir','under_windmill','edge_reservoir']);
 
 const dirt='southern_dirt_road',shed='tower_roadside_shed',fork='tower_far_south_highway';
+const southRoad=['base_of_tower','south_of_tower','tower_south_highway',fork,shed];
 const bend='tower_crossroads_highway',crossing='tower_desert_crossroads',wall='desert_blockhouse';
 const flank='sw_of_tower';
 // These are independent branches. The shed is not next to the bend.
@@ -160,6 +161,21 @@ export function sandForecast(s,exit,running,touch,canRun=true){
 // One move around the building and twenty more to run back.
 const noTimeBack=budget=>budget!==null && budget>0 && budget<21;
 
+function onSouthRoad(room,exit){
+  const here=southRoad.indexOf(room);
+  if(here<0||!exit||exit.locked||exit.interactionOnly||exit.walkTurns!==20)return false;
+  const there=southRoad.indexOf(exit.target);
+  return there>=0&&Math.abs(there-here)===1;
+}
+
+// Check the actual requested speed. A distant running tap is deliberate
+// unless even the sprint would end the journey. Unworn watches stay silent.
+export function shortOnRoadTime(s,exit,running){
+  if(!onSouthRoad(s.room,exit))return false;
+  const left=watchTravelBudget(s);
+  return left!==null && left<exit.walkTurns-(running?10:0);
+}
+
 // Tapping bare sand is also how one approaches the horizon to look around.
 // Walk up to an unmarked long crossing first. A second tap on its sign or
 // edge commits the trip. Painted bends and the short detour stay direct.
@@ -167,7 +183,7 @@ export function sandApproach(room,exit,player,point=player,shownDir){
   // A distant tap towards the tower is ambiguous. Stop short of the
   // vanishing point before spending five minutes on a single road leg.
   const ring=towerLeg(room,exit);
-  const skyline=ring || ranchPass(room,exit) || (room===wall && exit.walkTurns===20) || towerTurn(room,exit) || room===western || flatEntry(room,exit) || westShoulder(room,exit) || (exit.dir==='ne' && towerRoad.includes(room) && towerRoad.includes(exit.target)) ||
+  const skyline=ring || onSouthRoad(room,exit) || ranchPass(room,exit) || (room===wall && exit.walkTurns===20) || towerTurn(room,exit) || room===western || flatEntry(room,exit) || westShoulder(room,exit) || (exit.dir==='ne' && towerRoad.includes(room) && towerRoad.includes(exit.target)) ||
     (['nw','se'].includes(exit.dir) && lightsRoad.includes(room) && lightsRoad.includes(exit.target)) ||
     (room===flank && exit.dir==='n');
   if(exit.locked || (!skyline && (!sand.has(room) || exit.walkTurns!==30 ||
@@ -180,7 +196,7 @@ export function sandApproach(room,exit,player,point=player,shownDir){
   // is showing, switch to this one before spending a full crossing.
   if(distance<55 && (!shownDir || shownDir===exit.dir || distance<=exit.radius))return null;
   if(ranchPass(room,exit))return room==='shallow_crater'?{x:388,y:252}:{x:50,y:50};
-  if(ring){
+  if(ring || onSouthRoad(room,exit)){
     // Stay on the bends inside the fork, clear of the neighbouring sensor.
     if(room==='shallow_crater' && exit.dir==='nw')return {x:37,y:128};
     if(room==='shallow_crater' && exit.dir==='w')return {x:47,y:151};
@@ -221,7 +237,7 @@ export function exposedRoad(s,exit){
 // Only compare against the watch after the player has actually found the key.
 function keyRoadClue(s,budget){
   if(!['inventory','pocket'].includes(s.itemLoc.key_padlock))return '';
-  const legs=['base_of_tower','south_of_tower','tower_south_highway',fork,shed].indexOf(s.room);
+  const legs=southRoad.indexOf(s.room);
   if(legs<1)return '';
   const path='沿公路往北，到塔底还要走'+['','一','两','三','四'][legs]+'段。';
   if(budget===null)return path;

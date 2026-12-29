@@ -1,8 +1,23 @@
 // Looking north from the eastern shoulder, the road approaches the tower left of centre.
+const northMouth=[154,117],southMouth=[89,273];
+const southwardSlope=(southMouth[0]-northMouth[0])/(southMouth[1]-northMouth[1]);
+
+export function highwaySlope({x,y},dy){
+  if(!dy||y<109||y>288)return 0;
+  // Paved edges converge below the distant tower. Outside this strip the
+  // desert is open, including the routes on both sides of the highway.
+  const depth=y-103;
+  if(x<157-1.08*depth||x>157+.16*depth)return 0;
+  if(dy>0)return dy*southwardSlope;
+  // From any position across the pavement, follow its perspective up-frame.
+  return -dy*(157-x)/depth;
+}
+
 export const SOUTH_HIGHWAY_LAYOUT={
   tower_south_highway:{
     chapter:'desert',objectId:382,image:'./assets/desert-south-highway-v1.webp',
     spawn:[166,180],looseAnchor:[174,194],
+    actorPerspective:{backY:112,frontY:273,backScale:.39,frontScale:1},
     walkablePolygons:[[[0,109],[480,109],[480,288],[0,288]]],
     gravel:[307,200],
     blockedPolygons:[[[230,137],[236,137],[236,141],[230,141]]],
@@ -16,9 +31,11 @@ export const SOUTH_HIGHWAY_LAYOUT={
       n:[[149,109],[162,109],[173,131],[142,131]],
       s:[[54,263],[159,263],[163,288],[49,288]],
     },
-    exitAnchors:{n:[154,117],ne:[350,121],e:[462,181],se:[394,261],
-      s:[89,273],sw:[29,258],w:[16,176],nw:[65,122]},
-    exitApproaches:{n:[0,-1],ne:[.8,-1],e:[1,0],se:[.8,1],
+    exitAnchors:{n:northMouth,ne:[350,121],e:[462,181],se:[394,261],
+      s:southMouth,sw:[29,258],w:[16,176],nw:[65,122]},
+    // Both shoulders converge here. Even the steepest paved approach must
+    // pass the same north sensor as someone walking straight up the screen.
+    exitApproaches:{n:[.35,-1],ne:[.8,-1],e:[1,0],se:[.8,1],
       s:[-.12,1],sw:[-.8,1],w:[-1,0],nw:[-.8,-1]},
     // The shoulders on either side of the cable are still walkable.
     // Keep the wide touch sign over the sky, not across the route inland.

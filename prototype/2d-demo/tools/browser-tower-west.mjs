@@ -46,6 +46,9 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-clock-early':['t136-south-tower-verified','south-tower-from-base','south_of_tower'],
+  '--track-clock-key':['t593/r3/final-key','northbound','tower_south_highway'],
+  '--track-clock-inspect':['t593/r3/final-inspect','northbound','tower_south_highway'],
   '--track-glass-slope':['t523/r5/final-glass','back-w','base_of_tower'],
   '--track-shore-key':['t587/r3/final-mill','ashore','south_reservoir'],
   '--track-shore-inspect':['t587/r3/final-mill','ashore','south_reservoir'],
@@ -343,8 +346,10 @@ async function play(touch){
       const junction=before.room==='junction_western_desert' ||
         (exit.target==='junction_western_desert' && ['tower_far_south_highway','tower_crossroads_highway','tower_desert_crossroads'].includes(before.room));
       const ridge=before.room==='ranch_foothills' || (exit.target==='ranch_foothills' && before.chapter==='desert');
+      const northSouth=['base_of_tower','south_of_tower','tower_south_highway','tower_far_south_highway','tower_roadside_shed'];
+      const paved=northSouth.includes(before.room)&&northSouth.includes(exit.target)&&before.room!==exit.target;
       if(!refused && exitDistance(exit,near.player)>=55 &&
-        (before.room===sand && dir==='ne' || ridge || junction || flats.includes(exit.target) || flats.includes(before.room))){
+        (paved || before.room===sand && dir==='ne' || ridge || junction || flats.includes(exit.target) || flats.includes(before.room))){
         assert.equal(near.routeMarker?.exit?.dir===dir,false);
         await point(exit.x,exit.y);
         const preview=await until(s=>s.routeMarker?.exit?.dir===dir&&!s.navigation.path.length,'远点先看路 '+dir);

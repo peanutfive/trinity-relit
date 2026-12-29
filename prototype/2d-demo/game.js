@@ -190,7 +190,8 @@ import { screenBearing, isBlocked, findPath, nearestWalkable, approachingExit, l
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
 import { approachBoxes, placeRouteMarker, narrowMarkerLines } from './route-marker.js';
 import {bankEntry,bankRetryLabel,canRewindBank,waterLoss} from './reservoir-return.js';
-import {northBend,flatObstacle,canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime,exposedRoad,needsSprint} from './ranch-exploration.js';
+import {highwaySlope} from './south-highway-layout.js';
+import {shortOnRoadTime,northBend,flatObstacle,canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime,exposedRoad,needsSprint} from './ranch-exploration.js';
 import {createFlatTracks} from './flat-tracks.js';
 import {drawRoadLights} from './road-lights.js';
 import { canRunRanchDirection, runningHeading } from './ranch-running.js';
@@ -1536,7 +1537,9 @@ async function restoreProgress(input) {
     if(observedObjects.has('shack:paperback'))observedObjects.add('desert:item:paperback');
     player = {x:restored.visual.x,y:restored.visual.y,face:restored.visual.face,walk:0};
     motion = {moving:false,blend:0,action:'idle',elapsed:0,duration:0};
-    exitLock = .5;
+    // Restore has no movement to carry over. A fresh press at a saved
+    // road edge can cross the entire sensor during the arrival cooldown.
+    exitLock = 0;
     normalizePlayerLocation();
     closeQuest(); closeDialog(); setPaused(false);
     $('#overlay').hidden = true;
@@ -2154,6 +2157,7 @@ function update(dt) {
     if(engine.state.room==='tower_outer_road')dx=northBend(player);
     if(engine.state.room==='shallow_crater')dx=craterNorthBend(player.x,player.y);
   }
+  if(!dx && dy && engine.state.room==='tower_south_highway')dx=highwaySlope(player,dy);
   const alongRoad=dx&&!dy;
   if(dx||dy||walkPath.length){
     gardenFocus=null;
@@ -2207,7 +2211,16 @@ function update(dt) {
     player.walk = (player.walk + distance / 46 * Math.PI * 2) % (Math.PI * 2);
     motion.action = 'idle';
     for (const exit of exits()) {
-      if (!exit.interactionOnly&&!walkTarget&&!walkPath.length&&!exitLock && approachingExit(exit,{x:oldX,y:oldY},player)) { transition(exit,keys.has('Shift')); break; }
+      if(exit.interactionOnly||walkTarget||walkPath.length||exitLock)continue;
+      const from={x:oldX,y:oldY},running=keys.has('Shift');
+      // Halt once on the way into a timed-out road. Releasing and
+      // pressing again inside this band still lets the player commit.
+      const edge=exit.radius+8;
+      if(shortOnRoadTime(engine.state,exit,running)&&exitDistance(exit,from)>=edge&&
+        approachingExit({...exit,radius:edge},from,player)){
+        stopMovement();break;
+      }
+      if(approachingExit(exit,from,player)){transition(exit,running);break;}
     }
   }
   if(canWalk&&!motion.moving&&(dx||dy)&&!exitLock&&!walkTarget&&!walkPath.length){
@@ -3176,7 +3189,8 @@ function activateCanvasPoint(event,heldLabel=null){
   const requestedExit = labelExit || ((!target || northRun) && passage);
   if(requestedExit&&!engine.state.hasFlag('in_pram')){
     const running=event.shiftKey || heldLabel===requestedExit.dir;
-    const approach=!labelExit && !running && sandApproach(engine.state.room,requestedExit,player,point,
+    const preview=!running||shortOnRoadTime(engine.state,requestedExit,true);
+    const approach=!labelExit && preview && sandApproach(engine.state.room,requestedExit,player,point,
       requestedExit.walkTurns>=20 || isRanchTrail(engine.state.room,requestedExit) ? visibleRouteMarker()?.exit?.dir : undefined);
     if(approach){
       walkTarget=null;walkExit=null;runToExit=false;
