@@ -63,6 +63,14 @@ export async function playRanchHouse(ctx,route){
     return playLeaves({...ctx,act,mark,choose,saved},route);
   }
   await load(source,waitingForBird?{birdVisible:false}:undefined);
+  if(route==='--track-handful-pack'){
+    const {playRepack}=await import('./browser-repack.mjs');
+    return playRepack({...ctx,act,mark,saved});
+  }
+  if(route==='--track-handful-full'){
+    const {playHandful}=await import('./browser-handful.mjs');
+    return playHandful({...ctx,act,mark,choose,saved,help},route);
+  }
   if(route.startsWith('--track-')){
     const {playTrack}=await import('./browser-southern-track.mjs');
     return playTrack({...ctx,act,mark,choose,saved,help},route);

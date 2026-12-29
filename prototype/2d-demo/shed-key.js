@@ -116,15 +116,20 @@ export function freeShedKey(s,e,cmd){
   return false;
 }
 function pickUp(s,e,id,together=false){
-  if(s.carryCount()>=8){
-    e.print(bil("You're holding too much already.",'你手里已经拿了太多东西。'));
-    return false;
-  }
   const key=id===steelKey;
   const [name,cn]=key?['steel key','钢钥匙']:cargoNames[id];
   if(pickupTooHeavy(s,id)){
     e.print(bil((together?'The '+name+': ':'')+'Your load is too heavy.','负重太大，拿不动'+cn+'了。'));
     return false;
+  }
+  if(s.carryCount()>=8){
+    e.print(bil((together?'The '+name+': ':'')+"You're holding too much already.",'你手里已经拿了太多东西。'));
+    return false;
+  }
+  if(s.inPocket(id)){
+    s.take(id);
+    e.print(bil('You take the steel key out of your pocket.','你从口袋里取出了钢钥匙。'));
+    return true;
   }
   s.take(id);
   const line=together?'The '+name+': Taken.':key&&s.room===shed?'You pick up the steel key.':'Taken.';
@@ -147,7 +152,7 @@ export function handleShedKey(s,e,cmd){
     else{s.toPocket(steelKey);e.print(bil('You put the steel key in your pocket.','你把钢钥匙放进口袋。'));}
   }else if(s.inPocket(steelKey)){
     if(cmd.action==='take'){
-      s.take(steelKey);e.print(bil('You take the steel key out of your pocket.','你从口袋里取出了钢钥匙。'));
+      pickUp(s,e,steelKey);
     }else e.print(bil("You'll have to take it out of your pocket first.",'得先把它从口袋里拿出来。'));
   }else if(cmd.action==='take'&&s.carrying(steelKey)){
     e.print(bil("You're already holding the steel key.",'你已经拿着钢钥匙了。'));

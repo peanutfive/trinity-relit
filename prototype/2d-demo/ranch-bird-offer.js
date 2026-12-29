@@ -384,6 +384,10 @@ export function handleRanchBirdOffer(s,e,cmd){
     s.take(id);e.print(bil('[taking off the bandage first]','[先解下绷带]'));
   }
   if(s.inPocket(id)){
+    if(id==='key_padlock'&&(s.carryCount()>=8||pickupTooHeavy(s,id))){
+      e.print(bil("You'd have to take the steel key out of your pocket first.",'你得先从口袋里拿出钢钥匙。'));
+      return true;
+    }
     s.take(id);e.print(bil('[taking the '+name+' out of your pocket first]','[先从口袋里取出'+cn+']'));
   }
   if(cmd.noun2==='snake'){e.print(snakeAnswer);return true;}

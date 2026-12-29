@@ -7,6 +7,7 @@ export async function playShoreKey(ctx,route,offset=0){
   const {act,mark,state,point,until,choose,tick,shot,page,touch,saved,original}=ctx;
   const {label}=journeyActions(ctx);
   const inspect=route==='--track-shore-inspect';
+  const handful=route==='--track-handful-full';
   const burden=route==='--track-shore-both'||route==='--track-shore-split';
   const early=offset>0||burden||route==='--track-shore-lens'||route==='--track-shore-pack';
   const start=early?18690+offset:18735;
@@ -41,7 +42,7 @@ export async function playShoreKey(ctx,route,offset=0){
   const bird=(await state()).objects.find(o=>o.kind==='companion_bird');
   assert.ok(bird);
   const [bx,by]=bird.drawAt;
-  if(burden||offset){
+  if(burden||offset&&!handful){
     const {collectPair}=await import('./browser-shed-delivery.mjs');
     return collectPair(ctx,route,bird,offset?'ruby':'bandage',start+630+(burden?15:0));
   }
@@ -53,6 +54,7 @@ export async function playShoreKey(ctx,route,offset=0){
   await shot('returned');
   const key=(await state()).objects.find(o=>o.itemId==='key_padlock');
   assert.ok(key);
+  if(handful)return key;
   await act('take steel key',touch?(key.drawAt??[key.x,key.y]):async()=>{
     await page.keyboard.down('a');
     try{await until(s=>s.nearby===key.label,'靠近落地钥匙');}

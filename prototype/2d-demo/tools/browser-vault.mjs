@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import {roadSprint} from './browser-yard-route.mjs';
 
-export async function playVault(ctx,route){
+export async function playVault(ctx,route,arrivalDelay=0){
   const {original,act,saved,state,until,mark,touch,page,touchSession,point,shot,tick}=ctx;
   const sprint=roadSprint(ctx),yard='back_yard',outer='nw_ranch';
-  const offset=({'--track-vault-gem':30,'--track-vault-close':45,'--track-vault-call':30,'--track-vault-pair':75})[route]??0;
-  const ruby=offset>0;
+  const birdDelays={'--track-vault-gem':30,'--track-vault-close':45,'--track-vault-call':30,'--track-vault-pair':75};
+  const ruby=Object.hasOwn(birdDelays,route),offset=birdDelays[route]??arrivalDelay;
   const time=async seconds=>assert.equal((await state()).desertClock.seconds,seconds+offset);
   assert.equal(original.itemLoc.splinter,'inventory');
   if(ruby){

@@ -84,7 +84,12 @@ export function getHotspots(state,options={}) {
       if(spot.itemId!==steelKey&&!shedParcel(state,spot.itemId))continue;
       spot.physicalHint='拾起'+spot.label;
       spot.focusPoint=[spot.x,spot.y-11];
-      if(!pair)continue;
+      if(!pair){
+        // The bird releases the key about nineteen units to one side.
+        // Reach the first delivery from the same spot after a reload.
+        if(spot.itemId===steelKey&&!state.hasFlag('shelter_key_collected'))spot.radius=22;
+        continue;
+      }
       spot.radius=18;
       const label='一起拾起';
       spot.alternate={id:'pair:'+spot.id,kind:'ridge_ground',label,physicalHint:label,

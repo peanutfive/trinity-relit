@@ -207,6 +207,7 @@ import {shedDetailAction,drawShedEntrance,drawShedApproach,drawPassingJeep,drawS
 import {shedView,shedDisplayTurn,passingShedTurn} from './shed-clock.js';
 import {shelterView} from './shed-optics.js';
 import {placeShedKey} from './shed-key-motion.js';
+import {packingMoves,handStatus,blockedPickup} from './travel-pack.js';
 import {steelKey,onKeyRoute,shedParcel} from './shed-key.js';
 import {drawShelterGlass,drawKeyContact,lensPage,shelterChoicePages,shelterKeyHit,shelterBirdPose,shelterPlate} from './shed-optics-art.js';
 import {drawBlockhouse,drawBlockhouseInspection,perchedPose,crossingBeam,drawCrossingBeam,wallGlimpse,drawWallGlimpse} from './blockhouse-art.js';
@@ -631,7 +632,7 @@ function updateHud() {
   $('#hand-kit').hidden = frame.busy || !heldItem || !started || paused || reading || cryptInspection.open || lensOpen;
   const watchPlace=heldItem==='watch' && hasLocalWatchControls(engine.state) && engine.state.itemAt('watch');
   const inPocket=heldItem && engine.state.inPocket(heldItem);
-  const clothing=heldItem&&engine.state.wearing(heldItem)&&({bandage:'头上',shroud:'身上'})[heldItem];
+  const clothing=heldItem&&engine.state.wearing(heldItem)&&({bandage:'头上',shroud:'身上',binoculars:'颈上'})[heldItem];
   const equippedLabel=(heldItem==='skink'||heldItem==='lemming') && !inPocket?'挣扎中':
     watchPlace==='worn'?'腕上':clothing||(inPocket?'口袋':'手中');
   const putDown=$('#put-down');
@@ -1169,6 +1170,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     // The glasses may still be selected. Keep F on the delivery, not
     // on the distant shelter behind it. Movement releases the focus.
     if(!moved && destination.room===ROADSIDE_SHED){
+      if(destination.inRoom(steelKey)&&!before.flags.includes('shelter_key_delivered')&&
+         destination.hasFlag('shelter_key_delivered'))gardenFocus='desert:item:'+steelKey;
       if(input.startsWith('take ') && before.itemLoc[steelKey]===ROADSIDE_SHED){
         const next=destination.roomItems().find(id=>id===steelKey||shedParcel(destination,id));
         if(next)gardenFocus='desert:item:'+next;
@@ -1412,6 +1415,12 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         destination.inRoom('lemming') && destination.carryCount()>=8;
       if(tooHeavy || fullHands || cliffFull)
         actions.push({id:'free-hands',label:'腾出手',run:()=>inventory(true)});
+      if(blockedPickup(destination,input)){
+        actions.push({id:'travel-pack',label:'整理行囊',run:()=>{
+          closeDialog();
+          inventory(packingMoves(engine.state,engine.currentRoom()).length?'pack':false);
+        }});
+      }
       if(input==='take skink' && now.held){
         if(prior.pocketed && destination.room==='cottage'){
           heldItem='skink';
@@ -1665,6 +1674,10 @@ function nearby() {
     if(engine.state.room===ROADSIDE_SHED){
       const pair=targets.filter(o=>o.alternate?.id.startsWith('pair:') && withinReach(player,o));
       if(pair.length===2)return pair.find(o=>o.itemId===steelKey);
+      if((!heldItem||heldItem==='binoculars')&&!engine.state.hasFlag('shelter_key_collected')){
+        const key=targets.find(o=>o.itemId===steelKey&&!o.alternate&&withinReach(player,o));
+        if(key)return key;
+      }
     }
     if(orbitView(engine.state).frozen && heldItem==='spade')
       return targets.find(o=>o.kind==='orbit_membrane');
@@ -1887,6 +1900,23 @@ function inventory(unload=false) {
   pageIndex = 0;
   dialogActions = [];
   $('#dialogue').hidden = false;
+  if(unload==='pack'){
+    $('#speaker').textContent='整理行囊';
+    $('#page').textContent=handStatus(engine.state);
+    $('#text').textContent='选择要收好的物品。';
+    $('#choices').replaceChildren();
+    for(const move of packingMoves(engine.state,engine.currentRoom())){
+      const button=document.createElement('button');
+      button.id='pack-'+move.id;button.textContent=move.label;
+      button.onclick=()=>{closeDialog();command(move.command);};
+      $('#choices').append(button);
+    }
+    $('#next').textContent='取消';
+    updateHud();
+    clearTravelPanel();
+    ($('#choices button')||$('#next')).focus({preventScroll:true});
+    return;
+  }
   if(unload===true){
     $('#speaker').textContent='腾出手';
     $('#text').textContent='选一件物品暂时放在这里。';
@@ -1905,7 +1935,7 @@ function inventory(unload=false) {
     return;
   }
   $('#speaker').textContent = '随身物品';
-  $('#page').textContent = '';
+  $('#page').textContent = handStatus(engine.state);
   $('#text').textContent = matchMedia('(pointer: coarse)').matches
     ? '选中物品后轻触目标。轻触手中物品可单独使用，× 收起。'
     : '方向键选择，'+keyLabel(preferences.bindings.interact)+' 确认。'+(Object.values(preferences.bindings).includes('x')?'':'X 收起。')+
@@ -1921,6 +1951,12 @@ function inventory(unload=false) {
       button.setAttribute('aria-description',status);button.append(note);
     }
     button.onclick = () => {heldItem=id;if(orbitView(engine.state).modern || gardenFocus==='cottage:cage-door')gardenFocus=null;clearResponse();closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);updateHud();};
+    $('#choices').append(button);
+  }
+  if(engine.state.carryCount()>=8&&packingMoves(engine.state,engine.currentRoom()).length){
+    const button=document.createElement('button');
+    button.id='inventory-pack';button.textContent='整理行囊';
+    button.onclick=()=>{closeDialog();inventory('pack');};
     $('#choices').append(button);
   }
   const lamp=travellingLamp(engine.state,heldItem);
@@ -2047,7 +2083,7 @@ function inventory(unload=false) {
   }
   if(heldItem&&engine.state.has(heldItem)){
     const putAway=document.createElement('button');
-    putAway.textContent='收回背包';putAway.id='inventory-stow';
+    putAway.textContent=onKeyRoute(engine.state)?'取消选中':'收回背包';putAway.id='inventory-stow';
     putAway.onclick=()=>{closeDialog();stow();};
     $('#choices').append(putAway);
     if(engine.state.chapter==='prologue'){
@@ -3593,7 +3629,7 @@ window.addEventListener('keydown', event => {
     if(!event.repeat)$(key==='ArrowLeft'||key==='ArrowUp'?accept:'#next').focus();
     return;
   }
-  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"]'))){
+  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#travel-pack') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"]'))){
     event.preventDefault();
     if(!event.repeat){
       const buttons=[...$('#choices').querySelectorAll('button:not(:disabled)'),$('#next')];

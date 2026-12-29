@@ -46,6 +46,8 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-handful-pack':['t665/verified','full-key-ground','tower_roadside_shed'],
+  '--track-handful-full':['t659/recheck/final-dive','tower','base_of_tower'],
   '--track-pool-lens':['t605/r3/final-direct','early-ladder','under_windmill'],
   '--track-pool-strap':['t605/r3/final-direct','early-ladder','under_windmill'],
   '--track-pool-gather':['t605/r3/final-direct','early-ladder','under_windmill'],
@@ -208,7 +210,9 @@ async function play(touch){
   const tick=ms=>page.evaluate(ms=>window.advanceTime(ms),ms);
   const press=el=>touch?el.tap():el.click();
   const click=selector=>press(page.locator(selector));
-  const shot=name=>page.screenshot({path:join(output,device+'-'+name+'.png')});
+  const handfulShots=new Set(['full-gather','full-key-ground','full-key-refused','failure']);
+  const shot=name=>track==='--track-handful-full'&&!handfulShots.has(name)
+    ?undefined:page.screenshot({path:join(output,device+'-'+name+'.png')});
   async function until(test,reason){
     for(let i=0;i<240;i++){
       const s=await state();if(!s.processing&&test(s))return s;
