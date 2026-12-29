@@ -114,6 +114,7 @@ import {renderCompletionSprite,completionArtStatus,completionBoyMotion} from './
 import {renderPacificSprite,pacificArtStatus,pacificControlState} from './pacific-art.js';
 import {animateBookmark,resetBookmarkMotion,renderIsletSprite,renderFerryAboard,isletArtStatus} from './islet-art.js';
 import {ferryView} from './ferry-state.js';
+import {canKeepWatch,offerVigil,nextVigil,vigilTrail} from './islet-vigil.js';
 import {attentionTargets,attentionInput,attentionChoice,attentionBeat,attentionFrame} from './islet-attention.js';
 import {drawCapGem,drawPerch} from './islet-perch-art.js';
 import {perchChoices,perchDetail,perchFrame,perchHit,perchMotion} from './islet-perch.js';
@@ -401,7 +402,7 @@ function viewingCaseLens(){
 }
 let lampMotion=null;
 let tangleMotion=null,eastDoorMotion=null;
-let islandAim=null;
+let islandAim=null,vigil=null;
 let paperAim=null,paperCast=null,islandMotion=null,perchBeat=null;
 let skyShot=null;
 function riverSkyFrame(){
@@ -685,7 +686,9 @@ function updateHud() {
       ?'轻触景物问它 · 长按指向 · 点空处退出'
       :'← →  '+(target?.label||'')+'　'+keyLabel(preferences.bindings.interact)+(islandAim.point?' 指向':' 问它')+'　Tab 切换';
   }
-  $('#hand-kit').hidden = !!islandAim || frame.busy || !heldItem || !started || paused || reading || cryptInspection.open || lensOpen;
+  if(vigil)$('#hint').textContent=matchMedia('(pointer: coarse)').matches
+    ?'守候中 · 轻触停止':'守候中 · '+keyLabel(preferences.bindings.interact)+' 停止';
+  $('#hand-kit').hidden = !!vigil || !!islandAim || frame.busy || !heldItem || !started || paused || reading || cryptInspection.open || lensOpen;
   const watchPlace=heldItem==='watch' && hasLocalWatchControls(engine.state) && engine.state.itemAt('watch');
   const inPocket=heldItem && engine.state.inPocket(heldItem);
   const clothing=heldItem&&engine.state.wearing(heldItem)&&({bandage:'头上',shroud:'身上',binoculars:'颈上'})[heldItem];
@@ -1077,6 +1080,8 @@ function visualSavePosition() {
 }
 async function command(input, actions = [], observedId = null, confirmedDescent = false) {
   if (busy || paused || ending.active) return;
+  const watching=vigil&&input==='wait';
+  if(!watching)vigil=null;
   if(input==='d'&&guardedDescent(engine.state)&&!confirmedDescent){
     show(descentQuestion,[{id:'tower-descend-now',label:'现在下梯',run:()=>{
       if(dialogSource!==descentQuestion||!guardedDescent(engine.state))return;
@@ -1433,7 +1438,11 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       warmRiverEndingArt();
       output=riverEndingLead(output,conclusion);
     }
-    if (output.length) {
+    if(watching&&vigil)vigil=nextVigil(before,destination,output,clock);
+    if (output.length&&!vigil) {
+      if(offerVigil(destination,input))actions.push({
+        id:'keep-watch',label:input==='wait'?'继续守候':'守候片刻',run:beginVigil,
+      });
       if(engine.shedQuestion){
         const pending=engine.shedQuestion;
         actions.push({id:'shed-continue',label:'继续前进',run:()=>{
@@ -1615,6 +1624,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     $('#objective').textContent=chapterObjective(engine.state.chapter);
     persistProgress({force:true});
   } catch(error){
+    vigil=null;
     if(error.name!=='SceneArtError')throw error;
     beginOutput();
     show(error.message||'画面未能载入，请刷新后继续。');
@@ -1624,6 +1634,17 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     updateHud();
     render();
   }
+}
+
+function beginVigil(){
+  if(busy||paused||!canKeepWatch(engine.state)||!$('#keep-watch'))return;
+  closeDialog();
+  vigil={next:clock+.45};
+  updateHud();
+}
+function endVigil(){
+  if(!vigil)return;
+  vigil=null;stopMovement();updateHud();
 }
 
 function describe() {
@@ -2357,7 +2378,7 @@ function updateDarkRoutes(){
 }
 
 function canMovePlayer() {
-  return !islandAim && started && engine.state.room!==JAPAN_AIR && engine.state.room!==JAPAN_BIRD_AIR && !pages.length && !busy && !paused && !cryptInspection.open && !chapterMap.isOpen()
+  return !vigil && !islandAim && started && engine.state.room!==JAPAN_AIR && engine.state.room!==JAPAN_BIRD_AIR && !pages.length && !busy && !paused && !cryptInspection.open && !chapterMap.isOpen()
     && !engine.state.dead && !director.getState().busy && !engine.state.hasFlag('in_pram') && !giantFilmView(engine.state).inDish && !orbitView(engine.state).modern && !aboard()
     && engine.state.room!==JEEP_CABIN && $('#quest').hidden;
 }
@@ -2385,6 +2406,10 @@ function update(dt) {
   if (paused || chapterMap.isOpen() || applyingCommand) return;
   if(ending.open){ending.tick(dt);return;}
   clock += dt;
+  if(vigil&&!busy&&clock>=vigil.next){
+    if(!canKeepWatch(engine.state)||director.getState().busy||pages.length)endVigil();
+    else{command('wait');return;}
+  }
   if(gardenFlight && !currentGardenLemming())gardenFlight=null;
   director.update(dt);
   if(climbArrivalText && !waitForArrivalBeat()){
@@ -2733,7 +2758,8 @@ function render() {
   const gate=renderRoom==='islet'?gateFrame(renderState,preferences.video.effects&&!crossing?islandMotion:null,clock):null;
   drawScene(ctx,renderRoom,clock,preferences.video.effects,renderState,slam,gate);
   if(renderRoom==='islet'||renderRoom==='sand_bar')
-    drawSunTrail(ctx,renderObjects.find(o=>o.kind==='river_sun'),preferences.video.effects?clock:0);
+    drawSunTrail(ctx,vigilTrail(renderObjects.find(o=>o.kind==='river_sun'),
+      preferences.video.effects?vigil:null,clock),preferences.video.effects?clock:0);
   if(renderRoom==='barrow')drawBarrowFloor(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='ossuary')drawOssuaryMouth(ctx);
   if(renderRoom==='broad_walk')drawPondRoad(ctx,propImage(scenes[renderRoom].background.image));
@@ -3284,6 +3310,7 @@ function render() {
     const detail=threadDetail(engine.state,lastCommand);
     if(detail)drawThreadDetail(ctx,detail,preferences.video.effects?clock-threadStart:2);
   }
+  if(vigil)return;
   if(islandAim){
     const target=attentionTargets(renderObjects).find(o=>o.id===islandAim.id);
     if(target)drawGardenFocus(ctx,target,preferences.video.effects?clock:0);
@@ -3652,6 +3679,7 @@ function holdTarget(event){
   return !road?.locked && runnableExit(road)?road.dir:null;
 }
 canvas.addEventListener('pointerdown',event=>{
+  if(vigil){endVigil();return;}
   if(event.pointerType==='touch'){
     const dir=event.isPrimary && canMovePlayer() ? holdTarget(event) : null;
     pendingTouch=event.isPrimary?{id:event.pointerId,x:event.clientX,y:event.clientY,
@@ -3738,7 +3766,7 @@ function selectTab(tab) {
 function setPaused(value) {
   if(value && ending.active)return;
   if (paused === value) return;
-  islandAim=null;
+  islandAim=null;vigil=null;
   paused = value;
   captureBinding = null;
   stopMovement();
@@ -3822,6 +3850,19 @@ window.addEventListener('keydown', event => {
     captureBinding = null;
     storeSettings(); paintBindings();
     $('#binding-message').textContent = '新键位已保存。';
+    return;
+  }
+  if(vigil&&!event.metaKey&&!event.ctrlKey&&!event.altKey){
+    if(key==='m'||key===preferences.bindings.inventory||key===preferences.bindings.fullscreen)endVigil();
+    else{
+      event.preventDefault();
+      if(!event.repeat)endVigil();
+      return;
+    }
+  }
+  if(!paused&&pages.length&&key===preferences.bindings.wait&&$('#keep-watch')){
+    event.preventDefault();
+    if(!event.repeat)beginVigil();
     return;
   }
   if(islandAim&&!event.metaKey&&!event.altKey&&!event.ctrlKey){
@@ -3941,7 +3982,7 @@ window.addEventListener('keydown', event => {
       return;
     }
   }
-  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#jeep-continue') || $('#travel-pack') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"],#choices [id^="fixture-"],#choices [id^="east-"],#choices [id^="perch-"]'))){
+  if(pages.length && !inventoryOpen && arrowKeys.includes(key) && ($('#keep-watch') || $('#jeep-continue') || $('#travel-pack') || $('#choices [id^="wallet-"]') || $('#choices [id^="leaf-"],#choices [id^="fixture-"],#choices [id^="east-"],#choices [id^="perch-"]'))){
     event.preventDefault();
     if(!event.repeat){
       const buttons=[...$('#choices').querySelectorAll('button:not(:disabled)'),$('#next')];
@@ -4002,7 +4043,8 @@ canvas.addEventListener('contextmenu',event=>{
 });
 $('.stage').addEventListener('touchstart',event=>{if(event.touches.length===2){pendingTouch=null;event.preventDefault();if(chapterMap.isOpen())chapterMap.close('gesture');else setPaused(!paused);}}, {passive:false});
 window.addEventListener('keyup', event => keys.delete(normalKey(event.key)));
-window.addEventListener('blur', stopMovement);
+window.addEventListener('blur',()=>{endVigil();stopMovement();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)endVigil();});
 $('#start').onclick = start;
 $('#held-item').onclick = useHeldItem;
 $('#put-down').onclick=()=>{
@@ -4143,7 +4185,7 @@ window.render_game_to_text = () => JSON.stringify({
   roadrunner:['desert','ranch','islet'].includes(engine.state.chapter)?roadrunnerView(engine.state):null,
   isletDoor:engine.state.room==='islet'?isletDoorView(engine.state):null,
   perch:engine.state.room==='islet'?{aim:islandAim,visible:Boolean(showPerchDetail()),pose:currentPerchPose()??null}:null,
-  horizon:riverSkyFrame()??null,sun:solarPosition(engine.state)??null,
+  keepingWatch:!!vigil,horizon:riverSkyFrame()??null,sun:solarPosition(engine.state)??null,
   islandLight:gateFrame(engine.state,preferences.video.effects?islandMotion:null,clock),
   dialShadow:engine.state.room==='vertex'?vertexShadowView(engine.state):null,
   shackPaper:currentPaper()&&{...currentPaper(),aimed:Boolean(paperAim)},

@@ -1,6 +1,6 @@
 // The room description, door and F target all read the same shadow clock.
 import {waterfallOrbitExit} from './orbit-story.js';
-import {legacyJapanPassage,projectedDoorSector, projectedDoorView, vertexShadowView, waterfallDoorView} from './islet-shadow.js';
+import {isletDoorView,legacyJapanPassage,projectedDoorSector, projectedDoorView, vertexShadowView, waterfallDoorView} from './islet-shadow.js';
 
 const names=['door','white door','mushroom door','白门','门','蘑菇门'];
 const shadows=['shadow','shadow tip','影子','影尖'];
@@ -76,6 +76,7 @@ export function freeProjectedAction(state,command) {
   if(projectedDoorSector(room,state)===undefined)return null;
   if(room==='moor' && state.hasFlag('moor_door_spent') && (command?.dir==='in' || names.includes(command?.noun)))return gone;
   if(command?.verb==='examine' && shadows.includes(command.noun) && vertexShadowView(state).sector!==projectedDoorSector(room))return missing;
+  if(room==='islet'&&command?.dir==='in'&&!isletDoorView(state).open)return closed;
   if(room!=='waterfall')return null;
   const view=waterfallDoorView(state);
   if(view.gone && command?.dir==='in')return '[Which way do you want to go in?]\n\n[你想往哪个方向进去？]';

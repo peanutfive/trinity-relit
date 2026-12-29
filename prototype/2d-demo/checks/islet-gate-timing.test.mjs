@@ -4,6 +4,7 @@ import {createPrologueSession} from '../engine-adapter.js';
 import {ferryView} from '../ferry-state.js';
 import {desertClockView} from '../desert-clock.js';
 import {isletDoorView,isletGateBeat,vertexShadowView} from '../islet-shadow.js';
+import {offerVigil,nextVigil,vigilTrail,waitNotice} from '../islet-vigil.js';
 import {installCarriedGnomon} from './vertex-install-fixture.mjs';
 
 const birdFlag='roadrunner_entered_white_door';
@@ -176,4 +177,63 @@ test('早投的绷带先弹回，门开才见走鹃落地小跑，最后一拍�
   assert.equal(gateFrame(g.state,back,1.5).turn,0);
   assert.equal(gateFrame(g.state,null,0).turn,0);
   assert.equal(gateMotion(last,last,0),undefined);
+});
+
+test('在影尖触门之前，裸方向不扣步，明确尝试推门仍先受阻再放鸟',async()=>{
+  const g=await resume(await sandbar);
+  await step(g,'s');await toPhase(g,12,4);
+  for(const cmd of ['in','go in']){
+    const {moves,lines}=await step(g,cmd);
+    assert.equal(moves,0);assert.match(lines[0],/白门关着/);
+    assert.equal(vertexShadowView(g.state).phase,4);
+  }
+  for(const cmd of ['enter door','go through door']){
+    const first=await resume(g.serialize());
+    const {moves,events,lines}=await step(first,cmd);
+    assert.equal(moves,1);assert.deepEqual(events,['open','bird']);assert.match(lines[0],/白门关着/);
+    assert.equal(first.state.room,'islet');
+    assert.equal(offerVigil(first.state,'wait'),false);
+    for(const action of ['in','go in','enter door','go through the white door']){
+      const inside=await resume(first.serialize());
+      assert.equal((await step(inside,action)).moves,1);
+      assert.equal(inside.state.room,'shack');assert.equal(desertClockView(inside.state).seconds,17925);
+    }
+  }
+});
+
+test('失手后守候沿用逐次等候，换天、影缘和门开均交还控制，不向存档写入计划',async()=>{
+  const g=await resume(await sandbar);
+  assert.equal(offerVigil(g.state,'wait'),false);
+  await step(g,'s');await toPhase(g,12,6);
+  await step(g,'throw bandage through door');
+  await step(g,'enter door');
+  const stops=[];
+  for(let i=0;i<55&&!isletDoorView(g.state).open;i++){
+    assert.ok(offerVigil(g.state,'examine sun'));
+    const before=g.state.serialize();
+    const {lines}=await step(g,'wait');
+    const again=nextVigil(before,g.state,lines,2);
+    assert.equal(g.state.itemAt('bandage'),'shack');
+    if(again){
+      assert.equal(nextVigil(before,g.state,[waitNotice,lines[0]],2),null);
+      assert.deepEqual(lines,[waitNotice]);
+      const spot={faceAt:[240,254]};
+      assert.deepEqual(vigilTrail(spot,again,2).faceAt,again.from);
+      assert.deepEqual(vigilTrail(spot,again,3).faceAt,spot.faceAt);
+    }else stops.push(g.state.counters.vertex_shadow_tick);
+  }
+  assert.deepEqual(stops,[167,0,156,161]);
+  const atGate=await resume(g.serialize());
+  assert.equal(offerVigil(atGate.state,'examine door'),false);
+  await step(atGate,'in');assert.equal(atGate.state.room,'shack');
+  await step(atGate,'take bandage');assert.ok(atGate.state.has('bandage'));
+  const old=g.state.serialize();
+  old.counters.vertex_shadow_tick=154;
+  for(const id of ['legacy','locked','missing']){
+    const s=structuredClone(old);
+    if(id==='missing')delete s.itemLoc.gnomon;
+    if(id==='locked')s.flags=s.flags.filter(x=>x!=='vertex_lever_up');
+    if(id==='legacy')s.flags.push('legacy_islet_crater');
+    assert.equal(offerVigil(s,'wait'),false,id);
+  }
 });

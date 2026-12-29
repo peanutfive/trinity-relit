@@ -64,6 +64,7 @@ import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,rest
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
 import {reportTwinSuns,solarView,untilDusk} from './river-sun.js';
+import {waitNotice} from './islet-vigil.js';
 import {parseAttention} from './islet-attention.js';
 import {beforeTowerReunion,crownRuby,freePerchAction,parsePerch,respondToPerch,rubyBeyondReach} from './islet-ruby.js';
 import {parseDoorThrow,handleDoorThrow,parseParcelPickup,handleParcelPickup,parseShackInspection,shackFloorDescription,noteShackDrops} from './shack-throw.js';
@@ -137,6 +138,8 @@ class ExplorationParser extends Parser {
     const state=this.currentState();
     if(state?.room==='lancaster_walk' && text==='walk on the grass' && !state.hasFlag('in_pram'))
       return {type:'simple',verb:'walk',noun:'grass'};
+    if(state.room==='islet'&&/^go through (?:the )?(?:white )?door$/.test(text))
+      return {type:'simple',verb:'enter',noun:'door'};
     const sun=solarView(state,text);
     if(sun)return sun;
     const doorOrInspection=parseAttention(state,text)||parsePerch(state,text)||parseDoorThrow(state,text)||parseShackInspection(state,text);
@@ -742,7 +745,7 @@ class ExplorationEngine extends GameEngine {
       const birdReply=birdWaitReply(this.state,this.state.turns-this._shadowTurnStart);
       if(birdReply){this.print(birdReply);return true;}
       if(['shack','tower_platform','tower_landing'].includes(this.state.room)||(this.state.room==='islet'&&projected!==null)){
-        this.print('Time passes.\n\n时间流逝。');
+        this.print(waitNotice);
         return true;
       }
       if(this.state.room==='closet' && this.state.hasFlag('closet_door_closed')){
