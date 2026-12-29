@@ -22,7 +22,7 @@ export async function playWindmillRidge({load,walk,saveReload,state,approaches,s
     const start=await state();
     await tick(550);await point(...steps[0]);await until(v=>!v.navigation.path.length,'靠近实景岔口');
     if(device==='touch'){
-      const marker=(await state()).routeMarker;assert.match(marker.text,/长按赶路/);assert.equal(marker.exit.dir,direction);
+      const marker=(await state()).routeMarker;assert.match(marker.text,start.room===crater?/长按跑 2分30秒/:/长按赶路/);assert.equal(marker.exit.dir,direction);
       const b=await page.locator('canvas').boundingBox();
       const x=b.x+(marker.left+marker.width/2)*b.width/480,y=b.y+(marker.top+marker.height/2)*b.height/288;
       await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{id:0,x,y}]});

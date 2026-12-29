@@ -8,7 +8,7 @@ import {pointerTarget} from '../interaction-targets.js';
 import {getHotspots} from '../interaction-catalog.js';
 import {makeVisualSave,parseVisualSave} from '../save.js';
 import {canRewindEncounter,encounterClue} from '../ranch-encounter.js';
-import {ranchClue,sandApproach,sandForecast,trailTime} from '../ranch-exploration.js';
+import {flatObstacle,ranchClue,sandApproach,sandForecast,trailTime} from '../ranch-exploration.js';
 import {screePose} from '../mountain-optics-art.js';
 import {shedView,passingShedTurn} from '../shed-clock.js';
 import {enterSouthernDirtRoad} from '../southern-dirt-road-story.js';
@@ -147,4 +147,77 @@ test('碉堡遭遇可回到本次十字路口，惊醒不丢失重试，离开�
   await g.processInput('run ne');
   assert.equal(g.state.room,cross);
   assert.equal(canRewindEncounter(origin.engine.state,g.state),false);
+});
+
+test('南部山麓按实际来向标陡坡，南岸的东北山口保持开放',()=>{
+  for(const [origin,back] of [['south_reservoir',['n','nw','ne']],['se_ranch',['n','nw']],
+    ['sw_ranch',['nw']],['under_windmill',['n','nw']],[dirt,[]],[flat,[]],['ranch_foothills',[]]]){
+    const s=at(origin,64);
+    southernFoothillEntrance.act(s);s.room=hills;
+    const before=s.serialize();
+    for(const dir of ['n','nw','ne','e','se']){
+      const e=exit(s,dir);
+      if(back.includes(dir)){
+        assert.equal(e.target,origin);
+        assert.equal(flatObstacle(hills,e),'');
+        assert.match(sandForecast(s,e,false,true),/长按跑 5分/);
+      }else if(['ne','e','se'].includes(dir)){
+        assert.equal(flatObstacle(hills,e),'陡坡');
+        assert.equal(sandForecast(s,e,false,true),'');
+      }else assert.match(sandForecast(s,e,false,true),/去向不定/);
+    }
+    if(origin==='south_reservoir')assert.match(ranchClue(s),/东北.*水库南岸/);
+    else assert.doesNotMatch(ranchClue(s),/东北.*水库南岸/);
+    assert.deepEqual(s.serialize(),before);
+  }
+});
+
+test('由荒地东南到山麓，绕经土路北返须走足两程。陡坡拒行和南面断路不扣时',async()=>{
+  const g=await atTower();
+  for(const [dir,room,cost] of [['se','shallow_crater',10],['s',flat,10],['se',hills,20]])
+    await go(g,'run '+dir,room,cost);
+  for(const d of ['ne','e','se'])await go(g,d,hills,0);
+  const s=g.state,turns=s.turns;
+  for(const [budget,hint] of [[60,/十五分钟/],[59,/跑一段/],[50,/跑一段/],[49,/两段路都得/],
+    [40,/两段路都得/],[39,/不够绕回/]]){
+    s.turns=s.counters.desert_clock_arrival_turn+124-budget;
+    assert.match(ranchClue(s),hint);
+  }
+  s.turns=turns;
+  await go(g,'run s',dirt,20);
+  for(const d of ['sw','s','se']){
+    assert.equal(flatObstacle(dirt,exit(g.state,d)),'路迹消失');
+    await go(g,d,dirt,0);
+  }
+  await go(g,'run n',flat,20);
+  assert.match(ranchClue(g.state),/南能回到土路/);
+  assert.equal(g.state.turns,turns+40);
+});
+
+test('水库南岸四条进山路都能先靠近再赶路，预告包含赶回南岸的时间',()=>{
+  const s=at('south_reservoir',36);s.chapter='ranch';
+  const scene=SCENES[s.room];
+  for(const dir of ['e','se','s','sw']){
+    const way=exit(s,dir);
+    assert.equal(way.target,hills);
+    const point=sandApproach(s.room,way,{x:100,y:150},way);
+    assert.ok(point && exitDistance(way,point)>way.radius);
+    assert.ok(findPath(scene,point,way).length);
+    assert.equal(sandApproach(s.room,way,point),null);
+    assert.match(sandForecast(s,way,false,true),/来回都要长按跑/);
+  }
+  assert.equal(sandApproach(s.room,exit(s,'u'),{x:100,y:150}),null);
+});
+
+test('站在南岸来路正北牌下，改点东北口只换牌，不提前扣掉三十拍',()=>{
+  const s=at('south_reservoir',57);
+  southernFoothillEntrance.act(s);s.room=hills;
+  const north=exit(s,'n'),ne=exit(s,'ne'),arrival={x:180,y:195};
+  assert.ok(exitDistance(north,arrival)<exitDistance(ne,arrival));
+  assert.ok(exitDistance(ne,arrival)<55);
+  const atNe=sandApproach(hills,ne,arrival,ne,'n');
+  assert.ok(exitDistance(ne,atNe)<exitDistance(north,atNe));
+  assert.ok(exitDistance(ne,atNe)>ne.radius);
+  assert.equal(sandApproach(hills,ne,atNe,ne,'ne'),null);
+  assert.equal(sandApproach(hills,north,arrival,north,'n'),null);
 });

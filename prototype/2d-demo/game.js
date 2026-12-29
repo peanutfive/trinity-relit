@@ -184,7 +184,7 @@ import { createNarrativeDirector, drawStoryProp, setStorySpriteRenderer } from '
 import { isRepeatedItemDescription } from './text-output.js';
 import { screenBearing, isBlocked, findPath, nearestWalkable, approachingExit, leavingBoundaryExit, nearestExitPoint, exitDistance, pointInPolygon } from './world.js';
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
-import { approachBoxes, placeRouteMarker } from './route-marker.js';
+import { approachBoxes, placeRouteMarker, narrowMarkerLines } from './route-marker.js';
 import {bankEntry,bankRetryLabel,canRewindBank,waterLoss} from './reservoir-return.js';
 import {northBend,flatObstacle,canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime,exposedRoad,needsSprint} from './ranch-exploration.js';
 import {createFlatTracks} from './flat-tracks.js';
@@ -2235,7 +2235,8 @@ function visibleRouteMarker() {
   const runningSign=keys.has('Shift') && isRanchTrail(engine.state.room,exit) && runnableExit(exit);
   const follow=!heldItem && !exitLock && !matchMedia('(pointer: coarse)').matches &&
     (runningSign || (followsRoad(exit) && !nearby()));
-  const forecast=engine.state.chapter==='desert' && isRanchTrail(engine.state.room,exit);
+  const forecast=engine.state.chapter==='desert' ? isRanchTrail(engine.state.room,exit)
+    : engine.state.chapter==='ranch' && sandTrail(engine.state.room,exit);
   const time=forecast?sandForecast(engine.state,exit,runningSign||runToExit,touchRun,runnableExit(exit)):
     trailTime(engine.state,exit,touchRun || keys.has('Shift') || runToExit);
   const extra=forecast && time?' · '+time:touchRun?(time==='赶路也来不及'?' · '+time:' · 长按赶路'):
@@ -2297,8 +2298,8 @@ function visibleRouteMarker() {
   // Keep the forecast readable on a narrow canvas. Measure, draw and hit-test
   // the same rectangle. A crowded exit can step down to its original size.
   const warning=engine.state.room==='tower_outer_road' && dir==='nw';
-  const northBank=engine.state.room==='ne_ranch' || engine.state.room==='north_reservoir';
-  const desired=forecast||warning||obstacle||northBank?Math.ceil(13*LOGICAL_SIZE.width/Math.max(1,canvas.clientWidth)):8;
+  const bank=engine.state.room==='ne_ranch' || engine.state.room==='north_reservoir' || engine.state.room==='south_reservoir';
+  const desired=forecast||warning||obstacle||bank?Math.ceil(13*LOGICAL_SIZE.width/Math.max(1,canvas.clientWidth)):8;
   const minEdge=6;
   ctx.save();
   let marker=null;
@@ -2307,9 +2308,12 @@ function visibleRouteMarker() {
     // Leave room on the ground for a second path beside the return sign.
     // Wrap only at the boundary between the destination and its watch advice.
     const wrap=forecast && time && ctx.measureText(text).width>220;
-    const lines=wrap?[text.slice(0,-extra.length),time]:[text];
-    const width=Math.max(...lines.map(line=>ctx.measureText(line).width))+14;
-    const height=wrap?fontSize*3:fontSize===8?14:fontSize*2;
+    const limit=scenes[engine.state.room].exitLabelMaxWidth;
+    const measure=line=>ctx.measureText(line).width;
+    const lines=limit?narrowMarkerLines(text,measure,limit-6):wrap?[text.slice(0,-extra.length),time]:[text];
+    const width=Math.max(...lines.map(measure))+(limit?6:14);
+    const height=limit?Math.ceil(fontSize*1.25*lines.length)+4:wrap?fontSize*3:fontSize===8?14:fontSize*2;
+    if(limit && height>98)continue;
     const maxLeft=LOGICAL_SIZE.width-width-minEdge, maxTop=LOGICAL_SIZE.height-height-minEdge;
     const left=Math.max(minEdge,Math.min(maxLeft,x-width/2));
     const top=Math.max(minEdge,Math.min(maxTop,y-height/2-2));
@@ -3023,7 +3027,8 @@ function activateCanvasPoint(event,heldLabel=null){
   const requestedExit = labelExit || ((!target || northRun) && passage);
   if(requestedExit&&!engine.state.hasFlag('in_pram')){
     const running=event.shiftKey || heldLabel===requestedExit.dir;
-    const approach=!labelExit && !running && sandApproach(engine.state.room,requestedExit,player,point);
+    const approach=!labelExit && !running && sandApproach(engine.state.room,requestedExit,player,point,
+      requestedExit.walkTurns>=20 ? visibleRouteMarker()?.exit?.dir : undefined);
     if(approach){
       walkTarget=null;walkExit=null;runToExit=false;
       walkPath=findPath(navigationScene(),player,approach,{nearest:true});
@@ -3045,11 +3050,14 @@ function activateCanvasPoint(event,heldLabel=null){
 // can land directly on a turn-consuming target before touchstart sees the pair.
 function touchRunTarget(point){
   const label=pointedExitLabel(point);
-  if(label || engine.state.chapter!=='desert' || heldItem)return label;
+  if(label || heldItem || !['desert','ranch'].includes(engine.state.chapter))return label;
   const target=pointedObject(point,Math.min(10,12*480/canvas.clientWidth));
   if(target?.id==='southern_dirt_road:road' && target.actions[0]?.command==='nw')
     return exits().find(exit=>exit.dir==='nw');
   const road=target?pointedOpenPassage(point):pointedGroundExit(point);
+  // The same runnable crossing must cost the same on the sign and on
+  // the painted approach. An object on the bank still wins a direct tap.
+  if(engine.state.chapter==='ranch')return !target && runnableExit(road) ? road : null;
   if((!target || (engine.state.room===BLOCKHOUSE && road?.dir==='n')) &&
      isRanchTrail(engine.state.room,road))return road;
 }

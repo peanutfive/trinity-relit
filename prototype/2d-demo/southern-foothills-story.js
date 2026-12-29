@@ -4,6 +4,7 @@ const dirt='southern_dirt_road',flat='highway_eastern_desert';
 const southeastRanch='se_ranch',mill='under_windmill',southBank='south_reservoir';
 const backToMill='You trudge for several minutes.\n\n你跋涉了几分钟。';
 const originCounter='southern_foothills_origin',origins=[null,dirt,flat,southeastRanch,RANCH_FOOTHILLS,mill,southBank,'sw_ranch'];
+export const southernApproach=s=>origins[s.counters?.[originCounter]];
 const steep=['ne','e','se'];
 export const steepFoothillText='The foothills are much too steep and rugged to climb.\n\n山坡又陡又崎岖，实在爬不上去。';
 const foothillView='The foothills are as rugged and formidable as the mountains beyond them.\n\n眼前的山麓和更远处的群山一样崎岖险峻。';
@@ -18,7 +19,7 @@ function isSteep(s,direction){
     return steep.includes(direction);
   }
   if(direction==='ne'){
-    const origin=origins[s.counters?.[originCounter]];
+    const origin=southernApproach(s);
     return Boolean(origin) && origin!==southBank;
   }
   return direction==='e'||direction==='se';
@@ -37,7 +38,7 @@ export function southernFoothillRoom(toFlat,toDirt,horizonEvents){
   return {name:'Foothills',cn:'南部山麓',
     desc:()=>'A range of foothills slopes up to meet the mountains in the east.\n\n这一带的山麓渐渐抬高，与东方的群山相连。',
     exits(s){
-      const origin=origins[s.counters?.[originCounter]];
+      const origin=southernApproach(s);
       const exits={s:south,sw:south,w:origin?{...west,canRun:true}:west};
       if(origin===southeastRanch || origin===mill || origin===southBank){
         const back={to:origin,chapter:'ranch',walkTurns:30,

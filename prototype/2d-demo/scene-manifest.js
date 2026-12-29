@@ -231,6 +231,7 @@ export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
     const [x,y]=scene.exitAnchors?.[artDir]||anchors[dir];
     const locked=typeof value==='object'&&value.when?!value.when(state):false;
     const approach=scene.exitApproaches?.[artDir];
+    const alternateApproach=scene.alternateApproaches?.[artDir];
     const span=scene.exitSpans?.[artDir];
     const place = value?.possibleTargets?.length>1||value?.mayRefuse
       ? (scene.forkLabel || '荒漠深处')
@@ -241,7 +242,7 @@ export function sceneExits(roomId,state,rooms=DEFAULT_ROOMS) {
       || `${labels[dir]} · ${place||rooms[target]?.cn||SCENES[target].label}`;
     // Read the declared cost, never resolve a random destination to draw a sign.
     const duration=value?.walkTurns ? {walkTurns:value.walkTurns} : {};
-    return [{dir,x,y,target,...duration,...(artDir!==dir?{paintedDir:artDir}:{}),...(value?.possibleTargets?{possibleTargets:value.possibleTargets}:{}),...(command?{command}:{}),radius:scene.exitRadii?.[artDir]??17,label,locked,spawn:activeSceneLayout(target,state).spawn,interactionOnly:!!scene.interactionExitDirs?.includes(artDir),...(approach?{approach:[...approach]}:{}),...(span?{span}:{})}];
+    return [{dir,x,y,target,...duration,...(alternateApproach?{alternateApproach}:{}),...(artDir!==dir?{paintedDir:artDir}:{}),...(value?.possibleTargets?{possibleTargets:value.possibleTargets}:{}),...(command?{command}:{}),radius:scene.exitRadii?.[artDir]??17,label,locked,spawn:activeSceneLayout(target,state).spawn,interactionOnly:!!scene.interactionExitDirs?.includes(artDir),...(approach?{approach:[...approach]}:{}),...(span?{span}:{})}];
   });
 }
 // Production boundaries remain visible roads, rather than fake traversable

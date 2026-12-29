@@ -49,6 +49,11 @@ const tracks={
   '--track-crossing':['t454/verified-return','early-shed','tower_roadside_shed'],
   '--track-shed':['t449/verified-shed','shed','tower_roadside_shed'],
   '--track-fork':['t449/verified-shed','junction','tower_far_south_highway'],
+  '--track-east-shoulder':['t434/verified-tower','crater','shallow_crater'],
+  '--track-south-bank':['t161-windmill-ridge-final','before-south_reservoir','south_reservoir'],
+  '--track-south-loop':['t434/verified-tower','crater','shallow_crater'],
+  '--track-road-forks':['t434/verified-tower','crater','shallow_crater'],
+  '--track-washes':['t482/final-north-slope','crater','shallow_crater'],
   '--track-hills':['t434/verified-tower','crater','shallow_crater'],
   '--track-return':['t434/verified-tower','crater','shallow_crater'],
   '--track-spur':['t454/verified-crossing','crossroads','tower_desert_crossroads'],
@@ -105,6 +110,9 @@ async function play(touch){
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url());});
   page.setDefaultTimeout(5000);
+  // Reloading the complete scene bundle can take longer than an interaction
+  // while desktop and touch replays share a development machine.
+  page.setDefaultNavigationTimeout(30000);
   const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()));
   const tick=ms=>page.evaluate(ms=>window.advanceTime(ms),ms);
   const press=el=>touch?el.tap():el.click();
@@ -268,7 +276,7 @@ async function play(touch){
     const crossed=s=>s.room!==before.room||(interrupted&&s.dead)||(refused&&s.lastCommand===dir&&s.mode==='dialogue');
     if(touch){
       input='touch';
-      const flats=['tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower'];
+      const flats=['tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower','highway_eastern_desert','southern_foothills'];
       const ridge=before.room==='ranch_foothills' || (exit.target==='ranch_foothills' && before.chapter==='desert');
       if(!refused && exitDistance(exit,near.player)>=55 &&
         (before.room===sand && dir==='ne' || ridge || flats.includes(exit.target) || flats.includes(before.room))){

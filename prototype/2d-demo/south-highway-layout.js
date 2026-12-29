@@ -7,6 +7,9 @@ export const SOUTH_HIGHWAY_LAYOUT={
     gravel:[307,200],
     blockedPolygons:[[[230,137],[236,137],[236,141],[230,141]]],
     exitPointerPolygons:{
+      ne:[[338,109],[376,109],[359,132],[324,132]],
+      e:[[453,163],[480,163],[480,200],[453,200]],
+      se:[[382,255],[405,255],[437,288],[402,288]],
       n:[[149,109],[162,109],[173,131],[142,131]],
       s:[[54,263],[159,263],[163,288],[49,288]],
     },
@@ -14,7 +17,13 @@ export const SOUTH_HIGHWAY_LAYOUT={
       s:[89,273],sw:[29,258],w:[16,176],nw:[65,122]},
     exitApproaches:{n:[0,-1],ne:[.8,-1],e:[1,0],se:[.8,1],
       s:[-.12,1],sw:[-.8,1],w:[-1,0],nw:[-.8,-1]},
-    exitLabelAnchors:{n:[155,61]},
+    // The shoulders on either side of the cable are still walkable.
+    // Keep the wide touch sign over the sky, not across the route inland.
+    exitLabelAnchors:{n:[155,61],e:[416,78]},
+    exitLabelClearance:[
+      {left:236,right:480,top:157,bottom:207},
+      {left:42,right:174,top:208,bottom:288},
+    ],
     sourceArrivals:{
       highway_eastern_desert:{x:423,y:181,face:'left',entrance:'e',byDirection:{
         sw:{x:320,y:148,face:'down',entrance:'ne'},
@@ -47,6 +56,7 @@ export const SOUTH_HIGHWAY_LAYOUT={
       [[407,269],[416,263],[430,263],[438,273],[433,283],[414,284],[405,279]],
     ],
     exitPointerPolygons:{
+      ne:[[377,135],[420,132],[406,155],[370,155]],
       nw:[[12,100],[50,98],[124,119],[108,134],[33,120]],
       e:[[454,152],[480,152],[480,181],[454,181]],
       se:[[439,183],[480,195],[480,227],[439,211]],

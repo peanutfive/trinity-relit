@@ -68,6 +68,18 @@ export const RANCH_RESERVOIR_LAYOUT = {
       ne:[[450,0],[478,0],[467,24],[436,24]],
       w:[[0,153],[22,154],[22,181],[0,182]],
     },
+    // Water, the rim and the windmill are all tappable, as is the shore.
+    // Use the clear ground beside the three southern trails for a narrow sign.
+    exitLabelMaxWidth:70,
+    exitLabelClearance:[
+      {left:0,right:480,top:0,bottom:184},
+      {left:76,right:165,top:184,bottom:206},
+      {left:76,right:150,top:206,bottom:275},
+      {left:210,right:292,top:184,bottom:206},
+      {left:220,right:292,top:206,bottom:285},
+      {left:293,right:358,top:184,bottom:220},
+      {left:330,right:404,top:220,bottom:270},
+    ],
     exitAnchors:{w:[16,167],nw:[29,20],ne:[455,18],u:[235,132],n:[235,132],
       e:[462,152],se:[372,254],s:[267,273],sw:[96,257]},
     exitApproaches:{w:[-1,0],nw:[-0.6,-1],ne:[0.6,-1],e:[1,0],se:[.6,1],s:[.35,1],sw:[-.7,1]},

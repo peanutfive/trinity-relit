@@ -2,7 +2,7 @@
 // Coordinates use the 480 x 288 ground plane; reset when the scene/save changes.
 const flats=new Set(['tower_northern_desert','tower_eastern_desert',
   'tower_southwest_desert','tower_eastern_foothills','ranch_foothills',
-  'north_of_tower','ne_of_tower','east_of_tower']);
+  'north_of_tower','ne_of_tower','east_of_tower','highway_eastern_desert','southern_foothills','southern_dirt_road']);
 const vectors={n:[0,-1],ne:[Math.SQRT1_2,-Math.SQRT1_2],e:[1,0],
   se:[Math.SQRT1_2,Math.SQRT1_2],s:[0,1],sw:[-Math.SQRT1_2,Math.SQRT1_2],
   w:[-1,0],nw:[-Math.SQRT1_2,-Math.SQRT1_2]};
@@ -126,7 +126,7 @@ export function createFlatTracks(){
       c.restore();
     }
     if(!finitePoint(player)||!Object.hasOwn(vectors,refusedDir))return;
-    if((roomId==='tower_eastern_foothills'||roomId==='ranch_foothills')&&['ne','e','se'].includes(refusedDir))
+    if((roomId==='tower_eastern_foothills'||roomId==='ranch_foothills'||roomId==='southern_foothills')&&['ne','e','se'].includes(refusedDir))
       refusedSlope(c,player,refusedDir,age);
     else refusedSand(c,player,refusedDir,age);
   }

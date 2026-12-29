@@ -72,7 +72,7 @@ test('沙地与塔东侧的山路接收真实步迹，不把别处移动或旧�
   for(const room of ['palace_gate','tower_outer_road','tower_southern_desert']){
     walk(tracks,room);assert.deepEqual(frame(tracks,{room,dir:'ne',age:.3}),[]);
   }
-  for(const room of [sand,'tower_eastern_desert','tower_southwest_desert',hills,'ranch_foothills','north_of_tower','ne_of_tower','east_of_tower']){
+  for(const room of [sand,'tower_eastern_desert','tower_southwest_desert',hills,'ranch_foothills','north_of_tower','ne_of_tower','east_of_tower','highway_eastern_desert','southern_foothills','southern_dirt_road']){
     tracks.reset();walk(tracks,room);assert.equal(frame(tracks,{room}).filter(v=>v[0]==='at').length,10);
   }
   assert.deepEqual(frame(tracks,{room:sand}),[]);
@@ -86,7 +86,7 @@ test('无路砂粒在脚下短时回落，两处山麓的陡坡有下滑碎石�
     assert.ok(sandFrame.some(v=>v[0]==='fill'));
     assert.notDeepEqual(sandFrame,frame(tracks,{player,dir:'n',age:.65}));
     assert.ok(sandFrame.filter(v=>v[0]==='move').every(v=>Math.hypot(v[1]-370,v[2]-160)<9));
-    for(const room of [hills,'ranch_foothills'])for(const dir of ['ne','e','se']){
+    for(const room of [hills,'ranch_foothills','southern_foothills'])for(const dir of ['ne','e','se']){
       const rocks=frame(tracks,{room,player,dir,age:.4});
       assert.ok(rocks.some(v=>v[1]==='#493f4b'));
       assert.notDeepEqual(rocks,frame(tracks,{room,player,dir,age:.8}));

@@ -58,7 +58,8 @@ export function approachingExit(exit,from,to){
   if(distance<.001||!vector)return false;
   // A northward walk must not activate a diagonal junction lying on that road.
   // Pointer navigation already records its explicitly selected exit separately.
-  if((dx*vector[0]+dy*vector[1])/(distance*Math.hypot(...vector))<.85)return false;
+  const aligned=([x,y])=>(dx*x+dy*y)/(distance*Math.hypot(x,y))>=.85;
+  if(!aligned(vector) && !(exit.locked && exit.alternateApproach && aligned(exit.alternateApproach)))return false;
   const before=exitDistance(exit,from),after=exitDistance(exit,to);
   if(after>=exit.radius)return false;
   if(after<before-.001)return true;

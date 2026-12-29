@@ -2,7 +2,9 @@
 // entrances available for walking, including alternate paths from one room.
 export function approachBoxes(scene, routes, dir) {
   const other = new Set(routes.filter(r => !r.interactionOnly && r.dir !== dir).map(r => r.dir));
-  const boxes = [];
+  // Some narrow walkways still bend between the arrival and the exit.
+  // Keep the label off the remaining footsteps, including its own approach.
+  const boxes = [...(scene.exitLabelClearance ?? [])];
   for (const source of Object.values(scene.sourceArrivals ?? {})) {
     for (const {x, y, entrance} of [source, ...Object.values(source.byDirection ?? {})]) {
       if (other.has(entrance) && Number.isFinite(x) && Number.isFinite(y)) {
@@ -11,6 +13,30 @@ export function approachBoxes(scene, routes, dir) {
     }
   }
   return boxes;
+}
+
+// Keep a narrow sign on the unused ground beside the road. Retain each
+// duration as one unit, and attach the arrow to its direction.
+export function narrowMarkerLines(text,measure,limit){
+  const lines=[];
+  const parts=text.replace(/([东西南北]+) · (\S+) ([→↓])/,'$1 $3 · $2').split(' · ');
+  for(const part of parts){
+    const last=lines.at(-1);
+    if(last && measure(last+' · '+part)<=limit){
+      lines[lines.length-1]+=' · '+part;
+      continue;
+    }
+    if(measure(part)<=limit){lines.push(part);continue;}
+    for(const word of part.split(' ')){
+      let line='';
+      for(const ch of word){
+        if(line && measure(line+ch)>limit){lines.push(line);line='';}
+        line+=ch;
+      }
+      if(line)lines.push(line);
+    }
+  }
+  return lines;
 }
 
 export function placeRouteMarker({left, top, width, height, minEdge, maxLeft, maxTop}, obstacles, approaches) {

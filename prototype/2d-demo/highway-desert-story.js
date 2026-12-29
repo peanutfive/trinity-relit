@@ -6,6 +6,10 @@ const crater='shallow_crater',ranchCorner='nw_ranch',southwestRanch='sw_ranch',s
 const origins=[null,south,straight,junction,SOUTHERN_DIRT_ROAD,SOUTHERN_FOOTHILLS,crater,ranchCorner,southwestRanch,southeastRanch];
 const originCounter='eastern_highway_desert_origin';
 
+export function easternHighwayOrigin(s){
+  return origins[s.counters?.[originCounter]];
+}
+
 export function highwayDesertEntrance(to,origins,counter){
   return {to,walkTurns:20,text:'You amble for several minutes.\n\n你缓步走了几分钟。',
     act(s){s.setCnt(counter,Math.max(0,origins.indexOf(s.room)));}};
@@ -40,7 +44,7 @@ export function easternHighwayDesertRoom(horizonEvents){
   return {name:'Desert',cn:'公路东侧荒地',
     desc:()=>'The desert around you is flat and empty. Only the distant tower relieves the monotony of the landscape.\n\n四周的荒漠平坦空旷，只有远处的高塔让景色有了一点变化。',
     exits(s){
-      const origin=origins[s.counters?.[originCounter]];
+      const origin=easternHighwayOrigin(s);
       const highwayReturn=candidates=>desertReturnRoute(candidates,origin);
       const exits={se:southernFoothillEntrance,s:enterSouthernDirtRoad(EASTERN_HIGHWAY_DESERT),sw:highwayReturn([junction,straight]),w:highwayReturn([straight]),
         nw:highwayReturn([straight,south])};

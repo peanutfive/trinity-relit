@@ -11,12 +11,25 @@ export const SOUTHERN_FOOTHILLS_LAYOUT={
       [[389,247],[399,240],[413,231],[434,228],[455,235],[474,245],[465,257],[438,263],[405,259]],
     ],
     exitPointerPolygons:{
+      nw:[[48,151],[87,151],[100,171],[62,171]],
+      n:[[164,151],[193,151],[201,170],[165,170]],
+      ne:[[216,160],[240,167],[225,184],[203,177]],
+      w:[[0,183],[27,183],[27,222],[0,222]],
       s:[[207,265],[269,265],[276,288],[203,288]],
       sw:[[91,253],[118,251],[143,288],[95,288]],
     },
     exitAnchors:{n:[181,159],ne:[225,168],e:[329,194],se:[389,222],
       s:[237,273],sw:[104,262],w:[18,205],nw:[74,161]},
+    // The lower rock face runs along the screen edge of the fan. Walking
+    // into the rocks or following the wash uphill gives the same refusal.
     exitApproaches:{se:[1,-.4]},
+    exitSpans:{se:[[389,222],[386,242]]},
+    alternateApproaches:{se:[1,1]},
+    exitLabelClearance:[
+      {left:282,right:446,top:179,bottom:264},
+      {left:203,right:282,top:216,bottom:288},
+      {left:88,right:156,top:223,bottom:288},
+    ],
     exitLabelAnchors:{w:[88,186],ne:[224,143],e:[332,164],se:[389,189]},
     forkLabel:'山间岔路',
     lockedExitLabels:{ne:'东北 · 陡坡',e:'东 · 陡坡',se:'东南 · 陡坡'},

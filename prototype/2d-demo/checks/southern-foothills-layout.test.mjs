@@ -87,3 +87,25 @@ test('两座山麓的F与点选均先观察，接着可在坡脚主动攀爬一�
     assert.ok(objects.filter(o=>o.id!==slope.id).every(o=>!o.actions?.some(a=>a.id===climb.id)));
   }
 });
+
+test('东南岩坡的上口和下缘都会落石，横过坡脚或退开不触发',()=>{
+  const s=new GameState();s.chapter='desert';s.room=hills;s.setCnt('southern_foothills_origin',2);
+  const scene=SCENES[hills],rock=sceneExits(hills,s).find(e=>e.dir==='se');
+  assert.ok(rock.locked);
+  for(const dy of [-1,1]){
+    let p={x:368,y:232},hit=false;
+    for(let i=0;i<16;i++){
+      const next={x:p.x+1,y:p.y+dy};
+      assert.ok(!isBlocked(scene,next.x,next.y));
+      if(approachingExit(rock,p,next)){
+        assert.ok(!approachingExit(rock,next,p));
+        hit=true;break;
+      }
+      p=next;
+    }
+    assert.ok(hit);
+  }
+  assert.ok(!approachingExit(rock,{x:379,y:231},{x:379,y:232}));
+  assert.ok(!approachingExit({...rock,locked:false},{x:371,y:231},{x:372,y:232}));
+  assert.ok(isBlocked(scene,390,247));
+});
