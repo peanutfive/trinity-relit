@@ -1,3 +1,5 @@
+import {closestOnSegment} from './world.js';
+
 // Original RGBA atlas, sampled directly. Time is the paused visual clock;
 // these tiny idle motions never move or grant the shared lemming item.
 const makeImage=()=>{
@@ -110,9 +112,17 @@ export function cliffColony(time){
 // Hit the visible running animals, never the empty riverbed between them.
 // Once clicked, approach the patch of ground, without chasing a moving sprite.
 export function herdTarget(time,point,padding=0,keyboard=false){
-  const reach=keyboard?20:6+Math.min(6,padding);
-  let closest=null,min=reach;
-  for(const pose of cliffColony(time)){
+  // F observes the moving group from the bank, so the prompt and
+  // action cannot disappear between two successive animals. A pointer
+  // still has to pick a visible animal, leaving bare snow walkable.
+  let closest=null,min=keyboard?26:6+Math.min(6,padding);
+  if(keyboard){
+    for(const path of [cliffTrail,rimTrail])for(let i=1;i<path.length;i++){
+      const p=closestOnSegment(point,path[i-1],path[i]);
+      const d=Math.hypot(point.x-p.x,point.y-p.y);
+      if(d<min&&p.y<=284){min=d;closest=p;}
+    }
+  }else for(const pose of cliffColony(time)){
     if(pose.alpha<.2||pose.y>284)continue;
     const d=Math.hypot(point.x-pose.x,point.y-(pose.y-3));
     if(d<min){min=d;closest=pose;}

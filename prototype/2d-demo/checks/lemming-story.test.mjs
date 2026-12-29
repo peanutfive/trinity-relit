@@ -187,6 +187,16 @@ test('崖边奔跑的鼠群经过岩缝，点击只命中看得见的个体，�
   }
 });
 
+test('崖口站定的 F 始终朝向经过的鼠群，不把空雪地当成可点击的动物',()=>{
+  const feet={x:235,y:243};
+  const expected=herdTarget(0,feet,0,true);
+  assert.equal(expected.actions[0].command,'examine lemmings');
+  assert.ok(Math.hypot(expected.x-feet.x,expected.y-feet.y)<expected.radius);
+  for(let i=0;i<400;i++)assert.deepEqual(herdTarget(i/4,feet,0,true),expected);
+  assert.equal(herdTarget(0,feet),null);
+  assert.equal(herdTarget(0,{x:94,y:224},0,true),null);
+});
+
 test('发现岩缝后鼠群仍不可捕获，只有受困的那只可入笼，合闩不重复得分',async()=>{
   const {e,step}=await atCliff(),s=e.state,score=s.score;
   assert.match(cliffClue(s),/雪屑/);

@@ -15,7 +15,8 @@ const legacy = process.env.LEGACY_TUNDRA_SAVE || join(evidence,'t72-tundra-platf
 const oldCaged = process.env.LEGACY_CAGED_SAVE || join(evidence,'t73-cage-legacy','old-caged-played.json');
 const output = process.env.QA_OUTPUT || join(tmpdir(),'trinity-tundra-platform');
 const url = process.env.DEMO_URL || 'http://127.0.0.1:8080/2d-demo/';
-const afterUnderground=process.argv.includes('--after-underground');
+const saveLight=process.argv.includes('--save-light');
+const afterUnderground=saveLight||process.argv.includes('--after-underground');
 const recordLegacy = process.argv.includes('--record-legacy');
 const toTower=process.argv.includes('--to-tower');
 const toRiver=process.argv.includes('--to-river');
@@ -412,6 +413,7 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     await act('d',()=>tap('tower_platform:passage:d'),{to:'tower_landing'});
     await act('d',()=>tap('tower_landing:passage:d'),{to:'base_of_tower'});
     await keep('tower-foot');
+    if(saveLight)return;
     await route('se','shallow_crater',{turns:20});
     const crater=await reload('shallow-crater');
     assert.equal(crater.turns,entry.turns+28);
@@ -440,9 +442,11 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     await act('take silver coin',()=>press(detail('coin')),{score:1});
     assert.ok(!await detail('coin').isVisible());
     await press(page.locator('#crypt-inspection .crypt-leave'));
-    await equip('裹尸布');
-    await openBag();
-    await act('wear shroud',()=>press(page.locator('#inventory-wear-shroud')));
+    if(!saveLight){
+      await equip('裹尸布');
+      await openBag();
+      await act('wear shroud',()=>press(page.locator('#inventory-wear-shroud')));
+    }
     if(await page.locator('#clear-hand').isVisible())await press(page.locator('#clear-hand'));
     await keep('ready');
     await reload('coin-and-shroud');
@@ -788,6 +792,27 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
       await shot('old-return-herbs');
       return;
     }
+    if(saveLight){
+      assert.equal(s.room,'cottage');
+      assert.ok(s.skinkCapture.pocketed && !s.cottageCage.held);
+      assert.ok(original.flags.includes('lantern_on'));
+      assert.equal(original.counters.lantern_charge,touch?8:6);
+      await tick(440);await shot('alight');
+      await openBag();
+      const button=page.locator('#inventory-lantern');
+      assert.equal(await button.innerText(),'关灯');
+      await shot('switch');
+      await act('turn off lantern',()=>press(button));
+      await reload('dark-lantern');await shot('unlit');
+      const off=await saveState();
+      assert.ok(!off.flags.includes('lantern_on'));
+      assert.equal(off.counters.lantern_charge,original.counters.lantern_charge);
+      await openBag();await press(page.getByRole('button',{name:'裹尸布',exact:true}));
+      await openBag();await act('wear shroud',()=>press(page.locator('#inventory-wear-shroud')));
+      if(await page.locator('#clear-hand').isVisible())await press(page.locator('#clear-hand'));
+      await act('examine cage',()=>tap('cottage:cage'));
+      ({s}=await act('take cage',()=>tap('cottage:cage'),{score:1}));
+    }
     if(afterUnderground){
       assert.equal(s.room,'cottage');assert.ok(s.skinkCapture.pocketed && s.cottageCage.held);
       await crossHouse('front','bluff');
@@ -880,7 +905,7 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
     assert.equal(s.tundraDoor.legacyGround,false);
     await shot('platform-gate-open');
     await reload('open-platform-gate');
-    if(afterUnderground){
+    if(afterUnderground&&!saveLight){
       const packet=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),VISUAL_SAVE_KEY);
       const previous=packet.portalDeparture.engine.state;
       assert.equal(previous.room,'herb_garden');
@@ -956,6 +981,20 @@ async function replay({name, file, touch, symbol, movingPhase, lemming, release}
       assert.equal(packet.portalDeparture.engine.state.room,'herb_garden');
       await writeFile(join(output,name+'-cliff-edge.json'),raw);
     }
+    if(saveLight){
+      await catchAtRim();
+      await fromGardenToRiver();
+      await fromIslandToTower();
+      const foot=await saveState();
+      assert.equal(foot.room,'base_of_tower');
+      assert.equal(foot.itemLoc.lantern,'inventory');
+      assert.equal(foot.counters.lantern_charge,original.counters.lantern_charge);
+      assert.equal(foot.itemLoc.coconut,'inventory');
+      assert.equal(foot.itemLoc.lemming,'cage');
+      assert.equal(foot.itemLoc.shroud,'worn');
+      assert.equal((await state()).desertClock.seconds,18045);
+      return;
+    }
     if(lemming){await checkLemming();return;}
     await route('sw','tundra_4');
     await route('sw','under_platform');
@@ -1008,6 +1047,12 @@ try{
       ['desktop',false,'rim'],['touch',true,'rim'],['ground',true,'ground'],
       ['empty-handed',false,'lose-held'],['unlatched',false,'lose-open']
     ])await replay({name,touch,lemming,file:join(dir,(touch?'touch':'desktop')+'-cliff-edge.json')});
+  }else if(saveLight){
+    const dir=join(evidence,'t431','verified-trip');
+    for(const touch of [false,true]){
+      const name=touch?'touch':'desktop';
+      await replay({name,touch,file:join(dir,name+'-at-cottage.json'),symbol:5});
+    }
   }else if(afterUnderground){
     const dir=process.env.PLAYED_COTTAGE_DIR || join(evidence,'t431','trip');
     for(const touch of [false,true]){

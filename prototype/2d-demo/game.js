@@ -47,6 +47,7 @@ import {drawChasmMesaDoor,drawChasmScaffoldDoor} from './chasm-mesa-art.js';
 import {drawChasmOak} from './chasm-oak-art.js';
 import {CHASM_BRIDGE_FLOOR} from './wabe-completion-layout.js';
 import {drawOssuaryToadstool} from './ossuary-toadstool-art.js';
+import {drawTravellingLamp,travellingLamp} from './travel-lantern.js';
 import {lanternSwitchCommand,lanternView} from './lantern-story.js';
 import {arborLight} from './arbor-light-state.js';
 import {drawArborCrystal,drawArborTopLight,drawInscription,readingInscription} from './arbor-light-art.js';
@@ -621,11 +622,12 @@ function updateHud() {
   putDown.hidden=!canSetDown();
   if(!putDown.hidden)putDown.textContent=matchMedia('(pointer: coarse)').matches||Object.values(preferences.bindings).includes('g')?'放下':'G · 放下';
   const latch=cageLatchInHand(engine.state,heldItem);
-  const selfHint=latch?'拨开笼闩':canDonShroud(engine.state,heldItem)?'披上裹尸布':heldItem==='lantern'?'拨动灯的开关':heldItem==='umbrella' && ['lancaster_walk','lancaster_gate'].includes(engine.state.room)?'撑开雨伞':'近看手中物品';
+  const lamp=heldItem==='lantern'?travellingLamp(engine.state,heldItem):null;
+  const selfHint=lamp?lamp.label:latch?'拨开笼闩':canDonShroud(engine.state,heldItem)?'披上裹尸布':heldItem==='lantern'?'拨动灯的开关':heldItem==='umbrella' && ['lancaster_walk','lancaster_gate'].includes(engine.state.room)?'撑开雨伞':'近看手中物品';
   $('#held-item').title=selfHint;
   $('#held-item').setAttribute('aria-label',selfHint);
   $('#clear-hand').title=Object.values(preferences.bindings).includes('x')?'收起':'收起 · X';
-  $('#held-item').textContent = latch&&navigator.maxTouchPoints>0?'鸟笼 · 拨开笼闩':heldItem ? equippedLabel+' · '+ITEMS[heldItem].cn : '';
+  $('#held-item').textContent = lamp?'灯笼 · '+lamp.status+' · '+lamp.label:latch&&navigator.maxTouchPoints>0?'鸟笼 · 拨开笼闩':heldItem ? equippedLabel+' · '+ITEMS[heldItem].cn : '';
 }
 
 function paginate(text) {
@@ -1873,6 +1875,14 @@ function inventory(unload=false) {
     button.onclick = () => {heldItem=id;if(orbitView(engine.state).modern || gardenFocus==='cottage:cage-door')gardenFocus=null;clearResponse();closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);updateHud();};
     $('#choices').append(button);
   }
+  const lamp=travellingLamp(engine.state,heldItem);
+  if(lamp){
+    const button=document.createElement('button');
+    button.id='inventory-lantern';
+    button.textContent=lamp.label;
+    button.onclick=()=>{closeDialog();command(lamp.action);};
+    $('#choices').append(button);
+  }
   if(canUnfoldInJapan(engine.state)){
     const button=document.createElement('button');
     button.id='inventory-paper-unfold';button.textContent='展开纸鸟';
@@ -2707,6 +2717,9 @@ function render() {
       }
       if(renderRoom.startsWith('underground_')&&engine.state.has('lantern')){
         renderUndergroundSprite(ctx,{kind:'lantern',x:player.x+7,y:player.y-9},renderState,clock);
+      }else if(!crossing&&!story.busy&&renderState.itemLoc.lantern==='inventory'){
+        drawTravellingLamp(ctx,renderState,player,heldItem,playerSceneScale(renderRoom,player.y),
+          preferences.video.effects?clock:0,renderUndergroundSprite);
       }
       if(heldItem==='coconut' && coconutView(renderState).retrieved)
         drawHeldCoconut(ctx,player,coconutView(renderState),preferences.video.effects?clock:0,propImage);
