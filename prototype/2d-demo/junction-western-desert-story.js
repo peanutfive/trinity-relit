@@ -9,6 +9,7 @@ const southernFlat='crossroads_southern_desert';
 const shed='tower_roadside_shed';
 const approaches=[null,junction,bend,crossing,southernFlat,shed,BLOCKHOUSE];
 const originOf=s=>approaches[s.counters?.[originCounter]];
+export {originOf as junctionOrigin};
 export const uncertainSoutheast=s=>originOf(s)!==shed;
 
 export const junctionDesertEntrance={

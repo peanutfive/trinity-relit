@@ -11,6 +11,7 @@ export const SOUTH_TOWER_LAYOUT={
       [[397,225],[406,220],[418,216],[428,218],[431,224],[423,229],[408,228]],
     ],
     exitPointerPolygons:{
+      sw:[[85,256],[119,256],[97,288],[59,288]],
       se:[[360,257],[387,257],[415,288],[380,288]],
       n:[[236,109],[245,109],[253,131],[227,131]],
       s:[[155,263],[325,263],[339,288],[141,288]],
@@ -21,7 +22,7 @@ export const SOUTH_TOWER_LAYOUT={
       s:[240,275],sw:[103,264],w:[16,171],nw:[93,122]},
     exitApproaches:{n:[0,-1],ne:[.8,-1],e:[1,0],se:[.8,1],
       s:[0,1],sw:[-.8,1],w:[-1,0],nw:[-.8,-1]},
-    exitLabelAnchors:{n:[240,61]},
+    exitLabelAnchors:{n:[240,61],sw:[88,66]},
     sourceArrivals:{
       highway_eastern_desert:{x:343,y:235,face:'up',entrance:'se'},
       highway_western_desert:{x:134,y:238,face:'up',entrance:'sw'},

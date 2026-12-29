@@ -53,6 +53,8 @@ export const SOUTH_DESERT_LAYOUT={
       [[355,240],[373,237],[387,248],[379,262],[352,255]],
     ],
     exitPointerPolygons:{
+      s:[[228,261],[267,261],[274,288],[223,288]],
+      e:[[452,140],[480,137],[480,181],[452,177]],
       nw:[[25,88],[78,88],[84,108],[41,112]],
       ne:[[411,76],[455,68],[468,75],[415,96],[401,92]],
       se:[[409,249],[475,221],[480,288],[423,288]],
@@ -61,7 +63,7 @@ export const SOUTH_DESERT_LAYOUT={
     exitSpans:{sw:[[18,217],[18,246]]},
     // On retry the traveller stands on the west edge. Keep the road just
     // inside that edge free for a tap back towards the crossing.
-    exitLabelAnchors:{sw:[96,260],nw:[83,70],ne:[404,116]},
+    exitLabelAnchors:{sw:[96,260],nw:[83,70],ne:[404,116],e:[389,29],s:[245,29]},
     // The north exit is over bare sand beyond the intersection.
     exitLabelRadii:{n:31},
     // Keep the bird's finger-sized touch area clear of the southeast turn.
@@ -100,13 +102,17 @@ export const SOUTH_DESERT_LAYOUT={
       [[409,157],[421,151],[435,150],[445,161],[432,168],[415,167]],
     ],
     exitPointerPolygons:{
+      e:[[452,154],[480,151],[480,194],[452,190]],
+      se:[[429,247],[469,245],[480,288],[442,288]],
+      s:[[213,262],[262,262],[268,288],[206,288]],
       ne:[[414,87],[462,69],[480,72],[447,96],[418,104]],
       sw:[[0,218],[41,208],[50,256],[23,288],[0,288]],
     },
-    exitLabelAnchors:{ne:[399,128],sw:[91,256]},
+    exitLabelAnchors:{ne:[399,128],sw:[91,256],e:[391,32],se:[343,32],s:[222,35]},
     exitAnchors:{ne:[442,87],sw:[22,252],n:[225,100],nw:[54,108],w:[18,161],
       e:[461,173],se:[447,267],s:[237,275]},
-    exitApproaches:{ne:[1,-.46],sw:[-1,.42],n:[0,-1],nw:[-.75,-1],w:[-1,0]},
+    // Past the boulder the last steps can be either straight down or diagonal.
+    exitApproaches:{ne:[1,-.46],sw:[-1,.42],n:[0,-1],nw:[-.75,-1],w:[-1,0],se:[.5,1]},
     sourceArrivals:{
       highway_western_desert:{x:422,y:180,face:'left',entrance:'e',byDirection:{
         n:{x:237,y:236,face:'up',entrance:'s'},

@@ -49,6 +49,17 @@ const tracks={
   '--track-crossing':['t454/verified-return','early-shed','tower_roadside_shed'],
   '--track-shed':['t449/verified-shed','shed','tower_roadside_shed'],
   '--track-fork':['t449/verified-shed','junction','tower_far_south_highway'],
+  '--track-west-junction':['t492/final-r9-shoulder','road','tower_south_highway'],
+  '--track-west-rocks':['t502/final-bend','bend','tower_crossroads_highway'],
+  '--track-west-south':['t502/final-crossing','origin','tower_desert_crossroads'],
+  '--track-west-flank':['t492/final-r9-forks','south','south_of_tower'],
+  '--track-west-road':['t492/final-r9-forks','south','south_of_tower'],
+  '--track-west-crossing':['t492/final-r9-forks','south','south_of_tower'],
+  '--track-west-tower':['t492/final-r9-forks','south','south_of_tower'],
+  '--track-west-bend':['t492/final-r9-shoulder','road','tower_south_highway'],
+  '--track-west-late':['t492/final-r9-forks','returned-fork','tower_far_south_highway'],
+  '--track-west-shoulder':['t492/final-r9-shoulder','road','tower_south_highway'],
+  '--track-west-skyline':['t492/final-r9-shoulder','road','tower_south_highway'],
   '--track-east-shoulder':['t434/verified-tower','crater','shallow_crater'],
   '--track-south-bank':['t161-windmill-ridge-final','before-south_reservoir','south_reservoir'],
   '--track-south-loop':['t434/verified-tower','crater','shallow_crater'],
@@ -276,10 +287,12 @@ async function play(touch){
     const crossed=s=>s.room!==before.room||(interrupted&&s.dead)||(refused&&s.lastCommand===dir&&s.mode==='dialogue');
     if(touch){
       input='touch';
-      const flats=['tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower','highway_eastern_desert','southern_foothills'];
+      const flats=['tower_northern_desert','tower_eastern_desert','tower_eastern_foothills','north_of_tower','ne_of_tower','east_of_tower','highway_eastern_desert','highway_western_desert','southern_foothills'];
+      const junction=before.room==='junction_western_desert' ||
+        (exit.target==='junction_western_desert' && ['tower_far_south_highway','tower_crossroads_highway','tower_desert_crossroads'].includes(before.room));
       const ridge=before.room==='ranch_foothills' || (exit.target==='ranch_foothills' && before.chapter==='desert');
       if(!refused && exitDistance(exit,near.player)>=55 &&
-        (before.room===sand && dir==='ne' || ridge || flats.includes(exit.target) || flats.includes(before.room))){
+        (before.room===sand && dir==='ne' || ridge || junction || flats.includes(exit.target) || flats.includes(before.room))){
         assert.equal(near.routeMarker?.exit?.dir===dir,false);
         await point(exit.x,exit.y);
         const preview=await until(s=>s.routeMarker?.exit?.dir===dir&&!s.navigation.path.length,'远点先看路 '+dir);
@@ -560,7 +573,7 @@ async function play(touch){
     await page.goto(url,{timeout:20000});await click('#start');await drain();
     if(house){
       const {playRanchHouse}=await import('./browser-house-encounter.mjs');
-      await playRanchHouse({page,load,state,click,menu,until,tick,records,drain,point,shot,source,original,saveReload,touch,touchSession},house);
+      await playRanchHouse({page,load,state,click,menu,until,tick,records,drain,point,shot,source,original,saveReload,touch,touchSession,map},house);
       return;
     }
     if(trail){

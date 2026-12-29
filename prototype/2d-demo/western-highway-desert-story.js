@@ -7,6 +7,8 @@ const flank='sw_of_tower',southwestRoad='tower_southwest_road',crossing='tower_d
 const origins=[null,southTower,straight,bend,flank,southwestRoad,crossing];
 const counter='western_highway_desert_origin';
 
+export const westernHighwayOrigin=s=>origins[s.counters?.[counter]];
+
 export const westernHighwayDesertEntrance={
   ...highwayDesertEntrance(WESTERN_HIGHWAY_DESERT,origins,counter),canRun:true,
 };
@@ -17,7 +19,7 @@ export function westernHighwayDesertRoom(horizonEvents){
     name:'Desert',cn:'西侧荒地',
     desc:()=>'The distant tower is the only point of reference in this bleak desert expanse.\n\n这片荒漠空旷萧索，只有远处的高塔能用来辨认方向。',
     exits(s){
-      const origin=origins[s.counters?.[counter]];
+      const origin=westernHighwayOrigin(s);
       const north=desertReturnRoute([southwestRoad,flank],origin);
       const west=origin===bend?desertReturnRoute([bend],origin):desertReturnRoute([southwestRoad,crossing],origin);
       const east=desertReturnRoute([straight],origin),south=desertReturnRoute([bend],origin);

@@ -107,7 +107,12 @@ export async function playRanchRunning(context){
     }
     const marker=(await state()).routeMarker;
     assert.equal(marker?.exit?.dir,dir);
-    if(mobile)assert.equal(marker.text.includes('长按赶路'),runnable);
+    if(mobile){
+      // A worn watch replaces the generic gesture with the run time
+      // or the remaining opportunity for a return trip.
+      const clue=/长按(?:赶路|跑)/.test(marker.text);
+      assert.equal(clue,runnable,marker.text);
+    }
     return marker;
   }
   async function cross(dir,target,entrance,foot,cost,run,approach,keys,drainArrival=drain){

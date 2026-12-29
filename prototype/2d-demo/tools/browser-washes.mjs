@@ -20,6 +20,10 @@ export async function playWashes(ctx,route){
     if(name)await shot(name);
     return marker;
   }
+  if(route.startsWith('--track-west-')){
+    const {playWestFlat}=await import('./browser-west-flat.mjs');
+    return playWestFlat({...ctx,check,preview},route);
+  }
   const road='tower_south_highway',fork='tower_far_south_highway',south='south_of_tower';
   const ambiguous=async()=>{
     const s=await state();
