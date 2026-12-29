@@ -52,7 +52,8 @@ export function sampleRoadrunnerBeat(kind, elapsed, options={}) {
   const t=options.skip || options.reducedMotion ? duration : Math.max(0,elapsed || 0);
   const progress=travel ? smooth(clamp((t-lead)/travel)) : 1;
   const position=track(points,length,progress,initialFacing);
-  if (t>=duration) return {...terminal,duration,bird:atDoor ? null : {...position,pose:'idle'}};
+  if (t>=duration) return {...terminal,duration,bird:atDoor ? null : {...position,pose:'idle',
+    ...(kind==='follow'&&options.beakItem?{beakItem:options.beakItem}:{})}};
   const result={bird:null,ruby:null,hideGroundRuby:false,done:false,duration};
   if (drops && t<lead) {
     const bend=t<.54 ? smooth(clamp((t-.17)/.3)) : 1-smooth(clamp((t-.73)/.28));
@@ -268,7 +269,23 @@ export function drawRoadrunnerRuby(ctx,ruby,resolve=imageFor) {
   if (!ruby) return false;
   ctx.save();
   if (Number.isFinite(ruby.groundY)) shadow(ctx,ruby.x,ruby.groundY,2.1,.5,.21);
-  const painted=jewel(ctx,ruby.x,ruby.y,ruby.width || 4.1,resolve);
+  const width=ruby.width||4.1;
+  const painted=jewel(ctx,ruby.x,ruby.y,width,resolve);
+  if(painted && ruby.facet){
+    // A narrow reflection travels across the crown. Keep its brightest
+    // point on the stone, even as the bird turns, bends or hops.
+    const phase=Number.isFinite(ruby.time)?(ruby.time%4.8-.38)/.24:0;
+    const shine=Math.abs(phase)<1?(1-phase*phase)**2:0;
+    const dx=ruby.x-width*.15+phase*shine*.55;
+    const dy=ruby.y-width*.64;
+    ctx.fillStyle='rgba(255,220,154,'+(.38+.6*shine)+')';
+    ctx.fillRect(dx-.47,dy-.45,.94,.9);
+    if(shine>.05){
+      ctx.fillStyle='rgba(255,211,154,'+.44*shine+')';
+      ctx.fillRect(dx-2.6*shine,dy-.23,5.2*shine,.46);
+      ctx.fillRect(dx-.24,dy-1.7*shine,.48,3.4*shine);
+    }
+  }
   ctx.restore();
   return painted;
 }
@@ -338,8 +355,8 @@ export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=image
   const cargo=bird.beakItem??(bird.carrying?'ruby':null);
   function drawCargo(x,y){
     if(!cargo)return;
-    const w={ruby:3.5,credit_card:5,bandage:7.2,dead_lemming:6.6}[cargo];
-    drawExchangeItem(ctx,{itemId:cargo,x,y,width:w,inBill:true},resolve);
+    const w={ruby:4,credit_card:5,bandage:7.2,dead_lemming:6.6}[cargo];
+    drawExchangeItem(ctx,{itemId:cargo,x,y,width:w,inBill:true,facet:cargo==='ruby',time:reducedMotion?null:time},resolve);
   }
   const painted=pose==='gesture'?stampGesture(ctx,frame,resolve,bird,drawCargo):
     flying?stampFlight(ctx,resolve):stamp(ctx,frame,resolve);

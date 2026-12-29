@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict';
 
-export async function collectPair(ctx,route,bird){
+export async function collectPair(ctx,route,bird,cargo,atLens){
   const {page,touch,touchSession,state,saved,act,until,tick,shot,mark,original}=ctx;
-  const both=route==='--track-shore-both';
+  const both=route!=='--track-shore-split';
   const shed='tower_roadside_shed',key='key_padlock';
   const at=async id=>(await state()).objects.find(o=>o.itemId===id)?.drawAt;
   const [x,y]=bird.drawAt;
-  assert.equal((await saved()).itemLoc.bandage,'roadrunner_beak');
-  assert.equal((await state()).desertClock.seconds,19335);
+  assert.equal((await saved()).itemLoc[cargo],'roadrunner_beak');
+  assert.equal((await state()).desertClock.seconds,atLens);
   const lines=await act(both?'ask roadrunner for key':'point at key',both?[x,y-9]:'#shed-key-point',
     shed,{score:3,cost:both?0:1,frame:['companion_steel',.48,'first-drop']});
-  assert.match(lines.join(''),/放下绷带.*把钥匙放在你脚边/);
-  const a=await at(key),b=await at('bandage');
+  assert.match(lines.join(''),cargo==='ruby'?/放下红宝石.*把钥匙放在你脚边/:/放下绷带.*把钥匙放在你脚边/);
+  const a=await at(key),b=await at(cargo);
   assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])>20);
   await shot('ground');
-  assert.equal((await saved()).itemLoc.bandage,shed);
+  assert.equal((await saved()).itemLoc[cargo],shed);
   assert.equal((await saved()).itemLoc[key],shed);
   const pickBoth=async()=>{
     if(!touch){
@@ -43,10 +43,10 @@ export async function collectPair(ctx,route,bird){
     await shot('key-only');
     await act('take steel key',a,shed,{score:1});
   }
-  assert.equal((await state()).desertClock.seconds,both?19350:19380);
+  assert.equal((await state()).desertClock.seconds,atLens+(both?15:45));
   assert.equal((await state()).score,original.score+7);
   await mark('recovered');
-  for(const id of [key,'bandage','binoculars']){
+  for(const id of [key,cargo,'binoculars']){
     assert.equal((await saved()).itemLoc[id],'inventory');
     assert.ok(!await at(id));
   }

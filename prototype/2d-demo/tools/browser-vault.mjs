@@ -4,8 +4,14 @@ import {roadSprint} from './browser-yard-route.mjs';
 export async function playVault(ctx,route){
   const {original,act,saved,state,until,mark,touch,page,touchSession,point,shot,tick}=ctx;
   const sprint=roadSprint(ctx),yard='back_yard',outer='nw_ranch';
-  const time=async seconds=>assert.equal((await state()).desertClock.seconds,seconds);
+  const ruby=route==='--track-vault-gem'||route==='--track-vault-close';
+  const offset=!ruby?0:route==='--track-vault-gem'?30:45;
+  const time=async seconds=>assert.equal((await state()).desertClock.seconds,seconds+offset);
   assert.equal(original.itemLoc.splinter,'inventory');
+  if(ruby){
+    const {bringGem}=await import('./browser-shed-gem.mjs');
+    await bringGem(ctx,route);
+  }
   await time(18045);
   await sprint('se',[438,275],'shallow_crater');
   await sprint('se',[422,275],outer);
@@ -86,7 +92,31 @@ export async function playVault(ctx,route){
   await act('n',[181,16],'front_deck');
   await act('e',[370,146],'front_yard');
   await act('se',[476,279],'south_reservoir');
-  await sprint('ne',[435,44],'under_windmill');
+  if(ruby){
+    const bird=s=>s.objects.find(o=>o.kind==='companion_bird');
+    const shore=await state();
+    await point(435,44);
+    const following=await until(s=>bird(s)?.x>153&&bird(s).visualOptions.pose==='run','走鹃沿岸追上');
+    assert.equal(bird(following).visualOptions.beakItem,'ruby');
+    await shot('bank-run');
+    const turn=await until(s=>!s.navigation.path.length&&bird(s)?.visualOptions.pose!=='run','在风车前停步');
+    assert.equal(turn.turns,shore.turns);
+    assert.ok(bird(turn).x>310&&bird(turn).x<384,'走鹃应在风车西边的弯道等候');
+    assert.equal(bird(turn).visualOptions.beakItem,'ruby');
+    await shot('bank-turn');
+  }
+  await sprint('ne',ruby?null:[435,44],'under_windmill');
   await time(18600);
   await mark('early-ladder');
+  if(ruby){
+    assert.equal((await saved()).itemLoc.ruby,'roadrunner_beak');
+    const {playPool}=await import('./browser-pool.mjs');
+    await playPool(ctx,'--track-pool-gather',offset);
+    const bank=await saved();
+    assert.equal(bank.itemLoc.ruby,'roadrunner_beak');
+    assert.equal(bank.score,original.score+2);
+    await shot('reunion');
+    const {playShoreKey}=await import('./browser-shore-key.mjs');
+    await playShoreKey({...ctx,original:bank},route,offset);
+  }
 }

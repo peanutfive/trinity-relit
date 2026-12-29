@@ -110,6 +110,7 @@ import {animateBookmark,resetBookmarkMotion,renderIsletSprite,renderFerryAboard,
 import {ferryView} from './ferry-state.js';
 import {isletDoorView,vertexShadowView} from './islet-shadow.js';
 import {shackDoorOpen} from './shack-story.js';
+import {stepShoreRunner} from './shore-runner.js';
 import { roadrunnerView,wallBirdArea } from './roadrunner-story.js';
 import { clearBirdSightline, recordCompanionArrival, rememberCompanionDrops, settleAfterExchange, TOWER_BOX } from './roadrunner-layout.js';
 import { drawExchangeItem, drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox, drawCaseDetail } from './roadrunner-art.js';
@@ -269,7 +270,8 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
   }
   if(object.kind==='tower_ruby' || object.itemId==='ruby' && object.kind==='ruby' && (state.chapter==='desert'||state.chapter==='ranch'||state.chapter==='islet') && !object.visualOptions?.onShelf){
     const [x,y]=object.drawAt||[object.x,object.y];
-    drawRoadrunnerRuby(ctx,{x,y,groundY:object.groundY},propImage);return true;
+    drawRoadrunnerRuby(ctx,{x,y,groundY:object.groundY??y,width:4.7,
+      facet:true,time:preferences.video.effects?time:null},propImage);return true;
   }
   if(object.kind==='cottage_tome'){drawCottageTome(ctx,propImage);return true;}
   if(object.kind==='orbit_distant_door'){
@@ -614,7 +616,8 @@ function updateHud() {
   }
   if(canSelectNearby(engine.state) && near && decision?.type==='target' &&
       !matchMedia('(pointer: coarse)').matches && gardenTargets(objects(),player).length>1)
-    $('#hint').textContent+=near.alternate?.id.startsWith('pair:')?'　Tab · 一起拾起':'　Tab 切换';
+    $('#hint').textContent+=near.alternate?.id.startsWith('pair:')||near.alternate?.id.startsWith('grasp:')
+      ?'　Tab · '+near.alternate.label:'　Tab 切换';
   if(decision?.command==='open closet door' && unlitCloset())
     $('#hint').textContent=navigator.maxTouchPoints>0?'':`${control} · 推开门　${keyLabel(preferences.bindings.look)} · 摸索四周`;
   if(engine.state.room===JEEP_CABIN && decision)
@@ -2232,6 +2235,9 @@ function update(dt) {
   }
   const distance = Math.hypot(player.x - oldX, player.y - oldY);
   motion.moving = distance > 0.001;
+  if(canWalk&&engine.state.room==='south_reservoir')
+    stepShoreRunner(engine.state,activeSceneLayout(engine.state.room,engine.state),player,{x:oldX,y:oldY},dt,
+      motion.moving,walkTarget?.kind==='companion_bird',!preferences.video.effects,objects);
   motion.blend += (Number(motion.moving) - motion.blend) * (1 - Math.exp(-dt * 20));
   if (motion.blend < 0.001) motion.blend = 0;
   if (motion.moving) {

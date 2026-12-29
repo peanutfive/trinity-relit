@@ -1,4 +1,5 @@
 import { birdGifts,carriedByRoadrunner,roadrunnerView,towerGift,wallBirdArea } from './roadrunner-story.js';
+import {shoreRunner} from './shore-runner.js';
 import {nearbyDrop} from './ranch-floor-items.js';
 import { rememberPossessionDrop,positionPossessionDrop } from './loose-items.js';
 import {exitDistance as distanceToExit,findPath,isSegmentWalkable} from './world.js';
@@ -42,16 +43,21 @@ function towerGesture(state,heldItem,bird){
     focusPoint:[bird.x,bird.y-22],actions:[{label,command}]};
 }
 
-export function companionHotspots(state,layout,{heldItem=null}={}){
+export function companionHotspots(state,layout,{heldItem=null,observed}={}){
   const bird=roadrunnerView(state),objects=[];
   if(bird.visible){
     const perch=bird.perched;
-    const [x,y]=perch ? [335,163] : layout.birdPerch?.stand||rememberedFeet(state,layout);
+    const run=shoreRunner(state);
+    const [x,y]=run?[run.x,run.y]:perch ? [335,163] : layout.birdPerch?.stand||rememberedFeet(state,layout);
     const [px,py]=perch?islandPerch:layout.birdPerch?.feet||[x,y];
     objects.push({id:birdId,kind:'companion_bird',label:'走鹃',x,y,radius:state.room==='nw_room'?24:18,drawAt:[px,py],
       // A finger can miss the moving head or tail, but the sand below
       // the feet belongs to the path. Preserve full reach on a perch.
-      pointerShape:{...ellipse(px,py-9,13,9),...(perch?{}:{touchBottom:py+2})},depthY:perch?152:py,visualOptions:{carrying:bird.rubyInBeak,beakItem:perch?null:carriedByRoadrunner(state)},
+      pointerShape:{...ellipse(px,py-9,13,9),...(perch?{}:{touchBottom:py+2})},
+      // On the bank the traveller can turn back and stand in the same
+      // footprint. Let the nearer toes break the tie with the cloak hem.
+      depthY:perch?152:state.room==='south_reservoir'?py+3:py,
+      visualOptions:{...run,carrying:bird.rubyInBeak,beakItem:perch?null:carriedByRoadrunner(state)},
       actions:[inspect]});
     const alternate=towerGesture(state,heldItem,objects[0]);
     if(alternate)objects[0].alternate=alternate;
@@ -61,7 +67,16 @@ export function companionHotspots(state,layout,{heldItem=null}={}){
   if(state.room==='base_of_tower' && bird.rubyOnBox){
     const [x,y]=TOWER_BOX.stand,[gx,gy]=TOWER_BOX.gem;
     const lens=mountainOpticsCommand(state,'ruby',heldItem);
-    objects.push({id:'base_of_tower:box-ruby',kind:'tower_ruby',itemId:'ruby',label:'红宝石',
+    const id='base_of_tower:box-ruby';
+    const label='拿起红宝石';
+    // Before the first close-up, grasping and inspecting share the same
+    // visible stone. Once inspected, the ordinary interaction takes it.
+    const alternate=!heldItem && !observed?.has(id) ? {
+      id:'grasp:'+id,kind:'tower_ruby_grasp',x,y,radius:12,label,baked:true,
+      faceAt:[gx,TOWER_BOX.y],focusPoint:[gx,gy-8],physicalHint:label,
+      actions:[{label,command:'take ruby'}],
+    }:null;
+    objects.push({id,kind:'tower_ruby',itemId:'ruby',label:'红宝石',alternate,
       x,y,faceAt:[gx,TOWER_BOX.y],focusPoint:[gx,gy-6],inspectionHint:'看红宝石',
       ...(lens?{physicalHint:'举镜看红宝石'}:{}),drawAt:[gx,gy],depthY:TOWER_BOX.y+1,radius:12,pointerShape:ellipse(gx,gy-2,5,4),
       actions:lens?[{label:'举镜观察',command:lens}]:gemActions});
@@ -78,8 +93,8 @@ function distanceToPassage(scene){
   // Crossing can happen along the entire threshold, including both jambs.
   return ([x,y])=>Math.min(Infinity,...doors.map(door=>distanceToExit(door,{x,y})));
 }
-// Choose the bird's feet once on arrival. Ordinary pixel movement and reloads
-// keep them fixed. Leave both the traveller and the neighbouring passage clear.
+// Choose the first footprint on arrival, clear of nearby passages.
+// A long walk along the reservoir can start a separate, ground-level run.
 function settleNear(scene,player,hotspots,entrance=null){
   const busy=hotspots.filter(o=>o.id!==birdId && Number.isFinite(o.x));
   const gifts=busy.some(o=>beakItems.includes(o.itemId));

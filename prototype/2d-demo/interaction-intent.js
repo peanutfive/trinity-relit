@@ -25,7 +25,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
     return find('look at ');
   if(['shack_bulb','shack_chain','shack_tangle','tower_view'].includes(object.kind))return actions[0]?.command;
   if(object.id==='ranch:item:screwdriver'||(state.room==='base_of_tower'&&object.id==='desert:item:screwdriver'))return find('take ');
-  if(object.kind==='tower_lid_tool')return find('take ');
+  if(object.kind==='tower_lid_tool'||object.kind==='tower_ruby_grasp')return find('take ');
   if(object.kind==='tower_case')return 'examine box';
   // The only wood on these boards is the piece the player brought in.
   if(state.room==='closet'&&object.id==='ranch:item:splinter')return find('take ');

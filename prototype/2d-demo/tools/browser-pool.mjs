@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 
 // This traveller had a luminous splinter, not the cottage lamp or cage.
-export async function playPool(ctx,route){
+export async function playPool(ctx,route,offset=0){
   const {state,act,original,shot,mark,touch,point,until,page,saved,tick,records,drain,touchSession}=ctx;
   const mill='windmill',wet='reservoir',bottom='underwater',all=route==='--track-pool-gather';
-  const time=async seconds=>assert.equal((await state()).desertClock.seconds,seconds);
+  const time=async seconds=>assert.equal((await state()).desertClock.seconds,seconds+offset);
   async function depth(command,to,input,score=0){
     const prior=await state();
     await input();
@@ -22,6 +22,7 @@ export async function playPool(ctx,route){
   assert.notEqual(original.itemLoc.cage,'inventory');
   await act('u',[272,118],mill);
   await shot('on-deck');
+  assert.equal((await state()).roadrunner.visible,false);
   await time(18615);
   const strap=route==='--track-pool-strap';
   if(strap){
@@ -59,6 +60,7 @@ export async function playPool(ctx,route){
   await depth('d',bottom,submerge);
   await time(18630);
   await shot('dive');
+  assert.equal((await state()).roadrunner.visible,false);
   const down=await saved();
   for(const item of ['splinter','binoculars','paper_bird','bandage','spade'])
     assert.equal(down.itemLoc[item],'underwater');
@@ -99,4 +101,5 @@ export async function playPool(ctx,route){
   await act('d',[235,223],'south_reservoir');
   await time(18690);
   await mark('ashore');
+  assert.ok((await state()).roadrunner.visible);
 }

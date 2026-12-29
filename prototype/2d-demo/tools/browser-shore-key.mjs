@@ -3,18 +3,18 @@ import {journeyActions} from './browser-tower-journey.mjs';
 
 // Follow the actual south-bank exports. The pocket, clock and underwater
 // losses are part of this trip, including different charges on each device.
-export async function playShoreKey(ctx,route){
+export async function playShoreKey(ctx,route,offset=0){
   const {act,mark,state,point,until,choose,tick,shot,page,touch,saved,original}=ctx;
   const {label}=journeyActions(ctx);
   const inspect=route==='--track-shore-inspect';
   const burden=route==='--track-shore-both'||route==='--track-shore-split';
-  const early=burden||route==='--track-shore-lens'||route==='--track-shore-pack';
-  const start=early?18690:18735;
+  const early=offset>0||burden||route==='--track-shore-lens'||route==='--track-shore-pack';
+  const start=early?18690+offset:18735;
   const shed='tower_roadside_shed',fork='tower_far_south_highway';
   const time=async seconds=>assert.equal((await state()).desertClock.seconds,seconds);
   const run=(dir,at,to,cost=10)=>act('run '+dir,()=>label(dir,at),to,{cost});
   assert.equal(original.itemLoc.binoculars,'inventory');
-  if(early)assert.equal(original.itemLoc.splinter,burden||route==='--track-shore-pack'?'inventory':'underwater');
+  if(early)assert.equal(original.itemLoc.splinter,offset>0||burden||route==='--track-shore-pack'?'inventory':'underwater');
   else assert.equal(original.itemLoc.lantern,'underwater');
   await time(start);
   if(burden){
@@ -41,9 +41,9 @@ export async function playShoreKey(ctx,route){
   const bird=(await state()).objects.find(o=>o.kind==='companion_bird');
   assert.ok(bird);
   const [bx,by]=bird.drawAt;
-  if(burden){
+  if(burden||offset){
     const {collectPair}=await import('./browser-shed-delivery.mjs');
-    return collectPair(ctx,route,bird);
+    return collectPair(ctx,route,bird,offset?'ruby':'bandage',start+630+(burden?15:0));
   }
   if(inspect){
     await act('examine steel key',[163,91],shed,{choice:'#shed-key-point'});

@@ -13,6 +13,7 @@ import {nearbyTarget,pointerTarget} from '../interaction-targets.js';
 import {activeSceneLayout} from '../scene-manifest.js';
 import {shackRouteCharacterScale} from '../shack-route-layout.js';
 import {findPath} from '../world.js';
+import {sampleRoadrunnerBeat} from '../roadrunner-art.js';
 
 const id='base_of_tower:lid-screwdriver',take='take screwdriver from box';
 const ends=[[174.2,160.5],[177.6,160.1],[181.65,159.85]];
@@ -92,4 +93,35 @@ test('物位和手持镜头决定热区，存读不重复建物；镜下仍看�
   s.placeItem('screwdriver',TOWER_RUBY_BOX);
   s.room='shallow_crater';
   assert.deepEqual(lidToolHotspots(s),[]);
+});
+
+test('初见箱盖宝石可直接拿起，普通交互仍观察，选镜和已观察时不重复提供拿取',async()=>{
+  const g=await atTower(),s=g.state;
+  const objects=getHotspots(s),[x,y]=TOWER_BOX.stand;
+  const stone=pointerTarget(objects,{x:190,y:159});
+  const hand=cycleGardenTarget(objects,{x,y,face:'left'},stone.id);
+  assert.equal(keyboardInteraction(s,stone).command,'examine ruby');
+  assert.equal(hand,stone.alternate);
+  assert.equal(keyboardInteraction(s,hand).command,'take ruby');
+  const observed=new Set([stone.id]);
+  const seen=getHotspots(s,{observed}).find(o=>o.id===stone.id);
+  assert.ok(!seen.alternate);
+  assert.equal(keyboardInteraction(s,seen,{observed}).command,'take ruby');
+  assert.ok(!getHotspots(s,{heldItem:'binoculars'}).find(o=>o.id===stone.id).alternate);
+  const prior=s.turns,points=s.score;
+  await g.processInput('take ruby');
+  assert.equal(s.turns,prior+1);assert.equal(s.score,points+1);
+  assert.ok(!getHotspots(s).some(o=>o.id===stone.id));
+});
+
+test('跟随末帧、跳过与关闭动作时，走鹃仍衔着原物',()=>{
+  for(const beakItem of ['ruby','bandage']){
+    const options={path:[[91,171],[205,176],[225,150]],beakItem};
+    for(const mode of [{},{reducedMotion:true},{skip:true}]){
+      const result=sampleRoadrunnerBeat('follow',mode.skip||mode.reducedMotion?0:10,{...options,...mode});
+      assert.ok(result.done);
+      assert.equal(result.bird.beakItem,beakItem);
+      assert.equal(result.ruby,null);
+    }
+  }
 });
