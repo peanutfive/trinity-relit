@@ -72,7 +72,7 @@ test('沙地与塔东侧的山路接收真实步迹，不把别处移动或旧�
   for(const room of ['palace_gate','tower_outer_road','tower_southern_desert']){
     walk(tracks,room);assert.deepEqual(frame(tracks,{room,dir:'ne',age:.3}),[]);
   }
-  for(const room of [sand,'tower_eastern_desert','tower_southwest_desert',hills,'ranch_foothills','north_of_tower','ne_of_tower','east_of_tower','highway_eastern_desert','highway_western_desert','junction_western_desert','southern_foothills','southern_dirt_road']){
+  for(const room of [sand,'tower_eastern_desert','tower_southwest_desert',hills,'ranch_foothills','north_of_tower','ne_of_tower','east_of_tower','highway_eastern_desert','highway_western_desert','junction_western_desert','crossroads_southern_desert','southern_foothills','southern_dirt_road']){
     tracks.reset();walk(tracks,room);assert.equal(frame(tracks,{room}).filter(v=>v[0]==='at').length,10);
   }
   assert.deepEqual(frame(tracks,{room:sand}),[]);

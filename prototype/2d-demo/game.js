@@ -314,6 +314,7 @@ let portalDeparture = null;
 let bankDeparture = null;
 let encounterDeparture = null;
 function localRetryLabel(){
+  if(encounterDeparture?.engine.state.room==='junction_western_desert')return '回到岔口西侧荒地';
   if(encounterDeparture)return encounterDeparture.engine.state.chapter==='desert'?'回到十字路口':'回到遭遇前';
   if(bankDeparture)return bankRetryLabel(bankDeparture.engine.state);
   return '回到穿门前';
@@ -2274,10 +2275,10 @@ function visibleRouteMarker() {
     if(bird)obstacles.push({left:bird.x-15,right:bird.x+15,top:bird.y-20,bottom:bird.y+4});
   }
   if(engine.state.chapter==='ranch')obstacles.push(...houseMarkerObstacles(engine.state.room,objects()));
-  // Tapping a route label commits a trip. Keep the skyline available for
+  // Tapping a route label commits a trip. Keep the skyline and wheel tracks available for
   // inspection even when the player is standing at a neighbouring exit.
   const views=scenes[engine.state.room].lookouts;
-  for(const view of [views?.mountains,views?.foothills,views?.tower,views?.lines,views?.shelter,views?.shelters,views?.jeep,views?.jeeps,views?.ambient]){
+  for(const view of [views?.mountains,views?.foothills,views?.tower,views?.lines,views?.shelter,views?.shelters,views?.jeep,views?.jeeps,views?.ambient,views?.['dirt road']]){
     if(!view?.points?.length)continue;
     const xs=view.points.map(p=>p[0]),ys=view.points.map(p=>p[1]);
     obstacles.push({left:Math.min(...xs)-4,right:Math.max(...xs)+4,

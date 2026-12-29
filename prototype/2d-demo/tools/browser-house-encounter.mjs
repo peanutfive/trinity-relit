@@ -57,7 +57,8 @@ export async function playRanchHouse(ctx,route){
     return lines;
   }
   const deck='front_deck',yard='front_yard',se='se_room',hall='hallway',assembly='assembly_room';
-  await load(source);
+  const waitingForBird=original.counters.runner_leaves_dog>original.turns && original.room==='crossroads_southern_desert';
+  await load(source,waitingForBird?{birdVisible:false}:undefined);
   if(route.startsWith('--track-')){
     const {playTrack}=await import('./browser-southern-track.mjs');
     return playTrack({...ctx,act,mark,choose,saved,help},route);

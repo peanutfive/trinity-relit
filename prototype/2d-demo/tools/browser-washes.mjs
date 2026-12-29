@@ -20,6 +20,10 @@ export async function playWashes(ctx,route){
     if(name)await shot(name);
     return marker;
   }
+  if(route.startsWith('--track-dawn-')){
+    const {playDawnFlat}=await import('./browser-dawn-flat.mjs');
+    return playDawnFlat({...ctx,check,preview},route);
+  }
   if(route.startsWith('--track-west-')){
     const {playWestFlat}=await import('./browser-west-flat.mjs');
     return playWestFlat({...ctx,check,preview},route);

@@ -1,7 +1,8 @@
 import {roadrunnerView} from './roadrunner-story.js';
 import {DESERT_ENDING,shepherdPresent,watchTravelBudget} from './desert-clock.js';
 import {BLOCKHOUSE,DOG_ENDING} from './blockhouse-story.js';
-import {southernDesertOrigin,SOUTHERN_DESERT} from './south-desert-story.js';
+import {southernDesertOrigin,SOUTHERN_DESERT,CROSSROADS_SOUTHERN_DESERT} from './south-desert-story.js';
+import {JUNCTION_WESTERN_DESERT} from './junction-western-desert-story.js';
 
 // The safest retry is outside the room, before the bird or the snake reacts.
 // Both the live engine and an exported save can be checked without running an event.
@@ -11,7 +12,8 @@ const gone=s=>has(s,'ranch_snake_gone');
 const inside=s=>s.room==='assembly_room'||s.room==='closet';
 
 export function atEncounterEntrance(s){
-  if(s.chapter==='desert')return !s.dead && s.room==='tower_desert_crossroads' &&
+  if(s.chapter==='desert')return !s.dead &&
+    (s.room==='tower_desert_crossroads'||s.room===JUNCTION_WESTERN_DESERT) &&
     Number.isSafeInteger(s.counters?.desert_clock_arrival_turn) && roadrunnerView(s).visible;
   return s.chapter==='ranch' && !s.dead && !bitten(s) && !gone(s) &&
     (s.room==='nw_room'||s.room==='se_room'||
@@ -25,21 +27,25 @@ export function canRewindEncounter(origin,s){
     if(!has(s,'runner_perched_on_shepherd'))return false;
     const spent=s.turns-origin.turns;
     const bird=roadrunnerView(s);
-    // Stay on the original crossroads save while rounding the wall. A
-    // direct trip from the crossroads also reaches this sand, but has a
-    // different return route and must never acquire the dog's retry.
-    const viaWall=southernDesertOrigin(s)===BLOCKHOUSE;
-    if(s.room===SOUTHERN_DESERT){
+    // The same wall can be reached from the paved crossroads or across sand.
+    // Do not offer the wall retry on unrelated visits to either nearby flat.
+    const fastest=origin.room===JUNCTION_WESTERN_DESERT?20:10;
+    const around=southernDesertOrigin(s)===BLOCKHOUSE;
+    const across=s.counters.southern_flat_from_blockhouse===1;
+    if(s.room===SOUTHERN_DESERT || s.room===CROSSROADS_SOUTHERN_DESERT){
       const waiting=bird.birdRoom===BLOCKHOUSE && s.counters.runner_leaves_dog>s.turns;
-      if(!viaWall || spent<11 || !bird.joined)return false;
+      const shortcut=s.room===SOUTHERN_DESERT;
+      if(!(shortcut?around:across) || spent<fastest+(shortcut?1:10) || !bird.joined)return false;
       if(s.dead)return has(s,DESERT_ENDING);
       return bird.visible || waiting;
     }
     if(s.room!==BLOCKHOUSE || !shepherdPresent(s) || !bird.visible || (s.dead && !has(s,DOG_ENDING)))return false;
-    // Re-entry can end before the final travel beat. Even the shortest
-    // circuit costs 10 to the wall, one around it, then 19 on the return.
-    if(s.dead && viaWall && has(s,'runner_returned_to_shepherd') && spent>=30)return true;
-    return spent===10 || spent===20 || (s.dead && (spent===9 || spent===19));
+    // A startled dog interrupts the last beat on re-entry. A detour via
+    // the corner costs at least one beat, via the southern flat at least ten.
+    if(s.dead && has(s,'runner_returned_to_shepherd') &&
+        ((around && spent>=fastest+1+19) || (across && spent>=fastest+10+19)))return true;
+    const extra=spent-fastest;
+    return extra===0 || extra===10 || (s.dead && (extra===-1 || extra===9));
   }
   // A bite remains fatal even if the snake later takes its prey or the
   // traveller flees to one of the adjoining rooms on their last turn.

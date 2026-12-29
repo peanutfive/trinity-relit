@@ -46,6 +46,14 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-dawn-retry':['t502/final-r5-junction','flat-w','junction_western_desert'],
+  '--track-dawn-detour':['t460/verified-cut','early-wall','desert_blockhouse'],
+  '--track-dawn-apron':['t460/verified-cut','early-wall','desert_blockhouse'],
+  '--track-dawn-alarm':['t338-release','sand-after-s','crossroads_southern_desert'],
+  '--track-dawn-recall':['t338-release','sand-after-w','crossroads_southern_desert'],
+  '--track-dawn-flat':['t502/final-west-draw','crossroads_southern_desert','crossroads_southern_desert'],
+  '--track-dawn-sky':['t502/final-west-draw','crossroads_southern_desert','crossroads_southern_desert'],
+  '--track-dawn-wall':['t502/final-west-draw','desert_blockhouse','desert_blockhouse'],
   '--track-crossing':['t454/verified-return','early-shed','tower_roadside_shed'],
   '--track-shed':['t449/verified-shed','shed','tower_roadside_shed'],
   '--track-fork':['t449/verified-shed','junction','tower_far_south_highway'],

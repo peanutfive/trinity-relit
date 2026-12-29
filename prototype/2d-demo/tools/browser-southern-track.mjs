@@ -16,6 +16,12 @@ export async function playTrack(ctx,route){
     assert.doesNotMatch(s.routeMarker.text,/undefined|null|NaN/);
     const m=s.routeMarker;
     assert.ok(m.left>=6 && m.top>=6 && m.left+m.width<=474 && m.top+m.height<=282);
+    const tracks=s.objects.find(o=>o.id===s.room+':dirt-road')?.pointerShape?.points;
+    if(tracks?.length){
+      const xs=tracks.map(p=>p[0]),ys=tracks.map(p=>p[1]);
+      assert.ok(m.left>Math.max(...xs)||m.left+m.width<Math.min(...xs)||
+        m.top>Math.max(...ys)||m.top+m.height<Math.min(...ys),'路牌遮挡可观察的车辙 '+s.room+' '+dir);
+    }
     if(touch){
       const scale=(await page.locator('canvas').boundingBox()).width/480;
       assert.ok(m.fontSize*scale>=12 && m.height*scale>=24,'触屏路牌应清晰、可按');
@@ -40,7 +46,7 @@ export async function playTrack(ctx,route){
     await shot('track');
   };
   const crossing='tower_desert_crossroads',south='tower_southern_desert',wall='desert_blockhouse';
-  if(route.startsWith('--track-west-') || ['--track-washes','--track-east-shoulder','--track-road-forks','--track-south-loop','--track-south-bank'].includes(route)){
+  if(route.startsWith('--track-dawn-') || route.startsWith('--track-west-') || ['--track-washes','--track-east-shoulder','--track-road-forks','--track-south-loop','--track-south-bank'].includes(route)){
     const {playWashes}=await import('./browser-washes.mjs');
     return playWashes({...ctx,sign,sprint,follow},route);
   }
@@ -70,6 +76,7 @@ export async function playTrack(ctx,route){
     await act('examine tower',[424,64],south);
     await act('se',[456,247],crossing);
     await mark('home');
+    await act('examine dirt road',[154,122],crossing);
     await load(arrival);
     await point(421,174);
     await sign('e',/十字路口.*赶路也来不及/);
