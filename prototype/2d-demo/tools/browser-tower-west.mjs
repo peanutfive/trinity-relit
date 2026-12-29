@@ -46,6 +46,9 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-bench-find':['t550/r3/final-return','ranch','nw_ranch'],
+  '--track-bench-items':['t550/r3/final-return','ranch','nw_ranch'],
+  '--track-bench-inspect':['t550/r3/final-return','ranch','nw_ranch'],
   '--track-ground-look':['t544/r3/final-early','at-feet','base_of_tower'],
   '--track-ground-ruby':['t544/r3/final-ruby','at-feet','base_of_tower'],
   '--track-ground-return':['t544/r3/final-early','at-feet','base_of_tower'],

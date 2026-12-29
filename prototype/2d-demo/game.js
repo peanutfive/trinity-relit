@@ -57,7 +57,7 @@ import {parseClosetLemming} from './closet-lemming.js';
 import {sealedWindowChoices} from './ranch-sealed-window.js';
 import {benchChoices} from './ranch-workbench.js';
 import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
-import {paperItems} from './ranch-paper-items.js';
+import {benchView,benchHit,paperProps} from './workbench-detail.js';
 import {cupboardChoices} from './ranch-cupboard.js';
 import {caseChoices,lockDetail} from './tower-case.js';
 import {caseHit,caseLensHit} from './tower-case-view.js';
@@ -543,7 +543,7 @@ function hasLocalWatchControls(state) {
 // Render can run between HUD updates. It must not put a location label
 // back over the corner of a paper, an inspection or a lens close-up.
 function hideLocation(lensOpen){
-  return atGardenThreshold() || lensOpen || viewingCaseLens() || (pages.length>0 &&
+  return atGardenThreshold() || lensOpen || inspectingWorkbench() || viewingCaseLens() || (pages.length>0 &&
     (Boolean(desertFlare||headlights)||(engine.state.room==='base_of_tower'&&lastCommand==='look down'&&!inventoryOpen)||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
 }
 
@@ -882,7 +882,7 @@ function toggleQuest() {
     const shore=s.room==='the_river' && !aboard();
     $('#quest').classList.toggle('at-landing',shore);
     const touch=matchMedia('(pointer: coarse)').matches;
-    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||ferryClue(s,observedObjects,Boolean(ferryDeparture))||towerClue(s)||encounterClue(s)||houseClue(s,observedObjects,touch)||jeepClue(s,touch)||ranchClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
+    const clue=s.chapter==='prologue'?gardenClue(s,{observed:observedObjects}):tunnelClue(s)||ferryClue(s,observedObjects,Boolean(ferryDeparture))||towerClue(s)||encounterClue(s,player)||houseClue(s,observedObjects,touch)||jeepClue(s,touch)||ranchClue(s)||crossingClue(s)||wabeClue(s,observedObjects,Boolean(gardenDeparture));
     $('#objective').textContent=clue||chapterObjective(s.chapter);
     if(encounterDeparture)$('#objective').textContent+=' 探索进度里可以'+localRetryLabel()+'。';
     if(bankDeparture && ['reservoir','underwater','edge_reservoir','south_reservoir'].includes(s.room))
@@ -959,7 +959,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   clearResponse();
   // Keep an explicit selection while the player stands still. Movement,
   // travel and a disappearing target invalidate it independently.
-  if(orbitView(engine.state).modern)gardenFocus=null;
+  if(orbitView(engine.state).modern || (engine.state.room==='assembly_room'&&input==='look under paper'))gardenFocus=null;
   else if(canSelectNearby(engine.state) && observedId)gardenFocus=observedId;
   lastCommand=input;
   lastDoorPush=null;
@@ -2871,8 +2871,10 @@ function render() {
       ctx.restore();
     }
   }
-  if(renderRoom==='assembly_room'&&pages.length&&!inventoryOpen&&['examine paper','examine workbench'].includes(lastCommand)&&paperItems(engine.state).length)
-    drawPaperDetail(ctx,engine.state,drawStoryProp);
+  if(renderRoom==='assembly_room'&&inspectingWorkbench()){
+    const view=benchView(lastCommand,visibleCanvasRows());
+    if(view)drawPaperDetail(ctx,engine.state,drawStoryProp,view);
+  }
   if(renderRoom==='base_of_tower'&&pages.length&&!inventoryOpen&&!desertFlare&&!ending.open&&!ending.pending){
     if(viewingCaseLens()&&!story.busy)drawRanchMotion(ctx,caseLens,1,engine.state);
     const gem=roadrunnerView(engine.state).rubyOnBox;
@@ -2970,11 +2972,23 @@ function cliffDetailButton(point){
   if($('#cliff-latch') && cageDetailLatch(engine.state,point))return $('#cliff-latch');
   if($('#cliff-insert') && Math.hypot(point.x-239,point.y-94)<22)return $('#cliff-insert');
 }
-function groundCamera(targets){
+function visibleCanvasRows(){
   const rect=canvas.getBoundingClientRect(),pane=$('#dialogue').getBoundingClientRect();
   const sceneY=y=>Math.max(0,Math.min(288,288*(y-rect.top)/rect.height));
-  const free=pane.top>=rect.top+rect.height/2?[0,sceneY(pane.top)-3]:[sceneY(pane.bottom)+3,288];
-  return towerGroundView(targets,free);
+  if(pane.bottom<=rect.top||pane.top>=rect.bottom)return [0,288];
+  return pane.top>=rect.top+rect.height/2?[0,sceneY(pane.top)-3]:[sceneY(pane.bottom)+3,288];
+}
+function inspectingWorkbench(){
+  return engine.state.room==='assembly_room'&&pages.length&&!inventoryOpen&&!desertFlare&&!ending.active&&
+    !engine.state.hasFlag('ranch_snake_bitten')&&['examine paper','examine workbench'].includes(lastCommand);
+}
+function pointedBench(point){
+  if(!inspectingWorkbench()||pageIndex!==pages.length-1)return;
+  const id=benchHit(benchView(lastCommand,visibleCanvasRows()),paperProps(engine.state),point);
+  return id && $('#'+id);
+}
+function groundCamera(targets){
+  return towerGroundView(targets,visibleCanvasRows());
 }
 function pointedTowerGround(point){
   if(engine.state.room!=='base_of_tower'||lastCommand!=='look down'||inventoryOpen||
@@ -3020,7 +3034,7 @@ canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&(viewingCaseLens()||!director.getState().busy);
   const detail=examiningMechanism();
   const grip=detail==='key'?pointedKeyBow(engine.state,p):detail==='cage'&&cageDetailLatch(engine.state,p);
-  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedCase(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
+  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedBench(p)||pointedCase(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
 function walkToRoad(exit,point,running=false){
   const landing=nearestExitPoint(exit,point);
@@ -3053,7 +3067,7 @@ function activateCanvasPoint(event,heldLabel=null){
       else approachPoint(ground,ground);
       return;
     }
-    const detailButton=pointedCase(point)||pointedDriver(point)||pointedWallet(point);
+    const detailButton=pointedBench(point)||pointedCase(point)||pointedDriver(point)||pointedWallet(point);
     if(detailButton){detailButton.click();return;}
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
     if(pointedPaperDetail(point)){

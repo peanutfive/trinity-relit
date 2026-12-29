@@ -8,6 +8,9 @@ import {lemmingCageControl} from './cottage-cage-layout.js';
 import {closetView} from './ranch-closet-story.js';
 const navigation=/^(?:n|ne|e|se|s|sw|w|nw|u|d|in|out|enter (?:white |front |back )?door|enter water|enter dory|exit dory)$/;
 function physicalHint(command,target){
+  if(target.id==='assembly_room:paper' || target.id==='assembly_room:bench'){
+    if(command?.startsWith('put '))return target.id==='assembly_room:paper'?'放到纸上':'放到台上';
+  }
   if(command==='put key in hole')return '插入钥匙';
   if(command==='put key in door')return '试试钥匙';
   if(command==='turn key')return '转动钥匙';

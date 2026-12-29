@@ -12,6 +12,7 @@ export const dialWalk = s=>s.chapter==='wabe' &&
    'north_arbor','south_arbor','top_of_arbor','waterfall'].includes(s.room);
 export const canSelectNearby=s=>s.chapter==='prologue'||dialWalk(s)||s.room==='cliff_edge'||
   (s.chapter==='desert' && s.room==='base_of_tower')||
+  (s.chapter==='ranch' && s.room==='assembly_room' && s.hasFlag('ranch_snake_gone'))||
   (s.chapter==='wabe' && ['ossuary','barrow','ice_cavern','cottage'].includes(s.room))||
   (s.room==='orbit_space'&&s.hasFlag?.('orbit_free_arrival'))||
   (['playground','shelter'].includes(s.room)&&s.hasFlag?.('japan_air_landed'));

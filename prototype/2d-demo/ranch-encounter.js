@@ -3,6 +3,8 @@ import {DESERT_ENDING,shepherdPresent,watchTravelBudget} from './desert-clock.js
 import {BLOCKHOUSE,DOG_ENDING} from './blockhouse-story.js';
 import {southernDesertOrigin,SOUTHERN_DESERT,CROSSROADS_SOUTHERN_DESERT} from './south-desert-story.js';
 import {JUNCTION_WESTERN_DESERT} from './junction-western-desert-story.js';
+import {indoorFloorPoint} from './ranch-floor-items.js';
+import {RANCH_CLOSET_LAYOUT} from './ranch-closet-layout.js';
 
 // The safest retry is outside the room, before the bird or the snake reacts.
 // Both the live engine and an exported save can be checked without running an event.
@@ -53,7 +55,24 @@ export function canRewindEncounter(origin,s){
   return inside(s) && has(s,'ranch_snake_awake') && !gone(s);
 }
 
-export function encounterClue(s){
+function workbenchClue(s,player){
+  const lifted=has(s,'assembly_paper_lifted');
+  if(lifted && s.itemLoc.screwdriver==='assembly_room'){
+    const clue=has(s,'assembly_screwdriver_scored')?'螺丝刀在地板上。':'那声轻响，是螺丝刀落在地板上的声音。';
+    if(!Number.isFinite(player?.x)||!Number.isFinite(player?.y))return clue;
+    const state=s.cnt?s:{room:s.room,cnt:key=>s.counters?.[key]??0};
+    const floor=indoorFloorPoint(state,'screwdriver',RANCH_CLOSET_LAYOUT.assembly_room.looseAnchor);
+    const dx=floor.x-player.x,dy=floor.y-player.y;
+    if(Math.hypot(dx,dy)<=24)return clue+'低头看，就在你脚边。';
+    const directions=['东','东南','南','西南','西','西北','北','东北'];
+    const direction=directions[(Math.round(Math.atan2(dy,dx)/(Math.PI/4))+8)%8];
+    return clue+'从你站的地方往'+direction+'看。';
+  }
+  if(lifted || has(s,'assembly_screwdriver_scored'))return '两扇窗都贴着胶带。东边的前门通向平台。';
+  return '窗缝全封住了。桌上那张纸，一角微微翘起。';
+}
+
+export function encounterClue(s,player){
   if(s.room===BLOCKHOUSE && shepherdPresent(s) && roadrunnerView(s).visible){
     const budget=watchTravelBudget(s);
     const time=budget===null?'':budget===0?'已经来不及了。':
@@ -64,9 +83,7 @@ export function encounterClue(s){
   if(bitten(s))return '脚踝已经肿了起来。刚才那阵响声，是它扑过来前最后的警告。';
   if(!inside(s))return;
   const boxed=s.itemLoc.lemming==='cage' && ['inventory',s.room].includes(s.itemLoc.cage);
-  if(gone(s))return s.room==='closet'?'门外安静了。沿门口的亮光回去。':
-    has(s,'assembly_screwdriver_scored')?'两扇窗都贴着胶带。东边的前门通向平台。':
-    has(s,'assembly_paper_lifted')?'刚才那声轻响，是从桌脚边传来的。':'窗缝全封住了。桌上那张纸，一角微微翘起。';
+  if(gone(s))return s.room==='closet'?'门外安静了。沿门口的亮光回去。':workbenchClue(s,player);
   if(s.room==='assembly_room')return '它已经昂起了头，没时间停下来翻找。北墙的壁橱能从里面关上，来时的路还在身后。';
   if(!has(s,'closet_door_closed'))return '它停在门外。门扇贴着右手边的墙，门把就在手边。';
   if(s.itemLoc.lemming==='closet')return '抓挠声紧贴着地板，一路移到了门边。门外的响声也跟了过来。';

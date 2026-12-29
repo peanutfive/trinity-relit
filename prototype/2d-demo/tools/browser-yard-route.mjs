@@ -5,7 +5,8 @@ export async function playYardRoute(ctx,route){
   const {page,state,point,touch,touchSession,act,mark,choose,saved,click,help,shot,until,original,tick}=ctx;
   const yard='back_yard',gate='nw_ranch',spare='spare_room',nw='nw_room',work='assembly_room';
   const entry='shallow_crater',south='south_of_tower',road='tower_south_highway',fork='tower_far_south_highway',shed='tower_roadside_shed';
-  const returning=route==='--track-ground-return';
+  const bench=route.startsWith('--track-bench-');
+  const returning=route==='--track-ground-return'||bench;
   const early=route==='--yard-shed'||returning,local=route==='--yard-return';
   const arrival=returning?await state():null;
   const pass=async(dir,xy,room)=>{
@@ -34,12 +35,18 @@ export async function playYardRoute(ctx,route){
     await choose(/^鸟笼/);
     await act('open cage',touch?'#held-item':'f','closet');
     await act('open closet door',touch?'#arbor-dark-routes [data-dir="open closet door"]':'f','closet',{score:3});
-    if((await state()).heldItem)await click('#clear-hand');
+    if(route!=='--track-bench-items'&&(await state()).heldItem)await click('#clear-hand');
     await act('s',[238,133],work);
-    await act('examine paper',[310,71],work,{choice:'#paper-edge'});
-    await act('look under paper','#paper-edge',work);
-    const p=(await state()).objects.find(o=>o.itemId==='screwdriver').pointerShape;
-    await act('take screwdriver',touch?[p.x,p.y]:'f',work,{score:1});
+    if(bench){
+      const {playBenchDetail}=await import('./browser-bench-detail.mjs');
+      await playBenchDetail(ctx,route);
+      if(route!=='--track-bench-find')return;
+    }else{
+      await act('examine paper',[310,71],work,{choice:'#paper-edge'});
+      await act('look under paper','#paper-edge',work);
+      const p=(await state()).objects.find(o=>o.itemId==='screwdriver').pointerShape;
+      await act('take screwdriver',touch?[p.x,p.y]:'f',work,{score:1});
+    }
     await mark('early-tool');
     await act('w',[31,131],nw);
     await act('n',[223,23],spare);
@@ -83,7 +90,7 @@ export async function playYardRoute(ctx,route){
   }
   if(returning){
     const back=await state();
-    assert.equal(back.turns-arrival.turns,18);
+    assert.equal(back.turns-arrival.turns,bench?19:18);
     assert.equal(back.score-arrival.score,4);
     await mark('gate');
     await sprint('nw',[42,47],entry);
@@ -91,7 +98,7 @@ export async function playYardRoute(ctx,route){
     await sprint('nw',[55,110],'base_of_tower');
     await mark('returned');
     const home=await state();
-    assert.equal(home.turns-arrival.turns,38);
+    assert.equal(home.turns-arrival.turns,bench?39:38);
     assert.equal(home.score-arrival.score,4);
     assert.ok(home.inventory.includes('bandage')&&home.inventory.includes('screwdriver'));
     assert.ok(home.roadrunner.visible&&home.roadrunner.rubyOnBox);

@@ -301,16 +301,20 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   }
   const loose=groundItems(state,layout.looseAnchor,placement?['binoculars']:[]);
   for(const object of loose){
-    if(state.room==='assembly_room' && object.itemId==='screwdriver'){
-      object.radius=Math.max(object.radius,23);
-      object.physicalHint='捡起螺丝刀';
-    }
     if(southBank&&object.itemId==='binoculars')Object.assign(object,positionPossessionDrop(state,object,'shore_glasses'));
     const point=indoorFloorPoint(state,object.itemId,layout.looseAnchor);
     if(point){
       object.x=point.x;
       object.y=point.y;
       object.pointerShape={...object.pointerShape,x:point.x,y:point.y-3};
+      if(state.room==='assembly_room' && object.itemId==='screwdriver'){
+        object.physicalHint='捡起螺丝刀';
+        // The handle lies down-left of the shaft. Match both visible ends,
+        // with a finger margin that still gives adjacent artwork its own tap.
+        const {x,y}=point;
+        object.pointerShape={kind:'polygon',x,y:y-2,priority:4,touchPadding:6,
+          points:[[x-8,y],[x-6,y-2],[x+6,y-7],[x+8,y-5],[x+1,y-1],[x-4,y+4],[x-7,y+3]]};
+      }
       if(state.room==='icehouse'&&object.itemId==='splinter'){
         object.radius=17;
         object.pointerShape={kind:'ellipse',x:point.x,y:point.y-7,rx:11,ry:8,priority:4};
