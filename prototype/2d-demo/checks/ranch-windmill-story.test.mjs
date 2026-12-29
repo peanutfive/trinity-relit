@@ -75,7 +75,8 @@ test('普通下水保留手持物；缺少发光木片时无法在水底摸到�
   assert.equal(s.cnt('reservoir_breath'), 3);
   const refusal = await input('look', 'take binoculars', 'take all', 'examine binoculars');
   assert.match(refusal, /too dark and murky/);
-  assert.equal(s.cnt('reservoir_breath'), 3);
+  // Only sweeping the bottom costs a breath in the dark.
+  assert.equal(s.cnt('reservoir_breath'), 2);
   assert.equal(s.itemAt('binoculars'), 'underwater');
   assert.equal(s.score, 0);
   assert.match(await input('wait'), /hold your breath much longer/);

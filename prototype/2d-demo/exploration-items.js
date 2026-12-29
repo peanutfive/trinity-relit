@@ -1,3 +1,5 @@
+import {noteSinking} from './reservoir-salvage.js';
+import {pickupTooHeavy} from './item-mass.js';
 import {PARKED_JEEP_ITEMS} from './parked-jeep-story.js';
 import { ITEMS as textItems } from '../js/data/items.js';
 import {metalDescription} from './crater-metal.js';
@@ -88,6 +90,10 @@ export function paperbackAction(cmd,s) {
 
 export function unavailablePaperback(s,action) {
   const bookHere=s.has(PAPERBACK_ID)||s.inRoom(PAPERBACK_ID);
+  // Trying to stow a submerged object is refused before a swimming turn.
+  if(s.room==='underwater'&&['insert','pocket'].includes(action.verb)&&
+     (s.inRoom(action.itemId)||action.itemId===BOOKMARK_ID&&s.itemAt(BOOKMARK_ID)===PAPERBACK_ID&&s.inRoom(PAPERBACK_ID)))
+    return action.itemId===PAPERBACK_ID?bookNotHeld:cardNotHeld;
   if(action.itemId===PAPERBACK_ID) return bookHere ? null : action.verb==='drop' ? notHeld : missingBook;
   const {verb}=action;
   if((verb==='insert'||verb==='takeFromBook') && !bookHere) return missingBook;
@@ -102,6 +108,10 @@ function openBook(s,engine) {
   s.setFlag(openFlag);
   if(s.itemAt(BOOKMARK_ID)===PAPERBACK_ID) {
     s.drop(BOOKMARK_ID);
+    if(s.room==='underwater'){
+      if(s.inRoom(PAPERBACK_ID))s.setFlag('silt_book_opened');
+      noteSinking(s,BOOKMARK_ID);
+    }
     engine.print('A slip of cardboard falls out of the book as you open it.\n\n你打开书，一张硬纸片从书页间落了下来。');
   } else engine.print('You open the book.\n\n你打开了书。');
 }
@@ -132,6 +142,8 @@ function handleBook(s,e,verb) {
       if(s.carryCount()>=8) return e.print(tooMuch);
       const pocket=s.inPocket(PAPERBACK_ID);
       s.take(PAPERBACK_ID);
+      if(s.cnt('silt_drop_paperback'))s.setCnt('silt_drop_paperback',0);
+      s.clearFlag('silt_book_opened');
       s.setFlag('paperback_moved');
       return e.print(pocket?'You take the book out of your pocket.\n\n你从口袋里拿出书。':'Taken.\n\n你拿起了书。');
     }
@@ -146,6 +158,7 @@ function takeBookmark(s,e,fromBook) {
   if(s.carryCount()>=8) return e.print(tooMuch);
   const pocket=s.inPocket(BOOKMARK_ID);
   s.take(BOOKMARK_ID);
+  if(s.cnt('silt_drop_slip'))s.setCnt('silt_drop_slip',0);
   if(inside) e.print('You take the slip of cardboard out of the book.\n\n你从书里抽出那张硬纸片。');
   else if(pocket) e.print('You take the slip of cardboard out of your pocket.\n\n你从口袋里拿出那张硬纸片。');
   else e.print('Taken.\n\n你拾起了硬纸片。');
@@ -184,6 +197,9 @@ function handleCard(s,e,verb) {
 export function handlePaperback(s,e,action) {
   s.setFlag(bookmarkRules);
   const {itemId,verb}=action;
+  if(s.room==='underwater'&&['take','takeFromBook'].includes(verb)&&
+     (s.inRoom(itemId)||s.inPocket(itemId))&&s.carryCount()<8&&pickupTooHeavy(s,itemId))
+    return e.print('Your load is too heavy.\n\n负重太大，拿不动了。');
   if(verb==='pocket') {
     const book=itemId===PAPERBACK_ID;
     if(s.inPocket(itemId)) return e.print(book?'The book is already in your pocket.\n\n书已经在你口袋里了。':'The slip of cardboard is already in your pocket.\n\n硬纸片已经在你口袋里了。');

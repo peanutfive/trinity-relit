@@ -1,10 +1,11 @@
-import {ITEMS} from '../js/data/items.js';
-import {bandageDescription,collectCargo,salvageNames} from './reservoir-salvage.js';
+import {ITEMS} from './exploration-items.js';
+import {bandageDescription,collectCargo,salvageNames,noteSinking} from './reservoir-salvage.js';
 
 const rim='edge_reservoir',pool='reservoir',bottom='underwater';
 const banks=new Set(['north_reservoir','south_reservoir','under_windmill']);
 const cargo=['splinter','screwdriver','spade','bandage','ruby','watch','shroud','credit_card'];
-const aliases=new Map(cargo.flatMap(id=>[...ITEMS[id].aliases,salvageNames[id]].map(key=>[key,id])));
+const wetCargo=[...cargo,'paperback','slip'];
+const aliases=new Map(wetCargo.flatMap(id=>[...ITEMS[id].aliases,salvageNames[id]].map(key=>[key,id])));
 const views={
   bandage:bandageDescription,
   spade:'It looks sturdy enough.\n\n这把铲子看上去挺结实。',
@@ -17,7 +18,7 @@ const views={
 // Only a deliberately selected hand item changes the water target. The stair
 // and the open lip remain separate, even if the traveller has selected cargo.
 export function cargoAtWater(s,id){
-  if(!cargo.includes(id)||!s.carrying(id)||!(banks.has(s.room)||s.room===rim||s.room===pool))return null;
+  if(!wetCargo.includes(id)||!s.carrying(id)||!(banks.has(s.room)||s.room===rim||s.room===pool))return null;
   return {label:'把'+ITEMS[id].cn+'放入水中',command:'put '+ITEMS[id].aliases[0]+' in water'};
 }
 
@@ -43,7 +44,7 @@ export function parseWaterCargo(s,input){
   const id=aliases.get(match[2]);
   if(!id)return null;
   if(['drop','放下'].includes(match[1]))return s.has(id)?command('drop',id):null;
-  if(!edge||!s.inRoom(id))return null;
+  if(!edge||!cargo.includes(id)||!s.inRoom(id))return null;
   if(['take','get','拿起','拿'].includes(match[1]))return command('take',id);
   return views[id]?command('view',id):null;
 }
@@ -67,6 +68,7 @@ export function handleWaterCargo(s,eng,{verb,method,noun:id}){
     return true;
   }
   s.moveItem(id,bottom);
+  noteSinking(s,id);
   if(banks.has(s.room)){
     say('You '+method+' the '+name+' over the side of the reservoir. Splash!',
       '你把'+label+'越过池壁'+(method==='throw'?'扔':'放')+'进水中。扑通！');

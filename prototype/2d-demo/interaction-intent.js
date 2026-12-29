@@ -13,6 +13,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(!object)return null;
   const actions=object.actions||[],find=prefix=>actions.find(a=>a.command.startsWith(prefix))?.command;
   const seen=observed.has(object.id);
+  if(state.room==='underwater'&&(object.itemId==='paperback'||object.itemId==='slip'))return find('take ');
   if(object.kind==='page_pickup')return find('take ');
   if((roadGift(state,object.itemId)||wallGift(state,object.itemId))&&state.inRoom(object.itemId))return find('take ');
   if(state.room==='desert_blockhouse'&&['ruby','bandage'].includes(heldItem)&&state.has(heldItem)){

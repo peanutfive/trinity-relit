@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import {checkWaterLeaves,trySingleLeaves} from './browser-leaf-water.mjs';
 
 // This traveller had a luminous splinter, not the cottage lamp or cage.
-export async function playPool(ctx,route,offset=0){
+export async function playPool(ctx,route,offset=0,leaves=null){
   const {state,act,original,shot,mark,touch,point,until,page,saved,tick,records,drain,touchSession}=ctx;
   const mill='windmill',wet='reservoir',bottom='underwater',all=route==='--track-pool-gather';
   const time=async seconds=>assert.equal((await state()).desertClock.seconds,seconds+offset);
@@ -65,12 +66,18 @@ export async function playPool(ctx,route,offset=0){
   for(const item of ['splinter','binoculars','paper_bird','bandage','spade'])
     assert.equal(down.itemLoc[item],'underwater');
   assert.equal(down.counters.reservoir_breath,3);
-  await mark('over-silt');
+  const checkpoint=await mark('over-silt');
+  if(leaves){
+    assert.equal(down.score,leaves.tower.score);
+    await trySingleLeaves(ctx,leaves,checkpoint,depth);
+  }
+  const batchTarget=leaves?(await state()).objects.find(o=>o.itemId===(leaves.folded?'paperback':'slip')):null;
   await depth(all?'take all':'take binoculars',bottom,async()=>{
     if(touch){
       if(!all)return point(323,154);
       const b=await page.locator('canvas').boundingBox();
-      const finger={x:b.x+320*b.width/480,y:b.y+158*b.height/288,id:0};
+      const x=batchTarget?batchTarget.x:320,y=batchTarget?batchTarget.y-3:158;
+      const finger={x:b.x+x*b.width/480,y:b.y+y*b.height/288,id:0};
       await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[finger]});
       await page.waitForTimeout(620);
       await tick(50);
@@ -78,9 +85,19 @@ export async function playPool(ctx,route,offset=0){
       await shot('gather');
       return touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     }
-    await page.keyboard.down('s');
-    try{await until(s=>s.nearby==='望远镜','游到镜筒旁');}
-    finally{await page.keyboard.up('s');}
+    if(batchTarget){
+      const side=leaves.folded?-1:1;
+      await point(batchTarget.x+side*30,batchTarget.y);
+      await until(s=>!s.navigation.path.length,'游到纸张侧边');
+      const key=side>0?'a':'d';
+      await page.keyboard.down(key);
+      try{await until(s=>s.nearby===batchTarget.label,'游到'+batchTarget.label+'旁');}
+      finally{await page.keyboard.up(key);}
+    }else{
+      await page.keyboard.down('s');
+      try{await until(s=>s.nearby==='望远镜','游到镜筒旁');}
+      finally{await page.keyboard.up('s');}
+    }
     if(all){
       await page.keyboard.press('Tab');
       assert.match(await page.locator('#hint').innerText(),/打捞散物/);
@@ -90,6 +107,7 @@ export async function playPool(ctx,route,offset=0){
   },1);
   await time(18645);
   const got=await saved();
+  if(leaves)checkWaterLeaves(got,leaves,'inventory','inventory');
   assert.equal(got.itemLoc.binoculars,'inventory');
   assert.equal(got.counters.reservoir_breath,2);
   for(const item of ['splinter','paper_bird','bandage','spade'])
@@ -100,6 +118,21 @@ export async function playPool(ctx,route,offset=0){
   await act('s',[236,220],'edge_reservoir');
   await act('d',[235,223],'south_reservoir');
   await time(18690);
-  await mark('ashore');
+  const shoreSave=await mark('ashore');
+  if(leaves){
+    const bank=await saved();
+    checkWaterLeaves(bank,leaves,'inventory','inventory');
+    assert.equal(bank.score,leaves.tower.score+1,'唯一新得分来自望远镜');
+    await shot('ashore');
+    if(!leaves.folded){
+      await ctx.choose(/^硬纸书签$/);
+      await act('examine bookmark','#held-item',bank.room,{choice:'#leaf-diagram'});
+      const lines=await act('examine diagram','#leaf-diagram',bank.room,{choice:'#leaf-poem'});
+      assert.ok(lines.some(line=>line.includes(leaves.legend)),'上岸后实际印字应与棚屋里相同');
+      await shot('ashore-diagram');await drain();
+      await ctx.load(shoreSave,{birdVisible:true});
+      await time(18690);
+    }
+  }
   assert.ok((await state()).roadrunner.visible);
 }

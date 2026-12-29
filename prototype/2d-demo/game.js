@@ -1947,12 +1947,13 @@ function inventory(unload=false) {
     (engine.state.inPocket(heldItem)||engine.state.room==='bathroom'&&engine.state.carrying(heldItem));
   const pocketTool=heldItem==='screwdriver'&&['ranch','desert'].includes(engine.state.chapter)
     ||heldItem===steelKey&&onKeyRoute(engine.state);
-  if((['wallet','snapshot'].includes(heldItem)||pocketCloth||pocketTool) && engine.state.has(heldItem)){
+  const pocketPage=['slip','paperback'].includes(heldItem)&&['desert','ranch'].includes(engine.state.chapter);
+  if((['wallet','snapshot'].includes(heldItem)||pocketCloth||pocketTool||pocketPage) && engine.state.has(heldItem)){
     const pocket=engine.state.inPocket(heldItem),item=heldItem;
     const button=document.createElement('button');
     button.id='inventory-'+item+'-pocket';button.textContent=pocket?'从口袋取出':'收进口袋';
-    const noun=item===steelKey?'steel key':item;
-    button.onclick=()=>{closeDialog();command(pocket?'take '+noun+' from pocket':'put '+noun+' in pocket');};
+    const noun=item===steelKey?'steel key':item==='paperback'?'book':item;
+    button.onclick=()=>{closeDialog();command(pocket?'take '+noun+(pocketPage?'':' from pocket'):'put '+noun+' in pocket');};
     $('#choices').append(button);
   }
   if(heldItem==='snapshot' && engine.state.carrying('snapshot')){
@@ -2031,7 +2032,7 @@ function inventory(unload=false) {
       $('#choices').append(lower);
     }
   }
-  if(engine.state.has('paperback') && (heldItem==='paperback'||heldItem==='slip')){
+  if(engine.state.carrying('paperback') && (heldItem==='paperback'||heldItem==='slip'&&engine.state.carrying('slip'))){
     const cover=heldItem==='paperback', open=engine.state.hasFlag('paperback_open');
     const button=document.createElement('button');
     button.id=cover?'inventory-book-cover':'inventory-bookmark';

@@ -1,3 +1,6 @@
+import {reservoirBottomLit} from './ranch-story.js';
+const inDarkWater=s=>s.room==='underwater'&&!reservoirBottomLit(s);
+
 // The card is one object. Recognition of its reverse survives putting
 // the slip down or tucking it back in the paperback, but not leaving it behind.
 const diagramRead='bookmark_diagram_read',poemRead='bookmark_poem_read';
@@ -103,13 +106,13 @@ export function cardFace(input){
 }
 export function bookmarkDetail(s,input){
   const face=cardFace(input);
-  if(!face||!library(s)||!visible(s)||hidden(s))return null;
+  if(!face||!library(s)||inDarkWater(s)||!visible(s)||hidden(s))return null;
   const canSeeBack=recognized(s);
   if(face==='diagram'&&(!canSeeBack||!s.hasFlag(diagramRead)))return null;
   return {face,canSeeBack,legend:face==='diagram'?printedLegend(s):''};
 }
 export function bookmarkChoices(s,input){
-  if(!library(s)||s.dead)return [];
+  if(!library(s)||s.dead||inDarkWater(s))return [];
   if(input==='take book'&&s.carrying('paperback')&&!s.hasFlag('paperback_open'))
     return [{id:'leaf-open',label:'翻开书',command:'open book'}];
   if(['take slip','take bookmark','take slip from book'].includes(input)&&s.carrying('slip'))

@@ -113,7 +113,8 @@ test('戴镜不占手持负重，开笼单取笼中物，无光时无法整批�
   assert.match(await act(g,'take all'),/The dead lemming: Taken/);
   assert.ok(g.state.carrying('dead_lemming'));
   g=await dive({lit:false});
-  assert.match(await act(g,'take all',bottom,0),/too dark/);
+  assert.match(await act(g,'take all'),/too dark/);
+  assert.equal(g.state.cnt('reservoir_breath'),2);
   assert.equal(g.state.itemAt('binoculars'),bottom);
 });
 
@@ -169,7 +170,7 @@ test('从装配室带来的工具与笼子同受重量限制，挂镜再潜可�
   const dark=await dive({lit:false});
   dark.state.placeItem('screwdriver',bottom);
   for(const cmd of ['examine screwdriver','take screwdriver','拿起螺丝刀','take all']){
-    assert.match(await act(dark,cmd,bottom,0),/too dark/);
+    assert.match(await act(dark,cmd,bottom,cmd==='take all'?1:0),/too dark/);
     assert.ok(dark.state.inRoom('screwdriver'));
   }
 });

@@ -2,7 +2,7 @@ import {wallTargets} from './ranch-wall.js';
 import {hallwayViews} from './hallway-observation.js';
 import {closestOnSegment} from './world.js';
 import {southeastHandle} from './southeast-gate.js';
-import {hasSubmergedCargo,salvageNames} from './reservoir-salvage.js';
+import {hasSubmergedCargo,submergedCargo} from './reservoir-salvage.js';
 import {cargoAtWater} from './reservoir-cargo.js';
 import { RANCH_HOUSE_ACCESS_LAYOUT } from './ranch-house-access-layout.js';
 import { RANCH_KITCHEN_LAYOUT } from './ranch-kitchen-layout.js';
@@ -33,7 +33,7 @@ const layouts = {...RANCH_PERIMETER_LAYOUT,...RANCH_RESERVOIR_LAYOUT,
 // Keep the fall's scattered cargo inside the pool of light. Stable positions
 // leave the painted bottom and both swimming approaches free after a pickup.
 const ROOM_ITEM_SLOTS={
-  splinter:[293,154],paper_bird:[276,182],umbrella:[247,133],bag:[333,190],ball:[348,145],
+  paperback:[279,111],slip:[318,185],splinter:[293,154],paper_bird:[276,182],umbrella:[247,133],bag:[333,190],ball:[348,145],
   bandage:[302,196],spade:[252,158],ruby:[266,128],screwdriver:[290,121],
   cage:[220,145],dead_lemming:[215,195],watch:[318,114],shroud:[235,104],credit_card:[247,191]
 };
@@ -349,6 +349,12 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
       const slot=ROOM_ITEM_SLOTS[object.itemId] ?? reserveSiltSlot(object.itemId);
       object.x=slot[0];object.y=slot[1];
       object.pointerShape={...object.pointerShape,x:object.x,y:object.y-3};
+      if(object.itemId==='slip'||object.itemId==='paperback'){
+        const card=object.itemId==='slip';
+        object.actions=[{label:card?'拾起书签':'拿起书',command:card?'take slip':'take book'}];
+        object.radius=18;
+        object.pointerShape={kind:'ellipse',x:object.x,y:object.y-(card?3:5),rx:card?8:11,ry:card?6:8,priority:4};
+      }
       if(object.itemId==='paper_bird'&&state.hasFlag('bird_unfolded')){
         object.label='纸片';
         object.actions=[{label:'查看',command:'examine paper'},{label:'拿取',command:'take paper'}];
@@ -359,8 +365,9 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   if(state.room==='underwater'){
     // Grasping a group is an explicit alternative, never an automatic
     // pickup. Only visible items handled by the original TAKE ALL qualify.
-    const cargo=targets.filter(o=>o.itemId && salvageNames[o.itemId]);
-    if(cargo.length>1){
+    const ids=submergedCargo(state);
+    const cargo=targets.filter(o=>ids.includes(o.itemId));
+    if(ids.length>1){
       const label='打捞散物';
       for(const spot of cargo){
         spot.alternate={id:'gather:'+spot.id,kind:'ranch_view',x:spot.x,y:spot.y,radius:spot.radius,

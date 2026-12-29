@@ -354,6 +354,16 @@ class ExplorationEngine extends GameEngine {
     if(!command)return false;
     this.shedQuestion=shedQuestion(this.state,command);
     if(this.shedQuestion){this.print(this.shedQuestion.text);return true;}
+    // Darkness also applies to the free first reading. Feeling in a
+    // pocket or sweeping blindly costs breath, even when nothing comes up.
+    const darkDive=this.state.room==='underwater'&&!reservoirBottomLit(this.state);
+    const byHand=darkDive&&paperbackAction(command,this.state);
+    const blindSweep=darkDive&&command.verb==='take'&&['all','全部'].includes(command.noun)&&!command.noun2;
+    if(darkDive&&(command.verb==='card_detail'||(byHand&&
+       (['read','examine'].includes(byHand.verb)||!this.state.has(byHand.itemId))))){
+      this.print(this.currentRoom().desc(this.state));
+      return true;
+    }
     if(freeCardDetail(this.state,this,command))return true;
     if(interruptShedObservation(this.state,this,command))return true;
     if(freeShedKey(this.state,this,command)){this._autosave();return true;}
@@ -434,7 +444,7 @@ class ExplorationEngine extends GameEngine {
       this._autosave();
       return true;
     }
-    const carryRefusal=freeHallwayView(state,command)||southeastPassage(state,command)||freeRanchScreenObservation(state,command)||freeBasin(state,command)||freeRanchBedroomObservation(state,command)||freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||freeRanchCarry(state,command);
+    const carryRefusal=freeHallwayView(state,command)||southeastPassage(state,command)||freeRanchScreenObservation(state,command)||freeBasin(state,command)||freeRanchBedroomObservation(state,command)||freeRanchBirdOffer(state,command)||freeRanchYardObservation(state,command)||(!byHand&&!blindSweep&&freeRanchCarry(state,command));
     if(carryRefusal){
       if(leavesTurnOpen(state.room,command)){
         state.setFlag(openTurnFlag(state.room));
@@ -442,7 +452,7 @@ class ExplorationEngine extends GameEngine {
       }
       this.print(carryRefusal);return true;
     }
-    this._darkCageTurn=darkCageTurn(state,command);
+    this._darkCageTurn=Boolean(byHand||darkCageTurn(state,command));
     const missingGarlic=unavailableGarlic(state,garlicAction(state,command));
     if(missingGarlic){this.print(missingGarlic);return true;}
     const missingMouse=freeLemmingAction(state,lemmingAction(state,command),command);

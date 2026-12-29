@@ -62,6 +62,8 @@ const tracks={
   '--track-leaf-cross':['t434/ferry','islet','islet'],
   '--track-leaf-old':['t434/verified-tower','shack','shack'],
   '--track-leaf-floor':['t434/verified-tower','shack','shack'],
+  '--track-leaf-dive':['t116-dual-accepted','shack-entry','shack'],
+  '--track-leaf-fold':['t116-dual-accepted','shack-entry','shack'],
   '--track-watch-early':['t271t272-audit-first','base_of_tower-8','base_of_tower'],
   '--track-watch-warn':['t617/r3/final-key','shed','tower_roadside_shed'],
   '--track-watch-zoom':['t617/r3/final-key','shed','tower_roadside_shed'],

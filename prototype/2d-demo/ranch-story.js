@@ -629,7 +629,9 @@ export const RANCH_STORY_ROOMS = {
     onTurn(s, eng) {
       if (s.room !== 'reservoir') return;
       // An object dropped by the generic inventory action sinks as well.
-      for (const id of s.roomItems()) s.moveItem(id, 'underwater');
+      // Deliberately dropped cargo is handled by handleWaterCargo.
+      // A bookmark freed by opening the book stays where it fell.
+      for (const id of s.roomItems()) if(id!=='slip')s.moveItem(id, 'underwater');
       tickBreath(s, eng);
     },
     events: [
@@ -659,6 +661,11 @@ export const RANCH_STORY_ROOMS = {
       s.clearFlag('reservoir_diving');
     },
     events: [
+      {
+        id:'reservoir_blind_sweep',match:{verb:['take'],noun:['all','全部']},
+        when:s=>!reservoirBottomLit(s),
+        act(s,eng){eng.print(darkRefusal);tickBreath(s,eng);},text:'',
+      },
       {
         id: 'reservoir_dark_search', match: { verb: ['take', 'examine', 'search'] },
         when: s => !reservoirBottomLit(s), text: darkRefusal,

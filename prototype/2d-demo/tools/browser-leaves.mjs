@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 export async function playLeaves(ctx,route){
   const {point,page,state,touch,click,touchSession,tick,load,source,saved,mark,shot,records,until,drain,original,act}=ctx;
   const cross=route.endsWith('cross'),floor=route.endsWith('floor');
+  const folded=route==='--track-leaf-fold',water=folded||route==='--track-leaf-dive';
   await load(source,{birdVisible:false});
   const key=k=>page.keyboard.press(k);
   const time=async n=>assert.equal((await state()).desertClock.seconds,17925+n*15);
@@ -97,19 +98,40 @@ export async function playLeaves(ctx,route){
     assert.equal((await saved()).score,original.score+4);
     return legend;
   }
-  const legend=await findSlip(),seen=await mark('seen');
-  if(!cross){
-    await load(source,{birdVisible:false});
-    assert.equal(await findSlip(),legend);
-    await load(seen,{birdVisible:false});
+  let legend;
+  if(folded){
+    await act('take book',()=>near('paperback'),'shack');
+    const look=async()=>{
+      if(!touch)return key('l');
+      await ctx.menu();await click('#tab-controls');await click('#menu-look');
+    };
+    for(let i=0;i<4;i++)await act('look',look,'shack');
+    await time(5);
+  }else{
+    legend=await findSlip();
+    const seen=await mark('seen');
+    if(!cross&&!water){
+      await load(source,{birdVisible:false});
+      assert.equal(await findSlip(),legend);
+      await load(seen,{birdVisible:false});
+    }
   }
   await act('w',[45,138],'tower_platform');
   await act('d',[164,194],'tower_landing');
   await act('d',[151,241],'base_of_tower');
   await time(8);
   const s=await saved();
-  assert.equal(s.score,original.score+4);
-  for(const id of ['paperback','slip'])assert.equal(s.itemLoc[id],'inventory');
-  assert.ok(s.flags.includes('bookmark_poem_read')&&s.flags.includes('bookmark_diagram_read'));
+  assert.equal(s.score,original.score+(folded?0:4));
+  assert.equal(s.itemLoc.paperback,'inventory');
+  assert.equal(s.itemLoc.slip,folded?'paperback':'inventory');
+  for(const flag of ['paperback_open','bookmark_poem_read','bookmark_diagram_read'])
+    assert.equal(s.flags.includes(flag),!folded,flag);
   await mark('tower');
+  if(water){
+    await shot('tower');
+    const {playVault}=await import('./browser-vault.mjs');
+    const {playPool}=await import('./browser-pool.mjs');
+    await playVault(ctx,'--track-vault-direct');
+    await playPool(ctx,'--track-pool-gather',0,{folded,tower:s,legend});
+  }
 }
