@@ -9,6 +9,9 @@ const story = './assets/story-sprites-cutout.png';
 const detail = './assets/story-detail.png';
 const poses = './assets/companion-roadrunner-poses-v1.png';
 const box = './assets/companion-roadrunner-box-v1.png';
+const paperback='./assets/desert-shack-paperback-v1.png';
+const openBook='./assets/desert-shack-paperback-open-v1.png';
+const bookmark='./assets/desert-shack-verse-card-v1.png';
 export const ROADRUNNER_ART = [story, detail, poses, box, CEMETERY_ITEM_ART];
 
 const clamp = t => Math.max(0, Math.min(1, t));
@@ -295,6 +298,26 @@ export function drawRoadrunnerRuby(ctx,ruby,resolve=imageFor) {
 export function drawExchangeItem(ctx,object,resolve=imageFor){
   const id=object.itemId??object.kind;
   const [x,y]=object.drawAt??[object.x,object.y];
+  if(id==='paperback'||id==='slip'){
+    const card=id==='slip',open=!card&&object.bookOpen;
+    const image=resolve(card?bookmark:open?openBook:paperback);
+    if(!image)return false;
+    const grip=object.inBill?1:1-(object.fall??1);
+    const side=object.paperSide??1;
+    // Land at the same size and lower edge as the loose prop in the scene.
+    const w=(card?8:open?16:11)*(1-grip*(open ? .30 : .18));
+    const h=(card?5:9)*(1-grip*(open ? .26 : .18));
+    ctx.save();
+    if(Number.isFinite(object.groundY))shadow(ctx,x,object.groundY,w*.39,h*.13,.16);
+    ctx.translate(x,y);
+    // The pose atlas is flipped when the bird faces left; the cover itself
+    // keeps the same front, gripped by the opposite edge of the spine.
+    if(object.mirroredBird)ctx.scale(-1,1);
+    ctx.rotate(side*grip*((card ? .19 : .10)+(object.sway??0)));
+    ctx.drawImage(image,-w/2+side*w*.36*grip-(open?2*(1-grip):0),-h+h*.44*grip,w,h);
+    ctx.restore();
+    return true;
+  }
   if(id==='key_padlock'){
     ctx.save();ctx.translate(x,y);
     const hanging=object.inBill?1:1-(object.fall??1);
@@ -356,14 +379,19 @@ export function drawRoadrunner(ctx,bird,time=0,reducedMotion=false,resolve=image
   function drawCargo(x,y){
     if(!cargo)return;
     const w={ruby:4,credit_card:5,bandage:7.2,dead_lemming:6.6}[cargo];
-    drawExchangeItem(ctx,{itemId:cargo,x,y,width:w,inBill:true,facet:cargo==='ruby',time:reducedMotion?null:time},resolve);
+    const left=bird.facing==='left';
+    const runSway=!reducedMotion&&pose==='run'?Math.sin((bird.stride||0)/6.3*Math.PI):0;
+    drawExchangeItem(ctx,{itemId:cargo,x,y,width:w,inBill:true,bookOpen:bird.bookOpen,
+      mirroredBird:left,paperSide:left?-1:1,sway:runSway*(cargo==='slip' ? .08 : .025),
+      facet:cargo==='ruby',time:reducedMotion?null:time},resolve);
   }
   const painted=pose==='gesture'?stampGesture(ctx,frame,resolve,bird,drawCargo):
     flying?stampFlight(ctx,resolve):stamp(ctx,frame,resolve);
   if (cargo && pose!=='gesture') {
     const dipped=frame===idleFrames[1];
-    const x=dipped?11.5:flying?10.4:pose==='run'?11.4:9;
-    const y=dipped?-3.3:flying?-9.3:pose==='run'?-10.4:-12.5;
+    const runningFrame=pose==='run'||pose==='hop'&&(cargo==='slip'||cargo==='paperback');
+    const x=dipped?11.5:flying?10.4:runningFrame?11.4:9;
+    const y=dipped?-3.3:flying?-9.3:runningFrame?-10.4:-12.5;
     drawCargo(x,y);
   }
   // The pupil occupies less than one logical pixel; briefly cover just the

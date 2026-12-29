@@ -22,8 +22,8 @@ function physicalHint(command,target){
   if(command==='take watch'&&target.id==='ranch:item:watch')return '拾起手表';
   if(target.kind==='jeep_door' && command==='open door')return '打开车门';
   if(target.kind==='jeep_door' && command==='close door')return '关上车门';
-  if(/^give (steel key|dead lemming|ruby|bandage|credit card) to (roadrunner|rattlesnake)$/.test(command))return '递出手中物';
-  if(/^take (steel key|dead lemming|ruby|bandage|credit card) from roadrunner$/.test(command))return '从喙中取回';
+  if(/^give (book|bookmark|steel key|dead lemming|ruby|bandage|credit card) to (roadrunner|rattlesnake)$/.test(command))return '递出手中物';
+  if(/^take (book|bookmark|steel key|dead lemming|ruby|bandage|credit card) from roadrunner$/.test(command))return '从喙中取回';
   if(command==='put garlic in cauldron'||command==='put skink in cauldron')return '投入锅中';
   if(command==='put garlic on pile')return '放回堆上';
   if(command==='take garlic')return '拾起蒜瓣';

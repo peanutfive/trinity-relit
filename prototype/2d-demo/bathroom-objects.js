@@ -4,7 +4,7 @@ import {usesTrailGround} from './mountain-optics.js';
 // A floor inspection lists loose objects in reverse placement order. In
 // TAKE ALL the inspected group follows the bowl, but fresh drops precede it.
 // Count placements, not turns: speaking to the bird need not advance time.
-const tracked=s=>s.room==='bathroom'||s.room==='kitchen'||s.room==='base_of_tower'||usesTrailGround(s.room);
+const tracked=s=>s.room==='tower_roadside_shed'||s.room==='bathroom'||s.room==='kitchen'||s.room==='base_of_tower'||usesTrailGround(s.room);
 const rank=(s,id)=>s.room+'_order_'+id;
 export function beforeSurfaceAction(s){
   if(!tracked(s))return null;
@@ -25,6 +25,10 @@ export function noteSurfaceAction(before,s,cmd){
     // an already loose item to the front of the room's list.
     if(fetched&&s.inRoom(fetched)&&(!before.loose.has(fetched)||cmd.action==='order'))dropped.unshift(fetched);
   }
+  // Returning with the steel key leaves the old cargo ahead of the key
+  // in the floor list. A later, separate release gets a newer rank.
+  if(s.room==='tower_roadside_shed'&&cmd.verb==='shed_key'&&dropped.includes('key_padlock'))
+    dropped.unshift(...dropped.splice(dropped.indexOf('key_padlock'),1));
   const fromLid=before.lid&&before.fetch!==s.cnt('runner_fetch_count')&&dropped.includes('ruby');
   for(const id of dropped){
     s.setCnt(sequence,s.cnt(sequence)+1);

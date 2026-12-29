@@ -1,7 +1,7 @@
 import {canDonShroud} from './ferry-exploration.js';
 import {canUnfoldInJapan} from './crossing-clues.js';
 import {canReadBolt} from './wabe-exploration.js';
-import {roadGift,birdGifts,towerGift,wallGift} from './roadrunner-story.js';
+import {roadGift,birdGifts,isBirdPage,towerGift,wallGift} from './roadrunner-story.js';
 import {pipeCommand} from './kitchen-pipes.js';
 import {coconutToolCommand} from './coconut-controls.js';
 import {lanternSwitchCommand} from './lantern-story.js';
@@ -21,7 +21,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
     if(object.kind==='companion_bird')return 'give '+heldItem+' to roadrunner';
   }
   if(state.room==='shallow_crater'&&object.itemId==='spade')return find('take ');
-  if(object.itemId==='key_padlock'||shedParcel(state,object.itemId))return find('take ');
+  if(object.itemId==='key_padlock'||(object.delivered&&isBirdPage(object.itemId))||shedParcel(state,object.itemId))return find('take ');
   if(heldItem==='binoculars'&&(object.kind==='tower_case'||object.kind==='tower_ruby'||
       object.id==='base_of_tower:passage:u')&&find('look at '))
     return find('look at ');
@@ -63,10 +63,10 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   if(object.kind==='tower_bird_gesture')return actions[0]?.command;
   if(object.kind==='companion_bird'){
     const beakItem=object.visualOptions?.beakItem;
-    const gift=roadGift(state,heldItem)||towerGift(state,heldItem)||wallGift(state,heldItem)||heldItem==='dead_lemming'||(state.chapter==='ranch'&&birdGifts.includes(heldItem)) || ((state.room==='front_deck'||beakItem==='dead_lemming') && ['ruby','credit_card'].includes(heldItem));
+    const gift=isBirdPage(heldItem)||roadGift(state,heldItem)||towerGift(state,heldItem)||wallGift(state,heldItem)||heldItem==='dead_lemming'||(state.chapter==='ranch'&&birdGifts.includes(heldItem)) || ((state.room==='front_deck'||beakItem==='dead_lemming') && ['ruby','credit_card'].includes(heldItem));
     if(gift && ['ranch','desert'].includes(state.chapter) && state.has(heldItem))return 'give '+ITEMS[heldItem].aliases[0]+' to roadrunner';
     if(heldItem==='binoculars')return 'look at roadrunner through binoculars';
-    if(wallGift(state,beakItem)||birdGifts.includes(beakItem)&&state.chapter==='ranch')return 'examine roadrunner';
+    if(isBirdPage(beakItem)||wallGift(state,beakItem)||birdGifts.includes(beakItem)&&state.chapter==='ranch')return 'examine roadrunner';
     if(beakItem)return 'take '+ITEMS[beakItem].aliases[0]+' from roadrunner';
     return 'examine roadrunner';
   }

@@ -1,6 +1,6 @@
 import {fromTowerLid} from './bathroom-objects.js';
 import {toolOnLid} from './tower-lid.js';
-import { keyRoad,birdGifts,carriedByRoadrunner,roadrunnerView,towerGift,wallBirdArea } from './roadrunner-story.js';
+import { isBirdPage,keyRoad,birdGifts,carriedByRoadrunner,roadrunnerView,towerGift,wallBirdArea } from './roadrunner-story.js';
 import {shoreRunner} from './shore-runner.js';
 import {nearbyDrop} from './ranch-floor-items.js';
 import { rememberPossessionDrop,positionPossessionDrop } from './loose-items.js';
@@ -36,6 +36,12 @@ function rememberedFeet(state,layout){
 // alternate intention shares the bird's approach and has no sprite.
 function towerGesture(state,heldItem,bird){
   const id=heldItem||bird.visualOptions.beakItem;
+  if(!heldItem&&!state.dead&&isBirdPage(id)){
+    const book=id==='paperback',label=book?'让它放下平装书':'让它放下书签';
+    return {id:'release:'+id,kind:'tower_bird_gesture',x:bird.x,y:bird.y,radius:bird.radius,
+      label,physicalHint:label,focusPoint:[bird.x,bird.y-21],
+      actions:[{label,command:'ask roadrunner for '+(book?'book':'bookmark')}]};
+  }
   if(!heldItem&&!state.dead&&keyRoad(state)&&(id==='key_padlock'||!id&&state.inRoom('key_padlock'))){
     const label=id?'让它放下钢钥匙':'让它叼来钢钥匙';
     return {id:id?'key:release':'key:fetch',kind:'tower_bird_gesture',x:bird.x,y:bird.y,radius:bird.radius,
@@ -164,7 +170,9 @@ function fetched(before,state){
 // F can be pressed on the exact footprint of the bird. After the exchange,
 // leave enough space to distinguish it from the traveller and the gifts.
 export function settleAfterExchange(before,state,scene,player,objects,showing=false){
-  if(before.room!==state.room||(state.chapter!=='ranch'&&state.room!=='base_of_tower'&&!wallBirdArea(state)&&!keyRoad(before)))return;
+  if(before.room!==state.room)return;
+  const page=isBirdPage(carriedByRoadrunner(before))||isBirdPage(carriedByRoadrunner(state));
+  if(!page&&state.chapter!=='ranch'&&state.room!=='base_of_tower'&&!wallBirdArea(state)&&!keyRoad(before))return;
   if(!showing&&carriedByRoadrunner(before)===carriedByRoadrunner(state)&&!fetched(before,state))return;
   const bird=objects.find(o=>o.id===birdId);
   if(!bird)return;
@@ -260,7 +268,7 @@ function deliveryPoint(player,scene,occupied,bird){
 export function rememberCompanionDrops(before,state,scene){
   if(state.room==='underwater')return;
   const requested=fetched(before,state),prior=carriedByRoadrunner(before);
-  if(requested||(prior&&state.inRoom(prior)&&(state.chapter==='ranch'||state.room==='base_of_tower'||wallBirdArea(state)||keyRoad(before)))){
+  if(requested||(prior&&state.inRoom(prior)&&(state.chapter==='ranch'||state.room==='base_of_tower'||wallBirdArea(state)||keyRoad(before)||isBirdPage(prior)))){
     // Re-fetching an object changes its position even though its room ID
     // stays the same. Reserve both footprints in this single command.
     const {player,hotspots}=before.visual;
@@ -284,6 +292,13 @@ export function rememberCompanionDrops(before,state,scene){
     return;
   }
   for(const id of beakItems){
+    // Ordinary book drops already have their own layout. Discard the
+    // footprint of a previous delivery here when the player puts it down.
+    if(isBirdPage(id)&&before.itemLoc[id]!=='roadrunner_beak'){
+      if(state.inRoom(id)&&before.itemLoc[id]!==state.room)
+        for(const axis of ['x','y'])state.setCnt(id+'_floor_'+axis+'_'+state.room,0);
+      continue;
+    }
     if(before.itemLoc[id]!==state.itemAt(id) && state.inRoom(id))
       rememberPossessionDrop(before,state,scene,id,id+'_floor',['roadrunner_beak']);
   }
@@ -304,6 +319,8 @@ export function positionCompanionDrop(state,object){
       inspectionHint:cloth?'看地上的绷带':'看地上的红宝石',
       pointerShape:ellipse(placed.x,placed.y-(cloth?3:2),cloth?7:5,cloth?5:4)};
   }
+  if(isBirdPage(id)&&placed!==object)
+    return {...placed,delivered:true,physicalHint:'拾起'+placed.label,focusPoint:[placed.x,placed.y-9],radius:22};
   if(id!=='ruby' || placed===object)return placed;
   return {...placed,radius:16,pointerShape:ellipse(placed.x,placed.y-2,5,4)};
 }

@@ -221,6 +221,7 @@ const ctx = canvas.getContext('2d');
 // Art-route review removes both painted labels and their pointer targets, so
 // walkthroughs must follow the scene itself. This never changes game rules.
 const reviewRoutes = new URLSearchParams(location.search).get('reviewRoutes') === '1';
+const bookIsOpen=s=>s.hasFlag?.('paperback_open')??s.flags?.includes('paperback_open');
 setStorySpriteRenderer((ctx,object,state,time)=>{
   if(object.itemId==='key_padlock')return drawExchangeItem(ctx,object,propImage);
   if(state.room==='shallow_crater'&&object.itemId==='spade'){
@@ -258,7 +259,7 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
       ?birdWaitPose(pages[pageIndex],clock-towerWaitStart):null;
     const peering=state.room===ROADSIDE_SHED&&lastCommand===shelterView&&lensPage(pages[pageIndex])==='bird'
       ?shelterBirdPose(preferences.video.effects?clock-shedLookStart:Infinity):null;
-    drawRoadrunner(ctx,{...pose,...object.visualOptions,...waiting,...peering},time,!preferences.video.effects,propImage);return true;
+    drawRoadrunner(ctx,{...pose,...object.visualOptions,...waiting,...peering,bookOpen:bookIsOpen(state)},time,!preferences.video.effects,propImage);return true;
   }
   if(state.room===ROADSIDE_SHED && object.kind===object.itemId && ['credit_card','dead_lemming'].includes(object.itemId))
     return drawExchangeItem(ctx,object,propImage);
@@ -270,7 +271,7 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
     return drawExchangeItem(ctx,{...object,width:object.itemId==='ruby'?3.4:5,groundY:object.y},propImage);
   if(object.kind==='companion_item'||(state.chapter==='ranch'&&state.room!=='underwater'&&
       ['bandage','credit_card'].includes(object.kind)&&object.kind===object.itemId&&!object.visualOptions?.onShelf)){
-    drawExchangeItem(ctx,object,propImage);return true;
+    drawExchangeItem(ctx,{...object,bookOpen:object.bookOpen??bookIsOpen(state)},propImage);return true;
   }
   if(object.kind==='tower_ruby' || object.itemId==='ruby' && object.kind==='ruby' && (state.chapter==='desert'||state.chapter==='ranch'||state.chapter==='islet') && !object.visualOptions?.onShelf){
     const [x,y]=object.drawAt||[object.x,object.y];

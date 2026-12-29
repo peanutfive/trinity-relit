@@ -1,3 +1,4 @@
+import {surfaceFloor,beforeSurfaceAction,noteSurfaceAction} from './bathroom-objects.js';
 import {keyRoad,roadrunnerView,carriedByRoadrunner} from './roadrunner-story.js';
 import {pickupTooHeavy} from './item-mass.js';
 import {sawCase,shelterView} from './shed-optics.js';
@@ -15,15 +16,30 @@ const lens=bil('[looking through the pair of binoculars]','[透过双筒望远�
 const canFetch=s=>s.hasFlag(sawCase)&&!s.itemAt(steelKey)&&!s.hasFlag(delivered)&&
   roadrunnerView(s).visible;
 
-const cargoNames={bandage:['bandage','绷带'],ruby:['ruby','红宝石'],
+const cargoNames={paperback:['book','平装书'],slip:['slip of cardboard','硬纸书签'],
+  bandage:['bandage','绷带'],ruby:['ruby','红宝石'],
   credit_card:['credit card','信用卡'],dead_lemming:['dead lemming','溺死的旅鼠']};
 export function shedParcel(s,id){
   return s.room===shed && Object.hasOwn(cargoNames,id) && s.hasFlag(delivered) && s.inRoom(id);
 }
 // Don't silently collect unrelated items that the player stashed here.
+function shedCollection(s){
+  if(s.room!==shed||!s.inRoom(steelKey)||!s.hasFlag(delivered))return [];
+  const loose=s.roomItems();
+  const others=loose.filter(id=>id!==steelKey);
+  if(others.length>1&&!others.every(id=>id==='paperback'||id==='slip'))return [];
+  if(!others.every(id=>shedParcel(s,id)))return [];
+  // Older saves have no placement ranks. The first exchange always left
+  // the previous cargo first. An open book exposes the bookmark after it.
+  const items=surfaceFloor(s,[...others,steelKey]);
+  if(s.itemAt('slip')==='paperback'&&s.hasFlag('paperback_open')){
+    if(s.inRoom('paperback'))items.splice(items.indexOf('paperback')+1,0,'slip');
+    else if(carriedByRoadrunner(s)==='paperback')items.push('slip');
+  }
+  return items.length>1?items:[];
+}
 export function shedPair(s){
-  if(s.room!==shed || !s.inRoom(steelKey) || s.roomItems().length!==2)return;
-  return Object.keys(cargoNames).find(id=>shedParcel(s,id));
+  return shedCollection(s).find(id=>id!==steelKey);
 }
 
 export function keyChoices(s,input){
@@ -41,7 +57,7 @@ function localKeyAction(s,key){
   const noun=steelKey,carried=carriedByRoadrunner(s)===noun;
   if(!keyRoad(s)||(!carried&&!s.inRoom(noun)&&!s.has(noun)))return null;
   if(['take all','get all','全部拿起','拿全部'].includes(key)){
-    if(s.inRoom(noun)&&s.roomItems().length===1)return {type:'simple',verb:'shed_key',noun,action:'single'};
+    if(s.inRoom(noun)&&!shedPair(s)&&s.roomItems().length===1)return {type:'simple',verb:'shed_key',noun,action:'single'};
     if(carried&&!s.roomItems().length)return {type:'simple',verb:'shed_key',noun,action:'empty'};
   }
   if(carried&&/^(?:(?:roadrunner|bird), *drop key|走鹃[，,] *放下钥匙)$/.test(key))
@@ -103,7 +119,11 @@ function deliver(s,e){
 export function freeShedKey(s,e,cmd){
   if(cmd.verb!=='shed_key')return false;
   if(cmd.action==='ask'){
-    if(canFetch(s))deliver(s,e);
+    if(canFetch(s)){
+      const before=beforeSurfaceAction(s);
+      deliver(s,e);
+      noteSurfaceAction(before,s,cmd);
+    }
     else e.print(puzzled);
     return true;
   }
@@ -134,6 +154,9 @@ function pickUp(s,e,id,together=false){
   s.take(id);
   const line=together?'The '+name+': Taken.':key&&s.room===shed?'You pick up the steel key.':'Taken.';
   e.print(bil(line,'你拾起了'+cn+'。'));
+  if(id==='slip'&&!s.hasFlag('paperback_bookmark_scored')){
+    s.setFlag('paperback_bookmark_scored');award(s,e,1);
+  }
   if(key&&!s.hasFlag(collected)){s.setFlag(collected);award(s,e,1);}
   return true;
 }
@@ -145,8 +168,7 @@ export function handleShedKey(s,e,cmd){
   else if(cmd.action==='parcel'){
     if(shedParcel(s,cmd.noun))pickUp(s,e,cmd.noun);
   }else if(cmd.action==='pair'){
-    const item=shedPair(s);
-    if(item&&pickUp(s,e,item,true))pickUp(s,e,steelKey,true);
+    for(const id of shedCollection(s))if(!pickUp(s,e,id,true))break;
   }else if(cmd.action==='pocket'){
     if(s.inPocket(steelKey))e.print(bil('The steel key is already in your pocket.','钢钥匙已经在你口袋里了。'));
     else{s.toPocket(steelKey);e.print(bil('You put the steel key in your pocket.','你把钢钥匙放进口袋。'));}

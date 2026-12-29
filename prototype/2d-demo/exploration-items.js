@@ -11,6 +11,7 @@ import {cageDescription} from './cottage-cage.js';
 import {icicleDescription} from './icicle-story.js';
 import {skeletonKeyDescription} from './ossuary-key.js';
 import {steelKey,steelDescription} from './shed-key.js';
+import {birdPageHere} from './roadrunner-story.js';
 
 export const PAPERBACK_ID = 'paperback';
 export const BOOKMARK_ID = 'slip';
@@ -89,7 +90,7 @@ export function paperbackAction(cmd,s) {
 }
 
 export function unavailablePaperback(s,action) {
-  const bookHere=s.has(PAPERBACK_ID)||s.inRoom(PAPERBACK_ID);
+  const bookHere=s.has(PAPERBACK_ID)||s.inRoom(PAPERBACK_ID)||birdPageHere(s,PAPERBACK_ID);
   // Trying to stow a submerged object is refused before a swimming turn.
   if(s.room==='underwater'&&['insert','pocket'].includes(action.verb)&&
      (s.inRoom(action.itemId)||action.itemId===BOOKMARK_ID&&s.itemAt(BOOKMARK_ID)===PAPERBACK_ID&&s.inRoom(PAPERBACK_ID)))
@@ -97,7 +98,7 @@ export function unavailablePaperback(s,action) {
   if(action.itemId===PAPERBACK_ID) return bookHere ? null : action.verb==='drop' ? notHeld : missingBook;
   const {verb}=action;
   if((verb==='insert'||verb==='takeFromBook') && !bookHere) return missingBook;
-  const inReach=s.has(BOOKMARK_ID)||s.inRoom(BOOKMARK_ID)||
+  const inReach=s.has(BOOKMARK_ID)||s.inRoom(BOOKMARK_ID)||birdPageHere(s,BOOKMARK_ID)||
     (s.itemAt(BOOKMARK_ID)===PAPERBACK_ID && bookHere)||
     (s.room==='kitchen' && s.itemAt(BOOKMARK_ID)==='cupboard');
   if(inReach) return null;

@@ -33,6 +33,7 @@ export function blockedPickup(s,input){
   if(s.dead||!onKeyRoute(s))return false;
   const target={
     'take steel key':steelKey,'take all':steelKey,'take steel key from pocket':steelKey,
+    'take bookmark from roadrunner':'slip','take book from roadrunner':'paperback',
     'take steel key from roadrunner':steelKey,'take slip from book':'slip',
     'take slip':'slip','take bookmark':'slip','take book':'paperback',
   }[input];

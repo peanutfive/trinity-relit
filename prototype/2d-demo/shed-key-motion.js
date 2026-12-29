@@ -88,7 +88,7 @@ export function sampleKeyJourney(m,seconds){
     else if(seconds<settle){
       // The lowered bill ends 11.5 pixels ahead and just above the soil.
       const f=clamp((seconds-release)/(settle-release));
-      props.push({itemId:id,x,y:y-2.7*(1-f*f),groundY:y,depthY:y+.2});
+      props.push({itemId:id,x,y:y-2.7*(1-f*f),groundY:y,depthY:y+.2,fall:f,paperSide:toward});
     }
     return {bird,props,hiddenItems:seconds<settle?[steelKey,id]:[steelKey]};
   }

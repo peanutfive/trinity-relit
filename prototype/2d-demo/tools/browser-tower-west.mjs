@@ -46,6 +46,9 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-page-book':['t665/verified','full-key-ground','tower_roadside_shed'],
+  '--track-page-card':['t665/verified','full-key-ground','tower_roadside_shed'],
+  '--track-page-road':['t665/verified','full-key-ground','tower_roadside_shed'],
   '--track-handful-pack':['t665/verified','full-key-ground','tower_roadside_shed'],
   '--track-handful-full':['t659/recheck/final-dive','tower','base_of_tower'],
   '--track-pool-lens':['t605/r3/final-direct','early-ladder','under_windmill'],

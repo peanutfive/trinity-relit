@@ -1,3 +1,4 @@
+import {birdPageHere} from './roadrunner-story.js';
 import {reservoirBottomLit} from './ranch-story.js';
 const inDarkWater=s=>s.room==='underwater'&&!reservoirBottomLit(s);
 
@@ -30,8 +31,8 @@ export function printedLegend(s){
   }).join(' ');
 }
 const library=s=>s.chapter==='desert'||s.chapter==='ranch';
-const inBook=s=>s.itemAt('slip')==='paperback'&&(s.has('paperback')||s.inRoom('paperback'));
-const visible=s=>s.has('slip')||s.inRoom('slip')||inBook(s);
+const inBook=s=>s.itemAt('slip')==='paperback'&&(s.has('paperback')||s.inRoom('paperback')||birdPageHere(s,'paperback'));
+const visible=s=>s.has('slip')||s.inRoom('slip')||inBook(s)||birdPageHere(s,'slip');
 const hidden=s=>s.inPocket('slip');
 const recognized=s=>s.hasFlag('paperback_bookmark_scored')||s.carrying('slip');
 export function parseCardDetail(s,t){
@@ -113,6 +114,13 @@ export function bookmarkDetail(s,input){
 }
 export function bookmarkChoices(s,input){
   if(!library(s)||s.dead||inDarkWater(s))return [];
+  if(input==='examine book'&&birdPageHere(s,'paperback')){
+    if(!s.hasFlag('paperback_open'))return [{id:'leaf-open',label:'翻开书',command:'open book'}];
+    const moves=[{id:'leaf-close',label:'合上书',command:'close book'}];
+    if(s.carrying('slip'))moves.unshift({id:'leaf-insert',label:'夹入书签',command:'put slip in book'});
+    if(inBook(s))moves.unshift({id:'leaf-take',label:'抽出书签',command:'take slip from book'});
+    return moves;
+  }
   if(input==='take book'&&s.carrying('paperback')&&!s.hasFlag('paperback_open'))
     return [{id:'leaf-open',label:'翻开书',command:'open book'}];
   if(['take slip','take bookmark','take slip from book'].includes(input)&&s.carrying('slip'))

@@ -1,7 +1,8 @@
 import {bandageDescription} from './reservoir-salvage.js';
 import {fromTowerLid,surfaceFloor} from './bathroom-objects.js';
 import {pickupTooHeavy} from './item-mass.js';
-import {roadGift,awardTowerRuby,TOWER_RUBY_BOX,birdGifts,carriedByRoadrunner as cargo,roadrunnerView,towerGift,wallBirdArea,wallGift} from './roadrunner-story.js';
+import {exchangeOrder} from './bird-order.js';
+import {isBirdPage,roadGift,awardTowerRuby,TOWER_RUBY_BOX,birdGifts,carriedByRoadrunner as cargo,roadrunnerView,towerGift,wallBirdArea,wallGift} from './roadrunner-story.js';
 import {deadLemmingItem} from './ranch-carry-story.js';
 import {closetView} from './ranch-closet-story.js';
 import {towerHandoffReply} from './tower-bird-wait.js';
@@ -9,6 +10,8 @@ import {towerHandoffReply} from './tower-bird-wait.js';
 const bil=(en,cn)=>en+'\n\n'+cn;
 const body='dead_lemming',beak='roadrunner_beak';
 const names={
+  paperback:['book','平装书'],
+  slip:['slip of cardboard','硬纸书签'],
   key_padlock:['steel key','钢钥匙'],
   dead_lemming:['dead lemming','溺死的旅鼠'],
   ruby:['ruby','红宝石'],
@@ -50,6 +53,14 @@ const towerItems=['ruby','bandage'];
 const pointTo=id=>({id:'bird-point-'+id,label:'指向'+names[id][1],command:'point at '+id});
 const fetchLoose=id=>[pointTo(id),{id:'bird-fetch-'+id,label:'让它叼取'+names[id][1],command:'roadrunner, take '+id}];
 export function birdChoices(s,input){
+  const page=cargo(s);
+  if(isBirdPage(page)&&!s.dead&&follower(s)){
+    const name=page==='paperback'?'book':'bookmark';
+    if(input==='examine roadrunner'||input==='give '+name+' to roadrunner')
+      return [{id:'bird-inspect-'+page,label:'细看'+names[page][1],command:'examine '+name},
+        {id:'bird-take-'+page,label:'伸手取回',command:'take '+name+' from roadrunner'},
+        {id:'bird-request-'+page,label:'开口索回',command:'ask roadrunner for '+name}];
+  }
   if(s.room==='base_of_tower'){
     if(s.dead||!follower(s))return [];
     const loose=towerItems.find(item=>s.inRoom(item)&&input==='examine '+item);
@@ -100,6 +111,7 @@ export function gestureChoices(s,input){
     {id:'bird-call',label:'唤它一声',command:'call roadrunner'},
     {id:'bird-listen',label:'侧耳听',command:'listen to roadrunner'},
   ];
+  if(isBirdPage(cargo(s)))return [];
   if(s.room==='base_of_tower'){
     // Using the item on the bird still gives it away. Inspecting it in
     // the traveller's own hand is a separate way to get its attention.
@@ -173,9 +185,26 @@ export function requestFromBird(s,e,cmd){
   }
   return true;
 }
+// Limit implicit pickups to the actual contents of the bill. Otherwise
+// the usual book, pocket, shelf and underwater handlers own the command.
+function pageOrder(s,t){
+  const order=exchangeOrder(t);
+  if(!isBirdPage(order?.id)||!s.itemAt(order.id))return null;
+  const {id:noun,verb}=order;
+  if(verb==='give')return {type:'compound',verb:'ranch_offer',noun,noun2:'roadrunner'};
+  if(verb==='take'){
+    if(s.itemAt(noun)!==beak)return null;
+    return {type:'simple',verb:'ranch_reclaim',noun,explicit:t.includes(' from ')||t.startsWith('从走鹃')};
+  }
+  if(verb==='point')return isAvailable(s,noun)?{type:'simple',verb:'ranch_gesture',action:verb,noun}:null;
+  return {type:'simple',verb:'ranch_request',noun,action:verb};
+}
+const slipInHandBook=(s,id)=>id==='slip'&&s.itemAt(id)==='paperback'&&s.carrying('paperback');
 export function parseRanchBirdOffer(s,raw){
   if(!area(s))return null;
   const t=raw.trim().toLowerCase();
+  const page=pageOrder(s,t);
+  if(page)return page;
   if(s.room==='base_of_tower'||wallBirdArea(s)){
     if(s.room==='base_of_tower'&&['take all','get all','拿全部','全部拿起'].includes(t)
       &&(s.inRoom('ruby')||s.inRoom('bandage')||lidRuby(s,'ruby'))
@@ -279,7 +308,7 @@ export function freeRanchBirdOffer(s,cmd){
   if(cmd.noun===body&&!isAvailable(s,body))return bil("You're not holding that.",'你手里没有那样东西。');
   if(cmd.noun2==='snake'&&closetView(s).snake!=='warning')return missingSnake;
   if(cmd.noun2==='roadrunner'&&!follower(s))return missingBird;
-  if(cmd.verb==='ranch_offer_caged_live')return null;
+  if(cmd.verb==='ranch_offer_caged_live'||slipInHandBook(s,cmd.noun))return null;
   if(cmd.noun!==body&&!s.has(cmd.noun)&&(s.inRoom(cmd.noun)||cargo(s)===cmd.noun||inBasin(s,cmd.noun))){
     const [name,cn]=names[cmd.noun];
     return bil("You're not holding a "+name+'.','你手里没有'+cn+'。');
@@ -374,6 +403,7 @@ export function handleRanchBirdOffer(s,e,cmd){
   if(cmd.verb==='ranch_reclaim'){
     const [name,cn]=names[cmd.noun];
     if(s.carryCount()>=8)e.print(bil("You're holding too much already.",'你手里已经拿了太多东西。'));
+    else if(isBirdPage(cmd.noun)&&pickupTooHeavy(s,cmd.noun))e.print(bil('Your load is too heavy.','负重太大，拿不动了。'));
     else{s.take(cmd.noun);e.print(towerHandoffReply(s,bil('You take the '+name+' from the roadrunner.','你从走鹃喙中取回'+cn+'。')));}
     return true;
   }
@@ -383,7 +413,18 @@ export function handleRanchBirdOffer(s,e,cmd){
   if((s.room==='desert_blockhouse'||towerGift(s,id)||wallGift(s,id))&&id==='bandage'&&s.wearing(id)){
     s.take(id);e.print(bil('[taking off the bandage first]','[先解下绷带]'));
   }
+  if(slipInHandBook(s,id)){
+    if(!s.hasFlag('paperback_open')||s.carryCount()>=8){
+      e.print(bil("You'd have to take the slip of cardboard off of the book first.",'你得先从书中抽出硬纸片。'));
+      return true;
+    }
+    s.take(id);e.print(bil('[taking the slip of cardboard out of the book first]','[先从书里抽出硬纸片]'));
+  }
   if(s.inPocket(id)){
+    if(isBirdPage(id)&&(s.carryCount()>=8||pickupTooHeavy(s,id))){
+      e.print(bil("You'd have to take the "+name+" out of your pocket first.",'你得先从口袋里拿出'+cn+'。'));
+      return true;
+    }
     if(id==='key_padlock'&&(s.carryCount()>=8||pickupTooHeavy(s,id))){
       e.print(bil("You'd have to take the steel key out of your pocket first.",'你得先从口袋里拿出钢钥匙。'));
       return true;
