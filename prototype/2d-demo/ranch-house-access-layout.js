@@ -109,10 +109,10 @@ export const RANCH_HOUSE_ACCESS_LAYOUT = {
       hallway:{x:236,y:231,face:'up',entrance:'s'},
     },
     stoneWallPlacements:[
-      {id:'stone-wall', approach:[239,58], outline:[
+      {id:'stone-wall', approach:[239,58], focusPoint:[237,29], outline:[
         [133,16],[215,14],[302,15],[369,13],[371,38],[303,40],[215,39],[138,42],[133,39],
       ]},
-      {id:'west-wall', approach:[53,154], outline:[
+      {id:'west-wall', approach:[53,154], focusPoint:[20,162], outline:[
         [53,48],[66,48],[63,72],[45,91],[35,124],[24,194],[20,201],[1,201],[12,143],[21,105],[32,79],
       ]},
     ],

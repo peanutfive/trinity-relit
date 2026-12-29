@@ -80,6 +80,8 @@ main,main:fullscreen{width:100%;height:100%;height:100dvh;margin:0;padding:0;max
 }
 .stage .location.clear-northwest-road { left:auto; right:clamp(8px,1.5cqw,22px); }
 .stage .location.clear-northwest-road ~ #skip-event { right:50%; transform:translateX(50%); }
+/* The north wall and the traveller's hands meet at the top centre. */
+.stage .location.clear-northwest-road ~ #skip-event.crossing-wall { left:16px; right:auto; transform:none; }
 
 /* Leave the basin to the left and the floor below the collection prompt. */
 @media (min-aspect-ratio: 3/4) {

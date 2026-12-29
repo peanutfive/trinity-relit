@@ -46,6 +46,8 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-vault-direct':['t271t272-audit-first','base_of_tower-8','base_of_tower'],
+  '--track-vault-look':['t271t272-audit-first','base_of_tower-8','base_of_tower'],
   '--track-clock-early':['t136-south-tower-verified','south-tower-from-base','south_of_tower'],
   '--track-clock-key':['t593/r3/final-key','northbound','tower_south_highway'],
   '--track-clock-inspect':['t593/r3/final-inspect','northbound','tower_south_highway'],

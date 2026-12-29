@@ -85,7 +85,7 @@ import {basinChoices,porcelainDetail} from './ranch-basin.js';
 import {drawBasinContents,drawBasinDetail} from './ranch-basin-art.js';
 import {drawBedroomMarkDetail,drawRanchMapDetail} from './ranch-bedroom-layout.js';
 import {bankChoices} from './reservoir-entry.js';
-import {wallChoice} from './ranch-wall.js';
+import {wallChoice,wallTargets} from './ranch-wall.js';
 import {cornerChoices} from './ranch-yard-observation.js';
 import {wallArrival} from './ranch-wall-motion.js';
 import {ranchDoorDetailNoun,ranchDoorObservationChoices,drawRanchDoorDetail,doorDetailPosition} from './ranch-door-inspection.js';
@@ -588,6 +588,7 @@ function updateHud() {
   const near = started && !cryptInspection.open && !reading && !hintOpen && !paused && !frame.busy ? nearby() : null;
   $('#skip-event').textContent=frame.busy&&gardenBeat(frame)&&!matchMedia('(pointer: coarse)').matches?'跳过演出 · '+keyLabel(preferences.bindings.interact):'跳过演出';
   $('#skip-event').hidden = !frame.busy || paused || Boolean(headlights);
+  $('#skip-event').classList.toggle('crossing-wall',frame.busy && lastCommand==='jump over wall');
   const decision=started&&!reading&&!hintOpen&&!paused&&!frame.busy?keyboardInteraction(engine.state,near,{heldItem,observed:observedObjects}):null;
   const darkTouch=decision?.command==='u' && engine.state.room==='underwater'
     && navigator.maxTouchPoints>0 && !reservoirBottomLit(engine.state);
@@ -597,6 +598,10 @@ function updateHud() {
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
   if(near?.alternate && decision && matchMedia('(pointer: coarse)').matches)
     $('#hint').textContent='轻触 · '+decision.hint+'　长按 · '+near.alternate.label;
+  if(pendingTouch?.dir?.startsWith('vault:') && canMovePlayer()){
+    const elapsed=performance.now()-pendingTouch.time;
+    if(elapsed>120)$('#hint').textContent=elapsed>=500?'松开 · 翻过石墙':'按住 · 翻过石墙';
+  }
   if(near?.id==='southern_dirt_road:road' && decision?.command==='nw' && !heldItem){
     const sign=exits().find(e=>e.dir==='nw');
     const touch=matchMedia('(pointer: coarse)').matches;
@@ -973,7 +978,10 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   clearResponse();
   // Keep an explicit selection while the player stands still. Movement,
   // travel and a disappearing target invalidate it independently.
-  if(orbitView(engine.state).modern || (engine.state.room==='assembly_room'&&input==='look under paper'))gardenFocus=null;
+  // A wall selection lasts for one action. An opened gate must still give
+  // priority to stepping through the opening, not to its moving leaf.
+  if(wallTargets[engine.state.room] || orbitView(engine.state).modern ||
+    (engine.state.room==='assembly_room'&&input==='look under paper'))gardenFocus=null;
   else if(canSelectNearby(engine.state) && observedId)gardenFocus=observedId;
   lastCommand=input;
   lastDoorPush=null;
@@ -3106,6 +3114,8 @@ function pointedWallet(point){
   return id && $('#'+id);
 }
 canvas.addEventListener('pointermove',event=>{
+  if(pendingTouch?.id===event.pointerId && pendingTouch.dir?.startsWith('vault:') &&
+    Math.hypot(event.clientX-pendingTouch.x,event.clientY-pendingTouch.y)>10)pendingTouch=null;
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&(viewingCaseLens()||!director.getState().busy);
   const detail=examiningMechanism();
   const grip=detail==='key'?pointedKeyBow(engine.state,p):detail==='cage'&&cageDetailLatch(engine.state,p);
@@ -3229,7 +3239,7 @@ function touchRunTarget(point){
 }
 function holdTarget(event){
   const point=pointerPoint(event);
-  if(engine.state.room==='base_of_tower'){
+  if(engine.state.room==='base_of_tower'||(wallTargets[engine.state.room]&&!pointedExitLabel(point))){
     const gesture=pointedObject(point,Math.min(10,12*480/canvas.clientWidth))?.alternate;
     if(gesture)return gesture.id;
   }
@@ -3248,12 +3258,19 @@ canvas.addEventListener('pointerup',event=>{
   const start=pendingTouch;pendingTouch=null;
   const end=start.dir && holdTarget(event);
   const held=heldRouteGesture(start,event,end);
-  // A cancelled attempt to show an item must not silently give it away.
+  // Don't downgrade an abandoned hold to a turn-consuming tap.
+  if(start.dir?.startsWith('vault:') &&
+    (!canMovePlayer() || end!==start.dir || Math.hypot(event.clientX-start.x,event.clientY-start.y)>10))return;
   if(start.dir?.startsWith('companion:') && (!canMovePlayer() || end!==start.dir ||
     (!held && event.timeStamp-start.time>=500)))return;
   activateCanvasPoint(event,held);
 });
 canvas.addEventListener('pointercancel',()=>{pendingTouch=null;});
+// The canvas acts on pointerup. A compatibility click at the same pixel can
+// otherwise hit the skip button or a choice that appeared under the finger.
+canvas.addEventListener('touchend',event=>{
+  if(event.cancelable)event.preventDefault();
+},{passive:false});
 
 function start() {
   if (started || busy) return;

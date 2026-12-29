@@ -75,6 +75,30 @@ test('北墙远景按透视缩小撑墙姿势，留出帽沿所需的画面高�
     assert.ok(p.cap[1]-24*p.scale>=3);
   }
 });
+test('从石墙前最后几步按翻越，双脚直接走向起跳处，已站稳时可原地起跳',()=>{
+  for(const [room,at,base] of [
+    ['se_yard',[233,201],[229,217]],['sw_yard',[256,201],[253,208]],
+    ['front_deck',[314,129],[333,125]],['back_yard',[234,54],[228,48]],
+  ]){
+    const scene=SCENES[room],other=alternate[room];
+    const after=snap(other,wallArrival(other),11);
+    const starts=isBlocked(scene,...base)?[at]:[at,base];
+    for(const [x,y] of starts){
+      assert.equal(isBlocked(scene,x,y),false);
+      const m=ranchMotion(snap(room,{x,y,face:'up'},10),after,'jump over wall');
+      assert.deepEqual(m.first.path[0],[x,y]);
+      assert.deepEqual(m.first.path.at(-1),base);
+      const distance=Math.hypot(base[0]-x,base[1]-y);
+      assert.ok(m.first.length<=distance+1);
+      const [px,py]=wallVaultPose(m,m.first.time/m.duration/2).foot;
+      assert.ok(Math.abs(Math.hypot(px-base[0],py-base[1])-distance/2)<1);
+      assert.deepEqual(wallVaultPose(m,1).foot,[after.visual.player.x,after.visual.player.y]);
+    }
+  }
+  const nearby=snap('se_yard',{x:246,y:199,face:'up'},10);
+  const m=ranchMotion(nearby,snap('se_ranch',wallArrival('se_ranch'),11),'jump over wall');
+  assert.deepEqual(m.first.path.slice(-2),[[236,189],[229,217]]);
+});
 test('只有真实的同一段石墙两侧可以播放翻墙，不匹配的目的地仍走普通入口',()=>{
   assert.equal(wallArrival('hallway'),null);
   assert.equal(ranchMotion(snap('sw_yard',wallArrival('sw_yard'),1),snap('se_ranch',wallArrival('se_ranch'),2),'jump over wall'),null);

@@ -1,3 +1,4 @@
+import {wallTargets} from './ranch-wall.js';
 import {hallwayViews} from './hallway-observation.js';
 import {closestOnSegment} from './world.js';
 import {southeastHandle} from './southeast-gate.js';
@@ -119,7 +120,7 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   objects.push(...hallwayViews(state.room),...yardViewHotspots(state,heldItem),...bedroomViewHotspots(state,heldItem));
   for(const wall of layout.stoneWallPlacements || []) {
     objects.push({id:state.room+':'+wall.id,kind:'ranch_yard_view',label:'石围墙',baked:true,
-      x:wall.approach[0],y:wall.approach[1],radius:17,pointerShape:{kind:'polygon',points:wall.outline,priority:1},
+      x:wall.approach[0],y:wall.approach[1],radius:17,focusPoint:wall.focusPoint,pointerShape:{kind:'polygon',points:wall.outline,priority:1},
       physicalHint:'观察',actions:[{label:'观察',command:'examine stone wall'}]});
   }
   objects.push(...companionHotspots(state,layout));
@@ -175,6 +176,15 @@ export function getRanchHotspots(state,{heldItem=null,observed}={}) {
   }
   // Resolve the lens only after the room's fixtures and door leaves exist.
   applyBackyardOptics(state,heldItem,objects);
+  // One painted wall, two intentions. Keep the primary observation (including
+  // optics) and the original approach. Only the enclosure has another side.
+  if(wallTargets[state.room])for(const spot of objects){
+    if(spot.kind!=='ranch_yard_view'||!['wall','stone-wall','west-wall'].includes(spot.id.split(':')[1]))continue;
+    const label='翻过石墙';
+    spot.faceAt=spot.focusPoint;
+    spot.alternate={...spot,id:'vault:'+spot.id,label,physicalHint:label,
+      actions:[{label,command:'jump over wall'}]};
+  }
   if(layout.floorMarkPlacement){
     const {id,approach,pointerShape}=layout.floorMarkPlacement;
     const focus=heldItem==='binoculars'&&state.has('binoculars');

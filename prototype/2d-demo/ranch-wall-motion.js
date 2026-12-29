@@ -4,7 +4,7 @@ import {RANCH_PERIMETER_LAYOUT} from './ranch-perimeter-layout.js';
 import {RANCH_HOUSE_ACCESS_LAYOUT} from './ranch-house-access-layout.js';
 import {RANCH_EAST_YARDS_LAYOUT} from './ranch-east-yards-layout.js';
 import {RANCH_DECK_LAYOUT} from './ranch-deck-layout.js';
-import {findPath} from './world.js';
+import {closestOnSegment,findPath,isSegmentWalkable} from './world.js';
 
 // A cap is the painted handhold, and base is the last grounded step. Rim
 // slopes follow the local masonry where the actor passes behind a course.
@@ -35,11 +35,18 @@ function leg(room,player){
     const distance=([x,y])=>Math.hypot(player.x-x,player.y-y);
     if(distance(westBackWall.feet)<distance(wall.feet))wall=westBackWall;
   }
-  const path=findPath(wall.layout,player,wall.feet);
-  if(!path.length)return null;
   // Two grounded steps from the public path onto the bare strip by the stones.
   const [x,y]=wall.cap;
-  path.push(wall.base??[x-12,y+(wall.rim!=null?-9:16)]);
+  const base=wall.base??[x-12,y+(wall.rim!=null?-9:16)];
+  // Someone already on the last stretch would have to turn away from the
+  // wall to visit the usual approach. Keep their feet on the clear strip.
+  const join=closestOnSegment(player,wall.feet,base);
+  const pastApproach=join.x!==wall.feet[0]||join.y!==wall.feet[1];
+  const onStrip=pastApproach&&Math.hypot(player.x-join.x,player.y-join.y)<=5&&
+    isSegmentWalkable(wall.layout,player,join);
+  const path=findPath(wall.layout,player,onStrip?join:wall.feet);
+  if(!path.length)return null;
+  path.push(base);
   const distances=[0];
   for(let i=1;i<path.length;i++)distances.push(distances[i-1]+Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]));
   const length=distances.at(-1);
