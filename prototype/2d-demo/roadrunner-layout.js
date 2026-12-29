@@ -49,7 +49,9 @@ export function companionHotspots(state,layout,{heldItem=null}={}){
     const [x,y]=perch ? [335,163] : layout.birdPerch?.stand||rememberedFeet(state,layout);
     const [px,py]=perch?islandPerch:layout.birdPerch?.feet||[x,y];
     objects.push({id:birdId,kind:'companion_bird',label:'走鹃',x,y,radius:state.room==='nw_room'?24:18,drawAt:[px,py],
-      pointerShape:ellipse(px,py-9,13,9),depthY:perch?152:py,visualOptions:{carrying:bird.rubyInBeak,beakItem:perch?null:carriedByRoadrunner(state)},
+      // A finger can miss the moving head or tail, but the sand below
+      // the feet belongs to the path. Preserve full reach on a perch.
+      pointerShape:{...ellipse(px,py-9,13,9),...(perch?{}:{touchBottom:py+2})},depthY:perch?152:py,visualOptions:{carrying:bird.rubyInBeak,beakItem:perch?null:carriedByRoadrunner(state)},
       actions:[inspect]});
     const alternate=towerGesture(state,heldItem,objects[0]);
     if(alternate)objects[0].alternate=alternate;
@@ -258,6 +260,12 @@ export function positionCompanionDrop(state,object){
   const id=object.itemId;
   if(!beakItems.includes(id) || !state.inRoom(id) || state.room==='underwater')return object;
   const placed=positionPossessionDrop(state,object,id+'_floor');
+  if(state.room==='base_of_tower'&&(id==='bandage'||id==='ruby')){
+    const cloth=id==='bandage';
+    return {...placed,radius:16,focusPoint:[placed.x,placed.y-(cloth?11:7)],
+      inspectionHint:cloth?'看地上的绷带':'看地上的红宝石',
+      pointerShape:ellipse(placed.x,placed.y-(cloth?3:2),cloth?7:5,cloth?5:4)};
+  }
   if(id!=='ruby' || placed===object)return placed;
   return {...placed,radius:16,pointerShape:ellipse(placed.x,placed.y-2,5,4)};
 }

@@ -253,7 +253,8 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
   }
   if(wallBirdArea(state)&&object.kind==='bandage'&&object.itemId==='bandage')
     return drawExchangeItem(ctx,{...object,width:14,groundY:object.y},propImage);
-  if(state.room==='base_of_tower'&&object.itemId==='bandage')return drawExchangeItem(ctx,object,propImage);
+  if(state.room==='base_of_tower'&&object.itemId==='bandage')
+    return drawExchangeItem(ctx,{width:15,groundY:object.y,...object},propImage);
   if(state.room===BLOCKHOUSE&&['ruby','bandage'].includes(object.itemId))
     return drawExchangeItem(ctx,{...object,width:object.itemId==='ruby'?3.4:5,groundY:object.y},propImage);
   if(object.kind==='companion_item'||(state.chapter==='ranch'&&state.room!=='underwater'&&
@@ -517,8 +518,8 @@ function reset() {
 function updateLabels(roomId=engine.state.room) {
   $('.stage').classList.toggle('at-cliff',roomId==='cliff_edge');
   $('.stage').classList.toggle('at-sand-shoulder',roomId==='tower_nw_road');
-  $('.location').classList.toggle('clear-left-landmark',roomId==='bedroom'||roomId==='back_yard');
-  $('.location').classList.toggle('clear-northwest-road',roomId==='nw_ranch'||roomId==='base_of_tower');
+  $('.location').classList.toggle('clear-left-landmark',roomId==='bedroom');
+  $('.location').classList.toggle('clear-northwest-road',['back_yard','nw_ranch','base_of_tower'].includes(roomId));
   const room = engine.rooms[roomId];
   const labelState=previousScene?.room===roomId && engine.state.room!==roomId ? previousScene : engine.state;
   const aboard=roomId==='the_river' && ferryView(labelState).onboard;
@@ -543,7 +544,7 @@ function hasLocalWatchControls(state) {
 // back over the corner of a paper, an inspection or a lens close-up.
 function hideLocation(lensOpen){
   return atGardenThreshold() || lensOpen || viewingCaseLens() || (pages.length>0 &&
-    (Boolean(desertFlare||headlights)||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
+    (Boolean(desertFlare||headlights)||(engine.state.room==='base_of_tower'&&lastCommand==='look down'&&!inventoryOpen)||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
 }
 
 function updateHud() {
@@ -781,7 +782,11 @@ function paintDialog() {
   // Measure the actual panel: on portrait screens it usually clears the scene.
   if(inspectingRing())selectMark(dialView.selection);
   const checkCrater=engine.state.room==='shallow_crater'&&['look down','take spade','drop spade'].includes(lastCommand);
-  const checkTowerGround=engine.state.room==='base_of_tower'&&lastCommand==='look at ground through binoculars';
+  const checkTowerGround=engine.state.room==='base_of_tower'&&
+    (lastCommand==='look down'||lastCommand==='look at ground through binoculars'||
+     /^show (ruby|bandage) to roadrunner$/.test(lastCommand)||
+     (['examine bandage','examine ruby','take bandage','take ruby'].includes(lastCommand)&&
+      !(lastCommand==='examine ruby'&&roadrunnerView(engine.state).rubyOnBox)));
   const checkMill=engine.state.room==='under_windmill'&&player.y>135&&/^(?:look |examine |touch |listen |push |pull )/.test(lastCommand);
   const checkSwimmer=engine.state.room==='underwater'&&player.y>160;
   // At the southern edge a refused crossing leaves the player at the marker.
@@ -2391,9 +2396,11 @@ function render() {
   const renderObjects=gardenFrameObjects(worldObjects,story,renderRoom);
   if(renderRoom==='base_of_tower'&&!crossing&&!ending.pending&&pages.length&&!inventoryOpen&&
     !desertFlare&&lastCommand==='look down'){
-    const {props,zoom,x,y}=towerGroundView(renderObjects);
+    const {props,zoom,x,y}=groundCamera(renderObjects);
     const time=preferences.video.effects?clock:0;
-    ctx.save();ctx.translate(x,y);ctx.scale(zoom,zoom);
+    ctx.save();
+    ctx.fillStyle='#101915';ctx.fillRect(0,0,480,288);
+    ctx.translate(x,y);ctx.scale(zoom,zoom);
     drawScene(ctx,renderRoom,time,preferences.video.effects,renderState);
     drawFrame(ctx,time);
     const layers=props.map(o=>({y:o.depthY??o.y,draw:()=>drawStoryProp(ctx,o,renderState,time)}));
@@ -2963,6 +2970,21 @@ function cliffDetailButton(point){
   if($('#cliff-latch') && cageDetailLatch(engine.state,point))return $('#cliff-latch');
   if($('#cliff-insert') && Math.hypot(point.x-239,point.y-94)<22)return $('#cliff-insert');
 }
+function groundCamera(targets){
+  const rect=canvas.getBoundingClientRect(),pane=$('#dialogue').getBoundingClientRect();
+  const sceneY=y=>Math.max(0,Math.min(288,288*(y-rect.top)/rect.height));
+  const free=pane.top>=rect.top+rect.height/2?[0,sceneY(pane.top)-3]:[sceneY(pane.bottom)+3,288];
+  return towerGroundView(targets,free);
+}
+function pointedTowerGround(point){
+  if(engine.state.room!=='base_of_tower'||lastCommand!=='look down'||inventoryOpen||
+      desertFlare||ending.active||pageIndex!==pages.length-1||!$('#tower-ground-listen'))return;
+  const targets=objects();
+  const {x,y,zoom,props}=groundCamera(targets);
+  const world={x:(point.x-x)/zoom,y:(point.y-y)/zoom};
+  const visible=targets.filter(o=>props.includes(o)||o.kind==='tower_case'||o.kind==='ruby_box_lid');
+  return pointerTarget(visible,world,{padding:Math.min(5,6/zoom)});
+}
 function pointedCase(point){
   if(engine.state.room!=='base_of_tower'||inventoryOpen||desertFlare||ending.active||
     pageIndex!==pages.length-1)return;
@@ -2998,7 +3020,7 @@ canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&(viewingCaseLens()||!director.getState().busy);
   const detail=examiningMechanism();
   const grip=detail==='key'?pointedKeyBow(engine.state,p):detail==='cage'&&cageDetailLatch(engine.state,p);
-  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedCase(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
+  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedCase(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
 function walkToRoad(exit,point,running=false){
   const landing=nearestExitPoint(exit,point);
@@ -3024,6 +3046,13 @@ function activateCanvasPoint(event,heldLabel=null){
     if(mechanism==='cage' && cageDetailLatch(engine.state,point)){$('#cage-door').click();return;}
     const cliffButton=cliffDetailButton(point);
     if(cliffButton){cliffButton.click();return;}
+    const ground=pointedTowerGround(point);
+    if(ground){
+      closeDialog();
+      if(withinReach(player,ground))interactWith(ground);
+      else approachPoint(ground,ground);
+      return;
+    }
     const detailButton=pointedCase(point)||pointedDriver(point)||pointedWallet(point);
     if(detailButton){detailButton.click();return;}
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}

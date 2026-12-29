@@ -67,6 +67,7 @@ export function pointerTarget(objects, point, { padding = 0 } = {}) {
       // A dish/headphone/loose prop may overlap its owner or a larger landmark.
       priority = object.itemId || ['headphones', 'dish'].includes(object.kind) ? 2 : 0;
     }
+    if(padding>0 && shape.touchBottom!=null && point.y>shape.touchBottom)continue;
     const polygons=shape.kind==='polygons'?shape.polygons:shape.kind==='polygon'?[shape.points]:null;
     const distance = polygons ? (polygons.some(polygon=>pointInPolygon(point.x,point.y,polygon))?0:Infinity)
       : ((point.x - shape.x) / (shape.rx + padding)) ** 2 + ((point.y - shape.y) / (shape.ry + padding)) ** 2;

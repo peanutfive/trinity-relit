@@ -9,7 +9,7 @@ import {SCENES} from '../scene-manifest.js';
 import {findPath,isBlocked} from '../world.js';
 
 const subjects={
-  back_yard:[['path',[175,205],14]],
+  back_yard:[['path',[56,30],14]],
   ne_ranch:[['road',[98,81],9],['wall',[157,121],4],['house',[95,187],3],['reservoir',[322,180],1]],
 };
 function stateIn(room){

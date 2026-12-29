@@ -5,7 +5,9 @@ export async function playYardRoute(ctx,route){
   const {page,state,point,touch,touchSession,act,mark,choose,saved,click,help,shot,until,original,tick}=ctx;
   const yard='back_yard',gate='nw_ranch',spare='spare_room',nw='nw_room',work='assembly_room';
   const entry='shallow_crater',south='south_of_tower',road='tower_south_highway',fork='tower_far_south_highway',shed='tower_roadside_shed';
-  const early=route==='--yard-shed',local=route==='--yard-return';
+  const returning=route==='--track-ground-return';
+  const early=route==='--yard-shed'||returning,local=route==='--yard-return';
+  const arrival=returning?await state():null;
   const pass=async(dir,xy,room)=>{
     const s=await state();
     assert.match(await page.locator('#hint').innerText(),/穿过门口/,JSON.stringify([s.room,s.lastCommand,s.player,s.nearby]));
@@ -78,6 +80,22 @@ export async function playYardRoute(ctx,route){
       assert.deepEqual((await saved()).itemLoc,original.itemLoc);
       return mark('home');
     }
+  }
+  if(returning){
+    const back=await state();
+    assert.equal(back.turns-arrival.turns,18);
+    assert.equal(back.score-arrival.score,4);
+    await mark('gate');
+    await sprint('nw',[42,47],entry);
+    await mark('crater-back');
+    await sprint('nw',[55,110],'base_of_tower');
+    await mark('returned');
+    const home=await state();
+    assert.equal(home.turns-arrival.turns,38);
+    assert.equal(home.score-arrival.score,4);
+    assert.ok(home.inventory.includes('bandage')&&home.inventory.includes('screwdriver'));
+    assert.ok(home.roadrunner.visible&&home.roadrunner.rubyOnBox);
+    return;
   }
   const departure=early?18915:19185;
   await clock(departure);await mark('gate');

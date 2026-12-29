@@ -5,7 +5,7 @@ import {join} from 'node:path';
 const yard='back_yard',west='nw_ranch',east='ne_ranch';
 const iron='back_yard_iron_gate_open';
 const landmarks={
-  [yard]:{path:[[177,185],[175,205]],gate:[[142,73],[90,31],[121,38]]},
+  [yard]:{path:[[84,88],[56,30]],gate:[[142,73],[90,31],[121,38]]},
   [west]:{road:[[81,72],[75,63]],gate:[[205,112],[229,122],[254,126]]},
   [east]:{road:[[101,89],[98,81]],wall:[[163,94],[157,121]],house:[[242,205],[95,187]],
     reservoir:[[271,182],[322,180]]},

@@ -1,3 +1,4 @@
+import {BACKYARD_TRACK} from './backyard-track-layout.js';
 import {completedOpenTurn} from './ranch-open-turn.js';
 import {roomWindows} from './ranch-windows.js';
 import {basinItemPlacements} from './ranch-basin-art.js';
@@ -105,8 +106,7 @@ const northeastYardViews={
 const openNortheastDoor={center:[100,134],regions:[[[98,130],[101,126],[101,141],[98,144]]]};
 const backyard=RANCH_HOUSE_ACCESS_LAYOUT.back_yard;
 const backyardViews={
-  path:{label:'小径',at:[177,185],center:[181,207],zoom:3.1,
-    regions:[[[162,194],[173,198],[187,208],[183,213],[169,203],[161,201]]]},
+  path:BACKYARD_TRACK,
   house:{label:'土坯屋墙',at:[367,108],center:[413,39],zoom:3.2,
     regions:[[[423,27],[479,27],[479,195],[426,194]]]},
   hallway:{label:'走廊入口',at:[287,211],center:[302,220],zoom:2.35,

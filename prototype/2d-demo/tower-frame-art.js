@@ -6,7 +6,7 @@ let frame;
 
 // Frame the real footprints, including anything the player left away
 // from the box. Keep the ground in the upper, unobstructed part of the view.
-export function towerGroundView(objects){
+export function towerGroundView(objects,windowY=null){
   const props=objects.filter(o=>o.kind==='companion_bird'||o.itemId);
   let left=166,right=205,top=154,bottom=172;
   for(const o of props){
@@ -15,9 +15,17 @@ export function towerGroundView(objects){
     left=Math.min(left,x-pad);right=Math.max(right,x+pad);
     top=Math.min(top,y-(bird?23:18));bottom=Math.max(bottom,y+3);
   }
-  const zoom=Math.max(1,Math.min(3.5,432/(right-left),148/(bottom-top)));
-  const offset=(extent,center,focus)=>Math.max(extent*(1-zoom),Math.min(0,center-focus*zoom));
-  return {props,zoom,x:offset(480,240,(left+right)/2),y:offset(288,116,(top+bottom)/2)};
+  const defaultZoom=Math.max(1,Math.min(3.5,432/(right-left),148/(bottom-top)));
+  const center=(extent,mid,focus,z)=>Math.max(extent*(1-z),Math.min(0,mid-focus*z));
+  const initialY=center(288,116,(top+bottom)/2,defaultZoom);
+  const [start,end]=windowY||[0,288];
+  if(initialY+top*defaultZoom>=start && initialY+bottom*defaultZoom<=end)
+    return {props,zoom:defaultZoom,x:center(480,240,(left+right)/2,defaultZoom),y:initialY};
+  // Fit the whole spread in the part of the scene not covered by text.
+  // At the extreme edges let the plate end behind the opaque dialogue.
+  const zoom=Math.min(defaultZoom,Math.max(1,end-start-8)/(bottom-top));
+  const y=Math.min(start,Math.max(end-288*zoom,(start+end-(top+bottom)*zoom)/2));
+  return {props,zoom,x:zoom<1?(480-(left+right)*zoom)/2:center(480,240,(left+right)/2,zoom),y};
 }
 function segment(c,x,y,u,v,width,color){
   c.strokeStyle=color;c.lineWidth=width;

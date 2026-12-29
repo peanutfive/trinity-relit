@@ -67,12 +67,17 @@ export function flatObstacle(room,exit){
 // On this shoulder the outward and return journeys have different costs.
 // Forecast only with a known return, even if other directions vary.
 const westShoulder=(room,exit)=>exit.target===western && ranchRoadTurns(room,western)===20;
+// A chapter boundary runs through this ordinary two-way trail.
+const ranchPass=(room,exit)=>!exit.possibleTargets?.length && (
+  room==='shallow_crater'&&exit.dir==='se'&&exit.target==='nw_ranch' ||
+  room==='nw_ranch'&&exit.dir==='nw'&&exit.target==='shallow_crater');
 const fromPavement=room=>room==='tower_nw_road' || room==='tower_outer_road';
 
 // The same sand track may be a short way back to the junction or a
 // seven-and-a-half-minute detour to the shed. Its current exit carries the cost.
 export function sandTrail(room,exit){
   if(!exit?.dir || exit.locked || exit.interactionOnly || room===exit.target)return false;
+  if(ranchPass(room,exit))return true;
   if(room===northRidge || room===flat || room===westFlat || room===junctionFlat || room===dawn || room===hills || towerTurn(room,exit) || room===western ||
     flats.has(room) || flatEntry(room,exit) || westShoulder(room,exit))return true;
   // At these forks the destination varies but the crossing is always 30 beats.
@@ -107,7 +112,7 @@ export function trailTime(s,exit,running){
 // A running leg saves ten turns. A return from the flats takes 30 on
 // foot, even after a 20-turn approach. Do not infer a return at a fork.
 function sandTrip(s,exit){
-  const ring=towerLeg(s.room,exit);
+  const ring=towerLeg(s.room,exit)||ranchPass(s.room,exit);
   const ridgeTrip=(s.room===eastern && exit.target===ridge) || (s.room===ridge && exit.target===eastern);
   if(exit.possibleTargets?.length || (!ring && !ridgeTrip && !flatEntry(s.room,exit) &&
     !(fromPavement(s.room) && westShoulder(s.room,exit))))return;
@@ -162,7 +167,7 @@ export function sandApproach(room,exit,player,point=player,shownDir){
   // A distant tap towards the tower is ambiguous. Stop short of the
   // vanishing point before spending five minutes on a single road leg.
   const ring=towerLeg(room,exit);
-  const skyline=ring || (room===wall && exit.walkTurns===20) || towerTurn(room,exit) || room===western || flatEntry(room,exit) || westShoulder(room,exit) || (exit.dir==='ne' && towerRoad.includes(room) && towerRoad.includes(exit.target)) ||
+  const skyline=ring || ranchPass(room,exit) || (room===wall && exit.walkTurns===20) || towerTurn(room,exit) || room===western || flatEntry(room,exit) || westShoulder(room,exit) || (exit.dir==='ne' && towerRoad.includes(room) && towerRoad.includes(exit.target)) ||
     (['nw','se'].includes(exit.dir) && lightsRoad.includes(room) && lightsRoad.includes(exit.target)) ||
     (room===flank && exit.dir==='n');
   if(exit.locked || (!skyline && (!sand.has(room) || exit.walkTurns!==30 ||
@@ -174,6 +179,7 @@ export function sandApproach(room,exit,player,point=player,shownDir){
   // Two openings can overlap the same preview radius. When another sign
   // is showing, switch to this one before spending a full crossing.
   if(distance<55 && (!shownDir || shownDir===exit.dir || distance<=exit.radius))return null;
+  if(ranchPass(room,exit))return room==='shallow_crater'?{x:388,y:252}:{x:50,y:50};
   if(ring){
     // Stay on the bends inside the fork, clear of the neighbouring sensor.
     if(room==='shallow_crater' && exit.dir==='nw')return {x:37,y:128};
