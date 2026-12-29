@@ -23,7 +23,11 @@ export async function playRanchTrail(ctx){
   }
   async function road(dir,to,cost,xy,run=false){
     const before=await state();
-    if(run && touch){
+    if(before.room==='shallow_crater'||before.room==='nw_ranch'&&run){
+      // Long roads now stop at the sign until the player confirms the cost.
+      const {journeyActions}=await import('./browser-tower-journey.mjs');
+      await journeyActions(ctx).label(dir,run?[426,88]:xy,run);
+    }else if(run && touch){
       await point(...xy);
       const {routeMarker:m}=await until(s=>s.routeMarker?.exit?.dir===dir&&!s.navigation.path.length,'走近 '+dir);
       assert.match(m.text,/长按赶路/);
@@ -33,15 +37,8 @@ export async function playRanchTrail(ctx){
       await page.waitForTimeout(590);
       await touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     }else{
-      if(run && dir==='e'){
-        await point(...xy);
-        await page.keyboard.down('Shift');
-        try{await until(s=>s.room!==before.room,'途中开始赶路');}
-        finally{await page.keyboard.up('Shift');}
-      }else{
-        if(run)await page.keyboard.down('Shift');
-        try{await point(...xy);}finally{if(run)await page.keyboard.up('Shift');}
-      }
+      if(run)await page.keyboard.down('Shift');
+      try{await point(...xy);}finally{if(run)await page.keyboard.up('Shift');}
     }
     const s=await until(v=>v.room!==before.room||v.turns>before.turns,'沿路走到 '+to);
     assert.equal(s.room,to);assert.equal(s.lastCommand,(run?'run ':'')+dir);

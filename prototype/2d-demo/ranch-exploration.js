@@ -217,6 +217,23 @@ export function exposedRoad(s,exit){
   return s.room==='tower_outer_road' && exit?.dir==='nw' && s.hasFlag('tower_outer_shelters_recognized');
 }
 
+// The receding tower makes this look like a single stretch of road.
+// Only compare against the watch after the player has actually found the key.
+function keyRoadClue(s,budget){
+  if(!['inventory','pocket'].includes(s.itemLoc.key_padlock))return '';
+  const legs=['base_of_tower','south_of_tower','tower_south_highway',fork,shed].indexOf(s.room);
+  if(legs<1)return '';
+  const path='沿公路往北，到塔底还要走'+['','一','两','三','四'][legs]+'段。';
+  if(budget===null)return path;
+  const reachable=Math.floor(budget/10);
+  if(!reachable)return path+'看一眼表，连赶过下一段公路的时间都不够了。';
+  if(reachable<legs){
+    const last=['塔底','塔南','塔南公路','南部公路岔口'][legs-reachable];
+    return path+'照表上的时间，一路跑也只能到'+last+'。';
+  }
+  return path+(budget<10*(legs+1)?'每段都得赶路。':'');
+}
+
 export function ranchClue(s){
   const room=s.room;
   const broken=s.hasFlag('binoculars_broken');
@@ -227,6 +244,10 @@ export function ranchClue(s){
     budget<20?'步行要五分钟。赶路只需两分半。':'走完一段公路要五分钟，赶路能省下一半。';
   if(room==='shallow_crater')return (s.counters?.crater_west_route===2?'西北能望见高塔。':'左边有岔口。贴着坑沿向西北去塔底，径直往西能到塔南。')+'北坡通往塔东，东南的路回牧场。南边和西南的干沟都通往荒地。'+time;
   if(room==='nw_ranch')return '东南的铁门通后院。西北的铺面公路通向浅坑，往东则沿墙走。'+time;
+  if(room==='south_of_tower'||room==='tower_south_highway'||room===fork){
+    const north=keyRoadClue(s,budget);
+    if(north)return north+(room===fork?'东南是土路，往南能回棚屋。':room==='tower_south_highway'?'朝左边公路尽头的塔光走是北。':'前方是塔光，东边能回到浅坑。');
+  }
   if(room==='south_of_tower')return '迎着北面的光束能回塔底，左上方是塔西。向南沿电线杆走，往东能回到浅坑，东南是荒地，西南也能离开公路走进沙地。往西穿过空地能抄近路到塔西南。'+time;
   const toTower=budget===null?'':budget<10?'已经赶不回塔底了。':budget<20?'回塔底只够赶路。':'走回塔底要五分钟，赶路只要两分半。';
   if(room==='west_of_tower')return '沿钢架右边的横路往东能回塔底。土路向北弯到塔西北，右下方的岔路通往塔南。'+toTower;
@@ -404,6 +425,8 @@ export function ranchClue(s){
     const {man,drivers}=shedView(s);
     const place=drivers?'车边':'掩体旁的壕沟里';
     const warning=s.hasFlag('shed_voice_heard')?'刚才一出声，他们就朝这边看了过来。':'';
+    const north=keyRoadClue(s,budget);
+    if(north)return north+place+'有士兵。'+(man?'掩体入口还站着一个人。':'')+warning+'往东能悄悄绕到土路。'+(noTimeBack(budget)?'回程要绕远，已经来不及折返了。':'');
     return '从隐蔽处望去，'+place+'有士兵。'+(man?'掩体入口还站着一个人。':'')+warning+
       '沿空地往正东走，可以悄悄绕到土路。'+
       (noTimeBack(budget)?'回程要绕远，已经来不及折返了。':'')+

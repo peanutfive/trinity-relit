@@ -47,6 +47,8 @@ await mkdir(output,{recursive:true});
 
 const tracks={
   '--track-glass-slope':['t523/r5/final-glass','back-w','base_of_tower'],
+  '--track-shore-key':['t587/r3/final-mill','ashore','south_reservoir'],
+  '--track-shore-inspect':['t587/r3/final-mill','ashore','south_reservoir'],
   '--track-saved-light':['t581/r3/final-tower','tower-foot','base_of_tower'],
   '--track-glass-w':['t523/r5/final-glass','back-w','base_of_tower'],
   '--track-glass-s':['t523/r5/final-glass','back-s','base_of_tower'],

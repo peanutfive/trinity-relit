@@ -46,6 +46,10 @@ export async function playTrack(ctx,route){
     await shot('track');
   };
   const crossing='tower_desert_crossroads',south='tower_southern_desert',wall='desert_blockhouse';
+  if(route.startsWith('--track-shore-')){
+    const {playShoreKey}=await import('./browser-shore-key.mjs');
+    return playShoreKey(ctx,route);
+  }
   if(route==='--track-saved-light'){
     const {playSavedLight}=await import('./browser-saved-light.mjs');
     return playSavedLight(ctx);

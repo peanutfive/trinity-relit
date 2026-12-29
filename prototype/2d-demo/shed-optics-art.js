@@ -6,31 +6,63 @@ export function lensPage(text=''){
   if(/inside of the shelter|technician|microphone|tension in his grasp|every face|技术员|麦克风/.test(text))return 'room';
   return null;
 }
+// Keep the object and the companion together when only routine messages
+// follow. An arrival, a flare or an unfamiliar cue retains its own page.
+export function shelterChoicePages(lines){
+  const start=lines.findIndex(line=>line.includes('钢钥匙'));
+  if(start<0)return lines;
+  const first=start===1&&lines[0]==='[透过双筒望远镜看去]'?0:start;
+  const tail=lines.slice(start+1);
+  if(tail.some(line=>!/^(\[你得了|走鹃伸长脖子|石龙子在你的口袋里|口袋里的石龙子|你感觉到石龙子在口袋里)/.test(line)))return lines;
+  const close=lines.slice(first).join('　');
+  return close.length<=105?[...lines.slice(0,first),close]:lines;
+}
 export function shelterBirdPose(age){
   const lift=smooth(age/.42)*(1-.35*smooth((age-1.1)/.42));
   return {pose:'gesture',facing:'right',headTilt:-.37*lift,lean:lift};
 }
 // Measured on the original 1280×768 plate. The small bow and shaft sit
 // on the open padlock, not on the traveller's own chest at the tower.
+const keyPose={x:820,y:413,angle:.48,shaft:17,ringY:24,rx:6,ry:7};
 function key(c){
-  c.save();c.translate(820,413);c.rotate(.48);
+  c.save();c.translate(keyPose.x,keyPose.y);c.rotate(keyPose.angle);
   c.lineCap='round';
   for(const [width,color] of [[6,'#351e13'],[3.4,'#a5afb0'],[1,'#fff1ce']]){
     c.strokeStyle=color;c.lineWidth=width;
-    c.beginPath();c.moveTo(0,0);c.lineTo(0,17);c.stroke();
-    c.beginPath();c.ellipse(0,24,6,7,0,0,Math.PI*2);c.stroke();
+    c.beginPath();c.moveTo(0,0);c.lineTo(0,keyPose.shaft);c.stroke();
+    c.beginPath();c.ellipse(0,keyPose.ringY,keyPose.rx,keyPose.ry,0,0,Math.PI*2);c.stroke();
     c.translate(-.55,0);
   }
   c.restore();
 }
+const lensX=178,lensY=69;
+function shelterCamera(close,age){
+  const zoom=close?smooth(age/.52):0;
+  const scale=(.61+.64*zoom)*480/1280;
+  const focusX=(226+89*zoom)*1280/480;
+  const focusY=(112+33*zoom)*768/288;
+  return {scale,x:lensX-focusX*scale,y:lensY-focusY*scale};
+}
+
+export function shelterKeyHit(point,age){
+  const camera=shelterCamera(true,age),s=camera.scale;
+  const dx=point.x-(camera.x+keyPose.x*s),dy=point.y-(camera.y+keyPose.y*s);
+  const cos=Math.cos(keyPose.angle),sin=Math.sin(keyPose.angle);
+  const x=dx*cos+dy*sin,y=dy*cos-dx*sin;
+  // The dark outline has a radius of three plate pixels. Allow three more
+  // logical screen pixels for a finger, including the hole inside the bow.
+  const margin=3*s+3;
+  const shaftY=Math.max(0,Math.min(y,keyPose.shaft*s));
+  if(Math.hypot(x,y-shaftY)<=margin)return true;
+  return (x/(keyPose.rx*s+margin))**2+
+    ((y-keyPose.ringY*s)/(keyPose.ry*s+margin))**2<=1;
+}
 export function drawShelterGlass(c,plate,page,age,refocus,showKey,inside){
   if(!plate?.naturalWidth||!['room','case'].includes(page))return;
   const close=page==='case';
-  const zoom=close?smooth(age/.52):0;
-  const scale=(.61+.64*zoom)*480/1280;
-  const x=226+(315-226)*zoom,y=112+(145-112)*zoom;
+  const camera=shelterCamera(close,age);
   // Leave the gap between lenses over the companion on the shed corner.
-  const cx=178,cy=69,r=63,spread=48;
+  const cx=lensX,cy=lensY,r=63,spread=48;
   c.save();
   c.fillStyle='rgba(15,15,19,.62)';c.fillRect(0,0,480,288);
   // Trace the outside arcs only. A complete ring around either lens
@@ -42,7 +74,7 @@ export function drawShelterGlass(c,plate,page,age,refocus,showKey,inside){
   c.strokeStyle='#161718';c.lineWidth=9;c.stroke();
   c.strokeStyle='#c3a067';c.lineWidth=1.7;c.stroke();c.clip();
   c.save();
-  c.translate(cx,cy);c.scale(scale,scale);c.translate(-x*1280/480,-y*768/288);
+  c.translate(camera.x,camera.y);c.scale(camera.scale,camera.scale);
   c.drawImage(plate,0,0,1280,768);
   if(showKey)key(c);
   if(inside)inside(c);

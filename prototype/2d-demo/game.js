@@ -203,7 +203,7 @@ import {shedDisplayTurn,passingShedTurn} from './shed-clock.js';
 import {shelterView} from './shed-optics.js';
 import {placeShedKey} from './shed-key-motion.js';
 import {steelKey,onKeyRoute} from './shed-key.js';
-import {drawShelterGlass,drawKeyContact,lensPage,shelterBirdPose,shelterPlate} from './shed-optics-art.js';
+import {drawShelterGlass,drawKeyContact,lensPage,shelterChoicePages,shelterKeyHit,shelterBirdPose,shelterPlate} from './shed-optics-art.js';
 import {drawBlockhouse,drawBlockhouseInspection,perchedPose,crossingBeam,drawCrossingBeam,wallGlimpse,drawWallGlimpse} from './blockhouse-art.js';
 import {BLOCKHOUSE} from './blockhouse-story.js';
 import { drawScene, drawActor, drawOcclusion, artStatus, ensureSceneArt, requestedSceneArt, currentPlate, propImage } from './art.js';
@@ -546,7 +546,7 @@ function hasLocalWatchControls(state) {
 // Render can run between HUD updates. It must not put a location label
 // back over the corner of a paper, an inspection or a lens close-up.
 function hideLocation(lensOpen){
-  return atGardenThreshold() || lensOpen || inspectingWorkbench() || viewingCaseLens() || (pages.length>0 &&
+  return atGardenThreshold() || lensOpen || Boolean(shelterFocus()) || inspectingWorkbench() || viewingCaseLens() || (pages.length>0 &&
     (Boolean(desertFlare||headlights)||(engine.state.room==='base_of_tower'&&!inventoryOpen&&
       (lastCommand==='look down'||lastCommand==='examine box'||lockDetail(lastCommand)||
         (lastCommand==='examine ruby'&&roadrunnerView(engine.state).rubyOnBox)))||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
@@ -683,6 +683,8 @@ function show(text, actions = [],inspection=null) {
     pages=housePages(pages,engine.state,preferences.video.effects,lastCommand);
     pages=encounterPages(pages,engine.state,preferences.video.effects);
   }
+  if(language==='cn'&&engine.state.room===ROADSIDE_SHED&&actions.some(a=>a.id==='shed-key-ask'))
+    pages=shelterChoicePages(pages);
   // A pocket rustle can otherwise separate the close-up from its action.
   const cliffAction=engine.state.room==='cliff_edge' &&
     ['take lemmings','take lemming','put lemming in cage','close cage'].includes(lastCommand);
@@ -2860,9 +2862,17 @@ function render() {
     drawMillFoot(ctx,propImage(currentPlate(scenes[renderRoom].background,renderState).image),lastCommand,renderObjects,player,$('.stage').classList.contains('watching-companion'));
   if(renderRoom===ROADSIDE_SHED&&pages.length&&!inventoryOpen&&!crossing&&!ending.open&&!desertFlare){
     if(lastCommand===shelterView||lastCommand==='examine steel key'&&!renderState.hasFlag('shelter_key_delivered')){
-      drawShelterGlass(ctx,propImage(shelterPlate),lensPage(pages[pageIndex]),
-        preferences.video.effects?clock-shedLookStart:Infinity,dialogSource.includes('You focus the binoculars'),
+      const focus=shelterFocus();
+      const age=shelterFocusAge();
+      drawShelterGlass(ctx,propImage(shelterPlate),focus,age,dialogSource.includes('You focus the binoculars'),
         !renderState.hasFlag('shelter_key_delivered')&&!renderState.itemAt('key_padlock'));
+      // Keep the companion in the light just below the lenses while it
+      // watches the lock. The same feet and silhouette handle the tap.
+      const bird=focus==='case'&&$('#shed-key-ask')&&renderObjects.find(o=>o.kind==='companion_bird');
+      if(bird){
+        const [x,y]=bird.drawAt;
+        drawRoadrunner(ctx,{x,y,...bird.visualOptions,...shelterBirdPose(age)},clock,!preferences.video.effects,propImage);
+      }
     }else drawShedDetail(ctx,renderState,propImage(scenes[renderRoom].background.image),lastCommand,preferences.video.effects?clock:0,$('.stage').classList.contains('watching-companion'),shedTurn,alertAge);
   }
   if(!crossing && !inventoryOpen && pages.length && !ending.open && pageIndex===0 &&
@@ -3032,6 +3042,24 @@ function pointedTowerGround(point){
   const visible=targets.filter(o=>props.includes(o)||o.kind==='tower_case'||o.kind==='ruby_box_lid');
   return pointerTarget(visible,world,{padding:Math.min(5,6/zoom)});
 }
+// The last page can be a score or a pocket rustle. Keep the lock in
+// focus while choosing an action, but never during a flare or delivery.
+function shelterFocus(){
+  if(engine.state.room!==ROADSIDE_SHED||!pages.length||inventoryOpen||desertFlare||
+    (lastCommand!==shelterView&&lastCommand!=='examine steel key')||
+    (lastCommand==='examine steel key'&&engine.state.hasFlag('shelter_key_delivered')))return null;
+  return pageIndex===pages.length-1&&$('#shed-key-ask')?'case':lensPage(pages[pageIndex]);
+}
+function shelterFocusAge(){
+  return preferences.video.effects?clock-shedLookStart:Infinity;
+}
+function pointedShelter(point){
+  if(pageIndex!==pages.length-1||shelterFocus()!=='case'||!$('#shed-key-ask')||
+    ending.active||!propImage(shelterPlate)?.naturalWidth)return;
+  if(shelterKeyHit(point,shelterFocusAge()))return $('#shed-key-look');
+  const bird=objects().filter(o=>o.kind==='companion_bird');
+  if(pointerTarget(bird,point,{padding:4}))return $('#shed-key-ask');
+}
 function pointedCase(point){
   if(engine.state.room!=='base_of_tower'||inventoryOpen||desertFlare||ending.active||
     pageIndex!==pages.length-1)return;
@@ -3068,7 +3096,7 @@ canvas.addEventListener('pointermove',event=>{
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&(viewingCaseLens()||!director.getState().busy);
   const detail=examiningMechanism();
   const grip=detail==='key'?pointedKeyBow(engine.state,p):detail==='cage'&&cageDetailLatch(engine.state,p);
-  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedBench(p)||pointedCase(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
+  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedBench(p)||pointedCase(p)||pointedShelter(p)||pointedTowerGround(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
 function walkToRoad(exit,point,running=false){
   const landing=nearestExitPoint(exit,point);
@@ -3101,7 +3129,7 @@ function activateCanvasPoint(event,heldLabel=null){
       else approachPoint(ground,ground);
       return;
     }
-    const detailButton=pointedBench(point)||pointedCase(point)||pointedDriver(point)||pointedWallet(point);
+    const detailButton=pointedBench(point)||pointedCase(point)||pointedShelter(point)||pointedDriver(point)||pointedWallet(point);
     if(detailButton){detailButton.click();return;}
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
     if(pointedPaperDetail(point)){
