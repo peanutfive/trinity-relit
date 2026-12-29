@@ -111,7 +111,7 @@ import {ferryView} from './ferry-state.js';
 import {isletDoorView,vertexShadowView} from './islet-shadow.js';
 import {shackDoorOpen} from './shack-story.js';
 import {stepShoreRunner} from './shore-runner.js';
-import { roadrunnerView,wallBirdArea } from './roadrunner-story.js';
+import { keyRoad,roadrunnerView,wallBirdArea } from './roadrunner-story.js';
 import { clearBirdSightline, recordCompanionArrival, rememberCompanionDrops, settleAfterExchange, TOWER_BOX } from './roadrunner-layout.js';
 import { drawExchangeItem, drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox, drawCaseDetail } from './roadrunner-art.js';
 import {riverEndingResult,riverEndingLead} from './river-ending-story.js';
@@ -1250,7 +1250,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(bogMotion)flytrapMoment={kind:bogMotion,time:clock,from:beePoint(player,clock)};
     let companion=null;
     if(['desert','ranch','islet'].includes(destination.chapter)){
-      if(!moved&&(destination.chapter==='ranch'||destination.room==='base_of_tower'||wallBirdArea(destination)))
+      if(!moved&&(destination.chapter==='ranch'||destination.room==='base_of_tower'||wallBirdArea(destination)||keyRoad(before)))
         settleAfterExchange(before,destination,navigationScene(),player,objects(),
           destination.turns>before.turns&&(input==='show bandage to roadrunner'||
             destination.room==='base_of_tower'&&input==='show ruby to roadrunner'||
@@ -2374,17 +2374,18 @@ function visibleRouteMarker() {
       }
     }
   }
-  if(engine.state.room==='base_of_tower'){
-    obstacles.push({left:36,right:159,top:0,bottom:144});
-    for(const o of objects()){
-      if(!o.itemId||!engine.state.inRoom(o.itemId))continue;
-      const [x,y]=o.drawAt??[o.x,o.y];
-      obstacles.push({left:x-12,right:x+12,top:y-17,bottom:y+6});
-    }
-  }
+  if(engine.state.room==='base_of_tower')obstacles.push({left:36,right:159,top:0,bottom:144});
   if(engine.state.chapter==='desert'||engine.state.chapter==='ranch'){
-    const bird=objects().find(o=>o.kind==='companion_bird');
-    if(bird)obstacles.push({left:bird.x-15,right:bird.x+15,top:bird.y-20,bottom:bird.y+4});
+    // A two-line travel sign can otherwise turn a tap on a freshly
+    // delivered object into a trip. Reserve the finger margin too.
+    for(const o of objects()){
+      if(o.kind==='companion_bird'){
+        obstacles.push({left:o.x-19,right:o.x+19,top:o.y-24,bottom:o.y+8});
+      }else if(o.itemId&&engine.state.inRoom(o.itemId)){
+        const [x,y]=o.drawAt??[o.x,o.y];
+        obstacles.push({left:x-18,right:x+18,top:y-21,bottom:y+12});
+      }
+    }
   }
   if(engine.state.chapter==='ranch')obstacles.push(...houseMarkerObstacles(engine.state.room,objects()));
   // Tapping a route label commits a trip. Keep the skyline and wheel tracks available for
@@ -3286,7 +3287,7 @@ function touchRunTarget(point){
 function holdTarget(event){
   const point=pointerPoint(event);
   const room=engine.state.room;
-  if(room==='base_of_tower'||room==='underwater'||room===ROADSIDE_SHED||(wallTargets[room]&&!pointedExitLabel(point))){
+  if(room==='base_of_tower'||room==='underwater'||room===ROADSIDE_SHED||keyRoad(engine.state)||(wallTargets[room]&&!pointedExitLabel(point))){
     const gesture=pointedObject(point,Math.min(10,12*480/canvas.clientWidth))?.alternate;
     if(gesture)return gesture.id;
   }

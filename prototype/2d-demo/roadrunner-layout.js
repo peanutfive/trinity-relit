@@ -1,6 +1,6 @@
 import {fromTowerLid} from './bathroom-objects.js';
 import {toolOnLid} from './tower-lid.js';
-import { birdGifts,carriedByRoadrunner,roadrunnerView,towerGift,wallBirdArea } from './roadrunner-story.js';
+import { keyRoad,birdGifts,carriedByRoadrunner,roadrunnerView,towerGift,wallBirdArea } from './roadrunner-story.js';
 import {shoreRunner} from './shore-runner.js';
 import {nearbyDrop} from './ranch-floor-items.js';
 import { rememberPossessionDrop,positionPossessionDrop } from './loose-items.js';
@@ -36,6 +36,12 @@ function rememberedFeet(state,layout){
 // alternate intention shares the bird's approach and has no sprite.
 function towerGesture(state,heldItem,bird){
   const id=heldItem||bird.visualOptions.beakItem;
+  if(!heldItem&&!state.dead&&keyRoad(state)&&(id==='key_padlock'||!id&&state.inRoom('key_padlock'))){
+    const label=id?'让它放下钢钥匙':'让它叼来钢钥匙';
+    return {id:id?'key:release':'key:fetch',kind:'tower_bird_gesture',x:bird.x,y:bird.y,radius:bird.radius,
+      label,physicalHint:label,focusPoint:[bird.x,bird.y-21],
+      actions:[{label,command:id?'ask roadrunner for key':'roadrunner, take key'}]};
+  }
   if(!id&&!state.dead&&state.room==='base_of_tower'&&roadrunnerView(state).rubyOnBox){
     const label='叫它去叼红宝石';
     return {id:'fetch:lid',kind:'tower_bird_gesture',x:bird.x,y:bird.y,radius:bird.radius,
@@ -158,7 +164,7 @@ function fetched(before,state){
 // F can be pressed on the exact footprint of the bird. After the exchange,
 // leave enough space to distinguish it from the traveller and the gifts.
 export function settleAfterExchange(before,state,scene,player,objects,showing=false){
-  if(before.room!==state.room||(state.chapter!=='ranch'&&state.room!=='base_of_tower'&&!wallBirdArea(state)))return;
+  if(before.room!==state.room||(state.chapter!=='ranch'&&state.room!=='base_of_tower'&&!wallBirdArea(state)&&!keyRoad(before)))return;
   if(!showing&&carriedByRoadrunner(before)===carriedByRoadrunner(state)&&!fetched(before,state))return;
   const bird=objects.find(o=>o.id===birdId);
   if(!bird)return;
@@ -254,7 +260,7 @@ function deliveryPoint(player,scene,occupied,bird){
 export function rememberCompanionDrops(before,state,scene){
   if(state.room==='underwater')return;
   const requested=fetched(before,state),prior=carriedByRoadrunner(before);
-  if(requested||(prior&&state.inRoom(prior)&&(state.chapter==='ranch'||state.room==='base_of_tower'||wallBirdArea(state)))){
+  if(requested||(prior&&state.inRoom(prior)&&(state.chapter==='ranch'||state.room==='base_of_tower'||wallBirdArea(state)||keyRoad(before)))){
     // Re-fetching an object changes its position even though its room ID
     // stays the same. Reserve both footprints in this single command.
     const {player,hotspots}=before.visual;
@@ -264,8 +270,12 @@ export function rememberCompanionDrops(before,state,scene){
     for(const id of [requested,prior]){
       if(!id||!state.inRoom(id))continue;
       const point=deliveryPoint(player,scene,occupied,bird);
-      state.setCnt(id+'_floor_x_'+state.room,Math.round(point.x));
-      state.setCnt(id+'_floor_y_'+state.room,Math.round(point.y));
+      const key=id==='key_padlock'?'steel_key':id+'_floor';
+      const old='ranch_floor_'+state.room+'_'+id;
+      for(const axis of ['x','y']){
+        state.setCnt(key+'_'+axis+'_'+state.room,Math.round(point[axis]));
+        if(keyRoad(state)&&state.cnt(old+'_'+axis))state.setCnt(old+'_'+axis,Math.round(point[axis]));
+      }
       occupied.push(point);
       // The old cargo is released before the bird picks up the new one.
       // Keep the original pickup spot clear as well as its final position.

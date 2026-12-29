@@ -12,7 +12,7 @@ const smooth=t=>{const x=clamp(t);return x*x*(3-2*x);};
 const mix=(a,b,t)=>a+(b-a)*t;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
-const itemNames={ruby:'ruby',gem:'ruby','红宝石':'ruby',bandage:'bandage','绷带':'bandage','布条':'bandage',
+const itemNames={'steel key':'key_padlock',key:'key_padlock','钥匙':'key_padlock','钢钥匙':'key_padlock',ruby:'ruby',gem:'ruby','红宝石':'ruby',bandage:'bandage','绷带':'bandage','布条':'bandage',
   'credit card':'credit_card','信用卡':'credit_card'};
 const orders=[
   ['order',/^(?:(?:(?:roadrunner|bird), *|tell (?:the )?roadrunner to )(?:take|get) (?:the )?|走鹃[，,] *(?:拿|叼取))(.+)$/],
@@ -20,6 +20,7 @@ const orders=[
   ['give',/^(?:把|将)?(.+?)(?:给|递给|喂给)走鹃$/],
   ['take',/^(?:take|get) (?:the )?(.+?)(?: from (?:the )?(?:roadrunner|bird))?$/],
   ['take',/^(?:从走鹃(?:嘴里|喙中))?(?:拿回|取回|拿起|拿)(.+)$/],
+  ['ask',/^(?:(?:roadrunner|bird), *drop (?:the )?|走鹃[，,] *放下)(.+)$/],
   ['ask',/^ask (?:the )?(?:roadrunner|bird) for (?:the )?(.+)$/],
   ['ask',/^向走鹃(?:索要|要回|索回)(.+)$/],
 ];
@@ -194,7 +195,8 @@ export function rubyExchange(before,after,command){
     return greeting(before,after,'point-lid',subject);
   if(action==='point'&&subject==='bandage'&&before.room==='bathroom'&&before.itemLoc?.bandage==='ranch_basin')
     return greeting(before,after,'point-basin',subject);
-  const order=exchangeOrder(command)??(action==='point'||action==='order'?{verb:action,id:subject}:null);
+  const keyPoint=/^(?:point (?:at|to) (?:the )?(?:steel )?key|指向(?:钢)?钥匙)$/.test(command);
+  const order=keyPoint?{verb:'point',id:'key_padlock'}:exchangeOrder(command)??(action==='point'||action==='order'?{verb:action,id:subject}:null);
   if(!order)return null;
   const {id,verb}=order,old=before.itemLoc?.[id],next=after.itemLoc?.[id];
   let mode;
@@ -251,7 +253,7 @@ function setCargo(bird,id){
 }
 function released(stand,ground,facing,t,id){
   const f=clamp(t/.34),side=facing==='left'?-1:1;
-  return {itemId:id,x:mix(stand.x+side*9,ground.x,f),y:mix(stand.y-12.5,ground.y,f*f),
+  return {itemId:id,...(id==='key_padlock'?{fall:f}:{}),x:mix(stand.x+side*9,ground.x,f),y:mix(stand.y-12.5,ground.y,f*f),
     groundY:ground.y,depthY:Math.max(stand.y,ground.y)+.2};
 }
 function exchangeFrame(m,bird,props,hiddenItems,hero,done){
@@ -372,7 +374,7 @@ function sampleTransfer(m,elapsed){
     const reach=smooth((t-m.arrive)/.25)*(1-smooth((dt-.16)/.33));
     hero={face:m.heroFace,action:'pickup',actionProgress:.5*reach};
     if(((give&&beforeContact)||(!give&&!beforeContact))&&reach>.26)
-      props.push({itemId:m.id,...m.hand,depthY:m.hand.y+3.5});
+      props.push({itemId:m.id,...m.hand,...(m.id==='key_padlock'?{inBill:true}:{}),depthY:m.hand.y+3.5});
   }
   if(!drop&&!done&&(m.offsetX||m.offsetY)){
     const adjust=smooth((t-m.ready)/Math.min(.23,m.arrive-m.ready+.15))*(1-smooth((t-m.leave)/Math.min(.23,m.duration-m.leave)));

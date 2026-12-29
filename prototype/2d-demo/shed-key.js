@@ -1,4 +1,4 @@
-import {roadrunnerView,carriedByRoadrunner} from './roadrunner-story.js';
+import {keyRoad,roadrunnerView,carriedByRoadrunner} from './roadrunner-story.js';
 import {pickupTooHeavy} from './item-mass.js';
 import {sawCase,shelterView} from './shed-optics.js';
 
@@ -35,10 +35,34 @@ export function keyChoices(s,input){
   if(input===shelterView)choices.unshift({id:'shed-key-look',label:'细看钥匙',command:'examine steel key'});
   return choices;
 }
+// After the one-time trip to the shelter the same key is an ordinary
+// possession. All further hand-offs use the companion's existing rules.
+function localKeyAction(s,key){
+  const noun=steelKey,carried=carriedByRoadrunner(s)===noun;
+  if(!keyRoad(s)||(!carried&&!s.inRoom(noun)&&!s.has(noun)))return null;
+  if(['take all','get all','全部拿起','拿全部'].includes(key)){
+    if(s.inRoom(noun)&&s.roomItems().length===1)return {type:'simple',verb:'shed_key',noun,action:'single'};
+    if(carried&&!s.roomItems().length)return {type:'simple',verb:'shed_key',noun,action:'empty'};
+  }
+  if(carried&&/^(?:(?:roadrunner|bird), *drop key|走鹃[，,] *放下钥匙)$/.test(key))
+    return {type:'simple',verb:'ranch_request',noun,action:'ask'};
+  if(/^(?:(?:give|offer) key to (?:roadrunner|bird)|(?:把)?钥匙(?:递给|给)走鹃)$/.test(key))
+    return {type:'compound',verb:'ranch_offer',noun,noun2:'roadrunner'};
+  if(carried&&/^(?:(?:take|get) key(?: from (?:roadrunner|bird))?|(?:从走鹃(?:喙中|嘴里))?(?:取回|拿回|拿起|拿)钥匙)$/.test(key))
+    return {type:'simple',verb:'ranch_reclaim',noun,explicit:true};
+  const order=/^(?:(?:roadrunner|bird), *(?:take|get) key|走鹃[，,] *(?:拿|叼取)钥匙)$/.test(key);
+  if(order||/^(?:ask (?:roadrunner|bird) for key|向走鹃(?:要|索要|索回|要回)钥匙)$/.test(key))
+    return {type:'simple',verb:'ranch_request',noun,action:order?'order':'ask'};
+  if(['point at key','point to key','指向钥匙'].includes(key))
+    return {type:'simple',verb:'ranch_gesture',noun,action:'point'};
+  return null;
+}
 export function parseShedKey(s,text){
   if(!onKeyRoute(s))return null;
-  if(s.room!==shed&&!s.has(steelKey)&&!s.inRoom(steelKey))return null;
+  if(s.room!==shed&&!s.has(steelKey)&&!s.inRoom(steelKey)&&carriedByRoadrunner(s)!==steelKey)return null;
   const key=text.replace(/\b(?:the|your) /g,'').replace(/\bsteel key\b/,'key').replace('钢钥匙','钥匙');
+  const local=localKeyAction(s,key);
+  if(local)return local;
   if(s.room===shed){
     if(['take all','get all','全部拿起','拿全部'].includes(key)&&shedPair(s))
       return {type:'simple',verb:'shed_key',action:'pair',noun:steelKey};
@@ -111,7 +135,9 @@ function pickUp(s,e,id,together=false){
 
 export function handleShedKey(s,e,cmd){
   if(cmd.verb!=='shed_key')return false;
-  if(cmd.action==='parcel'){
+  if(cmd.action==='empty')e.print(bil('[To what are you referring?]','[你指的是什么？]'));
+  else if(cmd.action==='single')pickUp(s,e,steelKey,true);
+  else if(cmd.action==='parcel'){
     if(shedParcel(s,cmd.noun))pickUp(s,e,cmd.noun);
   }else if(cmd.action==='pair'){
     const item=shedPair(s);
@@ -136,7 +162,7 @@ export function handleShedKey(s,e,cmd){
     s.drop(steelKey);
     const line=s.room===shed?'You put down the steel key.':s.room==='tower_far_south_highway'?'You drop the steel key.':'Dropped.';
     e.print(bil(line,'你放下了钢钥匙。'));
-  }else if(cmd.action==='inspect'&&(s.has(steelKey)||s.inRoom(steelKey)))e.print(steelDescription);
+  }else if(cmd.action==='inspect'&&(s.has(steelKey)||s.inRoom(steelKey)||carriedByRoadrunner(s)===steelKey))e.print(steelDescription);
   else e.print(close);
   return true;
 }

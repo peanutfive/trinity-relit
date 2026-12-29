@@ -10,6 +10,7 @@ import { positionCompanionDrop } from './roadrunner-layout.js';
 import {usesTrailGround} from './mountain-optics.js';
 import {indoorFloorPoint} from './ranch-floor-items.js';
 import {positionIceItem} from './icicle-layout.js';
+import {roadGift} from './roadrunner-story.js';
 import {positionDroppedSkeletonKey} from './ossuary-key-layout.js';
 import {cageDoorControl,placeCageHotspots} from './cottage-cage-layout.js';
 import {cageView} from './cottage-cage.js';
@@ -69,14 +70,20 @@ export function getHotspots(state,options={}) {
       visualOptions:{...o.visualOptions,drawAt:p},
       pointerShape:{kind:'ellipse',x:p.x,y:p.y-(wood?7:4),rx:wood?11:8,ry:wood?8:6,priority:4}});
   }
+  for(const spot of placed){
+    if(!roadGift(state,spot.itemId)||!state.inRoom(spot.itemId))continue;
+    spot.radius=22;
+    spot.physicalHint='拾起'+spot.label;
+    spot.focusPoint=[spot.x,spot.y-11];
+  }
   if(state.room==='tower_roadside_shed'){
     const pair=shedPair(state);
     for(const spot of placed){
       if(spot.itemId!==steelKey&&!shedParcel(state,spot.itemId))continue;
       spot.physicalHint='拾起'+spot.label;
       spot.focusPoint=[spot.x,spot.y-11];
-      spot.radius=18;
       if(!pair)continue;
+      spot.radius=18;
       const label='一起拾起';
       spot.alternate={id:'pair:'+spot.id,kind:'ridge_ground',label,physicalHint:label,
         x:spot.x,y:spot.y,radius:spot.radius,focusPoint:[spot.x,spot.y-10],baked:true,

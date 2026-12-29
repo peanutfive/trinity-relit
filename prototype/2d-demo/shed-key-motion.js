@@ -8,7 +8,7 @@ const ease=t=>t*t*(3-2*t);
 const easeIn=(t,a,b)=>ease(clamp((t-a)/(b-a)));
 
 export function placeShedKey(before,s,scene){
-  if(s.room!==shed||!s.inRoom(steelKey)||before.itemLoc[steelKey]===shed)return;
+  if(s.room!==shed||!s.inRoom(steelKey)||[shed,'roadrunner_beak'].includes(before.itemLoc[steelKey]))return;
   const {player,hotspots}=before.visual;
   // Keep both the key and the resting bird on the near shoulder, out of
   // the traveller's silhouette, with distinct targets for the next F.

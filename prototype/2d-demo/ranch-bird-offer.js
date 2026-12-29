@@ -1,7 +1,7 @@
 import {bandageDescription} from './reservoir-salvage.js';
 import {fromTowerLid,surfaceFloor} from './bathroom-objects.js';
 import {pickupTooHeavy} from './item-mass.js';
-import {awardTowerRuby,TOWER_RUBY_BOX,birdGifts,carriedByRoadrunner as cargo,roadrunnerView,towerGift,wallBirdArea,wallGift} from './roadrunner-story.js';
+import {roadGift,awardTowerRuby,TOWER_RUBY_BOX,birdGifts,carriedByRoadrunner as cargo,roadrunnerView,towerGift,wallBirdArea,wallGift} from './roadrunner-story.js';
 import {deadLemmingItem} from './ranch-carry-story.js';
 import {closetView} from './ranch-closet-story.js';
 import {towerHandoffReply} from './tower-bird-wait.js';
@@ -9,6 +9,7 @@ import {towerHandoffReply} from './tower-bird-wait.js';
 const bil=(en,cn)=>en+'\n\n'+cn;
 const body='dead_lemming',beak='roadrunner_beak';
 const names={
+  key_padlock:['steel key','钢钥匙'],
   dead_lemming:['dead lemming','溺死的旅鼠'],
   ruby:['ruby','红宝石'],
   credit_card:['credit card','信用卡'],
@@ -225,7 +226,7 @@ export function parseRanchBirdOffer(s,raw){
     }
     if(noun!==body&&noun2!=='roadrunner')return null;
     const byDog=s.room==='desert_blockhouse'&&['ruby','bandage'].includes(noun);
-    if(noun!==body&&s.chapter!=='ranch'&&!towerGift(s,noun)&&!wallGift(s,noun)&&!byDog&&!(cargo(s)===body&&['ruby','credit_card'].includes(noun)))return null;
+    if(noun!==body&&s.chapter!=='ranch'&&!towerGift(s,noun)&&!wallGift(s,noun)&&!roadGift(s,noun)&&!byDog&&!(cargo(s)===body&&['ruby','credit_card'].includes(noun)))return null;
     if(noun2==='snake'&&!['assembly_room','front_deck'].includes(s.room))return null;
     return {type:'compound',verb:'ranch_offer',noun,noun2};
   }
@@ -243,7 +244,7 @@ export function parseRanchBirdOffer(s,raw){
     ||t.match(/^(?:从走鹃(?:喙中|嘴里))?(?:拿回|取回|拿起|拿)(溺死的旅鼠|死旅鼠|旅鼠|红宝石|信用卡|绷带|布条)$/);
   if(take&&itemNames[take[1]]==='bandage'&&fromTowerLid(s,'bandage')&&!t.includes(' from ')&&!t.startsWith('从走鹃'))
     return {type:'simple',verb:'ranch_pickup_gift',noun:'bandage'};
-  if(take&&(s.chapter==='ranch'||wallGift(s,itemNames[take[1]]))&&follower(s)&&!t.includes(' from ')&&!t.startsWith('从走鹃')){
+  if(take&&(s.chapter==='ranch'||roadGift(s,itemNames[take[1]])||wallGift(s,itemNames[take[1]]))&&follower(s)&&!t.includes(' from ')&&!t.startsWith('从走鹃')){
     const id=itemNames[take[1]];
     if(s.room==='kitchen'&&id==='bandage'&&s.inRoom(id))return {type:'simple',verb:'take',noun:id};
     if(['bandage','credit_card'].includes(id)&&s.inRoom(id))

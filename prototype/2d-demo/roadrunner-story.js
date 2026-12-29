@@ -4,7 +4,11 @@ import {pickupTooHeavy} from './item-mass.js';
 
 export const TOWER_RUBY_BOX = 'tower_ruby_box';
 const beak = 'roadrunner_beak';
-export const birdGifts=['ruby','bandage','credit_card'];
+// Stable order: runner_fetch_item in older saves is a one-based index.
+export const birdGifts=['ruby','bandage','credit_card','key_padlock'];
+export const keyRoad=s=>['tower_roadside_shed','tower_far_south_highway','tower_south_highway'].includes(s.room)&&
+  flag(s,'shelter_key_delivered');
+export const roadGift=(s,id)=>keyRoad(s)&&['key_padlock','ruby','bandage'].includes(id);
 export const towerGift=(s,id)=>s.room==='base_of_tower'&&(id==='ruby'||id==='bandage');
 // The bird stands on the ground after the keeper has called the dog
 // away. The one-step turn round the wall keeps the same exchange open.
@@ -215,7 +219,7 @@ export function performRoadrunnerAction(s,e,action,cmd) {
     return e.print('It appears much closer now.\n\n走鹃看起来近了许多。');
   }
   if(action==='bird') {
-    const held={ruby:['a ruby','一颗红宝石'],dead_lemming:['a dead lemming','一只溺死的旅鼠'],
+    const held={key_padlock:['a steel key','一把钢钥匙'],ruby:['a ruby','一颗红宝石'],dead_lemming:['a dead lemming','一只溺死的旅鼠'],
       bandage:['a bandage','一卷绷带'],credit_card:['a credit card','一张信用卡']}[carriedByRoadrunner(s)];
     return e.print(held?birdText+" It's holding "+held[0]+" in its beak.\n\n"+birdCn+'它的喙里衔着'+held[1]+'。':birdText+'\n\n'+birdCn);
   }

@@ -170,10 +170,13 @@ function onSouthRoad(room,exit){
   return there>=0&&Math.abs(there-here)===1;
 }
 
-// Show the time at this junction, not the time at the tower in the distance.
+// Keep the travel estimate while the same key moves from hand to bill.
+function bringingKey(s){
+  return ['inventory','pocket','roadrunner_beak'].includes(s.itemLoc.key_padlock);
+}
 function keyRunArrival(s,exit){
   if(exit?.dir!=='n' || !onSouthRoad(s.room,exit) ||
-    !['inventory','pocket'].includes(s.itemLoc.key_padlock))return '';
+    !bringingKey(s))return '';
   const budget=watchTravelBudget(s),cost=exit.walkTurns-10;
   if(budget===null || budget<cost)return '';
   const {seconds}=desertClockView(s,s.turns+cost);
@@ -249,7 +252,7 @@ export function exposedRoad(s,exit){
 // The receding tower makes this look like a single stretch of road.
 // Only compare against the watch after the player has actually found the key.
 function keyRoadClue(s,budget){
-  if(!['inventory','pocket'].includes(s.itemLoc.key_padlock))return '';
+  if(!bringingKey(s))return '';
   const legs=southRoad.indexOf(s.room);
   if(legs<1)return '';
   const path='沿公路往北，到塔底还要走'+['','一','两','三','四'][legs]+'段。';
