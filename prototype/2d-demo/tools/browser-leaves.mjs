@@ -29,27 +29,7 @@ export async function playLeaves(ctx,route){
     assert.equal((await saved()).counters.bookmark_printing,n);
   }
   await time(0);
-  const near=async id=>{
-    const object=(await state()).objects.find(o=>o.itemId===id);
-    assert.ok(object,id);
-    const [x,y]=object.drawAt;
-    if(touch){
-      const rect=await page.locator('canvas').boundingBox();
-      const finger={x:rect.x+x*rect.width/480,y:rect.y+(y-3)*rect.height/288,id:0};
-      await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[finger]});
-      await page.waitForTimeout(650);await tick(40);
-      await shot('hold-'+id);
-      return touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    }
-    const label=id==='slip'?'拾起纸片':'拿起书';
-    if(Math.hypot((await state()).player.x-object.x,(await state()).player.y-object.y)>object.radius-1){
-      await point(object.x,object.y);
-      await until(s=>!s.navigation.path.length,'靠近 '+id);
-    }
-    for(let i=0;i<10&&(await state()).nearby!==label;i++)await key('Tab');
-    assert.equal((await state()).nearby,label);
-    await shot('hold-'+id);await key('f');
-  };
+  const near=id=>liftLeaf(ctx,id);
   const leaf=async(cmd,input,id,props={})=>act(cmd,input,'shack',{...props,choice:'#leaf-'+id});
   const read=async(fromFloor=false)=>{
     await leaf('read bookmark',()=>choose('look'),'poem');
@@ -134,4 +114,27 @@ export async function playLeaves(ctx,route){
     await playVault(ctx,'--track-vault-direct');
     await playPool(ctx,'--track-pool-gather',0,{folded,tower:s,legend});
   }
+}
+
+export async function liftLeaf({state,page,touch,touchSession,point,until,tick,shot},id,study=false){
+  const key=k=>page.keyboard.press(k);
+  const object=(await state()).objects.find(o=>o.itemId===id);
+  assert.ok(object,id);
+  const [x,y]=object.drawAt;
+  if(touch){
+    const rect=await page.locator('canvas').boundingBox();
+    const finger={x:rect.x+x*rect.width/480,y:rect.y+(y-3)*rect.height/288,id:0};
+    await touchSession.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[finger]});
+    await page.waitForTimeout(650);await tick(40);
+    await shot((study?'study-':'hold-')+id);
+    return touchSession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }
+  const label=study?'细看书签':id==='slip'?'拾起纸片':'拿起书';
+  if(Math.hypot((await state()).player.x-object.x,(await state()).player.y-object.y)>object.radius-1){
+    await point(object.x,object.y);
+    await until(s=>!s.navigation.path.length,'靠近 '+id);
+  }
+  for(let i=0;i<10&&(await state()).nearby!==label;i++)await key('Tab');
+  assert.equal((await state()).nearby,label);
+  await shot((study?'study-':'hold-')+id);await key('f');
 }

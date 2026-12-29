@@ -115,6 +115,7 @@ import {ferryView} from './ferry-state.js';
 import {isletDoorView,vertexShadowView} from './islet-shadow.js';
 import {shackDoorOpen,eastDoorChoices} from './shack-door.js';
 import {SHACK_CLOSED_ART} from './shack-route-art.js';
+import {doorOffer,sillDrop,castPaper,paperFrame,drawCast} from './shack-paper-flight.js';
 import {slamAt,slamFrame,doorDetail,doorHit,drawDoorDetail} from './shack-door-art.js';
 import {shoreReunion,stepShoreRunner} from './shore-runner.js';
 import { keyRoad,roadrunnerView,wallBirdArea } from './roadrunner-story.js';
@@ -380,6 +381,11 @@ function viewingCaseLens(){
 }
 let lampMotion=null;
 let tangleMotion=null,eastDoorMotion=null;
+let paperAim=null,paperCast=null;
+function currentPaper(){
+  if(engine.state.room!=='shack')return;
+  return paperFrame(paperAim,preferences.video.effects?paperCast:null,player,clock);
+}
 function currentSlam(){
   return preferences.video.effects?slamFrame(eastDoorMotion,clock):null;
 }
@@ -495,7 +501,7 @@ function reset() {
   engine = createPrologueSession({ ui });
   director = createNarrativeDirector();
   resetWabeArt();
-  resetBookmarkMotion();
+  resetBookmarkMotion();paperAim=null;paperCast=null;
   lampMotion=null;tangleMotion=null;eastDoorMotion=null;
   eastGateSwing=null;
   gardenFlight=null;
@@ -703,7 +709,8 @@ function show(text, actions = [],inspection=null) {
   dialogSource = text;
   dialogActions = actions;
   const eastDoor=engine.state.room==='shack'&&
-    ['e','open door','examine door','listen to door','look through door','look under door'].includes(lastCommand);
+    (paperAim||['e','open door','examine door','listen to door','look through door','look under door',
+      'throw book through door','throw bookmark through door'].includes(lastCommand));
   $('#dialogue').classList.toggle('east-threshold',eastDoor);
   pages = paginate(text);
   if(lastCommand==='read poem')pages=versePages(pages,canvas.clientWidth);
@@ -806,7 +813,7 @@ function paintDialog() {
     note.textContent=[missing&&'沉入水底 · '+missing,drowned&&'笼里的旅鼠淹死了。'].filter(Boolean).join('　');
     $('#text').append(note);
   }
-  const stayLabel=engine.shedQuestion?'留在棚后':'先不下去';
+  const stayLabel=paperAim?'收回手':engine.shedQuestion?'留在棚后':'先不下去';
   const detail=fissureScene(engine.state,lastCommand,pages[pageIndex],tunnelMoment?.kind);
   fissureMoment=detail?{mode:detail,start:clock}:null;
   if(tunnelMoment && tunnelMoment.time===null && (tunnelMoment.capture?captureCue:flightPage)(tunnelMoment.kind,pages[pageIndex],last))
@@ -817,7 +824,7 @@ function paintDialog() {
     const button = document.createElement('button');
     if(action.id)button.id=action.id;
     button.textContent = action.label;
-    if(action.id==='tower-descend-now'||action.id==='shed-continue'){
+    if(action.id==='tower-descend-now'||action.id==='shed-continue'||action.id==='east-throw'){
       const key=keyLabel(preferences.bindings.interact);
       button.onfocus=()=>{button.textContent=action.label+' '+key;$('#next').textContent=stayLabel;};
       button.onblur=()=>{button.textContent=action.label;$('#next').textContent=stayLabel+' '+key;};
@@ -825,7 +832,7 @@ function paintDialog() {
     button.onclick = action.run;
     $('#choices').append(button);
   }
-  const stay=last&&(dialogSource===descentQuestion||engine.shedQuestion);
+  const stay=last&&(paperAim||dialogSource===descentQuestion||engine.shedQuestion);
   const label=stay?stayLabel:ending.pending&&language==='en'?'→':last&&!ending.pending?'收起':'继续';
   $('#next').textContent = label+' '+keyLabel(preferences.bindings.interact);
   updateHud();
@@ -900,6 +907,7 @@ function selectMark(selection){
   $('#next').textContent=(selection?'转到这里 ':'收起 ')+keyLabel(preferences.bindings.interact);
 }
 function closeDialog() {
+  paperAim=null;
   if(caseLens)director.closeLens();
   caseLens=null;
   dialView=null;
@@ -1150,6 +1158,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     pipeDrop=pipeFall(before,destination,input,clock);
     if(!moved && before.itemLoc.slip!==destination.itemAt('slip') && destination.inRoom('slip'))
       rememberBookmarkDrop(before,destination,navigationScene());
+    const sill=sillDrop(before,destination,input);
     const viaRim=before.room==='south_reservoir'&&destination.room==='reservoir'&&input==='jump in water';
     if (moved) {
       cryptInspection.hide();
@@ -1183,6 +1192,12 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     const revelation=discovery.inspect(engine.state,{command:input,success:!engine.state.dead});
     if(revelation.text)output.push(revelation.text);
     if(observedId&&!engine.state.dead)observedObjects.add(observedId);
+    // A long-press pickup records the gesture rather than the floor label.
+    // Watching the object bounce back is enough to recognise it on return.
+    if(sill&&!engine.state.dead){
+      gardenFocus=sill.id==='paperback'?'shack:paperback':'desert:item:slip';
+      observedObjects.add(gardenFocus);
+    }
     // After reaching down, the next press can surface without having to
     // swim away from the other cargo. Movement or Tab releases this focus.
     if(!moved && destination.room==='underwater' && input.startsWith('take ') &&
@@ -1311,7 +1326,9 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     eastDoorMotion=preferences.video.effects?slamAt(before,after,clock):null;
     tangleMotion=preferences.video.effects?ropeMotion(after,input,clock):null;
     eastGateSwing=preferences.video.effects?southeastGateSwing(before,after,clock):null;
-    if(preferences.video.effects)animateBookmark(before,after,clock);
+    paperCast=preferences.video.effects?castPaper(before,after,input,sill,clock):null;
+    if(paperCast)resetBookmarkMotion();
+    else if(preferences.video.effects)animateBookmark(before,after,clock);
     if(preferences.video.effects) animateVertexMount(before,after,clock);
     director.onCommand(before, after, input,preferences.video.effects?companion:null);
     // Once the animation settles, keep the actual lens view on screen
@@ -1579,7 +1596,7 @@ async function restoreProgress(input) {
     $('#title-save-message').textContent = '';
     started = true; director = createNarrativeDirector(engine.state); portrait = null; resetWabeArt();
     japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
-    resetBookmarkMotion();
+    resetBookmarkMotion();paperAim=null;paperCast=null;
     lampMotion=null;tangleMotion=null;eastDoorMotion=null;
     eastGateSwing=null;
     gardenFlight=null;
@@ -1694,6 +1711,14 @@ function nearby() {
     const selected=gardenFocus && (targets.find(o=>o.id===gardenFocus && withinReach(player,o)) ||
       targets.find(o=>o.alternate?.id===gardenFocus && withinReach(player,o))?.alternate);
     if(selected)return selected;
+    if(!heldItem&&engine.state.room==='shack'){
+      // The handle and a returned item can be within reach together.
+      // Don't spend a turn pushing the door when reaching for the paper.
+      const floor=targets.filter(o=>['slip','paperback'].includes(o.itemId)&&
+        engine.state.inRoom(o.itemId)&&observedObjects.has(o.id)&&withinReach(player,o));
+      const pick=nearbyTarget(floor,player);
+      if(pick&&targets.some(o=>o.id==='shack:white-door'&&withinReach(player,o)))return pick;
+    }
     if(!heldItem&&engine.state.room==='base_of_tower'){
       const delivered=targets.filter(o=>o.delivered&&withinReach(player,o));
       if(delivered.length)return delivered.find(o=>o.itemId==='ruby')??delivered[0];
@@ -1782,6 +1807,20 @@ function interactWith(object,runTrack=false) {
   if(object.kind==='completion_oak' && chasmBridgeView(engine.state).phase==='teetering'){
     show('The oak tree is falling!\n\n橡树就要倒了！',oakPushChoices());
     return;
+  }
+  if(object.id==='shack:white-door'){
+    const offer=doorOffer(engine.state,heldItem);
+    if(offer){
+      // Pointing at the door only raises the item. F on the canvas, Esc
+      // and backing away must not send the player's only copy through it.
+      paperAim=offer;
+      show(offer.focus,[{id:'east-throw',label:offer.action,run:()=>{
+        if(paperAim!==offer||heldItem!==offer.id||!engine.state.carrying(offer.id))return;
+        closeDialog();
+        command(offer.command);
+      }}]);
+      return;
+    }
   }
   const input=['hive_bee','hive_opening'].includes(object.kind)?object.actions[0].command
     :resolveInteraction(engine.state,object,{heldItem,observed:observedObjects});
@@ -2711,7 +2750,8 @@ function render() {
   const pose=falling&&slidePose(pipeDrop,falling,clock);
   const handle=preferences.video.effects && heldItem==='umbrella' && gardenFocus==='pram:lancaster_walk' &&
     responseUntil>clock && tryHandle(player,renderObjects.find(o=>o.id===gardenFocus),clock-responseUntil+3);
-  const actors = renderObjects.filter(object => (!pose||object!==falling) && object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => {
+  const cast=renderRoom==='shack'&&!crossing?currentPaper():null;
+  const actors = renderObjects.filter(object => (!cast||cast.id!==object.itemId) && (!pose||object!==falling) && object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => {
     const testing=handle&&object.id===gardenFocus;
     if(testing){ctx.save();ctx.translate(object.x,object.y);ctx.rotate(handle.rock);ctx.translate(-object.x,-object.y);}
     drawStoryProp(ctx, {...object,visualOptions:{...object.visualOptions,...story.actorVisuals?.[object.id],
@@ -2826,7 +2866,7 @@ function render() {
         }else{
           const hop=renderRoom==='barrow' && preferences.video.effects && !crossing && !motion.moving
             ?stepAside(renderState,clock):null;
-          const exchange=hop??searchPose??(pages.length?slam?.pose:null)??story.actorVisuals?.exchangeHero;
+          const exchange=hop??searchPose??(pages.length?(cast?.pose??slam?.pose):null)??story.actorVisuals?.exchangeHero;
           const wipe=renderRoom==='front_deck'&&pages.length&&preferences.video.effects&&lastCommand==='wipe feet'&&!crossing
             ?wipePose(clock-wipeStart):null;
           if(wipe)Object.assign(animation,wipe);
@@ -2895,6 +2935,7 @@ function render() {
   if(renderRoom==='ice_cavern')drawIceStrike(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='barrow')drawBarrowLight(ctx,renderState,renderObjects,player);
   if(renderRoom==='closet')drawClosetLight(ctx,renderState,player,renderObjects);
+  if(cast)drawCast(ctx,cast,renderState,propImage);
   if(renderRoom==='shack')
     drawTowerWatch(ctx,renderState,towerMoment?.cue,towerMoment?clock-towerMoment.start:0,preferences.video.effects);
   const submergedStroke=renderRoom==='underwater'&&story.currentEvent==='ranch_swim';
@@ -3055,7 +3096,7 @@ function render() {
       ctx.restore();
     }
   }
-  if(renderRoom==='shack'&&pages.length){
+  if(renderRoom==='shack'&&pages.length&&!paperAim){
     drawFixtureView(ctx,visibleFixture(),renderState,preferences.video.effects?clock-fixtureStart:Infinity,
       propImage(scenes.shack.background.image),fixtureInBeam(renderState));
     drawDoorDetail(ctx,visibleEastDoor(),propImage(scenes.shack.background.image),propImage(SHACK_CLOSED_ART));
@@ -3178,7 +3219,7 @@ function fixtureInBeam(s){
   return towerMoment?.cue!=='before'&&Boolean(towerWatch(s)?.lit);
 }
 function visibleFixture(){
-  if(engine.state.room!=='shack'||!pages.length||inventoryOpen||ending.active||desertFlare)return;
+  if(paperAim||engine.state.room!=='shack'||!pages.length||inventoryOpen||ending.active||desertFlare)return;
   // Let the sweep take centre stage, then return to the part the player
   // was touching as soon as its actions are available again.
   if(towerMoment&&towerMoment.cue!=='before'&&pageIndex!==pages.length-1)return;
@@ -3190,7 +3231,7 @@ function visibleEastDoor(){
   return doorDetail(lastCommand,visibleCanvasRows(),shackDoorOpen(engine.state));
 }
 function pointedFixture(point){
-  if(pageIndex!==pages.length-1)return;
+  if(pageIndex!==pages.length-1||paperAim)return;
   const door=doorHit(visibleEastDoor(),point);
   if(door)return $('#east-'+door);
   const action=fixtureHit(visibleFixture(),point);
@@ -3684,9 +3725,9 @@ window.addEventListener('keydown', event => {
       }
     }
   }
-  if(pages.length&&(dialogSource===descentQuestion||engine.shedQuestion)&&pageIndex===pages.length-1&&arrowKeys.includes(key)){
+  if(pages.length&&(paperAim||dialogSource===descentQuestion||engine.shedQuestion)&&pageIndex===pages.length-1&&arrowKeys.includes(key)){
     event.preventDefault();
-    const accept=engine.shedQuestion?'#shed-continue':'#tower-descend-now';
+    const accept=paperAim?'#east-throw':engine.shedQuestion?'#shed-continue':'#tower-descend-now';
     if(!event.repeat)$(key==='ArrowLeft'||key==='ArrowUp'?accept:'#next').focus();
     return;
   }
@@ -3887,6 +3928,7 @@ window.render_game_to_text = () => JSON.stringify({
   roadrunner:['desert','ranch','islet'].includes(engine.state.chapter)?roadrunnerView(engine.state):null,
   isletDoor:engine.state.room==='islet'?isletDoorView(engine.state):null,
   dialShadow:engine.state.room==='vertex'?vertexShadowView(engine.state):null,
+  shackPaper:currentPaper()&&{...currentPaper(),aimed:Boolean(paperAim)},
   shackDoor:engine.state.room==='shack'?{open:shackDoorOpen(engine.state),closing:currentSlam()?.closed??null}:null,
   ferry:['the_river','sand_bar'].includes(engine.state.room)?{...ferryView(engine.state),selection:aboard()?boatSelection:null}:null,
   coordinateSystem: 'origin top-left; x right, y down; 480x288', room: engine.state.room,

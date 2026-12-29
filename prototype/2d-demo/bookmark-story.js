@@ -145,8 +145,17 @@ export function directBookPickup(s,o,options){
   if(o.drawAt)o.focusPoint=[o.drawAt[0],o.drawAt[1]-10];
   // The card falls just beyond the coat hem, within an arm's reach.
   if(o.itemId==='slip')o.radius=Math.max(o.radius,23);
-  if(options.observed?.has(o.id)||options.heldItem==='slip')return;
-  const card=o.itemId==='slip',label=card?'拾起纸片':'拿起书';
+  if(options.heldItem==='slip')return;
+  const card=o.itemId==='slip';
+  if(options.observed?.has(o.id)){
+    if(!card&&!s.hasFlag('paperback_moved'))return;
+    o.physicalHint=card?'拾起书签':'拾起书';
+    const label=card?'细看书签':'看书封';
+    o.alternate={...o,id:'study:'+o.itemId,kind:'shack_page_detail',label,physicalHint:label,
+      actions:[{label,command:card?'examine slip':'examine book'}]};
+    return;
+  }
+  const label=card?'拾起纸片':'拿起书';
   o.alternate={...o,kind:'page_pickup',id:'leaf:'+o.itemId,label,physicalHint:label,
     actions:[{label,command:card?'take slip':'take book'}]};
 }

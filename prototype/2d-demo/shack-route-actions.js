@@ -4,6 +4,7 @@ import { SHACK_ROUTE_LAYOUT } from './shack-route-layout.js';
 import { DESERT_ROOMS, shackDoorOpen } from './shack-story.js';
 import { nearbyDrop } from './ranch-floor-items.js';
 import { isBlocked,isSegmentWalkable } from './world.js';
+import {doorOffer} from './shack-paper-flight.js';
 import {fixtureHotspots} from './shack-fixture-layout.js';
 import {bulbHotspots} from './shack-bulb.js';
 import {ropeHotspots} from './shack-rope.js';
@@ -102,15 +103,17 @@ export function shackRouteHotspots(state,{heldItem}={}) {
   }
   objects.push(...bulbHotspots(),...ropeHotspots(),...fixtureHotspots());
   const door=layout.eastDoor;
+  const offer=doorOffer(state,heldItem);
+  const [x,y]=offer?[379,185]:door.at;
   objects.push({
-    id:'shack:white-door',kind:'shack_door',label:'白门',x:door.at[0],y:door.at[1],
+    id:'shack:white-door',kind:'shack_door',label:'白门',x,y,
     radius:21,faceAt:[445,150],focusPoint:[442,135],baked:true,
     pointerShape:{kind:'polygon',points:door.points,priority:3},
     alternate:{id:'east:inspect',kind:'shack_door',label:'细看白门',physicalHint:'细看白门',
-      x:door.at[0],y:door.at[1],radius:21,baked:true,faceAt:[445,150],focusPoint:[442,135],
+      x,y,radius:21,baked:true,faceAt:[445,150],focusPoint:[442,135],
       actions:[{label:'细看白门',command:'examine door'}]},
-    physicalHint:shackDoorOpen(state)?'走向门口':'推门',
-    actions:[{label:'互动',command:shackDoorOpen(state)?'e':'open door'}],
+    physicalHint:offer?.hint??(shackDoorOpen(state)?'走向门口':'推门'),
+    actions:[{label:'互动',command:offer?.command??(shackDoorOpen(state)?'e':'open door')}],
   });
   return objects;
 }

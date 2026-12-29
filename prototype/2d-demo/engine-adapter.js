@@ -63,6 +63,7 @@ import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handl
 import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,restoreTowerExposure,towerWaitMoves,descentDeclined} from './tower-ladder.js';
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
+import {parseDoorThrow,handleDoorThrow} from './shack-throw.js';
 import {freeShackDoor,parseShackDoor,shackDoorOpen} from './shack-door.js';
 import {parseShackFixture,firstSphereLook} from './shack-fixture-story.js';
 import {parseShackRope} from './shack-rope.js';
@@ -133,6 +134,8 @@ class ExplorationParser extends Parser {
     const state=this.currentState();
     if(state?.room==='lancaster_walk' && text==='walk on the grass' && !state.hasFlag('in_pram'))
       return {type:'simple',verb:'walk',noun:'grass'};
+    const thrown=parseDoorThrow(state,text);
+    if(thrown)return thrown;
     const card=parseCardDetail(state,text);
     if(card)return card;
     const keyAction=parseShedKey(state,text);
@@ -577,6 +580,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(handleDoorThrow(this.state,this,command))return true;
     if(handleShedKey(this.state,this,command))return true;
     if(command.verb==='shed_decline'){this.print(descentDeclined);return true;}
     if(handleSlopePack(this.state,this,command))return true;
