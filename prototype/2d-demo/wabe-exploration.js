@@ -12,7 +12,8 @@ export const dialWalk = s=>s.chapter==='wabe' &&
    'forest_clearing','trellises','arborvitaes_n','arborvitaes_s','arboretum',
    'north_arbor','south_arbor','top_of_arbor','waterfall'].includes(s.room);
 export const canSelectNearby=s=>s.chapter==='prologue'||dialWalk(s)||s.room==='cliff_edge'||
-  (s.chapter==='desert' && s.room==='base_of_tower')||
+  (s.chapter==='desert' && (s.room==='base_of_tower' ||
+    (s.room==='tower_roadside_shed' && s.hasFlag('shelter_key_delivered'))))||
   (s.chapter==='ranch' && (s.room==='windmill'||s.room==='underwater'||!!wallTargets[s.room]))||
   (s.chapter==='ranch' && s.room==='assembly_room' && s.hasFlag('ranch_snake_gone'))||
   (s.chapter==='wabe' && ['ossuary','barrow','ice_cavern','cottage'].includes(s.room))||
@@ -252,6 +253,7 @@ const focusPoints={
   'meadow:sundial':[245,118], 'south_bog:log':[316,115], 'south_bog:heap':[316,118],
 };
 export function dialFocus(target){
+  if(target.focusPoint)return target;
   const art=target.visualOptions?.art;
   if(target.kind==='cottage_cage' && art)return {...target,focusPoint:[art.x,art.y-art.height/2-1]};
   if(target.kind==='cottage_cage_door')return {...target,focusPoint:[target.pointerShape.x,target.pointerShape.y-2]};

@@ -1,5 +1,6 @@
 export function objectHoldLabel(id){
   if(id?.startsWith('vault:'))return '翻过石墙';
+  if(id?.startsWith('pair:'))return '一起拾起';
   if(id?.startsWith('gather:'))return '打捞散物';
 }
 

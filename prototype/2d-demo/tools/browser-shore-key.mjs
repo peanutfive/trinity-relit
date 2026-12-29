@@ -7,20 +7,28 @@ export async function playShoreKey(ctx,route){
   const {act,mark,state,point,until,choose,tick,shot,page,touch,saved,original}=ctx;
   const {label}=journeyActions(ctx);
   const inspect=route==='--track-shore-inspect';
-  const early=route==='--track-shore-lens'||route==='--track-shore-pack';
+  const burden=route==='--track-shore-both'||route==='--track-shore-split';
+  const early=burden||route==='--track-shore-lens'||route==='--track-shore-pack';
   const start=early?18690:18735;
   const shed='tower_roadside_shed',fork='tower_far_south_highway';
   const time=async seconds=>assert.equal((await state()).desertClock.seconds,seconds);
   const run=(dir,at,to,cost=10)=>act('run '+dir,()=>label(dir,at),to,{cost});
   assert.equal(original.itemLoc.binoculars,'inventory');
-  if(early)assert.equal(original.itemLoc.splinter,route==='--track-shore-pack'?'inventory':'underwater');
+  if(early)assert.equal(original.itemLoc.splinter,burden||route==='--track-shore-pack'?'inventory':'underwater');
   else assert.equal(original.itemLoc.lantern,'underwater');
   await time(start);
+  if(burden){
+    await choose(/^绷带/);
+    const [x,y]=(await state()).objects.find(o=>o.kind==='companion_bird').drawAt;
+    await act('give bandage to roadrunner',[x,y-9],'south_reservoir');
+    assert.equal((await saved()).itemLoc.bandage,'roadrunner_beak');
+    await shot('cloth');
+  }
   await run('sw',[121,226],'southern_foothills');
   await run('s',[237,240],'southern_dirt_road',20);
   await act('nw',[48,121],fork);
   await run('s',[236,240],shed);
-  await time(start+615);
+  await time(start+615+(burden?15:0));
   if(!early)await mark('shed');
   await choose(/^望远镜/);
   await act('look at shelter through binoculars',touch?(early?[405,135]:[404,120]):async()=>{
@@ -33,6 +41,10 @@ export async function playShoreKey(ctx,route){
   const bird=(await state()).objects.find(o=>o.kind==='companion_bird');
   assert.ok(bird);
   const [bx,by]=bird.drawAt;
+  if(burden){
+    const {collectPair}=await import('./browser-shed-delivery.mjs');
+    return collectPair(ctx,route,bird);
+  }
   if(inspect){
     await act('examine steel key',[163,91],shed,{choice:'#shed-key-point'});
     await tick(630);await shot('lock');

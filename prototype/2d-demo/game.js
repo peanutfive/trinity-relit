@@ -203,7 +203,7 @@ import {drawShedEntrance,drawShedApproach,drawPassingJeep,drawShedDetail,jeepPas
 import {shedDisplayTurn,passingShedTurn} from './shed-clock.js';
 import {shelterView} from './shed-optics.js';
 import {placeShedKey} from './shed-key-motion.js';
-import {steelKey,onKeyRoute} from './shed-key.js';
+import {steelKey,onKeyRoute,shedParcel} from './shed-key.js';
 import {drawShelterGlass,drawKeyContact,lensPage,shelterChoicePages,shelterKeyHit,shelterBirdPose,shelterPlate} from './shed-optics-art.js';
 import {drawBlockhouse,drawBlockhouseInspection,perchedPose,crossingBeam,drawCrossingBeam,wallGlimpse,drawWallGlimpse} from './blockhouse-art.js';
 import {BLOCKHOUSE} from './blockhouse-story.js';
@@ -255,7 +255,9 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
       ?shelterBirdPose(preferences.video.effects?clock-shedLookStart:Infinity):null;
     drawRoadrunner(ctx,{...pose,...object.visualOptions,...waiting,...peering},time,!preferences.video.effects,propImage);return true;
   }
-  if(wallBirdArea(state)&&object.kind==='bandage'&&object.itemId==='bandage')
+  if(state.room===ROADSIDE_SHED && object.kind===object.itemId && ['credit_card','dead_lemming'].includes(object.itemId))
+    return drawExchangeItem(ctx,object,propImage);
+  if(object.kind==='bandage'&&object.itemId==='bandage'&&(wallBirdArea(state)||state.room===ROADSIDE_SHED))
     return drawExchangeItem(ctx,{...object,width:14,groundY:object.y},propImage);
   if(state.room==='base_of_tower'&&object.itemId==='bandage')
     return drawExchangeItem(ctx,{width:15,groundY:object.y,...object},propImage);
@@ -612,7 +614,7 @@ function updateHud() {
   }
   if(canSelectNearby(engine.state) && near && decision?.type==='target' &&
       !matchMedia('(pointer: coarse)').matches && gardenTargets(objects(),player).length>1)
-    $('#hint').textContent+='　Tab 切换';
+    $('#hint').textContent+=near.alternate?.id.startsWith('pair:')?'　Tab · 一起拾起':'　Tab 切换';
   if(decision?.command==='open closet door' && unlitCloset())
     $('#hint').textContent=navigator.maxTouchPoints>0?'':`${control} · 推开门　${keyLabel(preferences.bindings.look)} · 摸索四周`;
   if(engine.state.room===JEEP_CABIN && decision)
@@ -1153,6 +1155,14 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(!moved && destination.room==='underwater' && input.startsWith('take ') &&
       Object.keys(before.itemLoc).some(id=>before.itemLoc[id]==='underwater' && destination.carrying(id)))
       gardenFocus='underwater:passage:u';
+    // The glasses may still be selected. Keep F on the delivery, not
+    // on the distant shelter behind it. Movement releases the focus.
+    if(!moved && destination.room===ROADSIDE_SHED){
+      if(input.startsWith('take ') && before.itemLoc[steelKey]===ROADSIDE_SHED){
+        const next=destination.roomItems().find(id=>id===steelKey||shedParcel(destination,id));
+        if(next)gardenFocus='desert:item:'+next;
+      }
+    }
     // A live passenger gives the player a new reason to inspect the cage.
     if(moved && destination.room==='cottage' && destination.inPocket('skink') && cageView(destination).originalSpot)
       observedObjects.delete('cottage:cage');
@@ -1637,6 +1647,10 @@ function nearby() {
     const selected=gardenFocus && (targets.find(o=>o.id===gardenFocus && withinReach(player,o)) ||
       targets.find(o=>o.alternate?.id===gardenFocus && withinReach(player,o))?.alternate);
     if(selected)return selected;
+    if(engine.state.room===ROADSIDE_SHED){
+      const pair=targets.filter(o=>o.alternate?.id.startsWith('pair:') && withinReach(player,o));
+      if(pair.length===2)return pair.find(o=>o.itemId===steelKey);
+    }
     if(orbitView(engine.state).frozen && heldItem==='spade')
       return targets.find(o=>o.kind==='orbit_membrane');
   }
@@ -2998,8 +3012,13 @@ function render() {
   if(!crossing && canSelectNearby(engine.state) && !pages.length && !story.busy && !paused &&
      !busy && started && !engine.state.hasFlag('in_pram') && $('#quest').hidden && !motion.moving){
     const target=nearby();
-    if(target && (heldItem || gardenFocus || gardenTargets(renderObjects,player).length>1))
-      drawGardenFocus(ctx,dialFocus(target),preferences.video.effects?clock:0);
+    const focusTime=preferences.video.effects?clock:0;
+    const choosingPair=target?.id.startsWith('pair:') || pendingTouch?.dir?.startsWith('pair:');
+    if(choosingPair){
+      for(const spot of renderObjects)if(spot.alternate?.id.startsWith('pair:'))
+        drawGardenFocus(ctx,spot,focusTime);
+    }else if(target && (heldItem || gardenFocus || gardenTargets(renderObjects,player).length>1))
+      drawGardenFocus(ctx,dialFocus(target),focusTime);
   }
   const marker = crossing ? null : visibleRouteMarker();
   if (marker) {
@@ -3256,7 +3275,7 @@ function touchRunTarget(point){
 function holdTarget(event){
   const point=pointerPoint(event);
   const room=engine.state.room;
-  if(room==='base_of_tower'||room==='underwater'||(wallTargets[room]&&!pointedExitLabel(point))){
+  if(room==='base_of_tower'||room==='underwater'||room===ROADSIDE_SHED||(wallTargets[room]&&!pointedExitLabel(point))){
     const gesture=pointedObject(point,Math.min(10,12*480/canvas.clientWidth))?.alternate;
     if(gesture)return gesture.id;
   }

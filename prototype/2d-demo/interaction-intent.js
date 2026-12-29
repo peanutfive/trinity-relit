@@ -5,6 +5,7 @@ import {birdGifts,towerGift,wallGift} from './roadrunner-story.js';
 import {pipeCommand} from './kitchen-pipes.js';
 import {coconutToolCommand} from './coconut-controls.js';
 import {lanternSwitchCommand} from './lantern-story.js';
+import {shedParcel} from './shed-key.js';
 import { ITEMS } from './exploration-items.js';
 
 // One physical intention at a time. Menus never reveal the puzzle's verb list.
@@ -18,7 +19,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
     if(object.kind==='companion_bird')return 'give '+heldItem+' to roadrunner';
   }
   if(state.room==='shallow_crater'&&object.itemId==='spade')return find('take ');
-  if(object.itemId==='key_padlock')return find('take ');
+  if(object.itemId==='key_padlock'||shedParcel(state,object.itemId))return find('take ');
   if(heldItem==='binoculars'&&(object.kind==='tower_case'||object.kind==='tower_ruby'||
       object.id==='base_of_tower:passage:u')&&find('look at '))
     return find('look at ');

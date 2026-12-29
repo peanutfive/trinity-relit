@@ -1,4 +1,5 @@
 import {roadrunnerView,carriedByRoadrunner} from './roadrunner-story.js';
+import {pickupTooHeavy} from './item-mass.js';
 import {sawCase,shelterView} from './shed-optics.js';
 
 export const steelKey='key_padlock';
@@ -12,7 +13,18 @@ const missing=bil("You can't see any key here.",'这里看不到钥匙。');
 const puzzled=bil('The roadrunner looks perplexed.','走鹃一脸困惑。');
 const lens=bil('[looking through the pair of binoculars]','[透过双筒望远镜看去]');
 const canFetch=s=>s.hasFlag(sawCase)&&!s.itemAt(steelKey)&&!s.hasFlag(delivered)&&
-  roadrunnerView(s).visible&&!carriedByRoadrunner(s);
+  roadrunnerView(s).visible;
+
+const cargoNames={bandage:['bandage','绷带'],ruby:['ruby','红宝石'],
+  credit_card:['credit card','信用卡'],dead_lemming:['dead lemming','溺死的旅鼠']};
+export function shedParcel(s,id){
+  return s.room===shed && Object.hasOwn(cargoNames,id) && s.hasFlag(delivered) && s.inRoom(id);
+}
+// Don't silently collect unrelated items that the player stashed here.
+export function shedPair(s){
+  if(s.room!==shed || !s.inRoom(steelKey) || s.roomItems().length!==2)return;
+  return Object.keys(cargoNames).find(id=>shedParcel(s,id));
+}
 
 export function keyChoices(s,input){
   if(s.room!==shed||s.dead||!canFetch(s)||![shelterView,'examine steel key'].includes(input))return [];
@@ -27,6 +39,14 @@ export function parseShedKey(s,text){
   if(!onKeyRoute(s))return null;
   if(s.room!==shed&&!s.has(steelKey)&&!s.inRoom(steelKey))return null;
   const key=text.replace(/\b(?:the|your) /g,'').replace(/\bsteel key\b/,'key').replace('钢钥匙','钥匙');
+  if(s.room===shed){
+    if(['take all','get all','全部拿起','拿全部'].includes(key)&&shedPair(s))
+      return {type:'simple',verb:'shed_key',action:'pair',noun:steelKey};
+    for(const [id,[name,cn]] of Object.entries(cargoNames)){
+      if(shedParcel(s,id)&&['take '+name,'get '+name,'拿起'+cn].includes(key))
+        return {type:'simple',verb:'shed_key',action:'parcel',noun:id};
+    }
+  }
   const actions={
     'ask roadrunner for key':'ask','roadrunner, take key':'ask','向走鹃要钥匙':'ask',
     'point at key':'point','指向钥匙':'point',
@@ -47,9 +67,12 @@ function award(s,e,n){
     '[你得了'+n+'分，现在共'+s.score+'分，满分100分。]'));
 }
 function deliver(s,e){
+  const old=carriedByRoadrunner(s);
+  if(old)s.drop(old);
   s.setFlag(delivered);s.moveItem(steelKey,shed);
-  e.print(bil('The roadrunner nods brightly. You hold your breath as a gray torpedo scoots under the jeeps and disappears into the shelter. The busy technicians fail to notice the fearless creature plucking the key from its padlock. Triumphantly, the roadrunner prances back to your side and deposits the key at your feet.',
-    '走鹃欢快地点点头。你屏住呼吸。只见一道灰影钻过吉普车底，消失在掩体里。忙碌的技术员们丝毫没察觉，这大胆的小家伙已经从挂锁上拔下了钥匙。走鹃得意地蹦回你身旁，把钥匙放在你脚边。'));
+  const [name,cn]=old?cargoNames[old]:[];
+  e.print(bil('The roadrunner '+(old?'drops the '+name+' and ':'')+'nods brightly. You hold your breath as a gray torpedo scoots under the jeeps and disappears into the shelter. The busy technicians fail to notice the fearless creature plucking the key from its padlock. Triumphantly, the roadrunner prances back to your side and deposits the key at your feet.',
+    '走鹃'+(old?'放下'+cn+'，':'')+'欢快地点点头。你屏住呼吸。只见一道灰影钻过吉普车底，消失在掩体里。忙碌的技术员们丝毫没察觉，这大胆的小家伙已经从挂锁上拔下了钥匙。走鹃得意地蹦回你身旁，把钥匙放在你脚边。'));
   award(s,e,3);
 }
 // Speaking never advances the clock. Pointing at the same object does.
@@ -68,9 +91,32 @@ export function freeShedKey(s,e,cmd){
   }
   return false;
 }
+function pickUp(s,e,id,together=false){
+  if(s.carryCount()>=8){
+    e.print(bil("You're holding too much already.",'你手里已经拿了太多东西。'));
+    return false;
+  }
+  const key=id===steelKey;
+  const [name,cn]=key?['steel key','钢钥匙']:cargoNames[id];
+  if(pickupTooHeavy(s,id)){
+    e.print(bil((together?'The '+name+': ':'')+'Your load is too heavy.','负重太大，拿不动'+cn+'了。'));
+    return false;
+  }
+  s.take(id);
+  const line=together?'The '+name+': Taken.':key&&s.room===shed?'You pick up the steel key.':'Taken.';
+  e.print(bil(line,'你拾起了'+cn+'。'));
+  if(key&&!s.hasFlag(collected)){s.setFlag(collected);award(s,e,1);}
+  return true;
+}
+
 export function handleShedKey(s,e,cmd){
   if(cmd.verb!=='shed_key')return false;
-  if(cmd.action==='pocket'){
+  if(cmd.action==='parcel'){
+    if(shedParcel(s,cmd.noun))pickUp(s,e,cmd.noun);
+  }else if(cmd.action==='pair'){
+    const item=shedPair(s);
+    if(item&&pickUp(s,e,item,true))pickUp(s,e,steelKey,true);
+  }else if(cmd.action==='pocket'){
     if(s.inPocket(steelKey))e.print(bil('The steel key is already in your pocket.','钢钥匙已经在你口袋里了。'));
     else{s.toPocket(steelKey);e.print(bil('You put the steel key in your pocket.','你把钢钥匙放进口袋。'));}
   }else if(s.inPocket(steelKey)){
@@ -85,11 +131,7 @@ export function handleShedKey(s,e,cmd){
     e.print(lens);
     e.print(bil("The steel key is in the padlock dangling from the open box's lid.",'敞开的箱盖上垂着一把挂锁，钢钥匙就插在锁上。'));
   }else if(cmd.action==='take'&&s.inRoom(steelKey)){
-    if(s.carryCount()>=8)e.print(bil("You're holding too much already.",'你手里已经拿了太多东西。'));
-    else{
-      s.take(steelKey);e.print(bil(s.room===shed?'You pick up the steel key.':'Taken.','你拾起了钢钥匙。'));
-      if(!s.hasFlag(collected)){s.setFlag(collected);award(s,e,1);}
-    }
+    pickUp(s,e,steelKey);
   }else if(cmd.action==='drop'&&s.carrying(steelKey)){
     s.drop(steelKey);
     const line=s.room===shed?'You put down the steel key.':s.room==='tower_far_south_highway'?'You drop the steel key.':'Dropped.';

@@ -24,6 +24,7 @@ import { getWabeHotspots, getWabeInventoryActions } from './wabe-actions.js';
 import { getJapanHotspots, getJapanInventoryActions } from './japan-actions.js';
 import {getUndergroundHotspots,getUndergroundInventoryActions} from './underground-actions.js';
 import {lidToolHotspots} from './tower-lid-layout.js';
+import {shedParcel,shedPair,steelKey} from './shed-key.js';
 import {positionTowerTool} from './tower-tool-ground.js';
 import { applyTerrainHotspotAdjustments } from './terrain.js';
 
@@ -67,6 +68,20 @@ export function getHotspots(state,options={}) {
     Object.assign(o,p,{depthY:p.y,drawAt:[p.x,p.y],radius:15,
       visualOptions:{...o.visualOptions,drawAt:p},
       pointerShape:{kind:'ellipse',x:p.x,y:p.y-(wood?7:4),rx:wood?11:8,ry:wood?8:6,priority:4}});
+  }
+  if(state.room==='tower_roadside_shed'){
+    const pair=shedPair(state);
+    for(const spot of placed){
+      if(spot.itemId!==steelKey&&!shedParcel(state,spot.itemId))continue;
+      spot.physicalHint='拾起'+spot.label;
+      spot.focusPoint=[spot.x,spot.y-11];
+      spot.radius=18;
+      if(!pair)continue;
+      const label='一起拾起';
+      spot.alternate={id:'pair:'+spot.id,kind:'ridge_ground',label,physicalHint:label,
+        x:spot.x,y:spot.y,radius:spot.radius,focusPoint:[spot.x,spot.y-10],baked:true,
+        actions:[{label,command:'take all'}]};
+    }
   }
   return placed;
 }
