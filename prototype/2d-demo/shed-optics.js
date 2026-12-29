@@ -6,12 +6,12 @@ export const sawCase='shelter_case_seen';
 const bil=(en,cn)=>en+'\n\n'+cn;
 const ready=s=>s.carrying('binoculars')||s.wearing('binoculars');
 export function shelterLensCommand(s,noun,item){
-  return s.room==='tower_roadside_shed'&&noun==='shelter'&&item==='binoculars'&&ready(s)?shelterView:null;
+  return s.room==='tower_roadside_shed'&&['shelter','entrance'].includes(noun)&&item==='binoculars'&&ready(s)?shelterView:null;
 }
 export function throughShelterLens(text){
   if(!text)return false;
   const t=text.replace(/\bthe /g,'').replace(/\bbunker\b/g,'shelter');
-  return /^(?:(?:look at|examine|observe) shelter (?:through|with) (?:pair of )?binoculars|look through binoculars at shelter|(?:用|透过)(?:双筒)?望远镜(?:看|观察)(?:覆土)?掩体)$/.test(t);
+  return /^(?:(?:(?:look at|examine|observe) (?:shelter|entrance)|look in(?:side)? shelter) (?:through|with) (?:pair of )?binoculars|look through binoculars at (?:shelter|entrance)|(?:用|透过)(?:双筒)?望远镜(?:看|观察)(?:(?:覆土)?掩体(?:入口|里面)?|入口))$/.test(t);
 }
 export const shelterLensEvent={
   id:'shelter_binoculars',match:{verb:['shed_lens'],noun:['shelter']},text:'',

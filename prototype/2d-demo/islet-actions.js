@@ -96,6 +96,7 @@ export function getIsletHotspots(state,options={}) {
       // Bare hands still climb, listen and inspect the underside separately.
       const subject=room==='west_of_tower'?({upright:'framework',girder:'framework',underside:'barrel'})[noun]:null;
       const optics=mountainOpticsCommand(state,subject??noun,options.heldItem)||shelterLensCommand(state,noun,options.heldItem);
+      const lensPoints=optics && spot.lensPoints;
       const follow=room==='southern_dirt_road'&&noun==='road'&&!options.heldItem&&state.hasFlag('southern_track_seen');
       const digging=room==='shallow_crater'&&noun==='crater'&&options.heldItem==='spade'&&state.has('spade');
       const verb=follow?'沿土路走':digging?'试着挖掘':optics?'举镜观察':spot.verb||(spot.command==='listen'?'倾听':'观察');
@@ -104,8 +105,8 @@ export function getIsletHotspots(state,options={}) {
       objects.push({
         id:room+':'+noun.replaceAll(' ','-'), kind:noun==='jeep'?'parked_jeep':'desert_landmark', label:spot.label||labels[noun], baked:true,
         ...(spot.approachSpan?{approachSpan:spot.approachSpan}:{}),
-        x,y,radius:spot.radius??16,...(spot.faceAt?{faceAt:spot.faceAt}:{}), pointerShape:{kind:'polygon',points:spot.points,priority:1,
-          touchPadding:['tower','lines','framework','barrel','shelters'].includes(noun)?4:0},
+        x,y,radius:spot.radius??16,...(spot.faceAt?{faceAt:spot.faceAt}:{}), pointerShape:{kind:'polygon',points:lensPoints||spot.points,priority:1,
+          touchPadding:lensPoints||['tower','lines','framework','barrel','shelters'].includes(noun)?4:0},
         ...(spot.closeReach?{closeReach:spot.closeReach}:{}),physicalHint:verb, actions,
       });
     }

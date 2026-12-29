@@ -209,3 +209,16 @@ test('持钢钥匙北返后保留岔口焦距，远塔、山脉、南北公路�
     assert.equal(s.room,room);
   }
 });
+
+test('望远镜可以对准门槛，向里看与瞄准入口共用一次发现，不占用储物棚',async()=>{
+  const e=await arrive(),s=e.state,score=s.score;
+  const heldItem='binoculars',marks=getHotspots(s,{heldItem});
+  const lip={x:405,y:135};
+  assert.notEqual(pointerTarget(getHotspots(s),lip)?.id,room+':shelter');
+  assert.equal(pointerTarget(marks,{x:113,y:130}).id,room+':shed');
+  assert.equal(resolveInteraction(s,pointerTarget(marks,lip),{heldItem}),shelterView);
+  for(const input of ['look at the entrance through binoculars','look in shelter through binoculars','用望远镜看掩体入口']){
+    assert.match((await act(e,input)).join(' '),/steel key/);
+    assert.equal(s.score,score+3);
+  }
+});

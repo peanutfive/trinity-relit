@@ -1669,7 +1669,7 @@ function interact() {
   if (!$('#quest').hidden) { back(); return; }
   // Shift explicitly selects the sign. A lateral approach need not leave
   // the traveller facing straight down the road, especially after a tap.
-  if(!heldItem && !exitLock && keys.has('Shift')){
+  if(!exitLock && keys.has('Shift')){
     const exit=visibleRouteMarker()?.exit;
     if(isRanchTrail(engine.state.room,exit) && runnableExit(exit))return walkToRoad(exit,player,true);
   }
@@ -2322,8 +2322,8 @@ function visibleRouteMarker() {
     trailTime(engine.state,exit,touchRun || keys.has('Shift') || runToExit);
   const extra=forecast && time?' · '+time:touchRun?(time==='赶路也来不及'?' · '+time:' · 长按赶路'):
     time && (runningSign || followsRoad(exit))?' · '+time:'';
-  const sprintKey=forecast && !heldItem && !exitLock && !touchRun && runnableExit(exit) &&
-    (runningSign || needsSprint(engine.state,exit));
+  const sprintKey=forecast && !exitLock && !touchRun && runnableExit(exit) &&
+    (runningSign || heldItem || needsSprint(engine.state,exit));
   const prefix=sprintKey||follow ? (sprintKey?'Shift+':'')+keyLabel(preferences.bindings.interact)+' · ' : '';
   const uncertain=forecast && exit.possibleTargets?.length && canvas.clientWidth<640;
   const obstacle=flatObstacle(engine.state.room,exit);
@@ -3130,7 +3130,7 @@ function pointedWallet(point){
   return id && $('#'+id);
 }
 canvas.addEventListener('pointermove',event=>{
-  if(pendingTouch?.id===event.pointerId && objectHoldLabel(pendingTouch.dir) &&
+  if(pendingTouch?.id===event.pointerId && pendingTouch.dir &&
     Math.hypot(event.clientX-pendingTouch.x,event.clientY-pendingTouch.y)>10)pendingTouch=null;
   const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&(viewingCaseLens()||!director.getState().busy);
   const detail=examiningMechanism();
@@ -3242,15 +3242,15 @@ function approachPoint(point,target,run=false){
 // can land directly on a turn-consuming target before touchstart sees the pair.
 function touchRunTarget(point){
   const label=pointedExitLabel(point);
-  if(label || heldItem || !['desert','ranch'].includes(engine.state.chapter))return label;
+  if(label || !['desert','ranch'].includes(engine.state.chapter))return label;
   const target=pointedObject(point,Math.min(10,12*480/canvas.clientWidth));
-  if(target?.id==='southern_dirt_road:road' && target.actions[0]?.command==='nw')
+  if(!heldItem && target?.id==='southern_dirt_road:road' && target.actions[0]?.command==='nw')
     return exits().find(exit=>exit.dir==='nw');
   const road=target?pointedOpenPassage(point):pointedGroundExit(point);
   // The same runnable crossing must cost the same on the sign and on
   // the painted approach. An object on the bank still wins a direct tap.
   if(engine.state.chapter==='ranch')return !target && runnableExit(road) ? road : null;
-  if((!target || (engine.state.room===BLOCKHOUSE && road?.dir==='n')) &&
+  if((!target || (!heldItem && engine.state.room===BLOCKHOUSE && road?.dir==='n')) &&
      isRanchTrail(engine.state.room,road))return road;
 }
 function holdTarget(event){
@@ -3276,10 +3276,8 @@ canvas.addEventListener('pointerup',event=>{
   const end=start.dir && holdTarget(event);
   const held=heldRouteGesture(start,event,end);
   // Don't downgrade an abandoned hold to a turn-consuming tap.
-  if(objectHoldLabel(start.dir) &&
-    (!canMovePlayer() || end!==start.dir || Math.hypot(event.clientX-start.x,event.clientY-start.y)>10))return;
-  if(start.dir?.startsWith('companion:') && (!canMovePlayer() || end!==start.dir ||
-    (!held && event.timeStamp-start.time>=500)))return;
+  if(start.dir && (!canMovePlayer() || end!==start.dir ||
+    Math.hypot(event.clientX-start.x,event.clientY-start.y)>10))return;
   activateCanvasPoint(event,held);
 });
 canvas.addEventListener('pointercancel',()=>{pendingTouch=null;});

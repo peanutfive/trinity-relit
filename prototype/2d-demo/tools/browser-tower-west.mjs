@@ -55,6 +55,8 @@ const tracks={
   '--track-clock-key':['t593/r3/final-key','northbound','tower_south_highway'],
   '--track-clock-inspect':['t593/r3/final-inspect','northbound','tower_south_highway'],
   '--track-glass-slope':['t523/r5/final-glass','back-w','base_of_tower'],
+  '--track-shore-lens':['t611/r3/final-lens','ashore','south_reservoir'],
+  '--track-shore-pack':['t611/r3/final-gather','ashore','south_reservoir'],
   '--track-shore-key':['t587/r3/final-mill','ashore','south_reservoir'],
   '--track-shore-inspect':['t587/r3/final-mill','ashore','south_reservoir'],
   '--track-saved-light':['t581/r3/final-tower','tower-foot','base_of_tower'],

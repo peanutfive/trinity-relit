@@ -9,7 +9,7 @@ import {easternHighwayOrigin} from './highway-desert-story.js';
 import {WESTERN_HIGHWAY_DESERT as westFlat,westernHighwayOrigin} from './western-highway-desert-story.js';
 import {JUNCTION_WESTERN_DESERT as junctionFlat,junctionOrigin} from './junction-western-desert-story.js';
 import {shedView} from './shed-clock.js';
-import {watchTravelBudget,shepherdPresent} from './desert-clock.js';
+import {watchTravelBudget,shepherdPresent,desertClockView} from './desert-clock.js';
 import {ranchRoadTurns} from './ranch-road-time.js';
 import {reservoirBottomLit} from './ranch-story.js';
 
@@ -128,7 +128,7 @@ function sandTrip(s,exit){
 }
 
 export function needsSprint(s,exit){
-  return sandTrip(s,exit)==='run-both' ||
+  return keyRunArrival(s,exit)!=='' || sandTrip(s,exit)==='run-both' ||
     (trailTime(s,exit,false)==='步行来不及' && trailTime(s,exit,true)!=='赶路也来不及');
 }
 
@@ -137,6 +137,8 @@ export function sandForecast(s,exit,running,touch,canRun=true){
   const slow=trailTime(s,exit,false);
   const fast=canRun?trailTime(s,exit,true):slow;
   const fork=exit.mayRefuse?'可能无路':exit.possibleTargets?.length?'去向不定':'';
+  const arrival=canRun && keyRunArrival(s,exit);
+  if(arrival)return (touch?'长按跑':'跑')+'至 '+arrival;
   let text=slow;
   if((s.room===shed && exit.dir==='e' || s.room===wall && exit.dir==='nw') &&
     slow==='15秒' && noTimeBack(watchTravelBudget(s)))
@@ -166,6 +168,17 @@ function onSouthRoad(room,exit){
   if(here<0||!exit||exit.locked||exit.interactionOnly||exit.walkTurns!==20)return false;
   const there=southRoad.indexOf(exit.target);
   return there>=0&&Math.abs(there-here)===1;
+}
+
+// Show the time at this junction, not the time at the tower in the distance.
+function keyRunArrival(s,exit){
+  if(exit?.dir!=='n' || !onSouthRoad(s.room,exit) ||
+    !['inventory','pocket'].includes(s.itemLoc.key_padlock))return '';
+  const budget=watchTravelBudget(s),cost=exit.walkTurns-10;
+  if(budget===null || budget<cost)return '';
+  const {seconds}=desertClockView(s,s.turns+cost);
+  return [Math.floor(seconds/3600),Math.floor(seconds/60)%60,seconds%60]
+    .map(n=>String(n).padStart(2,'0')).join(':');
 }
 
 // Check the actual requested speed. A distant running tap is deliberate

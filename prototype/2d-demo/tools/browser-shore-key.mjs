@@ -7,20 +7,23 @@ export async function playShoreKey(ctx,route){
   const {act,mark,state,point,until,choose,tick,shot,page,touch,saved,original}=ctx;
   const {label}=journeyActions(ctx);
   const inspect=route==='--track-shore-inspect';
+  const early=route==='--track-shore-lens'||route==='--track-shore-pack';
+  const start=early?18690:18735;
   const shed='tower_roadside_shed',fork='tower_far_south_highway';
   const time=async seconds=>assert.equal((await state()).desertClock.seconds,seconds);
   const run=(dir,at,to,cost=10)=>act('run '+dir,()=>label(dir,at),to,{cost});
   assert.equal(original.itemLoc.binoculars,'inventory');
-  assert.equal(original.itemLoc.lantern,'underwater');
-  await time(18735);
+  if(early)assert.equal(original.itemLoc.splinter,route==='--track-shore-pack'?'inventory':'underwater');
+  else assert.equal(original.itemLoc.lantern,'underwater');
+  await time(start);
   await run('sw',[121,226],'southern_foothills');
   await run('s',[237,240],'southern_dirt_road',20);
   await act('nw',[48,121],fork);
   await run('s',[236,240],shed);
-  await time(19350);
-  await mark('shed');
+  await time(start+615);
+  if(!early)await mark('shed');
   await choose(/^望远镜/);
-  await act('look at shelter through binoculars',touch?[404,120]:async()=>{
+  await act('look at shelter through binoculars',touch?(early?[405,135]:[404,120]):async()=>{
     await point(370,157);
     await until(s=>!s.navigation.path.length&&s.nearby==='覆土掩体','靠近掩体');
     await page.keyboard.press('f');
@@ -44,7 +47,12 @@ export async function playShoreKey(ctx,route){
     finally{await page.keyboard.up('a');}
     await page.keyboard.press('f');
   },shed,{score:1});
-  await time(19380+(inspect?30:0));
+  await time(start+645+(inspect?30:0));
+  // Stay in the same play session. Reloading would stow the glasses.
+  if(early){
+    const {bringKeyNorth}=await import('./browser-key-north.mjs');
+    return bringKeyNorth(ctx);
+  }
   await mark('collected');
   const data=await saved();
   assert.equal(data.itemLoc.key_padlock,'inventory');
