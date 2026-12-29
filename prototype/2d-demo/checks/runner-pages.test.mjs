@@ -9,6 +9,11 @@ import {shelterView} from '../shed-optics.js';
 import {steelKey as key} from '../shed-key.js';
 import {blockedPickup} from '../travel-pack.js';
 import {bookmarkChoices} from '../bookmark-story.js';
+import {SCENES} from '../scene-manifest.js';
+import {placeShedKey} from '../shed-key-motion.js';
+import {rememberBookmarkDrop} from '../shack-route-actions.js';
+import {withinReach,pointerTarget} from '../interaction-targets.js';
+import {isSegmentWalkable} from '../world.js';
 
 const room='tower_roadside_shed',bill='roadrunner_beak',hand='inventory';
 async function step(game,cmd,ticks=1,score=0){
@@ -110,4 +115,42 @@ test('从喙中开书、夹回与取出，单件批捡不凭空拿到走鹃的�
   await step(full,'take all',1,1);
   assert.equal(full.state.itemAt('paperback'),bill);
   assert.ok(full.state.carrying('slip'));
+});
+
+test('棚后原地开书时三个物件可单点，也可一起拾起并直接读诗看图',async()=>{
+  const game=await atShed(false),s=game.state,scene=SCENES[room];
+  await step(game,'give book to roadrunner');
+  await step(game,shelterView,1,3);
+  const snap=(state,player)=>({...state.serialize(),visual:{player,hotspots:getHotspots(state)}});
+  const byId=(s,id)=>getHotspots(s).find(o=>o.itemId===id);
+  for(const x of [354,368,380]){
+    const g=await restore(game.serialize()),state=g.state;
+    const player={x,y:156,face:'right'};
+    const before=snap(state,player);
+    await step(g,'ask roadrunner for key',0,3);
+    placeShedKey(before,state,scene);
+    const closed=snap(state,player);
+    assert.equal(resolveInteraction(state,byId(state,'paperback')),'take book');
+    const open=resolveInteraction(state,byId(state,'paperback').alternate);
+    assert.equal(open,'open book');
+    assert.equal(resolveInteraction(state,byId(state,key).alternate),'take all');
+    await step(g,open);
+    rememberBookmarkDrop(closed,state,scene);
+    const restored=await restore(g.serialize()),after=restored.state;
+    const targets=getHotspots(after);
+    for(const id of ['paperback','slip',key]){
+      const obj=byId(after,id);
+      assert.ok(withinReach(player,obj)&&isSegmentWalkable(scene,player,obj),id);
+      assert.equal(pointerTarget(targets,{x:obj.x,y:obj.y-3},{padding:10})?.itemId,id);
+      assert.equal(resolveInteraction(after,obj.alternate),'take all');
+      assert.deepEqual(obj.drawAt,byId(state,id).drawAt);
+    }
+    const floor=after.serialize();
+    await step(restored,'take all',1,2);
+    const choices=bookmarkChoices(after,'take all',floor);
+    assert.deepEqual(choices.map(o=>o.command),['read poem','examine diagram']);
+    await step(restored,choices[0].command,0);
+    await step(restored,choices[1].command,1,3);
+    assert.deepEqual(bookmarkChoices(after,'take all',after.serialize()),[]);
+  }
 });

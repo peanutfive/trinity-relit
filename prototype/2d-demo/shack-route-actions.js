@@ -3,7 +3,7 @@ import { passageHotspots } from './scene-passages.js';
 import { SHACK_ROUTE_LAYOUT } from './shack-route-layout.js';
 import { DESERT_ROOMS, shackDoorOpen } from './shack-story.js';
 import { nearbyDrop } from './ranch-floor-items.js';
-import { isBlocked } from './world.js';
+import { isBlocked,isSegmentWalkable } from './world.js';
 import {bulbHotspots} from './shack-bulb.js';
 import {ropeHotspots} from './shack-rope.js';
 import {railHotspots,towerInSight,towerLadderWarning} from './tower-watch.js';
@@ -139,8 +139,21 @@ export function rememberBookmarkDrop(before,state,scene) {
   let point;
   if(book){
     const [x,y]=book.drawAt||[book.x,book.y];
-    const foot={x:x+(before.visual.player.x>x?-14:14),y:y+5};
-    if(!isBlocked(scene,foot.x,foot.y))point=foot;
+    const player=before.visual.player;
+    const sign=player.x>x?-1:1;
+    // At the shed the player, book and steel key form a narrow triangle.
+    // Fan the card toward the player’s toes without covering an existing
+    // target. All three should be reachable before taking a step.
+    if(state.room==='tower_roadside_shed'){
+      const obstacles=[...occupied,...before.visual.hotspots.filter(o=>o.kind==='companion_bird')];
+      const safe=p=>isSegmentWalkable(scene,player,p)&&
+        Math.hypot(p.x-player.x,p.y-player.y+7)>13&&
+        obstacles.every(o=>Math.hypot(p.x-o.x,p.y-o.y)>18);
+      const candidates=[[0,18],[sign*7,19],[sign*14,15],[-sign*8,19],[sign*20,7],[-sign*20,7]];
+      point=candidates.map(([dx,dy])=>({x:Math.round(player.x+dx),y:Math.round(player.y+dy)})).find(safe);
+    }
+    const foot={x:x+sign*14,y:y+5};
+    if(!point&&!isBlocked(scene,foot.x,foot.y))point=foot;
   }
   point=point||nearbyDrop(before.visual.player,scene,occupied)||before.visual.player;
   state.setCnt('bookmark_x_'+state.room,Math.round(point.x));

@@ -112,8 +112,12 @@ export function bookmarkDetail(s,input){
   if(face==='diagram'&&(!canSeeBack||!s.hasFlag(diagramRead)))return null;
   return {face,canSeeBack,legend:face==='diagram'?printedLegend(s):''};
 }
-export function bookmarkChoices(s,input){
+export function bookmarkChoices(s,input,before){
   if(!library(s)||s.dead||inDarkWater(s))return [];
+  if(input==='take all'&&s.room==='tower_roadside_shed'&&s.carrying('slip')&&
+     before?.itemLoc.slip===s.room&&!before.flags.includes('paperback_bookmark_scored'))
+    return [{id:'leaf-poem',label:'读诗句',command:'read poem'},
+      {id:'leaf-diagram',label:'看图样',command:'examine diagram'}];
   if(input==='examine book'&&birdPageHere(s,'paperback')){
     if(!s.hasFlag('paperback_open'))return [{id:'leaf-open',label:'翻开书',command:'open book'}];
     const moves=[{id:'leaf-close',label:'合上书',command:'close book'}];

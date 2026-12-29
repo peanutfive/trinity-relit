@@ -140,7 +140,8 @@ export function createNarrativeDirector(initialState={}) {
     // Keep the takeoff side visible until the traveller reaches the top.
     // The follower enters on the landing side only after the cut.
     const showRanch=()=>push('ranch_'+ranch.kind,{id:`ranch_${ranch.kind}:${after.turns}`,room:before.room,motion:ranch,duration:ranch.duration});
-    const beforeBird=ranch && ['wall_vault','yard_ramp','cellar_stairs'].includes(ranch.kind);
+    const beforeBird=ranch && (['wall_vault','yard_ramp','cellar_stairs'].includes(ranch.kind)||
+      ranch.kind==='stairs'&&companion?.afterLanding);
     if(beforeBird)showRanch();
     const exchange=rubyExchange(before,after,command);
     const steel=keyJourney(before,after);
@@ -327,7 +328,11 @@ export function createNarrativeDirector(initialState={}) {
     // During the ladder's last frames the bird is still on the lid, holding
     // the only ruby. Start its separate beat when the player reaches the sand.
     const encounter=active?.type?.startsWith('companion_') ? active :
-      climbFrame?.room==='base_of_tower' ? queue.find(event=>event.type==='companion_drop') : null;
+      climbFrame?.room==='base_of_tower' ? queue.find(event=>event.type==='companion_drop') :
+      // Until the last step the waiting bird is at the mill bend, not
+      // already at the end of its run next to the traveller.
+      type==='ranch_stairs'&&sceneRoom==='south_reservoir'
+        ?queue.find(event=>event.type==='companion_follow'&&event.motion.afterLanding):null;
     if(encounter){
       const m=encounter.motion,seconds=encounter===active?active.elapsed:0;
       const frame=m.kind==='steel'?sampleKeyJourney(m,seconds):

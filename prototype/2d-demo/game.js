@@ -112,7 +112,7 @@ import {animateBookmark,resetBookmarkMotion,renderIsletSprite,renderFerryAboard,
 import {ferryView} from './ferry-state.js';
 import {isletDoorView,vertexShadowView} from './islet-shadow.js';
 import {shackDoorOpen} from './shack-story.js';
-import {stepShoreRunner} from './shore-runner.js';
+import {shoreReunion,stepShoreRunner} from './shore-runner.js';
 import { keyRoad,roadrunnerView,wallBirdArea } from './roadrunner-story.js';
 import { clearBirdSightline, recordCompanionArrival, rememberCompanionDrops, settleAfterExchange, TOWER_BOX } from './roadrunner-layout.js';
 import { drawExchangeItem, drawBirdThroughOptics, drawRoadrunner, drawRoadrunnerRuby, drawTowerBox, drawCaseDetail } from './roadrunner-art.js';
@@ -709,7 +709,11 @@ function show(text, actions = [],inspection=null) {
     ['take lemmings','take lemming','put lemming in cage','close cage'].includes(lastCommand);
   const jeepAction=actions.some(a=>a.id==='jeep-continue'||a.id?.startsWith('wallet-')) &&
     !pages.some(p=>desertFlarePageStage(p));
-  if((cliffAction||jeepAction) && language!=='both'){
+  // A handful of three objects includes two short score notices. Read
+  // them alongside the card, keeping the ordering and both score changes.
+  const newSlip=lastCommand==='take all'&&engine.state.room===ROADSIDE_SHED&&
+    actions.some(a=>a.id==='leaf-poem');
+  if((cliffAction||jeepAction||newSlip) && language!=='both'){
     const together=pages.join('　');
     if(together.length<=(language==='cn'?105:270))pages=[together];
   }
@@ -742,7 +746,8 @@ function paintDialog() {
   if(engine.state.room==='meadow' && preferences.video.effects && meadowGustLine(pages[pageIndex]))
     animateMeadowGust(clock);
   if(engine.state.room===ROADSIDE_SHED)shedLookStart=clock;
-  if(cardFace(lastCommand)&&(pageIndex===0||pageIndex===pages.length-1))paperLookStart=clock;
+  if((cardFace(lastCommand)||lastCommand==='take all'&&dialogActions.some(a=>a.id==='leaf-poem'))&&
+     (pageIndex===0||pageIndex===pages.length-1))paperLookStart=clock;
   if(engine.state.room==='southern_foothills' && pageIndex===0 && lastCommand==='climb foothills')
     screeStart=clock;
   if(engine.state.room==='base_of_tower')towerWaitStart=clock;
@@ -1173,6 +1178,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(!moved && destination.room===ROADSIDE_SHED){
       if(destination.inRoom(steelKey)&&!before.flags.includes('shelter_key_delivered')&&
          destination.hasFlag('shelter_key_delivered'))gardenFocus='desert:item:'+steelKey;
+      if(input==='open book'&&before.itemLoc.slip==='paperback'&&destination.inRoom('slip'))
+        gardenFocus='desert:item:slip';
       if(input.startsWith('take ') && before.itemLoc[steelKey]===ROADSIDE_SHED){
         const next=destination.roomItems().find(id=>id===steelKey||shedParcel(destination,id));
         if(next)gardenFocus='desert:item:'+next;
@@ -1274,8 +1281,11 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       // The bird leaves sight to enter the standoff. Its ordinary arrival
       // would return null here and erase the whole encounter.
       if(priorBird.visible!==currentBird.visible || priorBird.birdRoom!==currentBird.birdRoom ||
-          priorBird.joined!==currentBird.joined || priorBird.alreadyCrossed!==currentBird.alreadyCrossed)
-        companion??=recordCompanionArrival(before,destination,navigationScene(),player,moved?lastArrival?.entrance:null,objects());
+          priorBird.joined!==currentBird.joined || priorBird.alreadyCrossed!==currentBird.alreadyCrossed){
+        const scene=navigationScene(),targets=objects();
+        companion??=shoreReunion(before,destination,scene,player,targets)??
+          recordCompanionArrival(before,destination,scene,player,moved?lastArrival?.entrance:null,targets);
+      }
       if(input==='look at roadrunner through binoculars' && currentBird.visible && destination.hasFlag('binoculars_focused_on_roadrunner')
         && (destination.carrying('binoculars') || destination.wearing('binoculars')) && destination.turns>before.turns)
         companion={kind:'optics'};
@@ -1328,7 +1338,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         if(photoInside)actions.push({id:'wallet-take-photo',label:'取出照片',run:()=>command('take snapshot')});
       }
       const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        bookmarkChoices,benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
+        (s,cmd)=>bookmarkChoices(s,cmd,before),benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{
           closeDialog();
@@ -1674,7 +1684,8 @@ function nearby() {
     }
     if(engine.state.room===ROADSIDE_SHED){
       const pair=targets.filter(o=>o.alternate?.id.startsWith('pair:') && withinReach(player,o));
-      if(pair.length===2)return pair.find(o=>o.itemId===steelKey);
+      const keyInPair=pair.find(o=>o.itemId===steelKey);
+      if(keyInPair)return keyInPair;
       if((!heldItem||heldItem==='binoculars')&&!engine.state.hasFlag('shelter_key_collected')){
         const key=targets.find(o=>o.itemId===steelKey&&!o.alternate&&withinReach(player,o));
         if(key)return key;
@@ -3181,11 +3192,14 @@ function shelterFocusAge(){
   return preferences.video.effects?clock-shedLookStart:Infinity;
 }
 function visibleBookmark(){
-  if(!pages.length||inventoryOpen||ending.active||desertFlare||!cardFace(lastCommand)||
+  if(!pages.length||inventoryOpen||ending.active||desertFlare||
     !dialogActions.some(a=>a.id?.startsWith('leaf-')))return;
   const first=pageIndex===0,last=pageIndex===pages.length-1;
+  // The newly recovered slip can be read immediately. Wait until the
+  // last line of the pickup to avoid covering the three separate props.
+  const picked=last&&lastCommand==='take all'&&dialogActions.some(a=>a.id==='leaf-poem');
   if(!first&&!last)return;
-  const model=bookmarkDetail(engine.state,lastCommand);
+  const model=bookmarkDetail(engine.state,picked?'read bookmark':lastCommand);
   if(!model)return;
   return {...model,above:$('.stage').classList.contains('watching-companion'),
     fromFace:first?paperFrom:model.face,age:first&&preferences.video.effects?clock-paperLookStart:Infinity};

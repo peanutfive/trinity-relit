@@ -1,6 +1,7 @@
 export function objectHoldLabel(id){
   if(id?.startsWith('vault:'))return '翻过石墙';
   if(id?.startsWith('pair:'))return '一起拾起';
+  if(id==='leaf:open')return '翻开书';
   if(id==='leaf:paperback')return '拿起书';
   if(id==='leaf:slip')return '拾起纸片';
   if(id==='release:paperback')return '让它放下平装书';

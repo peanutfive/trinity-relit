@@ -11,7 +11,7 @@ import {usesTrailGround} from './mountain-optics.js';
 import {indoorFloorPoint} from './ranch-floor-items.js';
 import {positionIceItem} from './icicle-layout.js';
 import {directBookPickup} from './bookmark-story.js';
-import {roadGift} from './roadrunner-story.js';
+import {isBirdPage,roadGift} from './roadrunner-story.js';
 import {positionDroppedSkeletonKey} from './ossuary-key-layout.js';
 import {cageDoorControl,placeCageHotspots} from './cottage-cage-layout.js';
 import {cageView} from './cottage-cage.js';
@@ -84,13 +84,23 @@ export function getHotspots(state,options={}) {
       if(spot.itemId!==steelKey&&!shedParcel(state,spot.itemId))continue;
       spot.physicalHint='拾起'+spot.label;
       spot.focusPoint=[spot.x,spot.y-11];
+      // A short press still takes the book. A sustained press opens it
+      // on the ground, leaving the key's own group gesture intact.
+      if(spot.itemId==='paperback'&&!state.hasFlag('paperback_open')&&state.itemAt('slip')==='paperback'){
+        const label='翻开书';
+        spot.radius=23;
+        spot.alternate={id:'leaf:open',kind:'ridge_ground',label,physicalHint:label,
+          x:spot.x,y:spot.y,radius:spot.radius,focusPoint:[spot.x,spot.y-10],baked:true,
+          actions:[{label,command:'open book'}]};
+        continue;
+      }
       if(!pair){
         // The bird releases the key about nineteen units to one side.
         // Reach the first delivery from the same spot after a reload.
         if(spot.itemId===steelKey&&!state.hasFlag('shelter_key_collected'))spot.radius=22;
         continue;
       }
-      spot.radius=18;
+      spot.radius=isBirdPage(spot.itemId)||isBirdPage(pair)?23:18;
       const label='一起拾起';
       spot.alternate={id:'pair:'+spot.id,kind:'ridge_ground',label,physicalHint:label,
         x:spot.x,y:spot.y,radius:spot.radius,focusPoint:[spot.x,spot.y-10],baked:true,

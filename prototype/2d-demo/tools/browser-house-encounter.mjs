@@ -63,6 +63,10 @@ export async function playRanchHouse(ctx,route){
     return playLeaves({...ctx,act,mark,choose,saved},route);
   }
   await load(source,waitingForBird?{birdVisible:false}:undefined);
+  if(route.startsWith('--track-protect-')){
+    const {playProtectedPages}=await import('./browser-protected-pages.mjs');
+    return playProtectedPages({...ctx,act,mark,choose,saved},route);
+  }
   if(route.startsWith('--track-page-')){
     const {playBirdPages}=await import('./browser-bird-pages.mjs');
     return playBirdPages({...ctx,act,mark,choose,saved},route);
