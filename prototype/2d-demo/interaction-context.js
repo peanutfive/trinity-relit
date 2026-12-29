@@ -28,6 +28,7 @@ function physicalHint(command,target){
   if(command==='look in cauldron')return '往锅里看';
   if(command==='turn page')return '翻一页';
   if(command==='move log')return '试着搬动';
+  if(command==='take ruby'&&target.kind==='tower_ruby')return '拿起红宝石';
   if(command==='put ruby on box')return '放在箱盖上';
   if(command==='look at roadrunner through binoculars')return '举起望远镜';
   if(command==='put slip in book')return '夹入书中';

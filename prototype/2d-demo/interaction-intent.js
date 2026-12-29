@@ -55,6 +55,7 @@ export function resolveInteraction(state,object,{heldItem=null,observed=new Set(
   }
   if(object.kind==='mushroom_gate' && object.visualOptions?.gone)return find('examine ');
   if(object.id==='south_bog:log')return seen?find('move log'):find('examine log');
+  if(object.kind==='tower_bird_gesture')return actions[0]?.command;
   if(object.kind==='companion_bird'){
     const beakItem=object.visualOptions?.beakItem;
     const gift=towerGift(state,heldItem)||wallGift(state,heldItem)||heldItem==='dead_lemming'||(state.chapter==='ranch'&&birdGifts.includes(heldItem)) || ((state.room==='front_deck'||beakItem==='dead_lemming') && ['ruby','credit_card'].includes(heldItem));

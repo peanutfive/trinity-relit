@@ -46,6 +46,14 @@ export async function playTrack(ctx,route){
     await shot('track');
   };
   const crossing='tower_desert_crossroads',south='tower_southern_desert',wall='desert_blockhouse';
+  if(route.startsWith('--track-offer-')){
+    const {playTowerOffer}=await import('./browser-tower-offer.mjs');
+    return playTowerOffer(ctx,route);
+  }
+  if(route.startsWith('--track-detail-')){
+    const {playCaseDetail}=await import('./browser-case-detail.mjs');
+    return playCaseDetail(ctx,route);
+  }
   if(route.startsWith('--track-rungs-')){
     const {playRungs}=await import('./browser-tower-rungs.mjs');
     return playRungs(ctx,route);

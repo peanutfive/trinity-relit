@@ -51,7 +51,7 @@ import {drawArborCrystal,drawArborTopLight,drawInscription,readingInscription} f
 import {ARBOR_POINTS} from './arbor-points.js';
 import { createCryptInspection, tombArtView } from './cemetery-inspection.js';
 import { drawCemeteryTomb, renderCemeteryItem, cemeteryShroudAtlas } from './cemetery-art.js';
-import { drawSwimmer, drawBottomVisibility, drawRanchProp, warmWindmillArt, drawClosetThreshold, drawClosetLight, drawCupboardDetail } from './ranch-art.js';
+import { ranchMotion, drawRanchMotion, drawSwimmer, drawBottomVisibility, drawRanchProp, warmWindmillArt, drawClosetThreshold, drawClosetLight, drawCupboardDetail } from './ranch-art.js';
 import { closetView,closetChoices } from './ranch-closet-story.js';
 import {parseClosetLemming} from './closet-lemming.js';
 import {sealedWindowChoices} from './ranch-sealed-window.js';
@@ -60,6 +60,7 @@ import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
 import {paperItems} from './ranch-paper-items.js';
 import {cupboardChoices} from './ranch-cupboard.js';
 import {caseChoices,lockDetail} from './tower-case.js';
+import {caseHit,caseLensHit} from './tower-case-view.js';
 import {ladderChoices,TOWER_ENDING,guardedDescent,descentQuestion,descentDeclined,descendPastGuard} from './tower-ladder.js';
 import {landingPlate,headlightsPage,drawHeadlights} from './tower-lights-art.js';
 import {towerWatch,towerClue,watchChoices} from './tower-watch.js';
@@ -354,7 +355,11 @@ let focusedItem = null;
 let basinDrain=null;
 let desertFlare=null;
 let headlights=null;
-let towerMoment=null;
+let towerMoment=null,caseLens=null;
+function viewingCaseLens(){
+  return caseLens && engine.state.room==='base_of_tower' && pages.length && !inventoryOpen &&
+    !desertFlare && !headlights && !ending.pending && !ending.open;
+}
 let lampMotion=null;
 let tangleMotion=null;
 function currentBulb(s){
@@ -537,7 +542,7 @@ function hasLocalWatchControls(state) {
 // Render can run between HUD updates. It must not put a location label
 // back over the corner of a paper, an inspection or a lens close-up.
 function hideLocation(lensOpen){
-  return atGardenThreshold() || lensOpen || (pages.length>0 &&
+  return atGardenThreshold() || lensOpen || viewingCaseLens() || (pages.length>0 &&
     (Boolean(desertFlare||headlights)||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
 }
 
@@ -583,6 +588,8 @@ function updateHud() {
   updateDarkRoutes();
   const control=near?.actorRelative && matchMedia('(pointer: coarse)').matches ? '轻触人物' : keyLabel(preferences.bindings.interact);
   $('#hint').textContent=decision&&!darkTouch?`${control} · ${decision.hint}`:'';
+  if(near?.alternate && decision && matchMedia('(pointer: coarse)').matches)
+    $('#hint').textContent='轻触 · '+decision.hint+'　长按 · '+near.alternate.label;
   if(near?.id==='southern_dirt_road:road' && decision?.command==='nw' && !heldItem){
     const sign=exits().find(e=>e.dir==='nw');
     const touch=matchMedia('(pointer: coarse)').matches;
@@ -835,6 +842,8 @@ function selectMark(selection){
   $('#next').textContent=(selection?'转到这里 ':'收起 ')+keyLabel(preferences.bindings.interact);
 }
 function closeDialog() {
+  if(caseLens)director.closeLens();
+  caseLens=null;
   dialView=null;
   fissureMoment=null;
   $('#dialogue').style.removeProperty('left');
@@ -1219,6 +1228,10 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(preferences.video.effects)animateBookmark(before,after,clock);
     if(preferences.video.effects) animateVertexMount(before,after,clock);
     director.onCommand(before, after, input,preferences.video.effects?companion:null);
+    // Once the animation settles, keep the actual lens view on screen
+    // while the player reads. Never put it over a flare or an ending.
+    caseLens=before.room==='base_of_tower' && /^look at (box|padlock|ruby) through binoculars$/.test(input)
+      ?ranchMotion(before,after,input):null;
     const landing=director.getState(engine.state).playerLanding;
     if(landing){player.x=landing.x;player.y=landing.y;player.face=landing.face;stopMovement();}
     if (input==='look in crypt' && destination.room==='cemetery' && tombArtView(destination).open) {
@@ -1257,7 +1270,16 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
         benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
-        actions.push({id:choice.id,label:choice.label,run:()=>{closeDialog();command(choice.command);}});
+        actions.push({id:choice.id,label:choice.label,run:()=>{
+          closeDialog();
+          if(!choice.approach)return command(choice.command,[],choice.observe);
+          // Looking at the lid from the lock is free of movement. Picking
+          // something up still uses the walkable approach on the far side.
+          const target=objects().find(o=>o.kind===choice.approach);
+          if(!target)return;
+          if(withinReach(player,target))return interactWith(target);
+          approachPoint(target,target);
+        }});
       }
       if(wallChoice(destination,input))
         actions.push({id:'wall-vault',label:'翻到墙另一边',run:()=>{closeDialog();command('jump over wall');}});
@@ -1565,7 +1587,9 @@ function aboard() { return engine.state.room==='the_river' && ferryView(engine.s
 function exits() { return aboard() ? [] : sceneExits(engine.state.room, engine.state, engine.rooms); }
 function pendingObject(){
   if(walkTarget?.kind==='tundra_herd' && engine.state.room==='cliff_edge')return walkTarget;
-  const current=objects().find(object=>object.id===walkTarget?.id);
+  const choices=objects();
+  const current=choices.find(object=>object.id===walkTarget?.id) ||
+    choices.find(object=>object.alternate?.id===walkTarget?.id)?.alternate;
   return current && (current.approachSpan||current.shoreline) ? positionWaterTarget(current,walkTarget) : current;
 }
 
@@ -1573,7 +1597,8 @@ function nearby() {
   const targets=objects();
   if(canSelectNearby(engine.state)){
     if(engine.state.hasFlag('in_pram'))return targets.find(o=>o.kind==='pram');
-    const selected=gardenFocus && targets.find(o=>o.id===gardenFocus && withinReach(player,o));
+    const selected=gardenFocus && (targets.find(o=>o.id===gardenFocus && withinReach(player,o)) ||
+      targets.find(o=>o.alternate?.id===gardenFocus && withinReach(player,o))?.alternate);
     if(selected)return selected;
     if(orbitView(engine.state).frozen && heldItem==='spade')
       return targets.find(o=>o.kind==='orbit_membrane');
@@ -2842,6 +2867,7 @@ function render() {
   if(renderRoom==='assembly_room'&&pages.length&&!inventoryOpen&&['examine paper','examine workbench'].includes(lastCommand)&&paperItems(engine.state).length)
     drawPaperDetail(ctx,engine.state,drawStoryProp);
   if(renderRoom==='base_of_tower'&&pages.length&&!inventoryOpen&&!desertFlare&&!ending.open&&!ending.pending){
+    if(viewingCaseLens()&&!story.busy)drawRanchMotion(ctx,caseLens,1,engine.state);
     const gem=roadrunnerView(engine.state).rubyOnBox;
     if(lastCommand==='examine box')drawCaseDetail(ctx,propImage,gem,'box',player.x);
     const detail=lockDetail(lastCommand);
@@ -2937,6 +2963,22 @@ function cliffDetailButton(point){
   if($('#cliff-latch') && cageDetailLatch(engine.state,point))return $('#cliff-latch');
   if($('#cliff-insert') && Math.hypot(point.x-239,point.y-94)<22)return $('#cliff-insert');
 }
+function pointedCase(point){
+  if(engine.state.room!=='base_of_tower'||inventoryOpen||desertFlare||ending.active||
+    pageIndex!==pages.length-1)return;
+  if(viewingCaseLens()){
+    const id=caseLensHit(point,caseLens,roadrunnerView(engine.state).rubyOnBox);
+    return id && $('#'+id);
+  }
+  const focus=lastCommand==='examine box'?'box':lastCommand==='examine padlock'?'lock':
+    lastCommand==='examine ruby'?'ruby':null;
+  if(!focus)return;
+  const id=caseHit(point,player.x,focus,{
+    gem:roadrunnerView(engine.state).rubyOnBox,
+    replace:Boolean($('#case-replace')),trial:Boolean($('#case-try-item'))
+  });
+  return id && $('#'+id);
+}
 function pointedSnapshot(point){
   if(focusedItem!=='snapshot'||lastCommand!=='examine snapshot')return false;
   const photo=propImage(SNAPSHOT_ART);
@@ -2953,10 +2995,10 @@ function pointedWallet(point){
   return id && $('#'+id);
 }
 canvas.addEventListener('pointermove',event=>{
-  const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&!director.getState().busy;
+  const p=pointerPoint(event),active=started&&!paused&&!chapterMap.isOpen()&&!busy&&(viewingCaseLens()||!director.getState().busy);
   const detail=examiningMechanism();
   const grip=detail==='key'?pointedKeyBow(engine.state,p):detail==='cage'&&cageDetailLatch(engine.state,p);
-  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
+  canvas.style.cursor=active&&(pages.length?(grip||cliffDetailButton(p)||pointedCase(p)||pointedPaperDetail(p)||pointedSnapshot(p)||pointedDriver(p)||pointedWallet(p)||(inspectingRing()&&markAt(dialBounds(),p))):pointedObject(p)||pointedExitLabel(p)||pointedOpenPassage(p))?'pointer':'default';
 });
 function walkToRoad(exit,point,running=false){
   const landing=nearestExitPoint(exit,point);
@@ -2982,7 +3024,7 @@ function activateCanvasPoint(event,heldLabel=null){
     if(mechanism==='cage' && cageDetailLatch(engine.state,point)){$('#cage-door').click();return;}
     const cliffButton=cliffDetailButton(point);
     if(cliffButton){cliffButton.click();return;}
-    const detailButton=pointedDriver(point)||pointedWallet(point);
+    const detailButton=pointedCase(point)||pointedDriver(point)||pointedWallet(point);
     if(detailButton){detailButton.click();return;}
     if(pointedSnapshot(point)){command('examine boy in snapshot');return;}
     if(pointedPaperDetail(point)){
@@ -3002,7 +3044,8 @@ function activateCanvasPoint(event,heldLabel=null){
   }
   stopMovement();
   const point=pointerPoint(event),padding=event.pointerType==='touch'?Math.min(10,12*480/canvas.clientWidth):0;
-  const target=pointedObject(point,padding);
+  const pointed=pointedObject(point,padding);
+  const target=heldLabel && pointed?.alternate?.id===heldLabel?pointed.alternate:pointed;
   if(engine.state.room===JAPAN_AIR)return;
   if(engine.state.room===JAPAN_BIRD_AIR){
     if(target?.kind==='japan_air_threshold')interactWith(target);
@@ -3038,13 +3081,16 @@ function activateCanvasPoint(event,heldLabel=null){
   }
   if(target&&withinReach(player,target)){interactWith(target,takingTrack && hurry);return;}
   if(engine.state.hasFlag('in_pram')){if(heldItem)useHeldItem();else command('exit pram');return;}
+  approachPoint(point,target,takingTrack && hurry);
+}
+function approachPoint(point,target,run=false){
   const navigation=navigationScene();
   const landing=nearestWalkable(navigation,target||point,{from:player});
   if(!landing)return;
   walkPath=findPath(navigation,player,landing);
   walkExit=null;
   walkTarget=target&&Math.hypot(target.x-landing.x,target.y-landing.y)<target.radius?target:null;
-  runToExit=Boolean(walkTarget && takingTrack && hurry);
+  runToExit=Boolean(walkTarget && run);
   canvas.focus({preventScroll:true});
 }
 // Wait for release on touch. The first finger of a two-finger pause gesture
@@ -3062,18 +3108,31 @@ function touchRunTarget(point){
   if((!target || (engine.state.room===BLOCKHOUSE && road?.dir==='n')) &&
      isRanchTrail(engine.state.room,road))return road;
 }
+function holdTarget(event){
+  const point=pointerPoint(event);
+  if(engine.state.room==='base_of_tower'){
+    const gesture=pointedObject(point,Math.min(10,12*480/canvas.clientWidth))?.alternate;
+    if(gesture)return gesture.id;
+  }
+  const road=touchRunTarget(point);
+  return !road?.locked && runnableExit(road)?road.dir:null;
+}
 canvas.addEventListener('pointerdown',event=>{
   if(event.pointerType==='touch'){
-    const label=event.isPrimary && canMovePlayer() ? touchRunTarget(pointerPoint(event)) : null;
+    const dir=event.isPrimary && canMovePlayer() ? holdTarget(event) : null;
     pendingTouch=event.isPrimary?{id:event.pointerId,x:event.clientX,y:event.clientY,
-      time:event.timeStamp,dir:!label?.locked && runnableExit(label)?label.dir:null}:null;
+      time:event.timeStamp,dir}:null;
   }else activateCanvasPoint(event);
 });
 canvas.addEventListener('pointerup',event=>{
   if(event.pointerType!=='touch' || pendingTouch?.id!==event.pointerId)return;
   const start=pendingTouch;pendingTouch=null;
-  const end=start.dir && touchRunTarget(pointerPoint(event));
-  activateCanvasPoint(event,heldRouteGesture(start,event,end?.dir));
+  const end=start.dir && holdTarget(event);
+  const held=heldRouteGesture(start,event,end);
+  // A cancelled attempt to show an item must not silently give it away.
+  if(start.dir?.startsWith('companion:') && (!canMovePlayer() || end!==start.dir ||
+    (!held && event.timeStamp-start.time>=500)))return;
+  activateCanvasPoint(event,held);
 });
 canvas.addEventListener('pointercancel',()=>{pendingTouch=null;});
 

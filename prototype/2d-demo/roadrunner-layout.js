@@ -1,4 +1,4 @@
-import { birdGifts,carriedByRoadrunner,roadrunnerView,wallBirdArea } from './roadrunner-story.js';
+import { birdGifts,carriedByRoadrunner,roadrunnerView,towerGift,wallBirdArea } from './roadrunner-story.js';
 import {nearbyDrop} from './ranch-floor-items.js';
 import { rememberPossessionDrop,positionPossessionDrop } from './loose-items.js';
 import {exitDistance as distanceToExit,findPath,isSegmentWalkable} from './world.js';
@@ -29,6 +29,19 @@ function rememberedFeet(state,layout){
   }
   return legacyRestingSpots.get(layout);
 }
+// Rebuild from the two real locations, including after import. The
+// alternate intention shares the bird's approach and has no sprite.
+function towerGesture(state,heldItem,bird){
+  const id=heldItem||bird.visualOptions.beakItem;
+  if(!towerGift(state,id)||state.dead||(heldItem&&!state.carrying(id)))return;
+  const name=id==='ruby'?'红宝石':'绷带';
+  const label=(heldItem?'亮出':'开口索回')+name;
+  const command=heldItem?'show '+id+' to roadrunner':'ask roadrunner for '+id;
+  return {id:'companion:'+(heldItem?'show-':'ask-')+id,kind:'tower_bird_gesture',
+    x:bird.x,y:bird.y,radius:bird.radius,label,physicalHint:label,
+    focusPoint:[bird.x,bird.y-22],actions:[{label,command}]};
+}
+
 export function companionHotspots(state,layout,{heldItem=null}={}){
   const bird=roadrunnerView(state),objects=[];
   if(bird.visible){
@@ -38,6 +51,8 @@ export function companionHotspots(state,layout,{heldItem=null}={}){
     objects.push({id:birdId,kind:'companion_bird',label:'走鹃',x,y,radius:state.room==='nw_room'?24:18,drawAt:[px,py],
       pointerShape:ellipse(px,py-9,13,9),depthY:perch?152:py,visualOptions:{carrying:bird.rubyInBeak,beakItem:perch?null:carriedByRoadrunner(state)},
       actions:[inspect]});
+    const alternate=towerGesture(state,heldItem,objects[0]);
+    if(alternate)objects[0].alternate=alternate;
     if(perch && bird.rubyInBeak)objects.push({id:'islet:beak-ruby',kind:'beak_ruby',itemId:'ruby',label:'红宝石',
       x:338,y:163,radius:18,baked:true,pointerOnly:true,pointerShape:{...ellipse(px+9,py-14,3,3),priority:5},actions:gemActions});
   }

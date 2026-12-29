@@ -1,3 +1,5 @@
+import {caseCamera} from './tower-case-view.js';
+export {caseInset} from './tower-case-view.js';
 import {drawStillLemming} from './tundra-art.js';
 import {sampleStandoff} from './roadrunner-standoff.js';
 import {CEMETERY_ITEM_ART} from './cemetery-assets.js';
@@ -216,18 +218,11 @@ export function lockTrialPose(item,elapsed){
   const width=item==='ruby'?2.4:4.8;
   return {itemId:item,width,x:182.7+width*.43+3.5*(1-reach),y:165.86+1.25*(1-reach)};
 }
-// The case and all three approach points are on the left of the road.
-// Fit the inset into the open sky to their right, below the location tag.
-export function caseInset(playerX){
-  const left=Math.min(264,Math.max(208,playerX+24));
-  return {left,top:43,scale:(464-left)/262};
-}
 export function drawCaseDetail(c,resolve,showGem,focus,playerX,trial=null,elapsed=Infinity){
   const sand=resolve('./assets/desert-ladder-foot-v6.webp');
   if(!sand?.naturalWidth||!resolve(box)?.naturalWidth)return;
-  const [cx,cy,zoom]=focus==='lock'?[182.7,165.6,14.8]:focus==='ruby'?[190,159.7,11]:[185,164,6];
+  const {left,top,scale,cx,cy,zoom}=caseCamera(playerX,focus);
   c.save();c.fillStyle='rgba(21,15,14,.58)';c.fillRect(0,0,480,288);
-  const {left,top,scale}=caseInset(playerX);
   c.translate(left,top);c.scale(scale,scale);c.translate(-109,-15);
   c.fillStyle='#b89965';c.fillRect(109,15,262,132);
   c.beginPath();c.rect(110,16,260,130);c.clip();

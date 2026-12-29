@@ -46,6 +46,13 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-offer-ruby':['t354-release','ruby-in-beak','base_of_tower'],
+  '--track-offer-bandage':['t354-release','bandage-in-beak','base_of_tower'],
+  '--track-offer-early':['t535/r3/final-early','back','base_of_tower'],
+  '--track-detail-case':['t535/r3/final-early','back','base_of_tower'],
+  '--track-detail-lock':['t535/r3/final-early','back','base_of_tower'],
+  '--track-detail-lens':['t535/r3/final-s','aimed','base_of_tower'],
+  '--track-detail-last':['t535/r3/final-s','aimed','base_of_tower'],
   '--track-rungs-focus':['t523/r5/final-switch','to-tower','base_of_tower'],
   '--track-rungs-last':['t270-accepted','hand-returned','base_of_tower'],
   '--track-rungs-now':['t270-accepted','before-325','base_of_tower'],

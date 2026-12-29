@@ -50,11 +50,17 @@ export function caseDescription(s,action){
 }
 export function caseChoices(s,input,heldItem){
   if(s.room!=='base_of_tower'||s.dead)return [];
+  const onLid=s.itemAt('ruby')===TOWER_RUBY_BOX;
   if(input==='look at box through binoculars'&&(s.carrying('binoculars')||s.wearing('binoculars')))
-    return [{id:'case-lens-lock',label:'移向挂锁',command:'look at padlock through binoculars'}];
+    return [{id:'case-lens-lock',label:'移向挂锁',command:'look at padlock through binoculars'},
+      ...(onLid?[{id:'case-lens-ruby',label:'移向红宝石',command:'look at ruby through binoculars',observe:'base_of_tower:box-ruby'}]:[])];
+  if(input==='examine ruby'&&onLid)
+    return [{id:'case-take',label:'拿起红宝石',command:'take ruby',approach:'tower_ruby'}];
   if(input==='examine box')return [
     {id:'case-lock',label:'细看挂锁',command:'examine padlock'},
-    {id:'case-open',label:'试着抬起箱盖',command:'open box'},
+    ...(onLid?[{id:'case-ruby',label:'细看红宝石',command:'examine ruby',observe:'base_of_tower:box-ruby'}]:[]),
+    ...(heldItem==='ruby'&&s.carrying('ruby')?[{id:'case-replace',label:'放回箱盖',command:'put ruby on box',approach:'ruby_box_lid'}]:[]),
+    {id:'case-open',label:'抬起箱盖',command:'open box'},
     {id:'case-under',label:'看看箱底',command:'look under box'},
     {id:'case-behind',label:'往箱后看',command:'look behind box'},
   ];
