@@ -63,7 +63,7 @@ import {beginDesertClock,desertWaitMoves,finishDesertClock,freeDesertWatch,handl
 import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,restoreTowerExposure,towerWaitMoves,descentDeclined} from './tower-ladder.js';
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
-import {parseDoorThrow,handleDoorThrow} from './shack-throw.js';
+import {parseDoorThrow,handleDoorThrow,parseParcelPickup,handleParcelPickup} from './shack-throw.js';
 import {freeShackDoor,parseShackDoor,shackDoorOpen} from './shack-door.js';
 import {parseShackFixture,firstSphereLook} from './shack-fixture-story.js';
 import {parseShackRope} from './shack-rope.js';
@@ -183,6 +183,8 @@ class ExplorationParser extends Parser {
     if(desertRoad)return desertRoad;
     const jeep=parseParkedJeep(state,text);
     if(jeep)return jeep;
+    const parcel=parseParcelPickup(state,text);
+    if(parcel)return parcel;
     const air=parseJapanAir(state,text);
     if(air)return air;
     const herbs=parseGardenHerbs(state,text);
@@ -581,6 +583,10 @@ class ExplorationEngine extends GameEngine {
 
   async _handleAction(command) {
     if(handleDoorThrow(this.state,this,command))return true;
+    if(['parcel_gather','parcel_pickup','parcel_pocket'].includes(command.verb)){
+      await handleParcelPickup(this.state,this,command);
+      return true;
+    }
     if(handleShedKey(this.state,this,command))return true;
     if(command.verb==='shed_decline'){this.print(descentDeclined);return true;}
     if(handleSlopePack(this.state,this,command))return true;

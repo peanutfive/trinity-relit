@@ -397,6 +397,7 @@ try {
   await inspectCanopy();
   await verifyRewind(firstBoarding);
   await alignAndCrossAgain();
+  await exportSave('aligned-islet-played.json');
   const firstCrater=await visitShackRoute();
   await importSave(firstCrater,'shallow_crater');
 

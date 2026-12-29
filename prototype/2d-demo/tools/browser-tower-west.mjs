@@ -46,6 +46,11 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-parcel-pocket':['t707/islands','aligned-islet-played','islet'],
+  '--track-parcel-open':['t707/islands','aligned-islet-played','islet'],
+  '--track-parcel-shut':['t707/islands','closed-islet-played','islet'],
+  '--track-parcel-all':['t707/islands','aligned-islet-played','islet'],
+  '--track-parcel-return':['t707/islands','closed-islet-played','islet'],
   '--track-protect-book':['t659/recheck/final-fold','tower','base_of_tower'],
   '--track-protect-card':['t659/recheck/final-dive','tower','base_of_tower'],
   '--track-page-book':['t665/verified','full-key-ground','tower_roadside_shed'],
@@ -198,7 +203,7 @@ async function play(touch){
   const trail=process.argv.includes('--crater-to-mill') || process.argv.includes('--mill-light') || process.argv.includes('--mill-retry');
   const yard=house?.startsWith('--yard-'),early=house==='--yard-shed';
   const trackSource=tracks[track];
-  const source=track?join(process.env.PLAYED_TRACK_DIR || join(evidence,trackSource[0]),device+'-'+trackSource[1]+'.json'):yard ? join(process.env.PLAYED_HOUSE_DIR || (early?join(evidence,'t439','verified-road'):join(evidence,'t443','verified-north')),
+  const source=track?join(process.env.PLAYED_TRACK_DIR || join(evidence,trackSource[0]),(track.startsWith('--track-parcel-')?'':device+'-')+trackSource[1]+'.json'):yard ? join(process.env.PLAYED_HOUSE_DIR || (early?join(evidence,'t439','verified-road'):join(evidence,'t443','verified-north')),
     device+(early?'-ranch-entry.json':'-map.json')) : north ? join(process.env.PLAYED_HOUSE_DIR || join(evidence,'t443','verified-closet'),device+'-tool.json') : house ? join(process.env.PLAYED_HOUSE_DIR || join(evidence,'t439',lens?'verified-lit':'verified-dark'),
     device+(lens?'-recovered.json':'-yard.json')) : trail ? process.argv.includes('--mill-light') ? join(evidence,'t274-crossing','crater-played.json')
     : join(process.env.PLAYED_CRATER_DIR || join(evidence,'t434/verified-tower'),device+'-crater.json')
@@ -210,7 +215,7 @@ async function play(touch){
   const original=JSON.parse(await readFile(source)).engine.state;
   assert.equal(original.room,track?trackSource[2]:yard?(early?'nw_ranch':'spare_room'):north?'assembly_room':house?(lens?'under_windmill':'front_yard'):trail?'shallow_crater':startsAtSouthernFork?'tower_far_south_highway':startsInTowerSouth?'south_of_tower':parkedJeep?outer:outerRoad||southwestDesert?road:base);
   assert.equal(original.itemLoc.watch,'worn');if(!trail&&!house)assert.equal(original.itemLoc.ruby,'inventory');
-  if(track==='--track-leaf-cross'||track==='--track-shack-cross'||track?.startsWith('--track-stair-'))assert.equal(original.counters.desert_clock_arrival_turn,undefined);
+  if(track==='--track-leaf-cross'||track==='--track-shack-cross'||track?.startsWith('--track-stair-')||track?.startsWith('--track-parcel-'))assert.equal(original.counters.desert_clock_arrival_turn,undefined);
   else assert.ok(Number.isInteger(original.counters.desert_clock_arrival_turn));
   reports.push({device,source,records});
   const page=await browser.newPage(touch?{viewport:{width:390,height:844},isMobile:true,hasTouch:true}:{viewport:{width:1440,height:900}});

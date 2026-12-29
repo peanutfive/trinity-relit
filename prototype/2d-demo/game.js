@@ -115,6 +115,9 @@ import {ferryView} from './ferry-state.js';
 import {isletDoorView,vertexShadowView} from './islet-shadow.js';
 import {shackDoorOpen,eastDoorChoices} from './shack-door.js';
 import {SHACK_CLOSED_ART} from './shack-route-art.js';
+import {isletParcelDoor} from './shack-throw.js';
+import {isParcel,parcelHeld,landParcel,parcelFlight} from './islet-parcel.js';
+import {parcelFrame,drawParcel} from './islet-parcel-art.js';
 import {doorOffer,sillDrop,castPaper,paperFrame,drawCast} from './shack-paper-flight.js';
 import {slamAt,slamFrame,doorDetail,doorHit,drawDoorDetail} from './shack-door-art.js';
 import {shoreReunion,stepShoreRunner} from './shore-runner.js';
@@ -229,6 +232,10 @@ const ctx = canvas.getContext('2d');
 const reviewRoutes = new URLSearchParams(location.search).get('reviewRoutes') === '1';
 const bookIsOpen=s=>s.hasFlag?.('paperback_open')??s.flags?.includes('paperback_open');
 setStorySpriteRenderer((ctx,object,state,time)=>{
+  if(object.parcel){
+    drawParcel(ctx,{id:object.itemId,x:object.x,y:object.y-4,shadow:object.y},propImage);
+    return true;
+  }
   if(object.itemId==='key_padlock')return drawExchangeItem(ctx,object,propImage);
   if(state.room==='shallow_crater'&&object.itemId==='spade'){
     ctx.save();ctx.translate(object.x-11,object.y);
@@ -384,8 +391,9 @@ let lampMotion=null;
 let tangleMotion=null,eastDoorMotion=null;
 let paperAim=null,paperCast=null;
 function currentPaper(){
-  if(engine.state.room!=='shack')return;
-  return paperFrame(paperAim,preferences.video.effects?paperCast:null,player,clock);
+  const cast=preferences.video.effects?paperCast:null;
+  if(engine.state.room==='islet'&&(paperAim||cast))return parcelFrame(paperAim,cast,player,clock);
+  if(engine.state.room==='shack')return paperFrame(paperAim,cast,player,clock);
 }
 function currentSlam(){
   return preferences.video.effects?slamFrame(eastDoorMotion,clock):null;
@@ -709,7 +717,8 @@ function show(text, actions = [],inspection=null) {
   closeQuest();
   dialogSource = text;
   dialogActions = actions;
-  const eastDoor=engine.state.room==='shack'&&
+  const eastDoor=engine.state.room==='islet'&&(paperAim||/^throw (spade|bandage|splinter) through door$/.test(lastCommand))||
+    engine.state.room==='shack'&&
     (paperAim||['e','open door','examine door','listen to door','look through door','look under door',
       'throw book through door','throw bookmark through door'].includes(lastCommand));
   $('#dialogue').classList.toggle('east-threshold',eastDoor);
@@ -908,7 +917,9 @@ function selectMark(selection){
   $('#next').textContent=(selection?'转到这里 ':'收起 ')+keyLabel(preferences.bindings.interact);
 }
 function closeDialog() {
-  paperAim=null;
+  // Dismissing a throw skips its remaining frames. The first frame with
+  // input enabled must already show the same floor item that F can reach.
+  paperAim=null;paperCast=null;
   if(caseLens)director.closeLens();
   caseLens=null;
   dialView=null;
@@ -1159,7 +1170,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     pipeDrop=pipeFall(before,destination,input,clock);
     if(!moved && before.itemLoc.slip!==destination.itemAt('slip') && destination.inRoom('slip'))
       rememberBookmarkDrop(before,destination,navigationScene());
-    const sill=sillDrop(before,destination,input);
+    const sill=sillDrop(before,destination,input)??(!moved&&['islet','shack'].includes(destination.room)
+      ?landParcel(before,destination,input,navigationScene()):null);
     const viaRim=before.room==='south_reservoir'&&destination.room==='reservoir'&&input==='jump in water';
     if (moved) {
       cryptInspection.hide();
@@ -1196,7 +1208,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     // A long-press pickup records the gesture rather than the floor label.
     // Watching the object bounce back is enough to recognise it on return.
     if(sill&&!engine.state.dead){
-      gardenFocus=sill.id==='paperback'?'shack:paperback':'desert:item:slip';
+      gardenFocus=sill.id==='paperback'?'shack:paperback':destination.chapter+':item:'+sill.id;
       observedObjects.add(gardenFocus);
     }
     // After reaching down, the next press can surface without having to
@@ -1245,6 +1257,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     // shack floor. Re-examining it on the lit platform costs a vital turn.
     if(observedId==='shack:paperback'&&!engine.state.dead)observedObjects.add('desert:item:paperback');
     if(heldItem&&!engine.state.has(heldItem))heldItem=null;
+    if(input==='put bandage in pocket'&&heldItem==='bandage'&&destination.inPocket(heldItem))heldItem=null;
     if(input==='wear shroud' && heldItem==='shroud' && destination.room==='the_river' && destination.wearing('shroud'))heldItem=null;
     if(input==='take lemming' && destination.room==='cliff_edge' && destination.hasFlag('tundra_lemming_in_grip'))
       heldItem='lemming';
@@ -1327,7 +1340,8 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     eastDoorMotion=preferences.video.effects?slamAt(before,after,clock):null;
     tangleMotion=preferences.video.effects?ropeMotion(after,input,clock):null;
     eastGateSwing=preferences.video.effects?southeastGateSwing(before,after,clock):null;
-    paperCast=preferences.video.effects?castPaper(before,after,input,sill,clock):null;
+    paperCast=preferences.video.effects
+      ?castPaper(before,after,input,sill,clock)??parcelFlight(before,after,input,sill,clock):null;
     if(paperCast)resetBookmarkMotion();
     else if(preferences.video.effects)animateBookmark(before,after,clock);
     if(preferences.video.effects) animateVertexMount(before,after,clock);
@@ -1712,6 +1726,12 @@ function nearby() {
     const selected=gardenFocus && (targets.find(o=>o.id===gardenFocus && withinReach(player,o)) ||
       targets.find(o=>o.alternate?.id===gardenFocus && withinReach(player,o))?.alternate);
     if(selected)return selected;
+    if(engine.state.room==='islet'||engine.state.room==='shack'){
+      const gate=targets.find(o=>o.offer&&withinReach(player,o));
+      if(gate)return gate;
+      const parcel=nearbyTarget(targets.filter(o=>o.parcel),player);
+      if(!heldItem&&parcel)return parcel;
+    }
     if(!heldItem&&engine.state.room==='shack'){
       // The handle and a returned item can be within reach together.
       // Don't spend a turn pushing the door when reaching for the paper.
@@ -1809,14 +1829,15 @@ function interactWith(object,runTrack=false) {
     show('The oak tree is falling!\n\n橡树就要倒了！',oakPushChoices());
     return;
   }
-  if(object.id==='shack:white-door'){
-    const offer=doorOffer(engine.state,heldItem);
+  if(object.id==='shack:white-door'||object.id==='islet:gate'){
+    const offer=object.offer??doorOffer(engine.state,heldItem);
     if(offer){
       // Pointing at the door only raises the item. F on the canvas, Esc
       // and backing away must not send the player's only copy through it.
       paperAim=offer;
       show(offer.focus,[{id:'east-throw',label:offer.action,run:()=>{
-        if(paperAim!==offer||heldItem!==offer.id||!engine.state.carrying(offer.id))return;
+        if(paperAim!==offer||heldItem!==offer.id)return;
+        if(isParcel(offer.id)?!parcelHeld(engine.state,offer.id):!engine.state.carrying(offer.id))return;
         closeDialog();
         command(offer.command);
       }}]);
@@ -2018,7 +2039,7 @@ function inventory(unload=false) {
       note.textContent=' · '+status;note.setAttribute('aria-hidden','true');
       button.setAttribute('aria-description',status);button.append(note);
     }
-    button.onclick = () => {heldItem=id;if(orbitView(engine.state).modern || gardenFocus==='cottage:cage-door')gardenFocus=null;clearResponse();closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);updateHud();};
+    button.onclick = () => {heldItem=id;if(orbitView(engine.state).modern || gardenFocus==='cottage:cage-door'||engine.state.room==='islet')gardenFocus=null;clearResponse();closeDialog();if(cryptInspection.open)cryptInspection.update(engine.state,heldItem);updateHud();};
     $('#choices').append(button);
   }
   if(engine.state.carryCount()>=8&&packingMoves(engine.state,engine.currentRoom()).length){
@@ -2047,8 +2068,9 @@ function inventory(unload=false) {
     button.onclick=()=>{closeDialog();command('examine bolt');};
     $('#choices').append(button);
   }
-  const pocketCloth=heldItem==='bandage'&&engine.state.chapter==='ranch'&&
-    (engine.state.inPocket(heldItem)||engine.state.room==='bathroom'&&engine.state.carrying(heldItem));
+  const pocketCloth=heldItem==='bandage'&&(
+    (['islet','desert','ranch'].includes(engine.state.chapter)&&engine.state.inPocket(heldItem))||
+    ((isletParcelDoor(engine.state)||engine.state.room==='bathroom')&&engine.state.carrying(heldItem)));
   const pocketTool=heldItem==='screwdriver'&&['ranch','desert'].includes(engine.state.chapter)
     ||heldItem===steelKey&&onKeyRoute(engine.state);
   const pocketPage=['slip','paperback'].includes(heldItem)&&['desert','ranch'].includes(engine.state.chapter);
@@ -2753,7 +2775,7 @@ function render() {
   const pose=falling&&slidePose(pipeDrop,falling,clock);
   const handle=preferences.video.effects && heldItem==='umbrella' && gardenFocus==='pram:lancaster_walk' &&
     responseUntil>clock && tryHandle(player,renderObjects.find(o=>o.id===gardenFocus),clock-responseUntil+3);
-  const cast=renderRoom==='shack'&&!crossing?currentPaper():null;
+  const cast=!crossing&&renderRoom===engine.state.room?currentPaper():null;
   const actors = renderObjects.filter(object => (!cast||cast.id!==object.itemId) && (!pose||object!==falling) && object!==landing && !(story.hiddenKinds || []).includes(object.kind) && !(object.kind==='dish' && renderObjects.some(actor=>actor.kind==='boy'))).map(object => ({ y: object.depthY??object.y, draw: () => {
     const testing=handle&&object.id===gardenFocus;
     if(testing){ctx.save();ctx.translate(object.x,object.y);ctx.rotate(handle.rock);ctx.translate(-object.x,-object.y);}
@@ -2938,7 +2960,8 @@ function render() {
   if(renderRoom==='ice_cavern')drawIceStrike(ctx,renderState,preferences.video.effects?clock:0);
   if(renderRoom==='barrow')drawBarrowLight(ctx,renderState,renderObjects,player);
   if(renderRoom==='closet')drawClosetLight(ctx,renderState,player,renderObjects);
-  if(cast)drawCast(ctx,cast,renderState,propImage);
+  if(cast&&isParcel(cast.id))drawParcel(ctx,cast,propImage);
+  else if(cast)drawCast(ctx,cast,renderState,propImage);
   if(renderRoom==='shack')
     drawTowerWatch(ctx,renderState,towerMoment?.cue,towerMoment?clock-towerMoment.start:0,preferences.video.effects);
   const submergedStroke=renderRoom==='underwater'&&story.currentEvent==='ranch_swim';
@@ -3471,7 +3494,9 @@ function touchRunTarget(point){
 function holdTarget(event){
   const point=pointerPoint(event);
   const room=engine.state.room;
-  if(room==='shack'||room==='base_of_tower'||room==='underwater'||room===ROADSIDE_SHED||keyRoad(engine.state)||(wallTargets[room]&&!pointedExitLabel(point))){
+  // Use the same eligibility as Tab and the displayed hold hint. A new
+  // scene with a secondary action must not silently turn a hold into a tap.
+  if(canSelectNearby(engine.state)&&(!wallTargets[room]||!pointedExitLabel(point))){
     const gesture=pointedObject(point,Math.min(10,12*480/canvas.clientWidth))?.alternate;
     if(gesture)return gesture.id;
   }

@@ -27,6 +27,7 @@ import { getJapanHotspots, getJapanInventoryActions } from './japan-actions.js';
 import {getUndergroundHotspots,getUndergroundInventoryActions} from './underground-actions.js';
 import {lidToolHotspots} from './tower-lid-layout.js';
 import {shedParcel,shedPair,steelKey} from './shed-key.js';
+import {placeParcels} from './islet-parcel.js';
 import {positionTowerTool} from './tower-tool-ground.js';
 import { applyTerrainHotspotAdjustments } from './terrain.js';
 
@@ -72,6 +73,7 @@ export function getHotspots(state,options={}) {
       pointerShape:{kind:'ellipse',x:p.x,y:p.y-(wood?7:4),rx:wood?11:8,ry:wood?8:6,priority:4}});
   }
   clearShackBase(state,placed);
+  placeParcels(state,placed,options.heldItem);
   for(const spot of placed){
     directBookPickup(state,spot,options);
     if(!roadGift(state,spot.itemId)||!state.inRoom(spot.itemId))continue;
