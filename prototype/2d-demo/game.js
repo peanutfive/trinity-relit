@@ -36,6 +36,7 @@ import {coconutView} from './coconut-story.js';
 import {coconutChoices,coconutToolCommand} from './coconut-controls.js';
 import {drawCoconutToss,drawPacificTide,tideChoices,TIDE_TOSS_SECONDS} from './pacific-tide-presentation.js';
 import {pacificTideView} from './pacific-tide.js';
+import {toolOnLid} from './tower-lid.js';
 import {rememberTowerTool} from './tower-tool-ground.js';
 import {rememberPossessionDrop} from './loose-items.js';
 import {drawPacificShoreDoor} from './pacific-shore-door-art.js';
@@ -545,7 +546,9 @@ function hasLocalWatchControls(state) {
 // back over the corner of a paper, an inspection or a lens close-up.
 function hideLocation(lensOpen){
   return atGardenThreshold() || lensOpen || inspectingWorkbench() || viewingCaseLens() || (pages.length>0 &&
-    (Boolean(desertFlare||headlights)||(engine.state.room==='base_of_tower'&&lastCommand==='look down'&&!inventoryOpen)||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
+    (Boolean(desertFlare||headlights)||(engine.state.room==='base_of_tower'&&!inventoryOpen&&
+      (lastCommand==='look down'||lastCommand==='examine box'||lockDetail(lastCommand)||
+        (lastCommand==='examine ruby'&&roadrunnerView(engine.state).rubyOnBox)))||focusedItem==='bedroom-mark'||focusedItem==='ranch-wall-map'));
 }
 
 function updateHud() {
@@ -2412,7 +2415,7 @@ function render() {
     drawScene(ctx,renderRoom,time,preferences.video.effects,renderState);
     drawFrame(ctx,time);
     const layers=props.map(o=>({y:o.depthY??o.y,draw:()=>drawStoryProp(ctx,o,renderState,time)}));
-    layers.push({y:TOWER_BOX.y,draw:()=>drawTowerBox(ctx,propImage)});
+    layers.push({y:TOWER_BOX.y,draw:()=>drawTowerBox(ctx,propImage,toolOnLid(renderState))});
     for(const layer of layers.sort((a,b)=>a.y-b.y))layer.draw();
     ctx.restore();return;
   }
@@ -2624,7 +2627,7 @@ function render() {
     const {x,y} = ARBOR_POINTS.crystal;
     actors.push({y, draw:()=>drawArborCrystal(ctx,x,y,propImage,renderState.flipped)});
   }
-  if(renderRoom==='base_of_tower')actors.push({y:TOWER_BOX.y,draw:()=>drawTowerBox(ctx,propImage)});
+  if(renderRoom==='base_of_tower')actors.push({y:TOWER_BOX.y,draw:()=>drawTowerBox(ctx,propImage,toolOnLid(renderState))});
   for(const object of story.groundActors||[])actors.push({y:object.depthY??object.y,draw:()=>drawStoryProp(ctx,object,renderState,clock)});
   if(renderRoom==='crater' && preferences.video.effects && clock-metalCoolingTime<METAL_COOLING_SECONDS){
     const metal=renderObjects.find(object=>object.itemId==='lump');
@@ -2886,11 +2889,12 @@ function render() {
   if(renderRoom==='base_of_tower'&&pages.length&&!inventoryOpen&&!desertFlare&&!ending.open&&!ending.pending){
     if(viewingCaseLens()&&!story.busy)drawRanchMotion(ctx,caseLens,1,engine.state);
     const gem=roadrunnerView(engine.state).rubyOnBox;
-    if(lastCommand==='examine box')drawCaseDetail(ctx,propImage,gem,'box',player.x);
+    const tool=toolOnLid(renderState);
+    if(lastCommand==='examine box')drawCaseDetail(ctx,propImage,gem,'box',player.x,null,Infinity,tool);
     const trial=lockDetail(lastCommand);
     const detail=trial==='screwdriver'&&!engine.state.carrying(trial)?'lock':trial;
-    if(detail)drawCaseDetail(ctx,propImage,gem,'lock',player.x,detail,preferences.video.effects?clock-towerWaitStart:Infinity);
-    if(lastCommand==='examine ruby'&&gem)drawCaseDetail(ctx,propImage,true,'ruby',player.x);
+    if(detail)drawCaseDetail(ctx,propImage,gem,'lock',player.x,detail,preferences.video.effects?clock-towerWaitStart:Infinity,tool);
+    if(lastCommand==='examine ruby'&&gem)drawCaseDetail(ctx,propImage,true,'ruby',player.x,null,Infinity,tool);
   }
   if(renderRoom==='kitchen'&&pages.length&&!inventoryOpen&&
       (['examine cupboard','look in cupboard'].includes(lastCommand)||lastCommand==='examine knife'&&engine.state.itemAt('knife')==='cupboard'))
@@ -3020,6 +3024,7 @@ function pointedCase(point){
   if(!focus)return;
   const id=caseHit(point,player.x,focus,{
     gem:roadrunnerView(engine.state).rubyOnBox,
+    tool:Boolean($('#case-take-tool')),placeTool:Boolean($('#case-place-tool')),
     replace:Boolean($('#case-replace')),trial:Boolean($('#case-try-item'))
   });
   return id && $('#'+id);

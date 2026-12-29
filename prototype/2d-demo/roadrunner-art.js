@@ -1,4 +1,5 @@
 import {drawScrewdriver} from './ranch-workbench-art.js';
+import {LID_TOOL} from './tower-lid-layout.js';
 import {caseCamera} from './tower-case-view.js';
 export {caseInset} from './tower-case-view.js';
 import {drawStillLemming} from './tundra-art.js';
@@ -170,13 +171,21 @@ function shadow(ctx,x,y,rx,ry,alpha) {
   ctx.beginPath();ctx.ellipse(x,y,rx,ry,-.04,0,Math.PI*2);ctx.fill();
 }
 
-export function drawTowerBox(ctx,resolve=imageFor) {
+export function drawTowerBox(ctx,resolve=imageFor,tool=false) {
   const image=resolve(box);
   if (!image) return false;
   ctx.save();ctx.fillStyle='#29170e70';ctx.beginPath();ctx.moveTo(168,169);
   ctx.lineTo(197,170);ctx.lineTo(202,166);ctx.lineTo(205,167);
   ctx.lineTo(198,171.7);ctx.lineTo(168,170.2);ctx.closePath();ctx.fill();ctx.restore();
   ctx.drawImage(image,168,157,34,14);
+  if(tool){
+    const {x,y,width}=LID_TOOL;
+    ctx.save();ctx.translate(x,y);ctx.rotate(-.06);
+    shadow(ctx,.3,.58,width*.52,1,.45);
+    ctx.scale(width/14,width/14);
+    drawScrewdriver(ctx,0,0,0);
+    ctx.restore();
+  }
   drawCaseLock(ctx);
   return true;
 }
@@ -227,7 +236,7 @@ export function lockTrialPose(item,elapsed){
   const width=item==='ruby'?2.4:4.8;
   return {itemId:item,width,x:182.7+width*.43+3.5*(1-reach),y:165.86+1.25*(1-reach)};
 }
-export function drawCaseDetail(c,resolve,showGem,focus,playerX,trial=null,elapsed=Infinity){
+export function drawCaseDetail(c,resolve,showGem,focus,playerX,trial=null,elapsed=Infinity,tool=false){
   const sand=resolve('./assets/desert-ladder-foot-v6.webp');
   if(!sand?.naturalWidth||!resolve(box)?.naturalWidth)return;
   const {left,top,scale,cx,cy,zoom}=caseCamera(playerX,focus);
@@ -237,7 +246,7 @@ export function drawCaseDetail(c,resolve,showGem,focus,playerX,trial=null,elapse
   c.beginPath();c.rect(110,16,260,130);c.clip();
   c.translate(240,81);c.scale(zoom,zoom);c.translate(-cx,-cy);
   c.drawImage(sand,0,0,480,288);
-  drawTowerBox(c,resolve);
+  drawTowerBox(c,resolve,tool);
   if(showGem&&focus!=='lock')drawRoadrunnerRuby(c,{x:190,y:161,groundY:161},resolve);
   const item=focus==='lock'&&lockTrialPose(trial,elapsed);
   if(item?.itemId==='screwdriver'){

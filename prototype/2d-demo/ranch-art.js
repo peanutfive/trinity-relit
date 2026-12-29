@@ -2,6 +2,7 @@ import {drawCageObject} from './cottage-cage-layout.js';
 import {roomWindows} from './ranch-windows.js';
 import { paintCharacter } from './character.js';
 import {drawRanchWindow} from './ranch-window-art.js';
+import {toolOnLid} from './tower-lid.js';
 import {drawScrewdriver,drawPaperRoll,paperRollMotion} from './ranch-workbench-art.js';
 import {drawBasinContents} from './ranch-basin-art.js';
 import {drawBlockhouse} from './blockhouse-art.js';
@@ -484,7 +485,7 @@ export function drawRanchMotion(c,m,t,state,paint) {
       }else if(m.from==='base_of_tower'){
         c.save();c.translate(-cx,-cy);drawFrame(c,m.still?0:t*m.duration);
         if(['box','padlock','ruby'].includes(m.target)){
-          drawTowerBox(c,propImage);
+          drawTowerBox(c,propImage,toolOnLid(state));
           if(state.itemLoc.ruby===TOWER_RUBY_BOX)drawRoadrunnerRuby(c,{x:190,y:161,groundY:161},propImage);
         }
         c.restore();

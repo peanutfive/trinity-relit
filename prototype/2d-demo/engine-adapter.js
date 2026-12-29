@@ -78,6 +78,7 @@ import {parseAssemblyView,freeAssemblyView} from './ranch-sealed-window.js';
 import {parseWorkbench,freeWorkbench,handleWorkbench} from './ranch-workbench.js';
 import {paperListing} from './ranch-paper-items.js';
 import {parseCupboard,handleCupboard} from './ranch-cupboard.js';
+import {handleLidTool,rubyReplaced} from './tower-lid.js';
 import {parseTowerCase,caseDescription} from './tower-case.js';
 import {parseClosetLemming,handleClosetLemming} from './closet-lemming.js';
 import {advanceRanchCarry,darkCageTurn,freeRanchCarry,handleRanchCarry,parseRanchCarry,restoreRanchCarry} from './ranch-carry-story.js';
@@ -566,6 +567,7 @@ class ExplorationEngine extends GameEngine {
     if(command.verb==='crater_ground'||command.verb==='tower_ground'){this.print(floorDescription(this.state,true));return true;}
     if(handleBulb(this.state,this,command))return true;
     if(['tower_view','crater_view','ice_view'].includes(command.verb)){this.print(command.reply);return true;}
+    if(command.verb==='tower_lid'){handleLidTool(this.state,this,command);return true;}
     if(command.verb==='case_view'){this.print(caseDescription(this.state,command.action));return true;}
     if(handleCupboard(this.state,this,command))return true;
     if(handleWorkbench(this.state,this,command))return true;
@@ -614,6 +616,7 @@ class ExplorationEngine extends GameEngine {
     const birdAction=roadrunnerAction(this.state,command);
     if(birdAction) {
       performRoadrunnerAction(this.state,this,birdAction,command);
+      if(birdAction==='replace')rubyReplaced(this.state);
       return true;
     }
     const action=paperbackAction(command,this.state);

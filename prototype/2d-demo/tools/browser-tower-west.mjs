@@ -46,6 +46,9 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-lid-pair':['t563/r3/final-lock','refusal','base_of_tower'],
+  '--track-lid-ruby':['t557/r3/final-find','returned','base_of_tower'],
+  '--track-lid-stow':['t557/r3/final-find','returned','base_of_tower'],
   '--track-tool-last':['t557/r3/final-find','returned','base_of_tower'],
   '--track-tool-lock':['t557/r3/final-find','returned','base_of_tower'],
   '--track-tool-ground':['t557/r3/final-find','returned','base_of_tower'],

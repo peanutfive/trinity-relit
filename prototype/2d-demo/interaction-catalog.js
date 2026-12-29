@@ -23,6 +23,7 @@ import { getHotspots as getPrologueHotspots, getInventoryActions as getPrologueI
 import { getWabeHotspots, getWabeInventoryActions } from './wabe-actions.js';
 import { getJapanHotspots, getJapanInventoryActions } from './japan-actions.js';
 import {getUndergroundHotspots,getUndergroundInventoryActions} from './underground-actions.js';
+import {lidToolHotspots} from './tower-lid-layout.js';
 import {positionTowerTool} from './tower-tool-ground.js';
 import { applyTerrainHotspotAdjustments } from './terrain.js';
 
@@ -36,7 +37,7 @@ export function getHotspots(state,options={}) {
       :state.chapter==='pacific'?[...getPacificHotspots(state),...getPacificPassages(state)]
       :state.chapter==='ranch'?getRanchHotspots(state,options)
       :state.chapter==='tundra'?getTundraHotspots(state,options)
-      :state.chapter==='desert'?[...getIsletHotspots(state,options).map(o=>positionDesertBook(state,o)),...shackRouteHotspots(state,options)]
+      :state.chapter==='desert'?[...getIsletHotspots(state,options).map(o=>positionDesertBook(state,o)),...shackRouteHotspots(state,options),...lidToolHotspots(state,options)]
       :state.chapter==='islet'?getIsletHotspots(state)
       :state.chapter==='prologue'?getPrologueHotspots(state):[];
   const placed=applyTerrainHotspotAdjustments(state.room,placeCageHotspots(state,objects)).map(object=>{

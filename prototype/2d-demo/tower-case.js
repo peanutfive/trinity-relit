@@ -1,4 +1,5 @@
 import {TOWER_RUBY_BOX} from './roadrunner-story.js';
+import {toolOnLid,lidListing,parseLidTool} from './tower-lid.js';
 import {towerHandoffReply} from './tower-bird-wait.js';
 
 const bil=(en,cn)=>en+'\n\n'+cn;
@@ -41,6 +42,8 @@ export function parseTowerCase(s,raw){
   if(s.room!=='base_of_tower')return null;
   const input=raw.replace(/\bthe /g,'').replace(/^(?:look at|x) /,'examine ')
     .replace(/\b(?:box lid|lid)$/,'box').replace(/\b(?:steel padlock|lock)$/,'padlock');
+  const tool=parseLidTool(s,input);
+  if(tool)return tool;
   const item=trials.get(input);
   if(item==='screwdriver'&&!s.carrying(item)){
     if(s.inPocket(item))return {type:'simple',verb:'case_view',action:'pocketTool'};
@@ -52,9 +55,9 @@ export function parseTowerCase(s,raw){
 }
 export function caseDescription(s,action){
   if(action!=='box')return towerHandoffReply(s,views[action]);
-  const gem=s.itemAt('ruby')===TOWER_RUBY_BOX;
-  return towerHandoffReply(s,bil('The closed box is several feet in length, and secured with a steel padlock.'+(gem?' On it you see a ruby.':''),
-    '箱子有好几英尺长，箱盖紧闭，扣着一把钢挂锁。'+(gem?'箱盖上有一颗红宝石。':'')));
+  const [en,cn]=lidListing(s);
+  return towerHandoffReply(s,bil('The closed box is several feet in length, and secured with a steel padlock.'+en,
+    '箱子有好几英尺长，箱盖紧闭，扣着一把钢挂锁。'+cn));
 }
 // A timed interruption may be the last line on just one screen size.
 // Restore the inspected object without issuing another command.
@@ -75,6 +78,8 @@ export function caseChoices(s,input,heldItem){
   if(input==='examine box')return [
     {id:'case-lock',label:'细看挂锁',command:'examine padlock'},
     ...(onLid?[{id:'case-ruby',label:'细看红宝石',command:'examine ruby',observe:'base_of_tower:box-ruby'}]:[]),
+    ...(toolOnLid(s)?[{id:'case-take-tool',label:'拿起螺丝刀',command:'take screwdriver from box',approach:'tower_lid_tool'}]:[]),
+    ...(heldItem==='screwdriver'&&s.carrying(heldItem)?[{id:'case-place-tool',label:'放上螺丝刀',command:'put screwdriver on box'}]:[]),
     ...(heldItem==='ruby'&&s.carrying('ruby')?[{id:'case-replace',label:'放回箱盖',command:'put ruby on box',approach:'ruby_box_lid'}]:[]),
     {id:'case-open',label:'抬起箱盖',command:'open box'},
     {id:'case-under',label:'看看箱底',command:'look under box'},

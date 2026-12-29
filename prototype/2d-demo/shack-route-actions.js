@@ -1,3 +1,4 @@
+import {toolOnLid} from './tower-lid.js';
 import { passageHotspots } from './scene-passages.js';
 import { SHACK_ROUTE_LAYOUT } from './shack-route-layout.js';
 import { DESERT_ROOMS, shackDoorOpen } from './shack-story.js';
@@ -38,6 +39,11 @@ export function shackRouteHotspots(state,{heldItem}={}) {
   }
   if(state.room==='tower_platform')objects.push(...railHotspots(state));
   if(state.room==='tower_landing')objects.push(...landingHotspots(state));
+  // The handle occupies the left edge of the lid. When placing or
+  // reading it, stop short even on the nearest edge of the approach.
+  const clearLid=state.room==='base_of_tower' &&
+    (toolOnLid(state)||(heldItem==='screwdriver'&&state.carrying('screwdriver')));
+  const caseReach=clearLid?6:16;
   if(state.room==='base_of_tower')objects.push({
     id:'tower:frame',kind:'tower_view',label:'钢塔',focusPoint:[92,78],inspectionHint:'仰望钢塔',
     baked:true,x:146,y:155,radius:12,faceAt:[88,78],
@@ -67,7 +73,7 @@ export function shackRouteHotspots(state,{heldItem}={}) {
   },{
     // Leave the right end of the lid visible even when approaching from
     // the gem's side. Keep the former keyboard stance within reach.
-    id:'tower:case',kind:'tower_case',label:'木箱',focusPoint:[177,156],inspectionHint:'看木箱',baked:true,x:158,y:183,faceAt:[183,171],radius:16,closeReach:16,
+    id:'tower:case',kind:'tower_case',label:'木箱',focusPoint:[177,156],inspectionHint:'看木箱',baked:true,x:clearLid?147:158,y:183,faceAt:[183,171],radius:caseReach,closeReach:caseReach,
     pointerShape:{kind:'polygon',points:[[168,162],[174,157],[202,157],[202,167],[197,171],[168,171]],priority:1,touchPadding:3},
     actions:[{label:'查看',command:'examine box'}],
   });
