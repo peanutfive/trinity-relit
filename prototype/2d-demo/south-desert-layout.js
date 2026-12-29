@@ -63,7 +63,13 @@ export const SOUTH_DESERT_LAYOUT={
     exitSpans:{sw:[[18,217],[18,246]]},
     // On retry the traveller stands on the west edge. Keep the road just
     // inside that edge free for a tap back towards the crossing.
-    exitLabelAnchors:{sw:[96,260],nw:[83,70],ne:[404,116],e:[389,29],s:[245,29]},
+    exitLabelAnchors:{sw:[96,260],nw:[83,70],ne:[404,116],e:[389,29],s:[245,29],se:[378,33]},
+    // The return sign is a travel button. Keep the intersection and both
+    // observable stretches of asphalt available after arriving from the bend.
+    exitLabelClearance:[
+      {left:188,right:277,top:112,bottom:171},
+      {left:275,right:351,top:153,bottom:188},{left:92,right:162,top:160,bottom:205},
+    ],
     // The north exit is over bare sand beyond the intersection.
     exitLabelRadii:{n:31},
     // Keep the bird's finger-sized touch area clear of the southeast turn.
@@ -108,7 +114,8 @@ export const SOUTH_DESERT_LAYOUT={
       ne:[[414,87],[462,69],[480,72],[447,96],[418,104]],
       sw:[[0,218],[41,208],[50,256],[23,288],[0,288]],
     },
-    exitLabelAnchors:{ne:[399,128],sw:[91,256],e:[391,32],se:[343,32],s:[222,35]},
+    exitLabelAnchors:{ne:[399,128],sw:[91,36],e:[391,32],se:[343,32],s:[222,35]},
+    exitLabelClearance:[{left:152,right:215,top:178,bottom:212}],
     exitAnchors:{ne:[442,87],sw:[22,252],n:[225,100],nw:[54,108],w:[18,161],
       e:[461,173],se:[447,267],s:[237,275]},
     // Past the boulder the last steps can be either straight down or diagonal.

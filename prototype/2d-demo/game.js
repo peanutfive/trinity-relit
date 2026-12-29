@@ -2258,7 +2258,7 @@ function visibleRouteMarker() {
     top: player.y - (floating ? 54 : Math.max(40,36*scale+4)), bottom: player.y + (floating ? 20 : 7) }];
   // Inventory and prompts may be on the painting or below it, depending
   // on the viewport. Keep the complete trip warning readable and clickable.
-  if((forecast || obstacle) && heldItem){
+  if((forecast || obstacle) && (heldItem || $('#hint').textContent)){
     const view=canvas.getBoundingClientRect();
     if(view.width && view.height){
       for(const control of [$('#hand-kit'),$('#hint'),$('#hand-status')]){
@@ -3029,7 +3029,7 @@ function activateCanvasPoint(event,heldLabel=null){
   if(requestedExit&&!engine.state.hasFlag('in_pram')){
     const running=event.shiftKey || heldLabel===requestedExit.dir;
     const approach=!labelExit && !running && sandApproach(engine.state.room,requestedExit,player,point,
-      requestedExit.walkTurns>=20 ? visibleRouteMarker()?.exit?.dir : undefined);
+      requestedExit.walkTurns>=20 || isRanchTrail(engine.state.room,requestedExit) ? visibleRouteMarker()?.exit?.dir : undefined);
     if(approach){
       walkTarget=null;walkExit=null;runToExit=false;
       walkPath=findPath(navigationScene(),player,approach,{nearest:true});

@@ -46,7 +46,7 @@ export async function playTrack(ctx,route){
     await shot('track');
   };
   const crossing='tower_desert_crossroads',south='tower_southern_desert',wall='desert_blockhouse';
-  if(route.startsWith('--track-dawn-') || route.startsWith('--track-west-') || ['--track-washes','--track-east-shoulder','--track-road-forks','--track-south-loop','--track-south-bank'].includes(route)){
+  if(route.startsWith('--track-ring-') || route.startsWith('--track-still-') || route.startsWith('--track-dawn-') || route.startsWith('--track-west-') || ['--track-washes','--track-east-shoulder','--track-road-forks','--track-south-loop','--track-south-bank'].includes(route)){
     const {playWashes}=await import('./browser-washes.mjs');
     return playWashes({...ctx,sign,sprint,follow},route);
   }

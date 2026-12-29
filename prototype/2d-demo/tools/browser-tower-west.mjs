@@ -46,6 +46,16 @@ const reports=[],errors=[];
 await mkdir(output,{recursive:true});
 
 const tracks={
+  '--track-ring-crater':['t460/verified-frame','tower','base_of_tower'],
+  '--track-ring-south':['t460/verified-frame','tower','base_of_tower'],
+  '--track-ring-west':['t460/verified-frame','tower','base_of_tower'],
+  '--track-ring-switch':['t434/verified-tower','crater','shallow_crater'],
+  '--track-ring-flank':['t434/verified-tower','tower-foot','base_of_tower'],
+  '--track-ring-fork':['t434/verified-tower','tower-foot','base_of_tower'],
+  '--track-ring-glass':['t372-final','tower-with-glass','base_of_tower'],
+  '--track-still-wall':['t512/r12/final-apron','empty-s','desert_blockhouse'],
+  '--track-still-road':['t512/r12/final-apron','empty-w','desert_blockhouse'],
+  '--track-still-watch':['t512/r12/final-recall','recalled','desert_blockhouse'],
   '--track-dawn-retry':['t502/final-r5-junction','flat-w','junction_western_desert'],
   '--track-dawn-detour':['t460/verified-cut','early-wall','desert_blockhouse'],
   '--track-dawn-apron':['t460/verified-cut','early-wall','desert_blockhouse'],

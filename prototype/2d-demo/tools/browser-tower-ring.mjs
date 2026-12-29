@@ -40,7 +40,10 @@ export async function playTowerRing({page,touch,entry,bank,load,checkpoint,point
     const m=near.routeMarker;
     assert.equal(m?.exit.dir,dir,before.room+' '+dir+' @ '+feet(near));
     assert.equal(m.exit.target,target);
-    if(touch)assert.match(m.text,/长按(?:赶路|跑 2分30秒)/);
+    const left=(5*3600+29*60+45-before.desertClock.seconds)/15;
+    if(target===base && [west,south,nw].includes(before.room) && left>=20 && left<30){
+      assert.match(m.text,touch?/来回都要长按跑/:/来回都得赶路/);
+    }else if(touch)assert.match(m.text,/长按(?:赶路|跑 2分30秒)/);
     if(!covered.has(before.room))await shot(before.room+'-'+dir);
     const {s,lines}=await perform('run '+dir,async()=>{
       const x=m.left+m.width/2,y=m.top+m.height/2;

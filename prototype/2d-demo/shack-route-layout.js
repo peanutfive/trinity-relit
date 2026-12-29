@@ -125,7 +125,16 @@ export const SHACK_ROUTE_LAYOUT = {
       sw:[[62,288],[94,261],[131,253],[138,266],[113,288]],
       nw:[[0,120],[19,123],[44,133],[49,148],[35,147],[0,134]],
     },
-    exitLabelAnchors:{nw:[51,94]},
+    // The southeast arrival is farther inside the scene than other entrances.
+    // Show the way back, but keep the central crossroads and ladder clear.
+    exitLabelRadii:{se:64},
+    exitLabelMaxWidth:158,
+    exitLabelAnchors:{nw:[51,94],w:[76,222],sw:[180,241],s:[271,145],se:[392,143]},
+    exitLabelClearance:[
+      {left:37,right:161,top:0,bottom:171},{left:142,right:210,top:148,bottom:188},
+      {left:77,right:137,top:185,bottom:220},
+      {left:194,right:286,top:177,bottom:227},{left:60,right:137,top:251,bottom:288},
+    ],
     exitApproaches:{sw:[-.8,1],se:[1,.6],w:[-1,.27],nw:[-1,-.45],n:[0,-1],ne:[1,-.46],e:[1,-.25]},
     interactionExitDirs:['u'],propOnlyExitDirs:['u'],
     passageVisuals:{u:ladder('上梯',[[104,0],[133,0],[134,162],[104,166]])},

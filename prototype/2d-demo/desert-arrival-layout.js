@@ -122,6 +122,7 @@ export const DESERT_ARRIVAL_LAYOUT = {
       s:[[222,265],[253,265],[264,288],[208,288]],
       sw:[[61,265],[99,265],[78,288],[25,288]],
     },
+    exitLabelAnchors:{nw:[198,52],w:[93,203]},
     exitLabelClearance:[
       {left:23,right:114,top:230,bottom:288},
       {left:206,right:266,top:230,bottom:288},

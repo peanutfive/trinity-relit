@@ -31,6 +31,7 @@ export const BLOCKHOUSE_LAYOUT={
       n:[[232,102],[282,102],[282,130],[232,130]],
       nw:[[0,108],[40,109],[39,144],[0,155]],
       s:[[216,256],[264,256],[271,288],[210,288]],
+      sw:[[0,249],[48,242],[69,270],[48,288],[0,288]],
       w:[[0,169],[29,172],[29,209],[0,219]],
       e:[[450,170],[480,166],[480,222],[450,217]],
       se:[[380,253],[409,245],[437,288],[393,288]],
@@ -42,7 +43,7 @@ export const BLOCKHOUSE_LAYOUT={
     // single pixel. Leave the southern arrival outside both trigger radii.
     exitSpans:{nw:[[18,127],[18,133]]},
     exitApproaches:{n:[0,-1],ne:[1,-.46],e:[1,0],se:[.9,1],sw:[-1,.4],nw:[-.36,-1],w:[-1,0],s:[0,1]},
-    exitLabelAnchors:{n:[260,76],ne:[403,82],nw:[74,69],e:[389,40],se:[368,40],s:[265,32],w:[96,30]},
+    exitLabelAnchors:{n:[260,38],ne:[403,38],nw:[74,38],sw:[92,38],e:[389,40],se:[368,40],s:[265,32],w:[96,30]},
     exitLabels:{sw:'西南 · 公路',nw:'西北 · 绕过碉堡'},
     sourceArrivals:{
       crossroads_southern_desert:{x:240,y:231,face:'up',entrance:'s',byDirection:{

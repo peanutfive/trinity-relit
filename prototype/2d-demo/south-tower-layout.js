@@ -22,7 +22,7 @@ export const SOUTH_TOWER_LAYOUT={
       s:[240,275],sw:[103,264],w:[16,171],nw:[93,122]},
     exitApproaches:{n:[0,-1],ne:[.8,-1],e:[1,0],se:[.8,1],
       s:[0,1],sw:[-.8,1],w:[-1,0],nw:[-.8,-1]},
-    exitLabelAnchors:{n:[240,61],sw:[88,66]},
+    exitLabelAnchors:{n:[240,54],nw:[92,53],sw:[88,66]},
     sourceArrivals:{
       highway_eastern_desert:{x:343,y:235,face:'up',entrance:'se'},
       highway_western_desert:{x:134,y:238,face:'up',entrance:'sw'},

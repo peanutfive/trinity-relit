@@ -16,9 +16,17 @@ export async function playBypass(ctx,route){
   }
   if(route==='--track-beacon'){
     await help(/到塔底.*三段/,'three');
+    const before=await state();
+    await shot('return-sign');
+    const m=before.routeMarker;
+    for(const [x,y] of [[251,141],[228,151],[110,188],[308,169],[418,86],[439,268]]){
+      assert.ok(!m || m.left>x || m.left+m.width<x || m.top>y || m.top+m.height<y,
+        '返程路牌挡住十字路口 '+[x,y]);
+    }
     await point(251,141);
-    await until(s=>!s.navigation.path.length,'路口中心');
-    assert.equal((await state()).routeMarker,null);
+    const center=await until(s=>!s.navigation.path.length,'路口中心');
+    assert.equal(center.room,crossing);assert.equal(center.turns,before.turns);
+    assert.equal(center.routeMarker,null);
     await scout(418,86,'ne');
     await sprint('ne',null,highway);
     await help(/赶不到塔底/,'two');

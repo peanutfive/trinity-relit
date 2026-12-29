@@ -20,6 +20,14 @@ export async function playWashes(ctx,route){
     if(name)await shot(name);
     return marker;
   }
+  if(route.startsWith('--track-ring-')){
+    const {playTowerJunctions}=await import('./browser-tower-junctions.mjs');
+    return playTowerJunctions({...ctx,check,preview},route);
+  }
+  if(route.startsWith('--track-still-')){
+    const {playStillWall}=await import('./browser-still-wall.mjs');
+    return playStillWall({...ctx,check,preview},route);
+  }
   if(route.startsWith('--track-dawn-')){
     const {playDawnFlat}=await import('./browser-dawn-flat.mjs');
     return playDawnFlat({...ctx,check,preview},route);
