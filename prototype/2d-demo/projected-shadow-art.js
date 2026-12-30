@@ -1,4 +1,3 @@
-import {brinkShadowBeat} from './chasm-bridge.js';
 import {WABE_MESA_LAYOUT} from './chasm-mesa-layout.js';
 import {ARBOR_POINTS} from './arbor-points.js';
 import {UG_POINTS} from './underground-points.js';
@@ -7,13 +6,6 @@ import {projectedDoorView, vertexShadowView} from './islet-shadow.js';
 const motion = new WeakMap();
 
 function shadowTip(room, state) {
-  if(room==='chasms_brink'){
-    const beat=brinkShadowBeat(state);
-    if(beat===null)return null;
-    const {leverUp}=vertexShadowView(state);
-    const x=state.flipped?480-20*beat:20*beat;
-    return {x,y:126,tailX:x-20,tailY:298,phase:beat,leverUp,aligned:false};
-  }
   if(room==='wabe_mesa'){
     const {phase,sector,leverUp,centered}=vertexShadowView(state);
     if(sector!==6)return null;

@@ -152,12 +152,18 @@ test('先绕道碰闭捕蝇草，再惹蜂折回，巨蜂先盘旋、继续追�
 });
 
 test('北沼安静时等候四拍，最后一次等到叶颚张开就停',async()=>{
-  const {session,act}=await playFromCottage();
-  for(const c of ['w','sw','w','touch flytrap'])await act(c);
-  const start=session.state.turns;
-  for(const elapsed of [4,8,9]){
-    await act('wait');
-    assert.equal(session.state.turns,start+elapsed);
+  // On the direct route a bubble crosses the bog three turns into the
+  // wait. Looking around the cottage first gives an uninterrupted wait.
+  for(const quiet of [true,false]){
+    const {session,act}=await playFromCottage();
+    if(quiet)await act('look');
+    for(const c of ['w','sw','w','touch flytrap'])await act(c);
+    const start=session.state.turns;
+    for(const elapsed of quiet?[4,8,9]:[3,7,9]){
+      const reply=await act('wait');
+      if(elapsed===3)assert.match(reply,/肥皂泡/);
+      assert.equal(session.state.turns,start+elapsed);
+      assert.equal(northBogTrapView(session.state).open,elapsed===9);
+    }
   }
-  assert.ok(northBogTrapView(session.state).open);
 });

@@ -24,7 +24,7 @@ import {skinkGripCut,drawSkinkGrip,SKINK_POCKET_SECONDS,captureBeat,captureCue,c
 import {skinkView,darkTunnel} from './underground-skink.js';
 import {skinkMotion,skinkPose,flightPage,drawTunnelSkink,drawSkinkDetail} from './underground-skink-art.js';
 import {northBogTrapView,northBogTrapChoices} from './north-bog-flytrap.js';
-import {isBubblePage,blockedBog} from './north-bog-air.js';
+import {isBubblePage,blockedBog,passingBubbles} from './north-bog-air.js';
 import {drawPassingBubble} from './north-bog-bubble-art.js';
 import {trapRoot,flytrapTarget,trapMotion,flytrapPose,drawNorthBogFlytrap} from './north-bog-flytrap-art.js';
 import {drawHoneyDip,HONEY_DIP_SECONDS} from './cottage-honey-hand-art.js';
@@ -122,7 +122,7 @@ import {canKeepWatch,offerVigil,nextVigil,vigilTrail} from './islet-vigil.js';
 import {attentionTargets,attentionInput,attentionChoice,attentionBeat,attentionFrame} from './islet-attention.js';
 import {drawCapGem,drawPerch} from './islet-perch-art.js';
 import {perchChoices,perchDetail,perchFrame,perchHit,perchMotion} from './islet-perch.js';
-import {woodShadow,inWood} from './wood-shadow.js';
+import {woodShadow,inWood,hitsCliff} from './wood-shadow.js';
 import {woodContact,woodMotion,drawWoodShade} from './wood-shadow-art.js';
 import {shoreLight,solarPosition,sunPage} from './river-sun.js';
 import {drawSunTrail,drawTwinSuns,solarFrame} from './river-sun-art.js';
@@ -775,7 +775,7 @@ function show(text, actions = [],inspection=null) {
   // A passing bubble shouldn't separate the plant or the shadow from
   // its controls. With effects off keep the observation in text too.
   bubbleOverAction=false;
-  if(engine.state.room==='north_bog'&&actions.some(a=>a.id?.startsWith('flytrap-')||a.id==='follow-shade')){
+  if(passingBubbles(engine.state)&&actions.length){
     const air=pages.filter(isBubblePage);
     if(air.length&&air.length<pages.length){
       const subject=pages.filter(page=>!isBubblePage(page));
@@ -783,7 +783,7 @@ function show(text, actions = [],inspection=null) {
       pages=bubbleOverAction?subject:[...air,...subject];
     }
   }
-  if(engine.state.room==='north_bog'&&lastCommand==='wait'&&pages.length>1&&
+  if(passingBubbles(engine.state)&&lastCommand==='wait'&&pages.length>1&&
      ['时间流逝。','Time passes.'].includes(pages[0]))pages.shift();
   if(lastCommand==='read poem')pages=versePages(pages,canvas.clientWidth);
   if(language==='cn'&&lastCommand==='take all'&&(engine.state.room==='shack'||hedgeLane(engine.state.room)))
@@ -836,7 +836,7 @@ function atGardenThreshold(){
     pages.slice(pageIndex).some(page=>/序章完|End of Prologue/.test(page));
 }
 function paintDialog() {
-  const airCue=engine.state.room==='north_bog'&&(bubbleOverAction||isBubblePage(pages[pageIndex]));
+  const airCue=passingBubbles(engine.state)&&(bubbleOverAction||isBubblePage(pages[pageIndex]));
   bubbleStart=airCue?(bubbleStart??clock):null;
   const stage=sunPage(engine.state,pages[pageIndex]);
   if(stage<0)skyShot=null;
@@ -1698,6 +1698,7 @@ function followShade(){
   // The hedge terminates a pursuit on this bank. Do not make a south
   // exit or interpret a click on the boat as part of the walk.
   const limit=band&&blockedBog(s,band.dir)?{x:s.flipped?154:326,y:140}:
+    hitsCliff(s,band?.dir)?{x:s.flipped?139:341,y:170}:
     s.room==='the_river'?{x:s.flipped?255:225,y:163}:
     band?exits().find(e=>e.dir===band.dir):s.room==='summit'?{x:s.flipped?256:224,y:86}:
     s.room==='sand_bar'?exits().find(e=>e.dir==='s'):{x:246,y:215};
@@ -2006,7 +2007,7 @@ function interactWith(object,runTrack=false) {
   }
   if(object.kind==='follow_shadow'){
     const dir=woodShadow(engine.state)?.dir;
-    player.face=dir==='e'?'right':dir==='w'?'left':engine.state.room==='summit'||dir?.startsWith('n')?'up':'down';
+    player.face=hitsCliff(engine.state,dir)?'up':dir==='e'?'right':dir==='w'?'left':engine.state.room==='summit'||dir?.startsWith('n')?'up':'down';
     command('follow shadow');return;
   }
   if(object.kind==='completion_oak' && chasmBridgeView(engine.state).phase==='teetering'){
@@ -2062,7 +2063,7 @@ function interactWith(object,runTrack=false) {
   }
   const shadowInReach=engine.state.room==='chasms_brink' ? brinkShadowBeat(engine.state)!==null
     :engine.state.room==='wabe_mesa' && vertexShadowView(engine.state).sector===6;
-  if(shadowInReach && input.startsWith('examine ') && object.kind!=='completion_oak'){
+  if(shadowInReach && input!=='examine shadow' && input.startsWith('examine ') && object.kind!=='completion_oak'){
     actions.push({id:'mesa-inspect-shadow',label:'细看影子',run:()=>command('examine shadow')});
   }
   if(input.startsWith('examine ') && object.kind.startsWith('tide_')){
@@ -3198,7 +3199,7 @@ function render() {
     drawCabinFocus(ctx,cabinFocus(renderObjects,cabinSelection));
   const hive=hiveOpeningView(renderState);
   const hiveTime=preferences.video.effects?clock:0;
-  if(bog.here&&!crossing&&pages.length&&bubbleStart!=null)
+  if(passingBubbles(renderState)&&!crossing&&pages.length&&bubbleStart!=null)
     drawPassingBubble(ctx,preferences.video.effects?clock-bubbleStart:.78,renderState.flipped);
   if(bogPose?.bee)drawGiantBee(ctx,bogPose.bee,hiveTime);
   if(!crossing && (hive.beeVisible || hive.ending==='sting'))

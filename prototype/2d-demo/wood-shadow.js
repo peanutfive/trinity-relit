@@ -7,6 +7,8 @@ import {missingShade,trailReply} from './sandbar-shadow.js';
 const riverSteps=[149,154,159,164];
 const aboardTrack=[[149,183,40],[168,205,77]];
 const tracks={
+  chasms_brink:{points:[[71,45,152],[77,142,164],[83,237,179],[90,335,164],[96,435,153]],steps:[71,76,81,86,91,96]},
+  under_cliff:{points:[[97,45,158],[103,228,183],[104,252,189],[113,345,223],[122,423,259]],steps:[97,102,107,112,117,122]},
   north_bog:{points:[[45,240,228],[52,240,178],[59,251,157],[64,269,151],[65,308,150],[70,410,131]],steps:[45,50,55,60,65,70]},
   the_river:{points:[[149,271,49],[155,263,99],[162,236,140],[168,224,164]],steps:riverSteps},
   forest_clearing:{points:[[0,139,172],[5,209,158],[9,241,144],[18,249,54]],steps:[3,8,13,18]},
@@ -18,7 +20,12 @@ const headings={e:['east','东'],w:['west','西'],n:['north','北'],ne:['northea
 const at=view=>view.sector*13+view.phase;
 const hasBand=s=>Object.hasOwn(tracks,s?.room);
 export const inWood=s=>s?.room!=='the_river'&&hasBand(s);
+// Both banks have paired exits on a fixed painting. The oak and the hive
+// stay put. Only the footprint of the passing shadow changes sides.
+const fixedBank=room=>room==='chasms_brink'||room==='under_cliff';
 function direction(s,t){
+  if(s.room==='under_cliff'&&t>=104)return s.flipped?'sw':'se';
+  if(fixedBank(s.room))return s.flipped?'w':'e';
   if(s.room==='north_bog')return t<65?(s.flipped?'nw':'ne'):(s.flipped?'w':'e');
   if(s.room==='the_river')return 's';
   if(s.room==='the_bend')return t<130?(s.flipped?'sw':'se'):'s';
@@ -35,11 +42,19 @@ export function woodShadow(s){
   const bearing=direction(s,t);
   // At the bend the shadow sweeps towards the water. Following it leads
   // along the same strip of land in the opposite direction, to the brink.
-  const dir=bearing==='se'?'nw':bearing==='sw'?'ne':bearing;
-  return {dir,bearing,moving:view.leverUp,x:x+p*(u-x),y:y+p*(v-y)};
+  const dir=s.room!=='the_bend'?bearing:bearing==='se'?'nw':bearing==='sw'?'ne':bearing;
+  const px=x+p*(u-x);
+  return {dir,bearing,moving:view.leverUp,x:fixedBank(s.room)&&s.flipped?480-px:px,y:y+p*(v-y)};
+}
+
+// The band runs up the cliff wall after turning. The road below it is
+// still open to the moor. Never use this guard for ordinary travel.
+export function hitsCliff(s,dir){
+  return s.room==='under_cliff'&&(dir==='se'||dir==='sw');
 }
 
 export function woodSlope(room,y){
+  if(fixedBank(room))return Math.PI/2;
   if(room==='north_bog')return .48+Math.min(1,Math.max(0,(163-y)/18))*.85;
   if(room==='the_river')return -.048;
   if(room==='the_bend')return -.085-.4*Math.max(0,(144-y)/80);
@@ -48,7 +63,8 @@ export function woodSlope(room,y){
 }
 
 export function woodShape(room,{x,y}){
-  const angle=woodSlope(room,y),dx=Math.cos(angle)*64,dy=Math.sin(angle)*64;
+  const span=fixedBank(room)?34:64;
+  const angle=woodSlope(room,y),dx=Math.cos(angle)*span,dy=Math.sin(angle)*span;
   const height=12*(.58+y/370);
   const u=Math.sin(angle)*height,v=Math.cos(angle)*height;
   const points=[[x-dx+u,y-dy-v],[x+dx+u,y+dy-v],[x+dx-u,y+dy+v],[x-dx-u,y-dy+v]];
@@ -67,6 +83,8 @@ export function woodShadeSpot(s){
 const sight=(reply,free=false,trailDir)=>({type:'simple',verb:'wood_shadow',reply,free,trailDir});
 export function parseWoodShade(s,text){
   if(!hasBand(s))return;
+  const tip=/^follow (?:the )?(tip|point)$/.exec(text);
+  if(tip)return sight(trailReply(s,{free:true,noun:tip[1]}),true);
   const follow=/^(?:follow (?:the )?shadow|追随影子|跟上影子)$/.test(text);
   if(!follow){
     const hit=/^(?:(?:examine|look at|x) (?:the )?|(?:观察|查看|看))(shadow|影子|长影|point|tip|影尖)$/.exec(text);

@@ -1,4 +1,5 @@
 import {ferryView} from './ferry-state.js';
+import {reflectedPlate} from './wabe-reflection.js';
 import {woodShadow,woodShape,woodSlope} from './wood-shadow.js';
 
 // Slide only between two observations in the same place. A load, a change
@@ -25,7 +26,7 @@ export function woodContact(s,object,clock,motion){
   const p=slidingPoint(s,clock,motion);
   if(!p)return object;
   const shape=woodShape(s.room,p);
-  if(s.flipped&&!ferryView(s).onboard)shape.points=shape.points.map(([x,y])=>[480-x,y]);
+  if(reflectedPlate(s.room,s)&&!ferryView(s).onboard)shape.points=shape.points.map(([x,y])=>[480-x,y]);
   return {...object,pointerShape:shape};
 }
 
@@ -61,6 +62,8 @@ export function drawWoodShade(c,s,clock,effects,motion){
   const bend=s.room==='the_bend'||s.room==='the_river';
   c.save();
   c.translate(x,y);c.rotate(woodSlope(s.room,y));
+  // Keep the near bank's shade off the mesa, the gap and the hive.
+  if(s.room==='chasms_brink'||s.room==='under_cliff')c.scale(.50,1);
   if(s.room==='the_river'&&ferryView(s).onboard){
     waterBand(c,effects?clock:0);
     c.restore();return;

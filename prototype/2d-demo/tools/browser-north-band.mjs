@@ -4,7 +4,8 @@ import {dialPoint} from '../dial-inspection.js';
 export async function playFen(ctx,route,{step,road,wait,watch}){
   const {state,point,page,touch,shot,tick,mark,click,until,records,saved}=ctx;
   const variant=route.split('-').at(-1);
-  const flipped=['plant','mirror'].includes(variant);
+  const flipped=['plant','mirror','edge','face'].includes(variant);
+  const bank=['rim','edge','wall','face'].includes(variant);
   const fen='north_bog',bog='south_bog',brink='chasms_brink',stairs='bottom_of_stairs';
   const go=(dir,to)=>step(dir,()=>road(dir),to);
   const time=async()=> (await saved()).counters.vertex_shadow_tick;
@@ -57,23 +58,57 @@ export async function playFen(ctx,route,{step,road,wait,watch}){
   await step('u',[245,102],'vertex');
   await step('turn ring',[286,132],'vertex',async()=>{
     const {x,y,radius}=(await until(s=>s.dialInspection,'转盘')).dialInspection.box;
-    const p=dialPoint(1,radius*.77,flipped);
+    const p=dialPoint(bank?2:1,radius*.77,flipped);
     await point(x+p.x,y+p.y);
-    assert.equal((await state()).dialInspection.selection,2);
+    assert.equal((await state()).dialInspection.selection,bank?3:2);
   });
-  assert.equal(await time(),31);
+  assert.equal(await time(),bank?57:31);
   await step('pull lever',[180,135],'vertex');await step('d',[200,222],stairs);
+  let bubble=false;
+  if(bank){
+    const cliff='under_cliff',rim='craters_edge';
+    await go('n'+west,fen);
+    await go(east,brink);
+    assert.equal(await time(),61);
+    assert.ok(!shadow(await state()));
+    await reach(71,brink);
+    assert.ok(shadow(await state()));
+    await reach(81,brink);
+    await shot('near-bank');await mark('near');
+    await reach(94,brink);
+    await step('look',watch,brink);
+    await follow(cliff);
+    assert.equal(await time(),97);
+    await shot('below');await mark('below');
+    if(['rim','edge'].includes(variant)){
+      await follow(rim);
+      assert.equal(await time(),99);
+      assert.ok(!shadow(await state()));
+      await go(west,cliff);
+      await go(west,brink);
+      assert.ok(!shadow(await state()));
+    }else{
+      await reach(102,cliff);
+      await step('look',watch,cliff);
+      const msg=await follow(cliff);
+      assert.match(msg,/峭壁/);
+      assert.equal(await time(),105);
+      await shot('refused');await mark('wall');
+      await go('s'+east,'moor');
+      assert.equal(await time(),106);
+    }
+    return mark('far');
+  }
   await go(west,bog);
   for(let i=0;i<3;i++)await step('look',watch,bog);
   assert.equal(await time(),37);
   await follow(fen);assert.equal(await time(),39);
   await mark('arrival');
-  let bubble=false;
   // Bubbles may shorten any wait, including one with a stationary dial.
-  async function reach(value){
+  async function reach(value,room=fen){
     while(await time()<value){
       const start=await time();
-      await step('wait',wait,fen,async s=>{
+      await step('wait',wait,room,async s=>{
         if(!bubble&&s.dialogue?.text.includes('肥皂泡')){
           await tick(720);await shot('passing');bubble=true;
         }

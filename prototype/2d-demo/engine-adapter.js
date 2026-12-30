@@ -65,7 +65,7 @@ import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
 import {reportTwinSuns,solarView,untilDusk} from './river-sun.js';
 import {blockedBog,breezeWait,reportBreeze} from './north-bog-air.js';
-import {parseWoodShade,reportWoodShade,inWood,woodWait} from './wood-shadow.js';
+import {hitsCliff,parseWoodShade,reportWoodShade,inWood,woodWait} from './wood-shadow.js';
 import {parseSummitView,reportSummitShade,summitWait} from './summit-story.js';
 import {waitNotice} from './islet-vigil.js';
 import {parseAttention} from './islet-attention.js';
@@ -626,6 +626,10 @@ class ExplorationEngine extends GameEngine {
       // A direct compass refusal is free. Following a visible band spends
       // the observation even when a hedge or the boat prevents travel.
       if(!command.trailDir)return true;
+      if(hitsCliff(this.state,command.trailDir)){
+        this.print('The cliff blocks your path.\n\n峭壁挡住了去路。');
+        return true;
+      }
       const thicket=blockedBog(this.state,command.trailDir);
       if(thicket){this.print(thicket);return true;}
       if(this.state.room==='the_river'&&!ferryView(this.state).onboard){

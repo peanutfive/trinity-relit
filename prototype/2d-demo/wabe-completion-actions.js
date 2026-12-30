@@ -1,3 +1,4 @@
+import {woodShadeSpot} from './wood-shadow.js';
 import {MESA_DOOR_FOOT,MESA_DOOR_SHAPE} from './chasm-mesa-layout.js';
 import {chasmBridgeView,legacyChasmCrossing,mesaDoorView} from './chasm-bridge.js';
 import {ITEMS} from './exploration-items.js';
@@ -24,6 +25,8 @@ export function getCompletionHotspots(state) {
   if (!supported.has(state.room)) return [];
   const objects = cottageHotspots(state);
   if (state.room === 'chasms_brink') {
+    const shade=woodShadeSpot(state);
+    if(shade)objects.push(shade);
     const {phase}=chasmBridgeView(state);
     const oldGate=legacyChasmCrossing(state) && state.sundialSymbol===4;
     // Once it spans the gap, the trunk is the walkway. Only the splintered

@@ -8,8 +8,10 @@ const en='A soap bubble appears high overhead. It hovers for a moment before it 
 const cn='高空飘来一只肥皂泡。它悬了片刻，噗的一声，软绵绵地破了。';
 export const isBubblePage=text=>text===cn||text===en;
 
+export const passingBubbles=s=>s.room==='north_bog'||s.room==='chasms_brink';
+
 export function breezeWait(s){
-  if(s.room!=='north_bog')return Infinity;
+  if(!passingBubbles(s))return Infinity;
   let seed=s.counters[count]??s.turns-1;
   for(let i=1;i<=4;i++){
     seed=next(seed);
@@ -19,7 +21,7 @@ export function breezeWait(s){
 }
 
 export function reportBreeze(s,e,moves,arrived){
-  if(s.room!=='north_bog'||s.dead)return;
+  if(!passingBubbles(s)||s.dead)return;
   let seed=s.counters[count]??(arrived?s.turns:s.turns-moves);
   for(let i=0;i<moves;i++)seed=next(seed);
   s.setCnt(count,seed);
