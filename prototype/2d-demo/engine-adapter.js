@@ -67,6 +67,7 @@ import {reportTwinSuns,solarView,untilDusk} from './river-sun.js';
 import {waitNotice} from './islet-vigil.js';
 import {parseAttention} from './islet-attention.js';
 import {beforeTowerReunion,crownRuby,freePerchAction,parsePerch,respondToPerch,rubyBeyondReach} from './islet-ruby.js';
+import {readAlley,handleAlley} from './arbor-ground.js';
 import {parseDoorThrow,handleDoorThrow,parseParcelPickup,handleParcelPickup,parseShackInspection,shackFloorDescription,noteShackDrops} from './shack-throw.js';
 import {freeShackDoor,parseShackDoor,shackDoorOpen} from './shack-door.js';
 import {parseShackFixture,firstSphereLook} from './shack-fixture-story.js';
@@ -141,7 +142,7 @@ class ExplorationParser extends Parser {
       return {type:'simple',verb:'walk',noun:'grass'};
     if(state.room==='islet'&&/^go through (?:the )?(?:white )?door$/.test(text))
       return {type:'simple',verb:'enter',noun:'door'};
-    const trail=parseShadowTrail(state,text);
+    const trail=readAlley(state,text)||parseShadowTrail(state,text);
     if(trail)return trail;
     const sun=solarView(state,text);
     if(sun)return sun;
@@ -602,6 +603,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(command.verb==='alley_floor'){handleAlley(this.state,this,command);return true;}
     if(command.verb==='shack_floor'){this.print(shackFloorDescription(this.state));return true;}
     if(command.verb==='shadow_trail'){
       this.print(trailReply(this.state,command));

@@ -1,4 +1,5 @@
 import {hedgeLane,otherBearing} from './wabe-reflection.js';
+import {marks} from './arbor-ground.js';
 import {arborLight,arborLetters} from './arbor-light-state.js';
 
 const top='top_of_arbor', garden='arboretum', entrySide='arbor_entry_side';
@@ -112,7 +113,7 @@ export function freeArborAction(state, command, items) {
       if(!openings.includes(bearing))return {text:'The hedge blocks your path.\n\n树篱挡住了去路。'};
     }
     if(command.verb==='take'||command.verb==='drop'){
-      const id=['bandage','spade','silver_coin','splinter'].find(k=>k===noun||items[k]?.aliases?.includes(noun));
+      const id=marks.find(k=>k===noun||items[k]?.aliases?.includes(noun));
       if(id && hedgeLane(state.itemAt(id))){
         const label=items[id].aliases[0],cn=items[id].cn;
         if(command.verb==='drop')return {text:state.inRoom(id)

@@ -33,7 +33,7 @@ const named={bandage:'bandage',splinter:'splinter',spade:'spade',paperback:'book
 export function floorReceipt(pages){
   const result=[],names=[];
   for(const line of pages){
-    const item=/^(平装书|硬纸书签|木片|绷带|铲子)：你(?:拿|拾)起了[^。]+。$/.exec(line);
+    const item=/^(平装书|硬纸书签|木片|绷带|铲子|银币)：你(?:拿|拾)起了[^。]+。$/.exec(line);
     if(item)names.push(item[1]);
     else{
       if(names.length)result.push('你拾起了'+names.splice(0).join('、')+'。');

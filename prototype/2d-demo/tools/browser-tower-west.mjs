@@ -65,6 +65,8 @@ const tracks={
   '--track-shadow-late':['t68-cemetery-river','river-played','the_river'],
   '--track-shadow-still':['t725/land','moving','islet'],
   '--track-shadow-skip':['t725/land','moving','islet'],
+  '--track-shadow-ground-one':['t68-cemetery-river','river-played','the_river'],
+  '--track-shadow-ground-batch':['t68-cemetery-river','river-played','the_river'],
   '--track-shadow-hedge-north':['t68-cemetery-river','river-played','the_river'],
   '--track-shadow-hedge-south':['t68-cemetery-river','river-played','the_river'],
   '--track-shadow-hedge-circle':['t68-cemetery-river','river-played','the_river'],

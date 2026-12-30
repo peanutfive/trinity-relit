@@ -1,9 +1,9 @@
 import {hedgeLane,paintedFeet} from './wabe-reflection.js';
 import {alleys,closestBranch} from './arbor-tracks.js';
+import {marks as tokens} from './arbor-ground.js';
 
 // A traveller can leave a familiar belonging in a bend and check the same
 // tree after crossing the pergola. No extra flag or puzzle score is needed.
-const tokens=['bandage','spade','splinter','silver_coin'];
 export function canLeaveTrace(s,id){
   return hedgeLane(s.room)&&tokens.includes(id)&&s.carrying(id);
 }
@@ -54,6 +54,8 @@ export function trailBelonging(state,object){
   const p=treeSpot(state,id)??paintedFeet(state,object);
   const wide=id==='spade',coin=id==='silver_coin';
   const label='拾起'+object.label;
-  return {...object,x:p.x,y:p.y,trace:true,radius:29,physicalHint:label,
+  const alternate={id:'ground:'+id,kind:'alley_search',label:'俯身查看',physicalHint:'俯身查看',
+    x:p.x,y:p.y,radius:29,focusPoint:[p.x,p.y-5],baked:true,actions:[{label:'俯身查看',command:'look down'}]};
+  return {...object,x:p.x,y:p.y,trace:true,radius:29,physicalHint:label,alternate,
     focusPoint:[p.x,p.y-5],pointerShape:{kind:'ellipse',x:p.x,y:p.y-5,rx:wide?13:coin?7:10,ry:wide?12:8,priority:3,maxPadding:wide?1:coin?6:3}};
 }

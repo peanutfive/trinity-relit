@@ -41,7 +41,7 @@ export function parcelFrame(aim,cast,player,now){
     angle:lerp(spin-.5*side,art[id].angle,s),shadow:lerp(gate.floor,cast.sill.y,s)};
 }
 
-export function drawParcel(c,{id,x,y,shadow,angle,scale=1,through,inside,opacity},image){
+export function drawParcel(c,{id,x,y,shadow,angle,scale=1,through,inside,opacity,trace},image){
   const sprite=art[id],sheet=image(sprite.path);
   if(!sheet?.naturalWidth)return;
   const width=sheet.naturalWidth/3;
@@ -59,6 +59,14 @@ export function drawParcel(c,{id,x,y,shadow,angle,scale=1,through,inside,opacity
   }
   c.translate(x,y);c.scale(scale,scale);c.rotate(angle??sprite.angle);
   if(id==='splinter'){
+    if(trace){
+      // The moss still sheds light when left on the path. A scaled pool of
+      // light survives the close-up, unlike a device-pixel shadow alone.
+      c.save();c.scale(1,.58);
+      const halo=c.createRadialGradient(0,0,1,0,0,17);
+      halo.addColorStop(0,'#e0ff94aa');halo.addColorStop(.55,'#b6ee6966');halo.addColorStop(1,'#99df5200');
+      c.fillStyle=halo;c.fillRect(-17,-17,34,34);c.restore();
+    }
     c.shadowColor='#b5f48c';c.shadowBlur=6;
   }
   c.drawImage(sheet,...rect,-sprite.width/2,-sprite.height/2,sprite.width,sprite.height);

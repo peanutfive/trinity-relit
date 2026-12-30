@@ -63,6 +63,7 @@ import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
 import {benchView,benchHit,paperProps} from './workbench-detail.js';
 import {cupboardChoices} from './ranch-cupboard.js';
 import {bookmarkDetail,bookmarkChoices,cardFace,versePages} from './bookmark-story.js';
+import {alleyView,gatherChoices} from './arbor-ground.js';
 import {floorChoices,boardView,boardHit,boardStep,floorReceipt} from './shack-floor.js';
 import {drawBoardView,drawJoint} from './shack-floor-art.js';
 import {bookmarkDetailHit,drawBookmarkDetail} from './bookmark-art.js';
@@ -248,7 +249,7 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
   if(object.parcel || object.trace && isParcel(object.itemId)){
     const cloth=object.trace && object.itemId==='bandage';
     if(cloth){ctx.save();ctx.filter='brightness(1.45)';}
-    drawParcel(ctx,{id:object.itemId,x:object.x,y:object.y-4,shadow:object.y,scale:cloth?1.18:1},propImage);
+    drawParcel(ctx,{id:object.itemId,x:object.x,y:object.y-4,shadow:object.y,trace:object.trace,scale:cloth?1.18:1},propImage);
     if(cloth)ctx.restore();
     return true;
   }
@@ -765,7 +766,7 @@ function show(text, actions = [],inspection=null) {
   $('#dialogue').classList.toggle('east-threshold',eastDoor);
   pages = paginate(text);
   if(lastCommand==='read poem')pages=versePages(pages,canvas.clientWidth);
-  if(language==='cn'&&lastCommand==='take all'&&engine.state.room==='shack')
+  if(language==='cn'&&lastCommand==='take all'&&(engine.state.room==='shack'||hedgeLane(engine.state.room)))
     pages=floorReceipt(pages);
   if(language==='cn' && engine.state.chapter==='ranch'){
     pages=reservoirPages(pages,engine.state.room,lastCommand,preferences.video.effects);
@@ -1480,7 +1481,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
         if(photoInside)actions.push({id:'wallet-take-photo',label:'取出照片',run:()=>command('take snapshot')});
       }
       const contextChoices=[bankChoices,stairChoices,shoreChoices,millFootChoices,millDeckChoices,hallwayChoices,icehouseChoices,pipeChoices,deckChoices,yardEdgeChoices,perchChoices,attentionChoice,birdChoices,gestureChoices,closetChoices,sealedWindowChoices,
-        (s,cmd)=>bookmarkChoices(s,cmd,before),(s,cmd)=>floorChoices(s,cmd,before),benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,eastDoorChoices,fixtureChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
+        (s,cmd)=>bookmarkChoices(s,cmd,before),(s,cmd)=>floorChoices(s,cmd,before),gatherChoices,benchChoices,cupboardChoices,(s,cmd)=>caseChoices(s,cmd,heldItem),ladderChoices,watchChoices,bulbChoices,eastDoorChoices,fixtureChoices,ropeChoices,landingChoices,towerRoadChoices,craterChoices,cornerChoices,shedChoices];
       for(const choice of contextChoices.flatMap(choices=>choices(destination,input))){
         actions.push({id:choice.id,label:choice.label,run:()=>{
           closeDialog();
@@ -2772,6 +2773,25 @@ function render() {
   }
   const worldObjects=crossing?(previousScene?.room===renderRoom?previousScene.visual.hotspots:[]):objects();
   const renderObjects=gardenFrameObjects(worldObjects,story,renderRoom);
+  if(hedgeLane(renderRoom)&&!crossing&&!story.busy){
+    const ground=visibleBoards();
+    if(ground){
+      const {x,y,zoom}=ground.camera;
+      const time=preferences.video.effects?clock:0;
+      ctx.save();ctx.translate(x,y);ctx.scale(zoom,zoom);
+      drawScene(ctx,renderRoom,time,false,renderState);
+      for(const prop of ground.props)drawStoryProp(ctx,prop,renderState,time);
+      ctx.restore();
+      const focus=ground.items.find(o=>o.id===$('#leaf-gather')?.dataset.item);
+      if(focus){
+        ctx.save();ctx.translate(focus.x,focus.y-focus.d);
+        ctx.beginPath();ctx.moveTo(-6,-7);ctx.lineTo(0,-1);ctx.lineTo(6,-7);
+        ctx.strokeStyle='#271d18';ctx.lineWidth=4;ctx.stroke();
+        ctx.strokeStyle='#ffdb84';ctx.lineWidth=2;ctx.stroke();ctx.restore();
+      }
+      return;
+    }
+  }
   if(renderRoom==='base_of_tower'&&!crossing&&!ending.pending&&pages.length&&!inventoryOpen&&
     !desertFlare&&lastCommand==='look down'){
     const {props,zoom,x,y}=groundCamera(renderObjects);
@@ -3423,6 +3443,8 @@ function fixtureInBeam(s){
   return towerMoment?.cue!=='before'&&Boolean(towerWatch(s)?.lit);
 }
 function visibleBoards(){
+  if(hedgeLane(engine.state.room)&&pages.length&&!inventoryOpen&&!ending.active&&lastCommand==='look down')
+    return alleyView(objects(),visibleCanvasRows());
   if(engine.state.room!=='shack'||inventoryOpen||paperAim||ending.active||desertFlare||!pages.length)return;
   const cover=lastCommand==='take all'&&Boolean($('#leaf-turn'));
   if(!cover&&lastCommand!=='examine floor'&&lastCommand!=='turn page')return;

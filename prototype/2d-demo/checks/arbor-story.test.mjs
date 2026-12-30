@@ -129,3 +129,34 @@ test('两片崖柏以留在树下的实物辨认，错方向和在另一片崖�
   assert.equal(s.turns,turn+12);
   assert.equal(s.score,score);
 });
+
+test('崖柏道上只拿此地散物，先后依照放下的次序，整次拾取只走一拍',async()=>{
+  const g=await inMeadow(),s=g.engine.state;
+  await g.play('e','s','se');
+  s.toPocket('silver_coin');s.take('spade');s.wear('bandage');s.take('splinter');
+  assert.match(await g.play('drop silver coin'),/pocket/);
+  assert.ok(s.inPocket('silver_coin'));
+  await g.play('drop spade','drop splinter','drop bandage');
+  const start=s.turns;
+  assert.match(await g.play('look on ground'),/bandage.*splinter.*spade/);
+  assert.match(await g.play('take splinter','drop splinter','take all'),/The splinter:[\s\S]*The bandage:[\s\S]*The spade:/);
+  assert.ok(s.inPocket('silver_coin'));
+  assert.match(await g.play('look down'),/nothing unusual/);
+  assert.match(await g.play('take all'),/referring/);
+  assert.equal(s.turns,start+6);
+});
+
+test('先判总重再查双手，单件拿不动时仍继续尝试后面的物品',async()=>{
+  const g=await inMeadow(),s=g.engine.state;
+  await g.play('e','s','sw');
+  s.itemLoc={};
+  for(const id of ['axe','gnomon','splinter','bandage','watch','paper_bird','garlic','credit_card','spade','silver_coin'])s.take(id);
+  await g.play('drop silver coin','drop spade');
+  const start=s.turns;
+  assert.match(await g.play('take all'),/spade: Your load is too heavy[\s\S]*silver coin: You're holding too much/);
+  assert.ok(s.inRoom('spade')&&s.inRoom('silver_coin'));
+  s.toPocket('credit_card');
+  assert.match(await g.play('全部拾取'),/负重[\s\S]*银币：你拾起了银币/);
+  assert.ok(s.inRoom('spade')&&s.carrying('silver_coin'));
+  assert.equal(s.turns,start+2);
+});

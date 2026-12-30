@@ -11,6 +11,7 @@ export function objectHoldLabel(id){
   if(id==='release:slip')return '让它放下书签';
   if(id==='key:release')return '让它放下钢钥匙';
   if(id==='key:fetch')return '让它叼来钢钥匙';
+  if(id?.startsWith('ground:'))return '俯身查看';
   if(id==='shore:inspect')return '观察渡船';
   if(id==='sand_bar:point')return '指向影子';
   if(id==='islet:watch')return '守候';
