@@ -1,5 +1,6 @@
 import {CLIFF_POINTS as P} from './cliff-route-layout.js';
 import {craterMetalView} from './crater-metal.js';
+import {paintedFeet} from './wabe-reflection.js';
 import {nearbyDrop} from './ranch-floor-items.js';
 const action=(label,command)=>({label,command});
 const prop=(id,point,label,kind,eventId,actions,extra={})=>({id,...point,label,kind,eventId,actions,radius:37,...extra});
@@ -8,7 +9,8 @@ export function rememberMetalDrop(before,state,scene){
   if(!state.inRoom('lump') || !['inventory','pocket','worn'].includes(before.itemLoc.lump))return;
   const occupied=before.visual.hotspots.filter(object=>object.itemId && state.inRoom(object.itemId));
   const point=nearbyDrop(before.visual.player,scene,occupied) || before.visual.player;
-  state.setCnt('lump_floor_x',Math.round(point.x));
+  // Ground-item coordinates are saved in the original plate orientation.
+  state.setCnt('lump_floor_x',Math.round(paintedFeet(state,point).x));
   state.setCnt('lump_floor_y',Math.round(point.y));
 }
 

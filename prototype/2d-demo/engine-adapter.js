@@ -64,6 +64,7 @@ import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,rest
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
 import {reportTwinSuns,solarView,untilDusk} from './river-sun.js';
+import {bankObstacle} from './wabe-reflection.js';
 import {blockedBog,breezeWait,reportBreeze} from './north-bog-air.js';
 import {hitsCliff,parseWoodShade,reportWoodShade,inWood,woodWait} from './wood-shadow.js';
 import {parseSummitView,reportSummitShade,summitWait} from './summit-story.js';
@@ -405,8 +406,8 @@ class ExplorationEngine extends GameEngine {
     if(freeShedKey(this.state,this,command)){this._autosave();return true;}
     if(['tower_missing','crater_missing','ice_missing','pipe_missing'].includes(command.verb)){this.print(command.reply);return true;}
     const state = this.state;
-    const thicket=command.type==='direction'&&blockedBog(state,command.dir);
-    if(thicket){this.print(thicket);return true;}
+    const obstacle=command.type==='direction'&&(blockedBog(state,command.dir)||bankObstacle(state,command.dir));
+    if(obstacle){this.print(obstacle);return true;}
     const dogWarning=blockhouseRefusal(state,command);
     if(dogWarning){this.print(dogWarning);return true;}
     if(handleDogVoice(state,this,command))return true;

@@ -7,6 +7,9 @@ const forks = {
   // The other two diagonals are already exchanged by withCottageRooms.
   chasms_brink:['e','w','se','sw'],
   under_cliff:['e','w','se','sw'],
+  moor:['w','nw'],
+  // The bluff and the descent already reverse in the cottage and pit rules.
+  craters_edge:['sw'],
   trellises:['e','w','se','sw','ne','nw'],
   summit:['e','ne'],
   south_bog:['e','w','se','sw','ne'],
@@ -72,7 +75,7 @@ export function hedgeLane(room){
   return room==='arborvitaes_n'||room==='arborvitaes_s';
 }
 export function reflectedPlate(room,state){
-  return state?.flipped && (['forest_clearing','the_river','north_bog','south_bog','summit','the_bend'].includes(room)||hedgeLane(room));
+  return state?.flipped && (['forest_clearing','the_river','north_bog','south_bog','summit','the_bend','moor','craters_edge','crater'].includes(room)||hedgeLane(room));
 }
 const cache=new WeakMap();
 const pair=([x,y])=>[480-x,y];
@@ -96,6 +99,7 @@ export function reflectedLayout(room,scene,state){
   }else if(reflectedPlate(room,state)){
     layout={...scene,spawn:pair(scene.spawn),walkablePolygons:scene.walkablePolygons.map(path),
       exitAnchors:lanes(scene.exitAnchors,pair),exitApproaches:lanes(scene.exitApproaches,([dx,dy])=>[-dx,dy])};
+    if(scene.occluders?.length)layout.occluders=scene.occluders.map(o=>({...o,points:path(o.points)}));
     if(scene.exitPointerPolygons)layout.exitPointerPolygons=lanes(scene.exitPointerPolygons,path);
     if(scene.exitLabelAnchors)layout.exitLabelAnchors=lanes(scene.exitLabelAnchors,pair);
     if(scene.sourceArrivals)layout.sourceArrivals=Object.fromEntries(Object.entries(scene.sourceArrivals).map(
@@ -118,4 +122,16 @@ export function shoreContact(spot){
   // passengers walking ashore. Only the land view uses this transform.
   if(spot.visualOptions?.ferryVisual)copy.visualOptions={...spot.visualOptions,reflected:true};
   return copy;
+}
+
+// Scenery across the road stays impassable even after a reversal.
+// Test in the original bearing so water and reeds never swap messages.
+export function bankObstacle(s,dir){
+  const way=s.flipped?otherBearing(dir):dir;
+  if(s.room==='under_cliff'&&['nw','n','ne'].includes(way))
+    return 'The cliff blocks your path.\n\n峭壁挡住了去路。';
+  if(s.room==='moor'&&['ne','e'].includes(way))
+    return 'Tall cattails block your path.\n\n高高的香蒲挡住了去路。';
+  if(s.room==='moor'&&['se','s','sw'].includes(way)||s.room==='the_bend'&&way==='se')
+    return 'The misty waters block your path.\n\n雾中的河水挡住了去路。';
 }

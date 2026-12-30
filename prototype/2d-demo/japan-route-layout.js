@@ -22,7 +22,9 @@ export const JAPAN_ROUTE_LAYOUT={
     sourceArrivals:{playground:{x:231,y:150,face:'right'}},
     walkablePolygons:[[[216,135],[252,135],[252,167],[216,167]]],hiddenExitDirs:['in'],
     blockedPolygons:[],obstacles:[],occluders:[],exitAnchors:{},exitApproaches:{}},
-  the_bend:{chapter:'wabe',objectId:557,image:'./assets/wabe-bend-v1.png',spawn:[233,139],
+  // Both junctions have diagonal shortcuts across small gaps between
+  // trails. Check the full footfall before accepting those shortcuts.
+  the_bend:{chapter:'wabe',objectId:557,pathResolution:.25,image:'./assets/wabe-bend-v1.png',spawn:[233,139],
     walkablePolygons:[strip([[0,130],[110,129],[231,131],[355,132],[480,130]],31),
       strip([[239,0],[236,72],[233,139],[255,220],[244,288]],32),
       strip([[39,0],[119,77],[233,139],[327,87],[438,0]],29),
@@ -30,7 +32,7 @@ export const JAPAN_ROUTE_LAYOUT={
     blockedPolygons:[],obstacles:[],occluders:[],
     exitAnchors:{n:[239,16],ne:[425,16],e:[464,130],s:[245,275],sw:[20,251],w:[16,130],nw:[53,16]},
     exitApproaches:{n:[0,-1],ne:[1,-.7],e:[1,0],s:[0,1],sw:[-1,.5],w:[-1,0],nw:[-1,-1]},showUnmadeExits:true},
-  moor:{chapter:'wabe',objectId:471,image:'./assets/wabe-moor-v1.png',spawn:[238,130],
+  moor:{chapter:'wabe',objectId:471,pathResolution:.25,image:'./assets/wabe-moor-v1.png',spawn:[238,130],
     sourceArrivals:{japan_bird_air:{x:317,y:105,face:'left',entrance:'in'}},
     walkablePolygons:[strip([[0,121],[111,117],[185,114],[238,130],[296,103],[351,110]],29),
       strip([[250,0],[244,73],[238,130],[282,167],[326,207]],30),

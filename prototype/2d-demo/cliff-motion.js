@@ -2,6 +2,7 @@ import {ARBOR_ROUTE_LAYOUT} from './arbor-route-layout.js';
 import {CLIFF_ROUTE_LAYOUT} from './cliff-route-layout.js';
 import {UG_ROUTE_LAYOUT,barrowObstacles} from './underground-route-layout.js';
 import {findPath} from './world.js';
+import {reflectedLayout,otherBearing,reflectedPlate} from './wabe-reflection.js';
 const pairs={
   'arboretum:north_arbor':'n','north_arbor:arboretum':'d',
   'arboretum:south_arbor':'s','south_arbor:arboretum':'d',
@@ -16,8 +17,10 @@ const pairs={
 };
 export function createCliffPassage(before,after){
   const dir=pairs[`${before.room}:${after.room}`];if(!dir)return null;
-  const scene=CLIFF_ROUTE_LAYOUT[before.room]||UG_ROUTE_LAYOUT[before.room]||ARBOR_ROUTE_LAYOUT[before.room],p=before.visual?.player||{x:scene.spawn[0],y:scene.spawn[1]};
-  const [x,y]=scene.exitAnchors[dir],obstacles=before.room==='barrow'?barrowObstacles(before):scene.obstacles,
+  const room=before.room;
+  const scene=reflectedLayout(room,CLIFF_ROUTE_LAYOUT[room]||UG_ROUTE_LAYOUT[room]||ARBOR_ROUTE_LAYOUT[room],before);
+  const p=before.visual?.player||{x:scene.spawn[0],y:scene.spawn[1]};
+  const [x,y]=scene.exitAnchors[reflectedPlate(room,before)?otherBearing(dir):dir],obstacles=before.room==='barrow'?barrowObstacles(before):scene.obstacles,
     path=findPath({...scene,obstacles,footprint:{rx:6,ry:3}},p,{x,y},{nearest:true});
   if(!path.length)return null;
   const distance=path.slice(1).reduce((sum,to,i)=>sum+Math.hypot(to[0]-path[i][0],to[1]-path[i][1]),0);

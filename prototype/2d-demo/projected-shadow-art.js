@@ -1,3 +1,4 @@
+import {moorTip} from './sandbar-shadow.js';
 import {WABE_MESA_LAYOUT} from './chasm-mesa-layout.js';
 import {ARBOR_POINTS} from './arbor-points.js';
 import {UG_POINTS} from './underground-points.js';
@@ -6,6 +7,10 @@ import {projectedDoorView, vertexShadowView} from './islet-shadow.js';
 const motion = new WeakMap();
 
 function shadowTip(room, state) {
+  if(room==='moor'){
+    const tip=moorTip(state);
+    return tip&&state.flipped?{...tip,x:480-tip.x,tailX:480-tip.tailX}:tip;
+  }
   if(room==='wabe_mesa'){
     const {phase,sector,leverUp,centered}=vertexShadowView(state);
     if(sector!==6)return null;

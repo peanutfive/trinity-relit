@@ -1,4 +1,5 @@
-import {projectedDoorSector,vertexShadowView} from './islet-shadow.js';
+import {JAPAN_POINTS} from './japan-route-layout.js';
+import {legacyJapanPassage,projectedDoorSector,vertexShadowView} from './islet-shadow.js';
 
 // The sand bar occupies the sector immediately before the islet. This is
 // an ordinary stretch of ground, not another door in the dial.
@@ -97,12 +98,35 @@ export function drawSandbarShade(c,frame){
   c.restore();
 }
 
+// The tip crosses the foot of the mushroom. Keep the inspection point
+// on the inland part of the wedge so that the door remains selectable.
+export function moorTip(s){
+  if(s?.room!=='moor'||legacyJapanPassage(s))return;
+  const {sector,phase,centered,leverUp}=vertexShadowView(s);
+  if(sector!==projectedDoorSector('moor'))return;
+  const shift=centered?0:phase<5?phase-5:phase-6;
+  return {x:JAPAN_POINTS.gate.x,y:JAPAN_POINTS.gate.y+shift*9,
+    tailX:161,tailY:130,phase,leverUp,aligned:centered};
+}
+export function moorShadowSpot(s){
+  const tip=moorTip(s);
+  if(!tip)return;
+  const yAt=x=>Math.round(tip.y+(tip.tailY-tip.y)*(tip.x-x)/(tip.x-tip.tailX));
+  return {id:'moor:shadow',kind:'islet_shadow',label:'影尖',baked:true,
+    x:284,y:109,closeReach:13,radius:21,faceAt:[tip.x,tip.y],
+    focusPoint:[284,yAt(284)],inspectionHint:'细看影尖',
+    pointerShape:{kind:'polygon',priority:2,touchPadding:3,
+      points:[[246,yAt(246)-11],[322,yAt(322)-4],[322,yAt(322)+4],[246,yAt(246)+11]]},
+    actions:[{label:'察看影尖',command:'examine shadow'}]};
+}
+
 export function seesRiverShadow(s){
+  if(s?.room==='moor')return Boolean(moorTip(s));
   if(s?.room==='islet'&&projectedDoorSector('islet',s)!==undefined)return vertexShadowView(s).sector===12;
   return sandbarShade(s);
 }
 export function parseShadowTrail(s,text){
-  if(!['sand_bar','islet'].includes(s.room)||projectedDoorSector('islet',s)===undefined)return;
+  if(s.room==='moor'?legacyJapanPassage(s):!['sand_bar','islet'].includes(s.room)||projectedDoorSector('islet',s)===undefined)return;
   const inspect=/^(?:x|examine|look at) (?:the )?(point|tip)$/.exec(text);
   if(inspect)return seesRiverShadow(s)?{type:'simple',verb:'examine',noun:'shadow'}:
     {type:'simple',verb:'shadow_trail',free:true,noun:inspect[1]};

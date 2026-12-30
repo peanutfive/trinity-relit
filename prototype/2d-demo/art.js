@@ -192,6 +192,9 @@ export function drawOcclusion(c,room,footY,state,gate=null){
     c.save();clipOutline(c,cover.points);
     if(cover.material==='iron-bars'){const mask=ironMask(cover,atlas,background);c.globalAlpha*=.72;c.drawImage(mask.canvas,mask.x,mask.y,mask.w,mask.h);}
     else{
+      // The clip follows the player's side of the path. Repaint the
+      // foreground from the same side of the atlas as the ground beneath it.
+      if(reflectedPlate(room,state)){c.translate(480,0);c.scale(-1,1);}
       drawPlate(c,atlas,background);
       drawDoorwayLayer(c,room,state,gate);
     }

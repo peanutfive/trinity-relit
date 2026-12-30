@@ -67,6 +67,10 @@ const tracks={
   '--track-shadow-skip':['t725/land','moving','islet'],
   '--track-shadow-crest-dawn':['t68-cemetery-river','river-played','the_river'],
   '--track-shadow-crest-west':['t68-cemetery-river','river-played','the_river'],
+  '--track-shadow-moor-normal':['t817/r3/final-wall','far','moor'],
+  '--track-shadow-moor-flip':['t817/r3/final-face','far','moor'],
+  '--track-shadow-moor-return':['t102-bird-final','riding-at-white-door','japan_bird_air'],
+  '--track-shadow-moor-sixth':['t102-hillside-final','moor-with-secure-cage','moor'],
   '--track-shadow-fen-rim':['t68-cemetery-river','river-played','the_river'],
   '--track-shadow-fen-edge':['t68-cemetery-river','river-played','the_river'],
   '--track-shadow-fen-wall':['t68-cemetery-river','river-played','the_river'],
@@ -366,7 +370,7 @@ async function play(touch){
     await until(s=>s.mode!=='paused'&&s.room===saved.room&&s.turns===saved.turns,'读取已走过的存档');await drain();
     const s=await state();
     assert.equal(s.score,saved.score);
-    if(track?.startsWith('--track-stair-')||trackSource?.[2]==='the_river')assert.equal(s.roadrunner,null);
+    if(track?.startsWith('--track-stair-')||track?.startsWith('--track-shadow-moor-')||trackSource?.[2]==='the_river')assert.equal(s.roadrunner,null);
     else assert.equal(s.roadrunner.visible,birdVisible??(saved.room!==cabin));
     if(saved.counters.desert_clock_arrival_turn==null)assert.equal(s.desertClock,null);
     else assert.equal(s.desertClock.seconds,4*3600+58*60+45+(saved.turns-saved.counters.desert_clock_arrival_turn)*15);

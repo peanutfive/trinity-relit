@@ -1699,6 +1699,7 @@ function followShade(){
   // exit or interpret a click on the boat as part of the walk.
   const limit=band&&blockedBog(s,band.dir)?{x:s.flipped?154:326,y:140}:
     hitsCliff(s,band?.dir)?{x:s.flipped?139:341,y:170}:
+    s.room==='moor'?{x:s.flipped?154:326,y:207}:
     s.room==='the_river'?{x:s.flipped?255:225,y:163}:
     band?exits().find(e=>e.dir===band.dir):s.room==='summit'?{x:s.flipped?256:224,y:86}:
     s.room==='sand_bar'?exits().find(e=>e.dir==='s'):{x:246,y:215};
@@ -2402,7 +2403,7 @@ function navigationScene(){
     const [x,y]=scene.snakeAt;
     bodies.push({x:x-13,y:y-8,w:26,h:15});
   }
-  if(engine.state.room==='crater' && craterMetalView(engine.state).embedded)bodies.push({x:278,y:215,w:17,h:8});
+  if(engine.state.room==='crater' && craterMetalView(engine.state).embedded)bodies.push({x:engine.state.flipped?480-278-17:278,y:215,w:17,h:8});
   bodies.push(...closedCottageBodies(engine.state.room,engine.state));
   if(engine.state.room==='barrow')bodies.push(...barrowObstacles(engine.state));
   for(const door of ranchDoors(scene)){
@@ -2699,7 +2700,7 @@ function visibleRouteMarker() {
     top: player.y - (floating ? 54 : Math.max(40,36*scale+4)), bottom: player.y + (floating ? 20 : 7) }];
   // Inventory and prompts may be on the painting or below it, depending
   // on the viewport. Keep the complete trip warning readable and clickable.
-  const fork=hedgeLane(engine.state.room)||['summit','the_bend','south_bog','north_bog','bottom_of_stairs','forest_clearing','the_river','trellises','arboretum'].includes(engine.state.room);
+  const fork=hedgeLane(engine.state.room)||['moor','craters_edge','crater','under_cliff','bluff','chasms_brink','summit','the_bend','south_bog','north_bog','bottom_of_stairs','forest_clearing','the_river','trellises','arboretum'].includes(engine.state.room);
   if((forecast || obstacle || fork) && (heldItem || $('#hint').textContent)){
     const view=canvas.getBoundingClientRect();
     if(view.width && view.height){
@@ -2728,7 +2729,7 @@ function visibleRouteMarker() {
   // Tapping a route label commits a trip. Keep the skyline and wheel tracks available for
   // inspection even when the player is standing at a neighbouring exit.
   const views=scenes[engine.state.room].lookouts;
-  const band=woodShadow(engine.state)&&objects().find(o=>o.id===engine.state.room+':shadow');
+  const band=(woodShadow(engine.state)||engine.state.room==='moor')&&objects().find(o=>o.id===engine.state.room+':shadow');
   for(const view of [band?.pointerShape,views?.mountains,views?.foothills,views?.tower,views?.lines,views?.shelter,views?.shelters,views?.jeep,views?.jeeps,views?.ambient,views?.['dirt road']]){
     if(!view?.points?.length)continue;
     const xs=view.points.map(p=>p[0]),ys=view.points.map(p=>p[1]);

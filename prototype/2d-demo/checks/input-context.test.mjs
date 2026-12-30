@@ -135,7 +135,7 @@ test('旧轨道存档持斧F使用泡膜、指向白门F通行；查询不破泡
   old.state.itemLoc.soap_bubble='cottage';
   await engine.deserialize(old,{observed:['ug:item:soap_bubble']});
   const towardFalls = engine.state.flipped ? 'e' : 'w';
-  await run(engine,['take soap bubble','enter front door',engine.state.flipped?'sw':'se','sw',towardFalls,towardFalls,towardFalls,'in']);
+  await run(engine,['take soap bubble','enter front door',engine.state.flipped?'sw':'se',engine.state.flipped?'se':'sw',towardFalls,towardFalls,towardFalls,'in']);
   assert.equal(engine.state.room, 'orbit_satellite');
   assert.ok(engine.state.has('axe'));
   assert.ok(engine.state.has('soap_bubble'));
