@@ -2,7 +2,10 @@
 // changes are independent of the dial's position, and never move an item.
 const forks = {
   bottom_of_stairs:['se','sw'],
-  trellises:['e','w'],
+  trellises:['e','w','se','sw'],
+  arboretum:['e','w'],
+  arborvitaes_n:['nw','w'],
+  arborvitaes_s:['ne','e'],
   the_river:['w','e','nw','ne'],
   forest_clearing:['w','e','nw','ne'],
 };
@@ -22,8 +25,11 @@ export function withReflectedTrails(id,room){
 
 // At a symmetrical junction the two lanes can trade destinations. On a
 // one-sided bank the painting and every contact must turn together.
+export function hedgeLane(room){
+  return room==='arborvitaes_n'||room==='arborvitaes_s';
+}
 export function reflectedPlate(room,state){
-  return state?.flipped && (room==='forest_clearing'||room==='the_river');
+  return state?.flipped && (room==='forest_clearing'||room==='the_river'||hedgeLane(room));
 }
 const cache=new WeakMap();
 const pair=([x,y])=>[480-x,y];

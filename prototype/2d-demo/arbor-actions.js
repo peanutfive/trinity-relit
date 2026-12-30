@@ -1,3 +1,4 @@
+import {trailBelonging} from './arbor-traces.js';
 import {arborLight} from './arbor-light-state.js';
 import {waterfallDoorView} from './islet-shadow.js';
 import {FALLS_STEPS} from './waterfall-stair-points.js';
@@ -66,7 +67,7 @@ export function getArborHotspots(state) {
           : ellipse(point.x, point.y - 6, id === 'soap_bubble' ? 9 : 7, 8, 2),
       }));
   });
-  return objects;
+  return objects.map(o=>trailBelonging(state,o));
 }
 
 export function getArborInventoryActions(id, state) {

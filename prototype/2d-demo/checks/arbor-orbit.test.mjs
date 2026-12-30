@@ -121,7 +121,8 @@ function checkArboretum(g, flipped) {
   assert.equal(stateOf(g).room, 'arboretum');
   assert.equal(stateOf(g).flipped, flipped);
   const before = snapshot(g);
-  const expected = {n:'north_arbor',s:'south_arbor',e:'arborvitaes_n',w:'arborvitaes_s'};
+  const expected = {n:'north_arbor',s:'south_arbor',
+    e:flipped?'arborvitaes_s':'arborvitaes_n',w:flipped?'arborvitaes_n':'arborvitaes_s'};
   for (let count = 0; count < 3; count++) {
     const exits = sceneExits('arboretum', stateOf(g), g.engine.rooms);
     assert.deepEqual(Object.fromEntries(exits.map(exit => [exit.dir, exit.target])), expected);
@@ -130,7 +131,7 @@ function checkArboretum(g, flipped) {
     assert.deepEqual(Object.fromEntries(map.edges.filter(edge => edge.from === 'arboretum')
       .map(edge => [edge.direction, edge.to])), exploredTargets);
     for (const hedge of ['arborvitaes_n', 'arborvitaes_s']) {
-      const direction = hedge === 'arborvitaes_n' ? 'w' : 'e';
+      const direction = hedge === expected.e ? 'w' : 'e';
       const landing = roomArrival(SCENES.arboretum, {fromRoom: hedge, direction, exits});
       const matching = exits.find(exit => exit.target === hedge);
       assert.ok(landing?.matched);

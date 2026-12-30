@@ -1,3 +1,4 @@
+import {hedgeLane,otherBearing} from './wabe-reflection.js';
 import {arborLight,arborLetters} from './arbor-light-state.js';
 
 const top='top_of_arbor', garden='arboretum', entrySide='arbor_entry_side';
@@ -66,8 +67,18 @@ function slope(room,side) {
     exits:()=>({u:up,d:down,in:up,out:down})};
 }
 
+function lane(room,id){
+  return {...room,desc(s){
+    const east=(id==='arborvitaes_n')!==Boolean(s.flipped);
+    const bearings=east?'west and northwest':'east and northeast';
+    return 'Barely eighteen inches separate the thick walls of arborvitae that tower on either side. They form an uncomfortably narrow corridor that bends sharply to the '+bearings+'.\n\n两侧的崖柏高耸如墙，间隔不过十八英寸。狭窄的通道在这里急转，通向'+(east?'西和西北':'东和东北')+'。';
+  }};
+}
+
 export function withArborRooms(rooms) {
   return {...rooms,
+    arborvitaes_n:lane(rooms.arborvitaes_n,'arborvitaes_n'),
+    arborvitaes_s:lane(rooms.arborvitaes_s,'arborvitaes_s'),
     trellises:{...rooms.trellises,
       desc:()=>'A fortresslike wall of arborvitae stretches east and west through the forest. The only breach is an identical pair of arched trellises.\n\nA mountain stream trickles between the trees. Paths wander from its banks in many directions.\n\n一道堡垒般的崖柏墙横贯林间，唯一的缺口是两座一模一样的拱形棚架。\n\n一条山溪从树间淌过，小径从两岸伸向四面八方。',
       exits(s){const {u,...ground}=rooms.trellises.exits(s);return ground;}},
@@ -92,6 +103,25 @@ const whichWay={
 export function freeArborAction(state, command, items) {
   if (!command || state.chapter!=='wabe') return null;
   const {room}=state, dir=command.dir, noun=command.noun;
+  if(hedgeLane(room)){
+    if(dir){
+      const bearing=state.flipped?otherBearing(dir):dir;
+      if(dir==='out')return {text:"You're already outside.\n\n你已经在外面了。"};
+      if(['u','d','in'].includes(dir))return {text:"You can't go that way.\n\n你不能往那个方向走。"};
+      const openings=room==='arborvitaes_n'?['nw','w']:['ne','e'];
+      if(!openings.includes(bearing))return {text:'The hedge blocks your path.\n\n树篱挡住了去路。'};
+    }
+    if(command.verb==='take'||command.verb==='drop'){
+      const id=['bandage','spade','silver_coin','splinter'].find(k=>k===noun||items[k]?.aliases?.includes(noun));
+      if(id && hedgeLane(state.itemAt(id))){
+        const label=items[id].aliases[0],cn=items[id].cn;
+        if(command.verb==='drop')return {text:state.inRoom(id)
+          ?"You're not holding a "+label+'.\n\n你手里没有'+cn+'。'
+          :"You're not holding that.\n\n你手里没有那个东西。"};
+        if(!state.inRoom(id))return {text:"You can't see any "+label+' here.\n\n你在这里看不见'+cn+'。'};
+      }
+    }
+  }
   if (room===garden) {
     if(command.verb==='examine' && sculpture.includes(noun) && !state.hasFlag(seen)) {
       state.setFlag(seen);

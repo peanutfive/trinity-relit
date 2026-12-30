@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createPrologueSession} from '../engine-adapter.js';
 import {SCENES, activeSceneLayout, sceneExits, sceneBoundaries} from '../scene-manifest.js';
+import {pointerTarget} from '../interaction-targets.js';
 import {getHotspots} from '../interaction-catalog.js';
 import {findPath, isBlocked, approachingExit} from '../world.js';
 import {roomArrival} from '../arrivals.js';
@@ -61,12 +62,12 @@ const PAINTED_ROADS = {
     u: [[240,181],[263,142],[271,113],[258,87],[236,38],[242,16]],
   },
   arborvitaes_n: {
-    nw: [[267,184],[251,153],[216,134],[184,115],[154,91],[131,71],[111,40],[95,16]],
-    w: [[267,184],[222,183],[137,179],[72,176],[16,174]],
+    nw: [[253,180],[271,164],[258,145],[226,116],[185,90],[145,67],[111,43],[92,16]],
+    w: [[253,180],[222,183],[137,179],[72,176],[16,174]],
   },
   arborvitaes_s: {
-    ne: [[220,158],[220,131],[241,111],[264,94],[304,60],[316,16]],
-    e: [[220,158],[242,176],[363,176],[464,174]],
+    ne: [[238,160],[214,141],[214,123],[234,102],[270,79],[299,48],[306,16]],
+    e: [[238,160],[278,173],[363,176],[464,174]],
   },
   waterfall: {
     n: [[330,185],[314,178],[300,166],[311,145],[301,132],[283,119],[262,110],[242,103],[216,95],[229,77],[232,65],[225,54],[210,41],[197,27],[190,20],[178,16]],
@@ -151,7 +152,7 @@ test('绘画里的水潭、沼水、藤墙、前景和侧藤架尽头拒绝落�
     ['arboretum',240,166],['arboretum',240,219],['arboretum',190,110],['arboretum',310,245],['top_of_arbor',97,197],['trellises',340,33],
     ['top_of_arbor',100,120],['top_of_arbor',400,180],
     ['north_arbor',240,80],['south_arbor',240,240],
-    ['arborvitaes_n',140,115],['arborvitaes_n',250,240],['arborvitaes_n',430,170],
+    ['arborvitaes_n',140,115],['arborvitaes_n',184,115],['arborvitaes_n',250,240],['arborvitaes_n',430,170],
     ['arborvitaes_s',350,120],['arborvitaes_s',190,160],['arborvitaes_s',280,230],
     ['waterfall',200,160],['waterfall',100,100],['waterfall',270,230],['waterfall',430,100],
   ];
@@ -172,8 +173,9 @@ test('两种翻转状态下每条画面道路均有出口或制作边界，内�
         s.itemLoc = {...s.itemLoc, soap_bubble: 'inventory'};
       }
       const exits = sceneExits(room,s,e.rooms), boundaries = sceneBoundaries(room,s,e.rooms);
+      const reflected={forest_clearing:['n','ne','w','nw'],arborvitaes_n:['ne','e'],arborvitaes_s:['nw','w']};
       assert.deepEqual([...exits,...boundaries].map(exit=>exit.dir).sort(),
-        Object.keys(PAINTED_ROADS[room]).map(dir=>room==='forest_clearing' && flipped && dir==='e'?'w':dir).sort(), `${room}: all painted roads represented`);
+        (flipped && reflected[room] || Object.keys(PAINTED_ROADS[room])).sort(), `${room}: all painted roads represented`);
       assert.equal(isBlocked(scene,...scene.spawn), false, `${room}: spawn`);
       for (const exit of [...exits,...boundaries]) {
         assert.equal(isBlocked(scene,exit.x,exit.y), false, `${room}.${exit.dir}: foot anchor`);
@@ -263,4 +265,19 @@ test('登藤/越顶/返程短演出逐点接地，冻结/跳过/结束仅改变�
   }
   assert.equal(e.state.room,'arboretum');
   assert.equal(e.state.flipped,false);
+});
+
+test('窄巷留物翻面后仍可从前方裸路走过，只有触碰物件才拿取',async()=>{
+  const game=await ready();
+  await game.processInput('se');
+  const s=game.state;
+  assert.equal(s.room,'arborvitaes_n');
+  s.placeItem('bandage',s.room);
+  s.setCnt('arbor_spot_bandage_x',200);
+  s.setCnt('arbor_spot_bandage_y',99);
+  for(const command of ['w','n','u','s','d','w'])await game.processInput(command);
+  const hits=getHotspots(s);
+  assert.equal(s.flipped,true);
+  assert.equal(pointerTarget(hits,{x:295,y:90},{padding:10}),undefined);
+  assert.equal(pointerTarget(hits,{x:280,y:94},{padding:10}).itemId,'bandage');
 });

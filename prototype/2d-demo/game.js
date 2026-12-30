@@ -211,7 +211,9 @@ import { screenBearing, isBlocked, findPath, nearestWalkable, approachingExit, l
 import { SCENES, LOGICAL_SIZE, activeSceneLayout, sceneExits, sceneBoundaries } from './scene-manifest.js';
 import { approachBoxes, placeRouteMarker, narrowMarkerLines } from './route-marker.js';
 import {bankEntry,bankRetryLabel,canRewindBank,waterLoss} from './reservoir-return.js';
-import {paintedFeet} from './wabe-reflection.js';
+import {hedgeStride} from './arbor-tracks.js';
+import {canLeaveTrace,recordTrace} from './arbor-traces.js';
+import {hedgeLane,paintedFeet} from './wabe-reflection.js';
 import {stairForkSlope} from './cliff-route-layout.js';
 import {highwaySlope} from './south-highway-layout.js';
 import {shortOnRoadTime,northBend,flatObstacle,canRestCage,isRanchTrail,sandTrail,sandApproach,sandForecast,ranchClue,reservoirPages,trailControl,trailTime,exposedRoad,needsSprint} from './ranch-exploration.js';
@@ -243,8 +245,11 @@ const ctx = canvas.getContext('2d');
 const reviewRoutes = new URLSearchParams(location.search).get('reviewRoutes') === '1';
 const bookIsOpen=s=>s.hasFlag?.('paperback_open')??s.flags?.includes('paperback_open');
 setStorySpriteRenderer((ctx,object,state,time)=>{
-  if(object.parcel){
-    drawParcel(ctx,{id:object.itemId,x:object.x,y:object.y-4,shadow:object.y},propImage);
+  if(object.parcel || object.trace && isParcel(object.itemId)){
+    const cloth=object.trace && object.itemId==='bandage';
+    if(cloth){ctx.save();ctx.filter='brightness(1.45)';}
+    drawParcel(ctx,{id:object.itemId,x:object.x,y:object.y-4,shadow:object.y,scale:cloth?1.18:1},propImage);
+    if(cloth)ctx.restore();
     return true;
   }
   if(object.itemId==='key_padlock')return drawExchangeItem(ctx,object,propImage);
@@ -1206,6 +1211,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
       stopMovement();
     }
     castIntoPool=!moved&&preferences.video.effects?waterCast(before,destination,clock):null;
+    if(!moved && hedgeLane(destination.room) && input.startsWith('drop '))recordTrace(before,destination,navigationScene());
     if(!moved && ['ranch','desert'].includes(destination.chapter))rememberIndoorDrops(before,destination,navigationScene());
     if(!moved && destination.room==='shallow_crater')rememberCraterSpade(before,destination,navigationScene());
     if(!moved && before.itemLoc.coconut!==destination.itemAt('coconut')
@@ -2079,7 +2085,7 @@ function cageControls(state,inventoryPanel=false){
 
 function canSetDown(){
   const s=engine.state;
-  if(canRestCage(s,heldItem))return true;
+  if(canLeaveTrace(s,heldItem)||canRestCage(s,heldItem))return true;
   return s.chapter==='underground' && !darkTunnel(s) && !!heldItem && heldItem!=='skink' &&
     s.carrying(heldItem) && !ITEMS[heldItem]?.fixed;
 }
@@ -2482,6 +2488,7 @@ function update(dt) {
     if(engine.state.room==='shallow_crater')dy=craterSlope(player.x,player.y,dx);
     if(engine.state.room==='front_yard')dy=yardRampSlope(player.x,player.y,dx);
   }
+  if((dx||dy)&&hedgeLane(engine.state.room))[dx,dy]=hedgeStride(engine.state,player,dx,dy);
   if(canWalk&&walkTarget){
     const target=pendingObject();
     if(target&&withinReach(player,target,1)){walkPath=[];walkTarget=null;interactWith(target,runToExit);return;}
@@ -2639,7 +2646,7 @@ function visibleRouteMarker() {
     top: player.y - (floating ? 54 : Math.max(40,36*scale+4)), bottom: player.y + (floating ? 20 : 7) }];
   // Inventory and prompts may be on the painting or below it, depending
   // on the viewport. Keep the complete trip warning readable and clickable.
-  const fork=['bottom_of_stairs','forest_clearing','the_river','trellises'].includes(engine.state.room);
+  const fork=hedgeLane(engine.state.room)||['bottom_of_stairs','forest_clearing','the_river','trellises','arboretum'].includes(engine.state.room);
   if((forecast || obstacle || fork) && (heldItem || $('#hint').textContent)){
     const view=canvas.getBoundingClientRect();
     if(view.width && view.height){

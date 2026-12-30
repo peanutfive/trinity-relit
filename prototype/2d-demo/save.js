@@ -2,6 +2,7 @@ import { SAVE_VERSION as ENGINE_SAVE_VERSION } from '../js/engine.js';
 import { TIMERS as PROLOGUE_TIMERS,restorePrologueTime } from '../js/data/prologue.js';
 import { TIMERS as PACIFIC_TIMERS } from '../js/data/pacific.js';
 import {canRewindEncounter} from './ranch-encounter.js';
+import {recoverAlley} from './arbor-tracks.js';
 import {recoverStairFork} from './cliff-route-layout.js';
 import {canRewindBank} from './reservoir-return.js';
 import {isletDoorView} from './islet-shadow.js';
@@ -117,7 +118,7 @@ function visualPosition(visual, scene, blocked) {
     && (blocked === worldIsBlocked
       ? findPath(scene, scene.spawn, visual).length > 0
       : !blocked(scene, visual.x, visual.y) && reachableWithCustomCollision(scene, visual, blocked));
-  const recovery = !valid && blocked === worldIsBlocked && recoverStairFork(visual);
+  const recovery = !valid && blocked === worldIsBlocked && (recoverStairFork(visual) || recoverAlley(visual));
   const fallback = recovery && findPath(scene, scene.spawn, recovery).length ? recovery : scene.spawn;
   const normalized = {
     room: visual.room,

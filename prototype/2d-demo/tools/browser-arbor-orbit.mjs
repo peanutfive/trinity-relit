@@ -78,12 +78,12 @@ try{
  south_bog:[['north_bog',[[242,80],[240,38]],['w']],['bottom_of_stairs',[[350,164],[420,153],[442,150]],['d']],['trellises',[[307,201],[360,241],[403,266]],['d','s']],['forest_clearing',[[237,221],[237,252]],['s']],['waterfall',[[120,142],[43,136]],['a']]],
  north_bog:[['bottom_of_stairs',[[360,215],[442,231]],['d']],['south_bog',[[240,227],[240,253]],['s']],['waterfall',[[151,213],[70,258],[47,269]],['a','s']]],
  forest_clearing:[['south_bog',[[247,100],[249,38]],['w']],['bottom_of_stairs',[[317,110],[360,70],[401,32]],['d','w']],['trellises',[[350,167],[440,149]],['d']],['waterfall',[[180,100],[120,70],[87,30]],['a','w']]],
- arborvitaes_n:[['trellises',[[250,150],[185,115],[130,70],[106,32]],['a','w']],['arboretum',[[140,180],[44,174]],['a']]],
- arborvitaes_s:[['trellises',[[218,161],[220,132],[261,95],[304,60],[313,35]],['w']],['arboretum',[[365,177],[441,174]],['d']]],
+ arborvitaes_n:[['trellises',[[270,164],[244,130],[185,90],[131,59],[104,34]],['a','w']],['arboretum',[[140,180],[44,174]],['a']]],
+ arborvitaes_s:[['trellises',[[240,160],[213,130],[252,91],[294,54],[304,33]],['w']],['arboretum',[[365,177],[441,174]],['d']]],
  waterfall:[['north_bog',[[360,105],[352,36]],['w']],['south_bog',[[405,151],[442,147]],['d']],['forest_clearing',[[350,220],[378,255]],['d','s']]],
  };
  for(const [room,tests]of Object.entries(routes))for(const [target,points,keys]of tests){await importSave(fixtures[room]);await travel(target,points,keys);}
- for(const flipped of [false,true])for(const [key,target]of [['d','arborvitaes_n'],['a','arborvitaes_s']]){await importSave(fixtures[flipped?'arboretum-flipped':'arboretum-normal']);assert.equal((await state()).flipped,flipped);await shot(`arboretum-${flipped?'flipped':'normal'}`);await travel(target,[[key==='d'?440:40,185]],[key]);}
+ for(const flipped of [false,true])for(const [key,target]of [['d',flipped?'arborvitaes_s':'arborvitaes_n'],['a',flipped?'arborvitaes_n':'arborvitaes_s']]){await importSave(fixtures[flipped?'arboretum-flipped':'arboretum-normal']);assert.equal((await state()).flipped,flipped);await shot(`arboretum-${flipped?'flipped':'normal'}`);await travel(target,[[key==='d'?440:40,185]],[key]);}
  await importSave(fixtures['waterfall-closed']);await move(350,200);await face('w');await F('look');await drain();await F('in');await drain();assert.equal((await state()).room,'waterfall');await shot('waterfall-closed');
  await importSave(fixtures['waterfall-ready']);await move(350,200);await face('w');await F('look');await drain();await F('in');await closeText();assert.equal((await state()).room,'orbit_space');await tick(150);await shot('waterfall-entry');await drain();assert.equal((await state()).player.animation.airborne,true);assert.equal((await state()).orbit.protected,false);
  await importSave(JSON.parse(await readFile(legacy,'utf8')));assert.equal((await state()).orbit.modern,false);

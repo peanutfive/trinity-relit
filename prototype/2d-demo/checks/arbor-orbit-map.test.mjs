@@ -61,7 +61,8 @@ test('两次镜像下的植物园固定四条路，地图显示两条坡道且�
   }
   assert.deepEqual(progress,before);
   progress.flipped=true;const flippedBefore=structuredClone(progress),flipped=buildChapterMap({state:progress,scenes});
-  assert.deepEqual(connections(flipped.nodes.find(node=>node.id==='arboretum')),connections(a));
+  assert.deepEqual(connections(flipped.nodes.find(node=>node.id==='arboretum')),
+    {e:'arborvitaes_s',w:'arborvitaes_n',n:'north_arbor',s:'south_arbor'});
   assert.deepEqual(progress,flippedBefore);assert.equal(flipped.nodes.length,arbor.length);
   const positions=model=>illustratedMapNodes(model).map(({id,x,y})=>({id,x,y}));assert.deepEqual(positions(plain),positions(flipped));
   assert.ok(flipped.edges.every(edge=>edge.to!=='palace_gate'&&edge.from!=='palace_gate'));

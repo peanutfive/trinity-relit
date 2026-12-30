@@ -32,6 +32,10 @@ export async function playShadow(ctx,route){
     await point(...points.reduce(([x,y],[px,py])=>[x+px/points.length,y+py/points.length],[0,0]));
   };
   await load(source,{birdVisible:true});
+  if(route.startsWith('--track-shadow-hedge-')){
+    const {playTrees}=await import('./browser-arbor-traces.mjs');
+    return playTrees(ctx,route,{step,road});
+  }
   if(route.startsWith('--track-shadow-mirror-')){
     const {playFork}=await import('./browser-mirror-river.mjs');
     return playFork(ctx,route,{step,road,vessel,wait});

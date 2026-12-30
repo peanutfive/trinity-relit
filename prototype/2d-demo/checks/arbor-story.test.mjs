@@ -62,8 +62,8 @@ test('首次观察晶瓶免费并保存，重复可读铭文；真实越顶后�
   const state=restored.engine.state;
   await restored.play('out');assert.equal(state.room,'arboretum');assert.equal(state.flipped,true);
   assert.match(await restored.play('read inscription'),/5291-9481 NIELK XILEF/);
-  await restored.play('e');assert.equal(state.room,'arborvitaes_n');
-  await restored.play('w','w');assert.equal(state.room,'arborvitaes_s');
+  await restored.play('e');assert.equal(state.room,'arborvitaes_s');
+  await restored.play('w','w');assert.equal(state.room,'arborvitaes_n');
   await restored.play('e','s','u','n','d');
   assert.equal(state.flipped,false);
 });
@@ -104,4 +104,28 @@ test('旧顶层存档没有上坡侧记录时保留原翻转状态、物品归�
     await h.play('n','u','s','d');
     assert.equal(s.flipped,!flipped);assert.equal(s.itemAt('axe'),where);
   }
+});
+
+test('两片崖柏以留在树下的实物辨认，错方向和在另一片崖柏摸索不改变时刻',async()=>{
+  const g=await inMeadow(),s=g.engine.state;
+  await g.play('e','s','se');
+  assert.equal(s.room,'arborvitaes_n');
+  s.take('bandage');s.take('spade');
+  await g.play('drop bandage','w','w','drop spade','e');
+  const turn=s.turns,score=s.score;
+  await g.play('n','u','s','d','e');
+  assert.equal(s.room,'arborvitaes_s');
+  assert.ok(s.inRoom('spade'));
+  assert.match(await g.play('take bandage'),/any bandage here/);
+  assert.match(await g.play('drop spade'),/not holding a spade/);
+  for(const d of ['n','ne','e','se','s','sw'])assert.match(await g.play(d),/hedge/);
+  assert.equal(s.turns,turn+5);
+  await g.play('take spade','w','w');
+  assert.equal(s.room,'arborvitaes_n');
+  assert.ok(s.inRoom('bandage'));
+  await g.play('take bandage','ne','n','sw');
+  assert.ok(s.has('spade')&&s.has('bandage'));
+  assert.equal(s.room,'the_river');
+  assert.equal(s.turns,turn+12);
+  assert.equal(s.score,score);
 });

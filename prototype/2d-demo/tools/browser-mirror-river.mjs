@@ -6,13 +6,13 @@ export async function playFork(ctx,route,{step,road,vessel}){
   const go=(dir,room)=>step(dir,()=>road(dir),room);
   const across=async()=>{
     await go('s',arch);
-    await go('se','arborvitaes_n');
+    await go('se',(await state()).flipped?'arborvitaes_s':'arborvitaes_n');
     await go('w','arboretum');
     await go('n','north_arbor');
     await go('u','top_of_arbor');
     await go('s','south_arbor');
     await go('d','arboretum');
-    await go('e','arborvitaes_n');
+    await go('e',(await state()).flipped?'arborvitaes_s':'arborvitaes_n');
     await go('nw',arch);
     await go('n',stairs);
   };

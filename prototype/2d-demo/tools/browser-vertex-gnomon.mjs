@@ -13,9 +13,10 @@ const crossing = [
   ['n','north_arbor'], ['u','top_of_arbor'], ['s','south_arbor'], ['d','arboretum'],
 ];
 
-async function crossArbor(step) {
-  for (const route of crossing) await step(...route);
-  await step('e','arborvitaes_n');
+async function crossArbor(flipped,step) {
+  for (const [dir,to,object] of crossing)
+    await step(dir,flipped&&to==='arborvitaes_n'?'arborvitaes_s':to,object);
+  await step('e',flipped?'arborvitaes_n':'arborvitaes_s');
   await step('nw','trellises');
   await step('n','bottom_of_stairs');
   await step('u','vertex','bottom_of_stairs:stairs');
@@ -30,7 +31,7 @@ export async function fitGnomonFixture(engine) {
   await engine.processInput('put gnomon in hole');
   assert.ok(s.carrying('gnomon'),'右旋孔不接受原有的左旋指针');
   assert.equal(s.score,score);
-  const mirror = () => crossArbor(async (command,room) => {
+  const mirror = () => crossArbor(s.flipped,async (command,room) => {
       await engine.processInput(command);
       assert.equal(s.room,room,command);
   });
@@ -56,7 +57,7 @@ export async function checkInstalledPointer({state,drain,hold,clearHand,perform,
   const hole='vertex:hole', fixed='vertex:fixed-gnomon', loose='vertex:dial-gnomon';
   const install='put gnomon in hole';
   const click=async (id,command,input)=>{await perform(command,{objectId:id,input});await drain();};
-  const mirror = () => crossArbor(async (dir,room,hotspot) => {
+  const mirror = async () => crossArbor((await state()).flipped,async (dir,room,hotspot) => {
     if(hotspot)await click(hotspot,dir); else await walk(dir,room);
     assert.equal((await state()).room,room);
   });

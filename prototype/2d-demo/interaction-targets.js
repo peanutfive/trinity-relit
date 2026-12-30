@@ -69,8 +69,9 @@ export function pointerTarget(objects, point, { padding = 0 } = {}) {
     }
     if(padding>0 && shape.touchBottom!=null && point.y>shape.touchBottom)continue;
     const polygons=shape.kind==='polygons'?shape.polygons:shape.kind==='polygon'?[shape.points]:null;
+    const extra=Math.min(padding,shape.maxPadding??padding);
     const distance = polygons ? (polygons.some(polygon=>pointInPolygon(point.x,point.y,polygon))?0:Infinity)
-      : ((point.x - shape.x) / (shape.rx + padding)) ** 2 + ((point.y - shape.y) / (shape.ry + padding)) ** 2;
+      : ((point.x - shape.x) / (shape.rx + extra)) ** 2 + ((point.y - shape.y) / (shape.ry + extra)) ** 2;
     if(polygons && distance===Infinity && padding>0 && shape.touchPadding){
       const tolerance=Math.min(padding,shape.touchPadding);
       for(const polygon of polygons)for(let i=0;i<polygon.length;i++){

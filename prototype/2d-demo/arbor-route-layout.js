@@ -1,3 +1,4 @@
+import {alleys} from './arbor-tracks.js';
 import {OSSUARY_TOADSTOOL_ART} from './ossuary-toadstool-art.js';
 import {ARBOR_LIGHT_ART} from './arbor-light-art.js';
 
@@ -38,9 +39,9 @@ export const ARBOR_ROUTE_LAYOUT={
   south_arbor:{chapter:'wabe',objectId:430,image:ARBOR_LIGHT_ART.south_arbor,spawn:[248,174],
     walkablePolygons:[strip([[246,0],[236,38],[257,85],[272,112],[262,142],[240,181],[220,202],[211,223],[203,250],[218,267],[267,266],[279,260]],28),[[210,150],[248,138],[276,150],[285,174],[271,200],[232,213],[200,195],[194,173]]],exitAnchors:{u:[242,16],d:[267,266]},exitApproaches:{u:[.1,-1],d:[1,0]},hiddenExitDirs:['in','out'],exitPointerPolygons:{d:[[242,238],[282,233],[293,257],[278,273],[241,273]]}},
   arborvitaes_n:{chapter:'wabe',objectId:418,image:'./assets/arborvitaes-n-v1.png',spawn:[230,181],
-    walkablePolygons:[strip([[0,173],[140,180],[270,184]],32),strip([[270,184],[250,150],[185,115],[130,70],[85,0]],31),[[249,168],[278,166],[287,182],[277,197],[254,194],[243,182]]],exitAnchors:{nw:[95,16],w:[16,174]},exitApproaches:{nw:[-.5,-1],w:[-1,0]}},
+    walkablePolygons:[strip(alleys.arborvitaes_n,29)],exitAnchors:{nw:[92,16],w:[16,174]},exitApproaches:{nw:[-.5,-1],w:[-1,0]}},
   arborvitaes_s:{chapter:'wabe',objectId:580,image:'./assets/arborvitaes-s-v1.png',spawn:[260,176],
-    walkablePolygons:[strip([[480,173],[365,177],[240,176],[218,161],[220,132],[261,95],[304,60],[320,0]],31)],exitAnchors:{ne:[316,16],e:[464,174]},exitApproaches:{ne:[.2,-1],e:[1,0]}},
+    walkablePolygons:[strip(alleys.arborvitaes_s,29)],exitAnchors:{ne:[306,16],e:[464,174]},exitApproaches:{ne:[.2,-1],e:[1,0]}},
   waterfall:{chapter:'wabe',objectId:472,preloadArt:[OSSUARY_TOADSTOOL_ART],image:'./assets/waterfall-v3.webp',spawn:[330,185],
     sourceArrivals:{orbit_space:{x:350,y:180,face:'down',entrance:'in'},cemetery:{x:210,y:41,face:'right',entrance:'n'},ice_cavern:{x:148,y:80,face:'right',entrance:'w'}},
     walkablePolygons:[strip([[206,95],[221,85],[228,74],[232,65],[225,54],[210,41],[197,26],[190,20],[178,16],[172,9],[169,-3]],24),
