@@ -32,6 +32,10 @@ export async function playShadow(ctx,route){
     await point(...points.reduce(([x,y],[px,py])=>[x+px/points.length,y+py/points.length],[0,0]));
   };
   await load(source,{birdVisible:true});
+  if(route.startsWith('--track-shadow-wood-')){
+    const {playWood}=await import('./browser-wood-shadow.mjs');
+    return playWood(ctx,route,{step,road,wait,watch});
+  }
   if(route.startsWith('--track-shadow-crest-')){
     const {playCrest}=await import('./browser-crest.mjs');
     return playCrest(ctx,route,{step,road,wait});

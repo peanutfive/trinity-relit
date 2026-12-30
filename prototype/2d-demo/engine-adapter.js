@@ -64,6 +64,7 @@ import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,rest
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
 import {reportTwinSuns,solarView,untilDusk} from './river-sun.js';
+import {parseWoodShade,reportWoodShade,inWood,woodWait} from './wood-shadow.js';
 import {parseSummitView,reportSummitShade,summitWait} from './summit-story.js';
 import {waitNotice} from './islet-vigil.js';
 import {parseAttention} from './islet-attention.js';
@@ -153,7 +154,7 @@ class ExplorationParser extends Parser {
     }
     const trail=readTrailPocket(state,text)||readAlley(state,text)||parseShadowTrail(state,text);
     if(trail)return trail;
-    const observationAtLocation=parseSummitView(state,text)||solarView(state,text);
+    const observationAtLocation=parseWoodShade(state,text)||parseSummitView(state,text)||solarView(state,text);
     if(observationAtLocation)return observationAtLocation;
     const doorOrInspection=parseAttention(state,text)||parsePerch(state,text)||parseDoorThrow(state,text)||parseShackInspection(state,text);
     if(doorOrInspection)return doorOrInspection;
@@ -521,7 +522,7 @@ class ExplorationEngine extends GameEngine {
     }
     const bog=freeBogAction(state,command);
     if(bog){this.print(bog);return true;}
-    if(command.verb==='summit_view'&&command.free){this.print(command.reply);return true;}
+    if(['summit_view','wood_shadow'].includes(command.verb)&&command.free){this.print(command.reply);return true;}
     const arbor=freeArborAction(state,command,this.items);
     if (arbor) {
       this.print(arbor.text);
@@ -617,6 +618,10 @@ class ExplorationEngine extends GameEngine {
     if(command.verb==='trail_pocket'){handleTrailPocket(this.state,this,command);return true;}
     if(command.verb==='alley_floor'){handleAlley(this.state,this,command);return true;}
     if(command.verb==='shack_floor'){this.print(shackFloorDescription(this.state));return true;}
+    if(command.verb==='wood_shadow'){
+      this.print(command.reply);
+      return command.trailDir?this._handleDirection(command.trailDir):true;
+    }
     if(command.verb==='shadow_trail'){
       this.print(trailReply(this.state,command));
       if(seesRiverShadow(this.state)&&vertexShadowView(this.state).leverUp){
@@ -753,7 +758,7 @@ class ExplorationEngine extends GameEngine {
       const trap=northBogTrapView(this.state);
       const waitingAtTrap=trap.here && !trap.open;
       const skinkWait=skinkWaitMoves(this.state);
-      const quietWait=this.state.room==='summit' || waitingAtTrap || skinkWait!==null || atModernScaffoldLanding(this.state) || darkTunnel(this.state);
+      const quietWait=inWood(this.state) || this.state.room==='summit' || waitingAtTrap || skinkWait!==null || atModernScaffoldLanding(this.state) || darkTunnel(this.state);
       let moves=projected ?? (quietWait?4:lamp);
       if(projected!==null && this.state.hasFlag('lantern_on') && !['waterfall','islet'].includes(this.state.room))moves=Math.min(moves,lamp);
       if(!this.currentRoom().onWait && roadrunnerWait(this.state))moves++;
@@ -769,7 +774,7 @@ class ExplorationEngine extends GameEngine {
           moves=Math.min(moves,lamp);
       }
       if(waitingAtTrap)moves=Math.min(moves,trap.remaining+1);
-      moves=Math.min(moves,untilDusk(this.state),summitWait(this.state));
+      moves=Math.min(moves,untilDusk(this.state),summitWait(this.state),woodWait(this.state));
       const duration=towerWaitMoves(this.state,this._shadowTurnStart,birdWaitLimit(this.state,moves));
       this.state.turns+=desertWaitMoves(this.state,this._shadowTurnStart,duration)-1;
       const birdReply=birdWaitReply(this.state,this.state.turns-this._shadowTurnStart);
@@ -934,6 +939,7 @@ class ExplorationEngine extends GameEngine {
     reportSummitShade(this.state,this,before,moves);
     reportSandbarShade(this.state,this,before,moves);
     reportTwinSuns(this.state,this,before,moves);
+    reportWoodShade(this.state,this,before,moves);
     advanceCoconut(this.state,this);
     advancePacificTide(this.state,this);
     advanceSkinkCapture(this.state,this);

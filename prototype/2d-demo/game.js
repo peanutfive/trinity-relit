@@ -120,6 +120,8 @@ import {canKeepWatch,offerVigil,nextVigil,vigilTrail} from './islet-vigil.js';
 import {attentionTargets,attentionInput,attentionChoice,attentionBeat,attentionFrame} from './islet-attention.js';
 import {drawCapGem,drawPerch} from './islet-perch-art.js';
 import {perchChoices,perchDetail,perchFrame,perchHit,perchMotion} from './islet-perch.js';
+import {woodShadow,inWood} from './wood-shadow.js';
+import {woodContact,woodMotion} from './wood-shadow-art.js';
 import {shoreLight,solarPosition,sunPage} from './river-sun.js';
 import {drawSunTrail,drawTwinSuns,solarFrame} from './river-sun-art.js';
 import {seesRiverShadow,sandbarMotion,sandbarFrame,drawSandbarShade} from './sandbar-shadow.js';
@@ -413,7 +415,7 @@ let lampMotion=null;
 let tangleMotion=null,eastDoorMotion=null;
 let islandAim=null,vigil=null,shoalMotion=null;
 let paperAim=null,paperCast=null,islandMotion=null,perchBeat=null;
-let skyShot=null,crestLook=null;
+let skyShot=null,crestLook=null,woodSlide=null;
 function riverSkyFrame(){
   if(!skyShot||!pages.length||inventoryOpen||ending.open||engine.state.room!==skyShot.room)return;
   return solarFrame(skyShot.stage,clock-skyShot.start,engine.state.flipped,!preferences.video.effects);
@@ -538,7 +540,7 @@ const ui = {
 
 function reset() {
   if (busy) return;
-  ending.close();shoalMotion=null;
+  ending.close();shoalMotion=null;woodSlide=null;
   engine = createPrologueSession({ ui });
   director = createNarrativeDirector();
   resetWabeArt();
@@ -638,7 +640,7 @@ function updateHud() {
     const shoreWait=id==='menu-wait' && started && paused && engine.state.room==='the_river' && !aboard();
     const onIsland=id==='menu-wait'&&started&&paused&&['islet','sand_bar'].includes(engine.state.room)&&
       projectedDoorSector('islet',engine.state)!==undefined;
-    const hillWait=id==='menu-wait'&&started&&paused&&engine.state.room==='summit';
+    const hillWait=id==='menu-wait'&&started&&paused&&(inWood(engine.state)||engine.state.room==='summit');
     button.hidden=!(watchMenu || shoreWait || onIsland || hillWait);
     button.disabled=busy || !!pages.length || frame.busy;
   }
@@ -945,6 +947,9 @@ function paintDialog() {
     }else if(low.length){
       $('.stage').classList.add('watching-companion');
     }
+  }else if(!ending.pending&&!inventoryOpen&&inWood(engine.state)&&!skyShot){
+    const shade=woodShadow(engine.state);
+    if(player.y>130||shade?.y>184)clearTravelPanel(shade,15);
   }else if(!ending.pending&&!inventoryOpen&&engine.state.room==='summit'&&!skyShot){
     if(vertexShadowView(engine.state).sector===1&&player.y>133)clearTravelPanel({y:240},9);
   }else if(!ending.pending&&!inventoryOpen&&engine.state.room==='sand_bar'){
@@ -1106,7 +1111,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     }}]);
     return;
   }
-  const travelDirection = runningHeading(input) ? engine.parser.parse(input)?.dir : input;
+  const travelDirection = input==='follow shadow' ? woodShadow(engine.state)?.dir??input : runningHeading(input) ? engine.parser.parse(input)?.dir : input;
   clearResponse();
   // Keep an explicit selection while the player stands still. Movement,
   // travel and a disappearing target invalidate it independently.
@@ -1427,6 +1432,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     eastGateSwing=preferences.video.effects?southeastGateSwing(before,after,clock):null;
     paperCast=preferences.video.effects
       ?castPaper(before,after,input,sill,clock)??parcelFlight(before,after,input,sill,clock):null;
+    woodSlide=preferences.video.effects?woodMotion(before,after,clock):null;
     shoalMotion=preferences.video.effects?sandbarMotion(before,after,clock):null;
     islandMotion=preferences.video.effects?gateMotion(before,after,clock,paperCast):null;
     perchBeat=preferences.video.effects?perchMotion(before,after,input,clock):null;
@@ -1663,14 +1669,15 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
 }
 
 function visibleShade(s){
-  return s.room==='summit'?vertexShadowView(s).sector===1:seesRiverShadow(s);
+  return s.room==='summit'?vertexShadowView(s).sector===1:Boolean(woodShadow(s))||seesRiverShadow(s);
 }
 function followShade(){
   const s=engine.state;
   if(busy||paused||!visibleShade(s))return;
   closeDialog();
   if(!vertexShadowView(s).leverUp)return command('follow shadow');
-  const limit=s.room==='summit'?{x:s.flipped?256:224,y:86}:
+  const band=woodShadow(s);
+  const limit=band?exits().find(e=>e.dir===band.dir):s.room==='summit'?{x:s.flipped?256:224,y:86}:
     s.room==='sand_bar'?exits().find(e=>e.dir==='s'):{x:246,y:215};
   if(!limit)return;
   // On the hill the tip drifts north towards the brink, not the trail
@@ -1752,7 +1759,7 @@ async function restoreProgress(input) {
     }
     $('#save-message').textContent = restored.repositioned ? '已恢复进度，角色已移至附近安全位置。' : '已恢复探索进度。';
     $('#title-save-message').textContent = '';
-    started = true; director = createNarrativeDirector(engine.state); portrait = null; resetWabeArt();shoalMotion=null;
+    started = true; director = createNarrativeDirector(engine.state); portrait = null; resetWabeArt();shoalMotion=null;woodSlide=null;
     japanLandingTime=japanAirTime=japanTakeoffTime=japanGrowthTime=-Infinity;
     resetBookmarkMotion();paperAim=null;paperCast=null;islandMotion=null;perchBeat=null;
     lampMotion=null;tangleMotion=null;eastDoorMotion=null;
@@ -1841,6 +1848,8 @@ function objects() {
   const ids=new Set(listed.map(object=>object.id));
   const persistent=director.getState(engine.state).persistentActors.filter(object=>object.room===engine.state.room&&!ids.has(object.id));
   return [...listed,...persistent].map(object=>{
+    if(woodSlide&&preferences.video.effects&&object.id===engine.state.room+':shadow')
+      return woodContact(engine.state,object,clock,woodSlide);
     if(object.kind==='skink_feet'||object.kind==='skink_hand')return object;
     if(object.kind==='orbit_membrane'){
       const {x,y}=orbitalPose(hullApproachProgress(engine.state));
@@ -1971,7 +1980,8 @@ function interactWith(object,runTrack=false) {
     faceObject(object);
   }
   if(object.kind==='follow_shadow'){
-    player.face=engine.state.room==='summit'?'up':'down';command('follow shadow');return;
+    player.face=engine.state.room==='summit'||woodShadow(engine.state)?.dir.startsWith('n')?'up':'down';
+    command('follow shadow');return;
   }
   if(object.kind==='completion_oak' && chasmBridgeView(engine.state).phase==='teetering'){
     show('The oak tree is falling!\n\n橡树就要倒了！',oakPushChoices());
@@ -2769,14 +2779,15 @@ function render() {
   const renderState=crossing&&previousScene?.room===renderRoom?previousScene:engine.state;
   const sky=!crossing&&!story.busy&&riverSkyFrame();
   const ridge=renderRoom==='summit';
-  const panorama=sky&&propImage(ridge?scenes.summit.background.image:shoreLight);
+  const woods=inWood(renderState);
+  const panorama=sky&&propImage(woods?currentPlate(scenes[renderRoom].background,renderState).image:ridge?scenes.summit.background.image:shoreLight);
   if(panorama){
     $('.location').hidden=true;
     const costumeAtlas=renderState.itemLoc.shroud==='worn'?cemeteryShroudAtlas():null;
-    const fromShore=ridge||renderRoom==='sand_bar'||renderRoom==='islet'||renderRoom==='the_river'&&!aboard();
+    const fromShore=woods||ridge||renderRoom==='sand_bar'||renderRoom==='islet'||renderRoom==='the_river'&&!aboard();
     drawTwinSuns(ctx,sky,panorama,preferences.video.effects?clock:0,!fromShore?null:(x,y,face)=>
       drawActor(ctx,x,y,'#bca071',face,0,false,{time:preferences.video.effects?clock:0,
-        moving:false,blend:0,action:'idle',sceneScale:1.49,costumeAtlas}),ridge);
+        moving:false,blend:0,action:'idle',sceneScale:1.49,costumeAtlas}),ridge||woods,woods,renderState.flipped);
     return;
   }
   if(ridge&&crestLook?.target&&!crossing&&!story.busy&&pages.length&&!inventoryOpen&&pageIndex===0){
@@ -2845,7 +2856,7 @@ function render() {
   warmWindmillArt(renderRoom);
   const slam=renderRoom==='shack'&&!crossing?currentSlam():null;
   const gate=renderRoom==='islet'?gateFrame(renderState,preferences.video.effects&&!crossing?islandMotion:null,clock):null;
-  drawScene(ctx,renderRoom,clock,preferences.video.effects,renderState,slam,gate);
+  drawScene(ctx,renderRoom,clock,preferences.video.effects,renderState,slam,gate,woodSlide);
   if(renderRoom==='islet'||renderRoom==='sand_bar')
     drawSunTrail(ctx,vigilTrail(renderObjects.find(o=>o.kind==='river_sun'),
       preferences.video.effects?vigil:null,clock),preferences.video.effects?clock:0);

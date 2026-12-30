@@ -1,5 +1,6 @@
 import {undergroundDoorView} from './underground-story.js';
 import {drawProjectedShadow} from './projected-shadow-art.js';
+import {drawWoodShade} from './wood-shadow-art.js';
 import {drawSummitSky} from './summit-art.js';
 import {capArt} from './summit-view.js';
 import {drawSummitTrails} from './summit-trails.js';
@@ -101,7 +102,7 @@ function drawPlate(c,atlas,background){
   const [x,y,w,h]=background.frame??[0,background.panelIndex/background.panels,1,1/background.panels];
   c.drawImage(atlas,x*atlas.naturalWidth,y*atlas.naturalHeight,w*atlas.naturalWidth,h*atlas.naturalHeight,0,0,480,288);
 }
-export function drawScene(c,room,time,effects=true,state={},eastDoor=null,gate=null){
+export function drawScene(c,room,time,effects=true,state={},eastDoor=null,gate=null,woodSlide=null){
   c.imageSmoothingEnabled=true;
   const background=SCENES[room]?.background;const atlas=backgrounds.get(backgroundSource(background,state));
   if(!atlas)ensureSceneArt(room,state).catch(()=>{});
@@ -110,6 +111,7 @@ export function drawScene(c,room,time,effects=true,state={},eastDoor=null,gate=n
     if(mirrored){c.save();c.translate(480,0);c.scale(-1,1);}
     drawPlate(c,atlas,background);
     drawSummitTrails(c,atlas,room);
+    if(state.room===room)drawWoodShade(c,state,time,effects,woodSlide);
     if(room==='summit')drawSummitSky(c,atlas,state,propImage(capArt));
     if(mirrored)c.restore();
   }

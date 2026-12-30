@@ -139,7 +139,7 @@ export function keyboardInteraction(state,target,{heldItem=null,observed=new Set
     return {type:'target',target,command,hint:'递出手中物'};
   if(dialWalk(state) && !passage && command){
     const action=target.actions?.find(a=>a.command===command);
-    const label={'examine sundial':'查看日晷','examine splinter':'查看木片','examine shadow':'查看影尖',
+    const label={'examine sundial':'查看日晷','examine splinter':'查看木片','examine shadow':target.inspectionHint||'查看影尖',
       'turn ring':'转动符号环','move log':'搬动朽木'}[command];
     if(label||action?.label)return {type:'target',target,command,hint:label||action.label};
   }

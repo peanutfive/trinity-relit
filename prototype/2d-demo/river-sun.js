@@ -1,3 +1,4 @@
+import {inWood} from './wood-shadow.js';
 import {vertexShadowView,projectedDoorSector} from './islet-shadow.js';
 
 const banks=['sand_bar','islet'];
@@ -7,7 +8,7 @@ const sky=[
 ];
 export const shoreLight='./assets/river-ending-shore-v1.webp';
 // The hillside has a clear view of the sky even while the dial is empty.
-const daylight=s=>s?.room==='summit' || (reaches.includes(s?.room)&&projectedDoorSector('islet',s)!==undefined);
+const daylight=s=>inWood(s) || s?.room==='summit' || (reaches.includes(s?.room)&&projectedDoorSector('islet',s)!==undefined);
 export function solarPosition(s){
   if(!daylight(s))return;
   const {sector}=vertexShadowView(s);

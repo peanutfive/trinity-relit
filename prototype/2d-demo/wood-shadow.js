@@ -1,0 +1,97 @@
+import {vertexShadowView} from './islet-shadow.js';
+import {missingShade,trailReply} from './sandbar-shadow.js';
+
+// One clock for the whole valley. Coordinates are in the original painting.
+// A track records the visible crossing of a trail, not a new walkable road.
+const tracks={
+  forest_clearing:{points:[[0,139,172],[5,209,158],[9,241,144],[18,249,54]],steps:[3,8,13,18]},
+  south_bog:{points:[[19,237,236],[29,240,165],[38,242,138],[40,285,119],[44,346,73]],steps:[19,24,29,34,39,44]},
+  the_bend:{points:[[123,115,64],[126,175,99],[129,231,134],[139,252,190],[148,246,232]],steps:[123,128,133,138,143,148]},
+};
+const headings={n:['north','北'],ne:['northeast','东北'],nw:['northwest','西北'],
+  s:['south','南'],se:['southeast','东南'],sw:['southwest','西南']};
+const at=view=>view.sector*13+view.phase;
+export const inWood=s=>Object.hasOwn(tracks,s?.room);
+function direction(s,t){
+  if(s.room==='the_bend')return t<130?(s.flipped?'sw':'se'):'s';
+  if(s.room==='south_bog'&&t>=39)return s.flipped?'nw':'ne';
+  return 'n';
+}
+export function woodShadow(s){
+  if(!inWood(s))return null;
+  const view=vertexShadowView(s),t=at(view);
+  const {points}=tracks[s.room];
+  if(t<points[0][0]||t>points.at(-1)[0])return null;
+  const end=points.findIndex(([turn],i)=>i>0&&turn>=t);
+  const [a,x,y]=points[end-1],[b,u,v]=points[end],p=(t-a)/(b-a);
+  const bearing=direction(s,t);
+  // At the bend the shadow sweeps towards the water. Following it leads
+  // along the same strip of land in the opposite direction, to the brink.
+  const dir=bearing==='se'?'nw':bearing==='sw'?'ne':bearing;
+  return {dir,bearing,moving:view.leverUp,x:x+p*(u-x),y:y+p*(v-y)};
+}
+
+export function woodSlope(room,y){
+  if(room==='the_bend')return -.085-.4*Math.max(0,(144-y)/80);
+  if(room==='south_bog')return .10+.37*Math.max(0,(143-y)/80);
+  return -.105;
+}
+
+export function woodShape(room,{x,y}){
+  const angle=woodSlope(room,y),dx=Math.cos(angle)*64,dy=Math.sin(angle)*64;
+  const height=12*(.58+y/370);
+  const points=[[x-dx,y-dy-height],[x+dx,y+dy-height],[x+dx,y+dy+height],[x-dx,y-dy+height]];
+  return {kind:'polygon',points,priority:-1,backdrop:true,touchPadding:4};
+}
+export function woodShadeSpot(s){
+  const shadow=woodShadow(s);
+  if(!shadow)return;
+  const {x,y}=shadow;
+  return {id:s.room+':shadow',kind:'islet_shadow',label:'长影',baked:true,x,y,radius:24,
+    pointerShape:woodShape(s.room,shadow),
+    faceAt:[x,y-5],focusPoint:[x,y],inspectionHint:'细看长影',
+    actions:[{label:'细看长影',command:'examine shadow'}]};
+}
+
+const sight=(reply,free=false,trailDir)=>({type:'simple',verb:'wood_shadow',reply,free,trailDir});
+export function parseWoodShade(s,text){
+  if(!inWood(s))return;
+  const follow=/^(?:follow (?:the )?shadow|追随影子|跟上影子)$/.test(text);
+  if(!follow){
+    const hit=/^(?:(?:examine|look at|x) (?:the )?|(?:观察|查看|看))(shadow|影子|长影|point|tip|影尖)$/.exec(text);
+    if(!hit)return;
+    if(['point','tip','影尖'].includes(hit[1]))
+      return sight(trailReply(s,{free:true,noun:hit[1]==='point'?'point':'tip'}),true);
+  }
+  const shade=woodShadow(s);
+  if(!shade)return follow?sight(trailReply(s,{})):sight(missingShade,true);
+  if(!shade.moving)return sight(follow?
+    "The shadow doesn't seem to be moving at the moment.\n\n影子眼下似乎一动也不动。":
+    'The shadow lies motionless across the ground.\n\n影子静静地横在地上。');
+  const [en,cn]=headings[shade.bearing];
+  const pursuit=shade.dir===shade.bearing?'你跟着影子向'+cn+'走去。':'你沿着扫向'+cn+'的长影前行。';
+  return follow?sight("You follow the shadow's sweep "+en+"ward.\n\n"+pursuit,false,shade.dir):
+    sight('The shadow is sweeping slowly '+en+'ward.\n\n影子正缓缓向'+cn+'扫去。');
+}
+
+function notices(s,t){
+  const {points,steps}=tracks[s.room];
+  const first=points[0][0],last=points.at(-1)[0];
+  const [en,cn]=headings[direction(s,t)];
+  const lines=[];
+  if(t===first)lines.push('The edge of a shadow inches into view.\n\n一道影子的边缘慢慢移入视野。');
+  if(steps.includes(t))lines.push('The shadow moves slowly '+en+'ward.\n\n影子缓缓向'+cn+'移去。');
+  if(t===last-2)lines.push("The shadow inches "+en+"ward. It's almost out of sight.\n\n影子一点点向"+cn+"挪动，就快看不见了。");
+  if(t===last+1)lines.push('The edge of the shadow disappears '+en+'ward.\n\n影子的边缘消失在'+cn+'方。');
+  return lines;
+}
+export function woodWait(s){
+  if(!inWood(s))return Infinity;
+  const view=vertexShadowView(s);
+  if(view.leverUp)for(let i=1;i<=4;i++)if(notices(s,(at(view)+i)%169).length)return i;
+  return Infinity;
+}
+export function reportWoodShade(s,e,before,moves){
+  if(!inWood(s)||!before.leverUp)return;
+  for(let i=1;i<=moves;i++)for(const line of notices(s,(at(before)+i)%169))e.print(line);
+}

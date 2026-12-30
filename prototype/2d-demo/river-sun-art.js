@@ -132,12 +132,17 @@ function shadow(c,x,y,side,power){
   c.lineTo(-9,-14);c.lineTo(-5,-13);c.closePath();c.fill();
   c.restore();
 }
-export function drawTwinSuns(c,frame,plate,time,actor,onHill=false){
+export function drawTwinSuns(c,frame,plate,time,actor,onHill=false,woods=false,flipped=false){
   if(!frame||!plate)return;
   const {progress:p,night,falling,rising}=frame;
   c.save();
   c.imageSmoothingEnabled=true;
-  if(onHill){
+  if(woods){
+    c.save();
+    if(flipped){c.translate(480,0);c.scale(-1,1);}
+    c.drawImage(plate,0,plate.naturalHeight*.2,plate.naturalWidth,plate.naturalHeight*.8,0,horizon,480,288-horizon);
+    c.restore();
+  }else if(onHill){
     // Keep the player on the crest at sunset. The hill is the second
     // frame of the four-room woodland painting, not the river shoreline.
     const h=plate.naturalHeight/4;

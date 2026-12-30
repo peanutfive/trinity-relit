@@ -1,3 +1,4 @@
+import {woodShadeSpot} from './wood-shadow.js';
 import {summitContacts} from './summit-view.js';
 import {bogLogView} from './bog-log-story.js';
 import { vertexShadowView, vertexGnomonView, moorDoorHidden, moorDoorOpen } from './islet-shadow.js';
@@ -37,6 +38,8 @@ export function getWabeHotspots(state) {
   if (!supported.has(room)) return [];
   const objects = [];
   objects.push(...getCliffHotspots(state));
+  const shade=woodShadeSpot(state);
+  if(shade)objects.push(shade);
   if (room === 'meadow') objects.push(object(
     'meadow:sundial', 245, 148, '日晷', 'sundial', 'examine_sundial_meadow',
     [action('查看日晷', 'examine sundial')],
