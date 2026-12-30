@@ -1,3 +1,4 @@
+import {woodWait} from './wood-shadow.js';
 import {sandbarWaitLimit} from './sandbar-shadow.js';
 import {untilDusk} from './river-sun.js';
 import {skinkWaitMoves} from './skink-capture.js';
@@ -45,7 +46,7 @@ export function waitForFerry(state) {
   if (!started || onboard || fixedBerth) return;
   const river = state.room === 'the_river';
   const beats = river ? riverBeats : sandBeats;
-  const limit=Math.min(untilDusk(state),sandbarWaitLimit(state),skinkWaitMoves(state)??4);
+  const limit=Math.min(woodWait(state),untilDusk(state),sandbarWaitLimit(state),skinkWaitMoves(state)??4);
   for (let extra=0; extra<limit-1; extra++) {
     const next = (state.cnt('river_ferry_phase') + 1) % 12;
     if (next === (river ? 1 : 8) || beats[next]) break;

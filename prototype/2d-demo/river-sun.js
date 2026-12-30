@@ -8,7 +8,7 @@ const sky=[
 ];
 export const shoreLight='./assets/river-ending-shore-v1.webp';
 // The hillside has a clear view of the sky even while the dial is empty.
-const daylight=s=>inWood(s) || s?.room==='summit' || (reaches.includes(s?.room)&&projectedDoorSector('islet',s)!==undefined);
+const daylight=s=>inWood(s) || s?.room==='the_river' || s?.room==='summit' || (reaches.includes(s?.room)&&projectedDoorSector('islet',s)!==undefined);
 export function solarPosition(s){
   if(!daylight(s))return;
   const {sector}=vertexShadowView(s);

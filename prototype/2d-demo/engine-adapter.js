@@ -620,7 +620,14 @@ class ExplorationEngine extends GameEngine {
     if(command.verb==='shack_floor'){this.print(shackFloorDescription(this.state));return true;}
     if(command.verb==='wood_shadow'){
       this.print(command.reply);
-      return command.trailDir?this._handleDirection(command.trailDir):true;
+      // A direct compass refusal is free. Following a visible band spends
+      // the observation even when a hedge or the boat prevents travel.
+      if(!command.trailDir)return true;
+      if(this.state.room==='the_river'&&!ferryView(this.state).onboard){
+        this.print(blockedBank(this.state,command.trailDir));
+        return true;
+      }
+      return this._handleDirection(command.trailDir);
     }
     if(command.verb==='shadow_trail'){
       this.print(trailReply(this.state,command));

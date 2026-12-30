@@ -170,12 +170,13 @@ export function isletArtStatus() {
   return sheet ? 'loaded' : 'loading';
 }
 
-export function renderFerryAboard(ctx, view, time = 0) {
+export function renderFerryAboard(ctx, view, time = 0, drawWater) {
   const plate=propImage(FERRY_ABOARD_ART);
   if(!plate)return false;
   ctx.save();
   ctx.imageSmoothingEnabled=true;
   ctx.drawImage(plate,0,0,480,288);
+  drawWater?.();
   if(view.phase>=3)passenger(ctx,2,109,174,67,.93);
   if(view.phase>=4){
     passenger(ctx,2,178,178,73,.96,true);

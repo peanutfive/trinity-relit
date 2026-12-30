@@ -1,9 +1,11 @@
+import {ferryView} from './ferry-state.js';
 import {woodShadow,woodShape,woodSlope} from './wood-shadow.js';
 
 // Slide only between two observations in the same place. A load, a change
 // of bank or an invisible shadow must never drag a stripe across the map.
 export function woodMotion(before,after,clock){
   if(before.room!==after.room||before.flipped!==after.flipped)return;
+  if(before.room==='the_river'&&ferryView(before).onboard!==ferryView(after).onboard)return;
   const start=woodShadow(before),end=woodShadow(after);
   if(!start||!end||!start.moving||start.x===end.x&&start.y===end.y)return;
   return {start,clock,room:after.room,turn:after.turns};
@@ -23,17 +25,46 @@ export function woodContact(s,object,clock,motion){
   const p=slidingPoint(s,clock,motion);
   if(!p)return object;
   const shape=woodShape(s.room,p);
-  if(s.flipped)shape.points=shape.points.map(([x,y])=>[480-x,y]);
+  if(s.flipped&&!ferryView(s).onboard)shape.points=shape.points.map(([x,y])=>[480-x,y]);
   return {...object,pointerShape:shape};
+}
+
+// On the water, each ribbon catches a different part of the reflection.
+// The boat and its occupants are painted afterwards, in front of the light.
+function waterBand(c,time){
+  c.save();
+  c.scale(1,.82);
+  const shade=c.createLinearGradient(-165,0,165,0);
+  shade.addColorStop(0,'#091c2600');shade.addColorStop(.34,'#071527b5');
+  shade.addColorStop(.66,'#081828cf');shade.addColorStop(1,'#0c283200');
+  c.fillStyle=shade;
+  for(let i=-18;i<=18;i++){
+    const swell=1.5*Math.sin(i*1.3+time);
+    c.globalAlpha=(1-Math.pow(Math.abs(i)/18,2.3))*(.72+.19*Math.cos(6*i+time));
+    c.fillRect(-165,i+swell*.2,330,1.6);
+  }
+  c.globalCompositeOperation='screen';
+  for(let i=0;i<73;i++){
+    const x=112*Math.sin(i*37.5),y=16*Math.sin(i*23);
+    const drift=3*Math.sin(i+time*1.6);
+    c.globalAlpha=(.09+.17*Math.cos(i+time)**2)*(1-Math.abs(x)/140);
+    c.fillStyle=x>45?'#ffe6a8':'#a3c5d9';
+    c.fillRect(x+drift,y,2+i%10,.78);
+  }
+  c.restore();
 }
 
 export function drawWoodShade(c,s,clock,effects,motion){
   const shade=slidingPoint(s,clock,effects&&motion)||woodShadow(s);
   if(!shade)return;
   const {x,y}=shade;
-  const bend=s.room==='the_bend';
+  const bend=s.room==='the_bend'||s.room==='the_river';
   c.save();
   c.translate(x,y);c.rotate(woodSlope(s.room,y));
+  if(s.room==='the_river'&&ferryView(s).onboard){
+    waterBand(c,effects?clock:0);
+    c.restore();return;
+  }
   // Let the dark body absorb the gold on the path. Over foliage it fades
   // out, leaving broken glints along the edge nearest the sun.
   c.scale(1,.58+y/370);

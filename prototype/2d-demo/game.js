@@ -121,7 +121,7 @@ import {attentionTargets,attentionInput,attentionChoice,attentionBeat,attentionF
 import {drawCapGem,drawPerch} from './islet-perch-art.js';
 import {perchChoices,perchDetail,perchFrame,perchHit,perchMotion} from './islet-perch.js';
 import {woodShadow,inWood} from './wood-shadow.js';
-import {woodContact,woodMotion} from './wood-shadow-art.js';
+import {woodContact,woodMotion,drawWoodShade} from './wood-shadow-art.js';
 import {shoreLight,solarPosition,sunPage} from './river-sun.js';
 import {drawSunTrail,drawTwinSuns,solarFrame} from './river-sun-art.js';
 import {seesRiverShadow,sandbarMotion,sandbarFrame,drawSandbarShade} from './sandbar-shadow.js';
@@ -1675,9 +1675,12 @@ function followShade(){
   const s=engine.state;
   if(busy||paused||!visibleShade(s))return;
   closeDialog();
-  if(!vertexShadowView(s).leverUp)return command('follow shadow');
+  if(aboard()||!vertexShadowView(s).leverUp)return command('follow shadow');
   const band=woodShadow(s);
-  const limit=band?exits().find(e=>e.dir===band.dir):s.room==='summit'?{x:s.flipped?256:224,y:86}:
+  // The hedge terminates a pursuit on this bank. Do not make a south
+  // exit or interpret a click on the boat as part of the walk.
+  const limit=s.room==='the_river'?{x:s.flipped?255:225,y:163}:
+    band?exits().find(e=>e.dir===band.dir):s.room==='summit'?{x:s.flipped?256:224,y:86}:
     s.room==='sand_bar'?exits().find(e=>e.dir==='s'):{x:246,y:215};
   if(!limit)return;
   // On the hill the tip drifts north towards the brink, not the trail
@@ -1913,7 +1916,10 @@ function nearby() {
   if(engine.state.room===JEEP_CABIN)return cabinFocus(targets,cabinSelection);
   if(engine.state.room===JAPAN_BIRD_AIR)return targets.find(o=>o.kind==='japan_air_threshold');
   if(giantFilmView(engine.state).inDish)return targets.find(object=>object.kind==='completion_dish');
-  if(aboard()) return targets.find(object=>object.id==='the_river:'+boatSelection);
+  if(aboard()){
+    const focus=boatSelection==='shadow'&&(!woodShadow(engine.state)||heldItem==='silver_coin')?'oarsman':boatSelection;
+    return targets.find(object=>object.id==='the_river:'+focus);
+  }
   const skink=targets.find(object=>object.kind==='skink_feet' || (object.kind==='skink_hand' && !heldItem));
   if(engine.state.room==='assembly_room' && !heldItem && lastCommand==='look under paper'){
     const tool=targets.find(o=>o.id==='ranch:item:screwdriver');
@@ -1974,7 +1980,7 @@ function interactWith(object,runTrack=false) {
   if(engine.state.room===JEEP_CABIN){
     cabinSelection=object.id;
   }else if(aboard()){
-    boatSelection=object.kind==='islet_oarsman'?'oarsman':'ferry';
+    boatSelection=object.kind==='islet_ferry'?'ferry':'oarsman';
   }else{
     if(!withinReach(player,object))return;
     faceObject(object);
@@ -2701,7 +2707,8 @@ function visibleRouteMarker() {
   // Tapping a route label commits a trip. Keep the skyline and wheel tracks available for
   // inspection even when the player is standing at a neighbouring exit.
   const views=scenes[engine.state.room].lookouts;
-  for(const view of [views?.mountains,views?.foothills,views?.tower,views?.lines,views?.shelter,views?.shelters,views?.jeep,views?.jeeps,views?.ambient,views?.['dirt road']]){
+  const band=woodShadow(engine.state)&&objects().find(o=>o.id===engine.state.room+':shadow');
+  for(const view of [band?.pointerShape,views?.mountains,views?.foothills,views?.tower,views?.lines,views?.shelter,views?.shelters,views?.jeep,views?.jeeps,views?.ambient,views?.['dirt road']]){
     if(!view?.points?.length)continue;
     const xs=view.points.map(p=>p[0]),ys=view.points.map(p=>p[1]);
     obstacles.push({left:Math.min(...xs)-4,right:Math.max(...xs)+4,
@@ -2805,7 +2812,8 @@ function render() {
     ctx.fillStyle='#030405';ctx.fillRect(0,0,480,288);return;
   }
   if(renderRoom==='the_river' && ferryView(renderState).onboard){
-    renderFerryAboard(ctx,{shrouded:renderState.itemLoc.shroud==='worn',phase:ferryView(renderState).phase},preferences.video.effects?clock:0);
+    renderFerryAboard(ctx,{shrouded:renderState.itemLoc.shroud==='worn',phase:ferryView(renderState).phase},
+      preferences.video.effects?clock:0,()=>drawWoodShade(ctx,renderState,clock,preferences.video.effects,woodSlide));
     if(story.currentEvent==='ferry_crossing')director.draw(ctx,renderRoom,engine.state,clock);
     return;
   }
@@ -4061,6 +4069,12 @@ window.addEventListener('keydown', event => {
     if(key==='x' && heldItem && !Object.values(preferences.bindings).includes(key)){
       event.preventDefault();if(!event.repeat)stow();return;
     }
+    if(key==='Tab'&&aboard()&&woodShadow(engine.state)){
+      event.preventDefault();
+      const seats=['oarsman','shadow','ferry'];
+      boatSelection=seats[(seats.indexOf(boatSelection)+(event.shiftKey?2:1))%3];
+      updateHud();return;
+    }
     if(key==='Tab' && canSelectNearby(engine.state) && !engine.state.hasFlag('in_pram')){
       const choice=cycleGardenTarget(objects(),player,nearby()?.id,event.shiftKey?-1:1);
       if(choice){
@@ -4115,7 +4129,9 @@ window.addEventListener('keydown', event => {
       updateHud();return;
     }
     if(aboard()&&!pages.length&&!busy&&$('#quest').hidden){
-      boatSelection=['ArrowLeft','ArrowDown',preferences.bindings.left,preferences.bindings.down].includes(key)?'ferry':'oarsman';
+      const skyward=['ArrowUp',preferences.bindings.up].includes(key);
+      boatSelection=skyward&&woodShadow(engine.state)?'shadow':
+        ['ArrowLeft','ArrowDown',preferences.bindings.left,preferences.bindings.down].includes(key)?'ferry':'oarsman';
       updateHud();
       return;
     }

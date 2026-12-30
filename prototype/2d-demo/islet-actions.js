@@ -7,6 +7,7 @@ import {mountainOpticsCommand,usesTrailGround,roadside} from './mountain-optics.
 import {shelterLensCommand} from './shed-optics.js';
 import { groundItems, carriedItemActions } from './loose-items.js';
 import { ferryView } from './ferry-state.js';
+import {woodShadeSpot} from './wood-shadow.js';
 import { ferryShoreGeometry, FERRY_ABOARD_POINTS } from './ferry-visual-layout.js';
 import { ISLET_LAYOUT, ISLET_POINTS } from './islet-layout.js';
 import { DESERT_ARRIVAL_LAYOUT } from './desert-arrival-layout.js';
@@ -63,7 +64,10 @@ function ferryObjects(state, mooring) {
 }
 
 export function getRiverFerryHotspots(state) {
-  return state.room === 'the_river' ? ferryObjects(state,ISLET_POINTS.river) : [];
+  if(state.room!=='the_river')return [];
+  const targets=ferryObjects(state,ISLET_POINTS.river),band=woodShadeSpot(state);
+  if(band)targets.push(band);
+  return targets;
 }
 
 export function getIsletHotspots(state,options={}) {
