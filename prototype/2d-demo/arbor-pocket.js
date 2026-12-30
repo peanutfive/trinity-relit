@@ -49,9 +49,10 @@ export function handleTrailPocket(s,e,{id,mode}){
     s.toPocket(id);
     return e.print('You put the '+en+' in your pocket.\n\n你把'+cn+'放进口袋。');
   }
-  if(mode==='wear'&&(s.carryCount()>=8||pickupTooHeavy(s,id)))
+  // The traveller already carries the contents of the pocket. Retrieving
+  // the cloth needs a free hand, but only lifting it off the path tests mass.
+  if(mode==='wear'&&s.carryCount()>=8)
     return e.print("You'd have to take the bandage out of your pocket first.\n\n你得先把绷带从口袋里拿出来。");
-  if(pickupTooHeavy(s,id))return e.print('Your load is too heavy.\n\n负重太大，拿不动了。');
   if(s.carryCount()>=8)return e.print("You're holding too much already.\n\n你拿不下更多东西了。");
   if(mode==='wear'){
     e.print('[taking the bandage out of your pocket first]\n\n[先从口袋里取出绷带]');
@@ -73,7 +74,7 @@ export function trailPacking(s){
 export function trailBlocked(s,input){
   if(input==='give silver coin to oarsman'&&s.inPocket('silver_coin'))return s.carryCount()>=8;
   const pick=readTrailPocket(s,input);
-  if(pick&&['take','wear'].includes(pick.mode))return s.carryCount()>=8||pickupTooHeavy(s,pick.id);
+  if(pick&&['take','wear'].includes(pick.mode))return s.carryCount()>=8;
   return hedgeLane(s.room)&&marks.some(id=>s.inRoom(id)&&
     (input==='take all'||input==='take '+name(id))&&(s.carryCount()>=8||pickupTooHeavy(s,id)));
 }

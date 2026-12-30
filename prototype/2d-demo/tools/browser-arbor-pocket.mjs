@@ -87,8 +87,12 @@ export async function playPockets(ctx,route,{step,road,vessel}){
     await where('spade',lane);await where(cloth,pocket);
     await step('take spade',at,lane);
     await where('spade','inventory');await mark('lighter');
-    assert.match(await step('take bandage from pocket',()=>select(cloth,'take'),lane),/负重/);
-    await where(cloth,pocket);await where('spade','inventory');return;
+    assert.match(await step('take bandage from pocket',()=>select(cloth,'take'),lane),/取出了绷带/);
+    await where(cloth,'inventory');await where('spade','inventory');
+    await step('drop bandage',()=>touch?click('#put-down'):page.keyboard.press('g'),lane);
+    const clothSpot=(await state()).objects.find(o=>o.itemId===cloth).pointerShape;
+    assert.match(await step('take bandage',[clothSpot.x,clothSpot.y],lane),/负重/);
+    await where(cloth,lane);await where('spade','inventory');return;
   }
   await go('e','arborvitaes_s');await go('nw',arch);await go('n',stairs);await go('sw','the_river');
   await mark('bank');await where(coin,pocket);

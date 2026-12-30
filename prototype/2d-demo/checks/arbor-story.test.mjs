@@ -161,7 +161,7 @@ test('先判总重再查双手，单件拿不动时仍继续尝试后面的物�
   assert.equal(s.turns,start+2);
 });
 
-test('袋中绷带可取可穿，手满与超重会保留物位；地上物不能直接收进袋',async()=>{
+test('袋中绷带可取可穿，只在地上拾取时判重，地上物不能直接收进袋',async()=>{
   const g=await inMeadow(),s=g.engine.state;
   await g.play('e','s','se');
   s.wear('bandage');s.take('spade');s.take('splinter');s.take('silver_coin');
@@ -180,6 +180,9 @@ test('袋中绷带可取可穿，手满与超重会保留物位；地上物不�
   const t=h.engine.state;
   await h.play('从口袋取出银币');assert.ok(t.carrying('silver_coin'));
   t.take('axe');t.take('gnomon');t.take('spade');t.take('cage');
-  assert.match(await h.play('take bandage from pocket'),/heavy/);
-  assert.ok(t.inPocket('bandage'));assert.equal(t.turns,before+8);
+  assert.match(await h.play('take bandage from pocket'),/out of your pocket/);
+  assert.ok(t.carrying('bandage'));assert.equal(t.turns,before+8);
+  await h.play('drop bandage');
+  assert.match(await h.play('take bandage'),/heavy/);
+  assert.ok(t.inRoom('bandage'));assert.equal(t.turns,before+10);
 });
