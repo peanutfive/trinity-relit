@@ -25,21 +25,25 @@ test('靠近瀑布、普通观察和碰到挡路的水幕都不会发现冰穴�
     const {game,play} = await playAtFalls();
     const state = game.state;
     const start = state.turns, score = state.score;
-    for (const [cmd,answer] of [['w',/blocks your path/],['enter opening',/can.t see/],['examine waterfall',/white curtain/]]) {
+    for (const [cmd,answer] of [['w',/blocks your path/],['enter opening',/can.t see/]]) {
       assert.match(await play(cmd),answer);
       assert.equal(state.turns,start);
       assert.equal(state.hasFlag('waterfall_opening_found'),false);
       assert.equal(sceneExits(state.room,state,game.rooms).some(e=>e.target==='ice_cavern'),false);
     }
+    assert.match(await play('examine waterfall'),/white curtain/);
+    assert.equal(state.turns,start+1);
+    assert.equal(state.hasFlag('waterfall_opening_found'),false);
+    assert.equal(sceneExits(state.room,state,game.rooms).some(e=>e.target==='ice_cavern'),false);
     const survey=pointerTarget(getHotspots(state),{x:127,y:79});
     assert.equal(resolveInteraction(state,survey),'search waterfall');
     assert.equal(nearbyTarget(getHotspots(state),{x:122,y:80,face:'left'}).id,survey.id);
     assert.match(await play(inspect),/Careful inspection/);
-    assert.equal(state.turns,start+1);
+    assert.equal(state.turns,start+2);
     assert.match(await play('enter waterfall'),/frigid water/);
     assert.match(await play('look through the waterfall'),/white curtain/);
     assert.match(await play('touch water'),/very cold/);
-    assert.equal(state.turns,start+4);
+    assert.equal(state.turns,start+5);
     assert.equal(state.room,'waterfall');
     assert.match(await play(inspect),/There's an opening/);
     assert.match(await play('examine opening'),/Little can be seen/);
@@ -67,4 +71,17 @@ test('池北岩沿每个转折都能通过，水潭不允许抄近路',()=>{
   for (let i=1;i<route.length;i++) assert.ok(isSegmentWalkable(SCENES.waterfall,route[i-1],route[i]),String(route[i]));
   for (const [x,y] of [[120,117],[185,130],[260,147]]) assert.ok(isBlocked(SCENES.waterfall,x,y));
   assert.ok(findPath(SCENES.waterfall,SCENES.waterfall.spawn,route.at(-1)).length);
+});
+
+test('手指点在水幕旁的岩沿只走路，点在水花里才调查',async()=>{
+  const {game}=await playAtFalls();
+  for(const flipped of [false,true]){
+    game.state.flipped=flipped;
+    const objects=getHotspots(game.state),x=n=>flipped?480-n:n;
+    assert.equal(pointerTarget(objects,{x:x(147),y:79},{padding:14}),undefined);
+    const spray=pointerTarget(objects,{x:x(126),y:74},{padding:14});
+    assert.equal(spray.id,'waterfall:spray');
+    assert.equal(spray.x,x(141));
+    assert.equal(resolveInteraction(game.state,spray),'search waterfall');
+  }
 });

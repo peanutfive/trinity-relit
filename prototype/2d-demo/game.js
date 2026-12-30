@@ -184,6 +184,7 @@ import {prologueClock} from '../js/prologue-time.js';
 import {renderJapanSprite,japanArtStatus} from './japan-art.js';
 import {beginBarrowArrival,beginBarrowTurn,drawKeyInspection,pointedKeyBow,drawBarrowFloor,stepAside,drawOssuaryMouth,drawBarrowObject,drawBarrowLight} from './barrow-art.js';
 import {barrowObstacles} from './underground-route-layout.js';
+import {drawWaterCurtain} from './waterfall-art.js';
 import {recordIceLanding} from './icicle-layout.js';
 import {beginIceStrike,drawIceItem,drawCeilingIce,drawIceStrike} from './icicle-art.js';
 import {icicleView,icicleAction} from './icicle-story.js';
@@ -2700,7 +2701,7 @@ function visibleRouteMarker() {
     top: player.y - (floating ? 54 : Math.max(40,36*scale+4)), bottom: player.y + (floating ? 20 : 7) }];
   // Inventory and prompts may be on the painting or below it, depending
   // on the viewport. Keep the complete trip warning readable and clickable.
-  const fork=hedgeLane(engine.state.room)||['moor','craters_edge','crater','under_cliff','bluff','chasms_brink','summit','the_bend','south_bog','north_bog','bottom_of_stairs','forest_clearing','the_river','trellises','arboretum'].includes(engine.state.room);
+  const fork=hedgeLane(engine.state.room)||['waterfall','ice_cavern','moor','craters_edge','crater','under_cliff','bluff','chasms_brink','summit','the_bend','south_bog','north_bog','bottom_of_stairs','forest_clearing','the_river','trellises','arboretum'].includes(engine.state.room);
   if((forecast || obstacle || fork) && (heldItem || $('#hint').textContent)){
     const view=canvas.getBoundingClientRect();
     if(view.width && view.height){
@@ -2887,6 +2888,7 @@ function render() {
   const slam=renderRoom==='shack'&&!crossing?currentSlam():null;
   const gate=renderRoom==='islet'?gateFrame(renderState,preferences.video.effects&&!crossing?islandMotion:null,clock):null;
   drawScene(ctx,renderRoom,clock,preferences.video.effects,renderState,slam,gate,woodSlide);
+  if(renderRoom==='waterfall')drawWaterCurtain(ctx,renderState,preferences.video.effects?clock:0,observedObjects.has('waterfall:water'));
   if(renderRoom==='islet'||renderRoom==='sand_bar')
     drawSunTrail(ctx,vigilTrail(renderObjects.find(o=>o.kind==='river_sun'),
       preferences.video.effects?vigil:null,clock),preferences.video.effects?clock:0);
@@ -3484,9 +3486,14 @@ function pointedObject(point,padding=0){
   return target && (target.shoreline||target.approachSpan) ? positionWaterTarget(target,point) : target;
 }
 function pointedOpenPassage(point){
-  const outlines=scenes[engine.state.room]?.exitPointerPolygons;
+  const outlines=activeSceneLayout(engine.state.room,engine.state)?.exitPointerPolygons;
   if(!outlines)return null;
-  return exits().find(exit=>!exit.locked && outlines[exit.dir] && pointInPolygon(point.x,point.y,outlines[exit.dir]));
+  // Some junctions exchange destinations on a fixed painting. Resolve
+  // the patch of ground in the same coordinates as the displayed exit.
+  return exits().find(exit=>{
+    const polygon=outlines[exit.paintedDir??exit.dir];
+    return !exit.locked && polygon && pointInPolygon(point.x,point.y,polygon);
+  });
 }
 // A touch hold and a click must resolve the same spot on the painting.
 // Some paths only have a point at the edge, not a painted passage polygon.

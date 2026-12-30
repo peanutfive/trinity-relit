@@ -151,7 +151,51 @@ export function isSegmentWalkable(scene, fromValue, toValue) {
   if (!from || !to) return false;
   return segmentWalkable(scene,from,to);
 }
+// A shortcut can graze a tiny dry corner even when both sampled feet
+// are on a path. Between successive edge crossings, membership in the
+// union of the ground polygons cannot change. Test one point per span.
+function crossesGap(polygons,x,y,dx,dy,cuts){
+  const endX=x+dx,endY=y+dy;
+  const l=Math.min(x,endX),r=Math.max(x,endX),top=Math.min(y,endY),bottom=Math.max(y,endY);
+  cuts.length=0;
+  for(const {points,minX,maxX,minY,maxY} of polygons){
+    if(r<minX||l>maxX||bottom<minY||top>maxY)continue;
+    for(let i=0,j=points.length-1;i<points.length;j=i++){
+      const a=points[j],b=points[i];
+      const ex=b[0]-a[0],ey=b[1]-a[1],det=dx*ey-dy*ex;
+      if(!det)continue;
+      const ax=a[0]-x,ay=a[1]-y;
+      const t=(ax*ey-ay*ex)/det,u=(ax*dy-ay*dx)/det;
+      if(t>=-EPSILON&&t<=1+EPSILON&&u>=-EPSILON&&u<=1+EPSILON)cuts.push(Math.max(0,Math.min(1,t)));
+    }
+  }
+  if(!cuts.length)return false;
+  cuts.sort((a,b)=>a-b);
+  let start=0;
+  for(let i=0;i<=cuts.length;i++){
+    const end=cuts[i]??1,mid=(start+end)/2;
+    if(end-start>EPSILON&&!containsGround(polygons,x+dx*mid,y+dy*mid))return true;
+    start=end;
+  }
+  return false;
+}
+
+function continuousFoot(scene,from,to,geometry){
+  if(blockedAt(scene,from.x,from.y,geometry)||blockedAt(scene,to.x,to.y,geometry))return false;
+  const {rx=6,ry=3}=scene.footprint||{};
+  const dx=to.x-from.x,dy=to.y-from.y,cuts=[];
+  if(crossesGap(geometry.walkable,from.x,from.y,dx,dy,cuts))return false;
+  for(const [px,py] of footPerimeter){
+    if(crossesGap(geometry.walkable,from.x+px*rx,from.y+py*ry,dx,dy,cuts))return false;
+  }
+  return true;
+}
+
 function segmentWalkable(scene, from, to, geometry) {
+  if(scene.continuousGround&&scene.walkablePolygons?.length&&!scene.blockedPolygons?.length&&
+      !scene.obstacles.length&&!scene.contactOffsets?.length){
+    return continuousFoot(scene,from,to,geometry??{walkable:boundedPolygons(scene.walkablePolygons),blocked:[]});
+  }
   const resolution=scene.pathResolution||2;
   const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / resolution));
   for (let index = 0; index <= steps; index++) {
@@ -162,7 +206,7 @@ function segmentWalkable(scene, from, to, geometry) {
 }
 
 function gridFor(scene, step) {
-  const signature = JSON.stringify([step,scene.pathResolution, scene.walkablePolygons, scene.blockedPolygons, scene.footprint, scene.obstacles, scene.contactOffsets]);
+  const signature = JSON.stringify([step,scene.continuousGround,scene.pathResolution, scene.walkablePolygons, scene.blockedPolygons, scene.footprint, scene.obstacles, scene.contactOffsets]);
   const cached = navigationCache.get(signature);
   if (cached) {
     navigationCache.delete(signature); navigationCache.set(signature, cached);

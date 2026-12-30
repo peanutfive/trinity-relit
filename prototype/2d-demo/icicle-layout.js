@@ -1,3 +1,4 @@
+import {paintedFeet} from './wabe-reflection.js';
 import {nearbyDrop} from './ranch-floor-items.js';
 
 export const HANGING_ICE={x:273,y:78};
@@ -16,7 +17,7 @@ export function recordIceLanding(before,state,scene,action){
       point=thrownPoint;
     }else if(['inventory','pocket','worn'].includes(before.itemLoc[id])){
       const occupied=before.visual.hotspots.filter(o=>o.itemId && state.inRoom(o.itemId));
-      point=nearbyDrop(before.visual.player,scene,occupied)||before.visual.player;
+      point=paintedFeet(state,nearbyDrop(before.visual.player,scene,occupied)||before.visual.player);
     }
     if(!point)continue;
     state.setCnt('ice_floor_x_'+id+'_'+state.room,Math.round(point.x));

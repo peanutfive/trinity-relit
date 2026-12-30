@@ -93,13 +93,13 @@ test('日本游乐场取得的铲经过土冢滑坡到冰穴，投铲后铲和�
   assert.equal(s.inRoom('spade'),true);
 });
 
-test('携冰出洞六个暖回合；免费观察与菜单保留计时，重载后融尽也不再生',async()=>{
+test('携冰出洞六个暖回合，观察水幕耗时而查看分数不耗时，重载后融尽也不再生',async()=>{
   const t=await carrying();
   await t.step('e',/Waterfall/);
   assert.equal(icicleView(t.game.state).warmTurns,1);
-  await t.step('examine waterfall',/white curtain/,0);
+  await t.step('examine waterfall',/white curtain/);
   await t.step('score',/当前分数/,0);
-  await t.step('examine icicle',/The icicle looks like/);
+  assert.equal(icicleView(t.game.state).warmTurns,2);
   await t.step('look',/warm air makes the icicle glisten/);
   const r=await reload(t.game);
   assert.match(await r.step('examine icicle',/The melting icicle looks like/),/getting hard to hold the slippery icicle/);

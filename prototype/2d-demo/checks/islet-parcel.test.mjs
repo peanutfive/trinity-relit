@@ -40,7 +40,7 @@ async function reachDial(){
     'n','ne','move log','take splinter','e','u']);
   await returnWithJapanSpade(g);
   await play(g,['n','ne','se','se','e','n','open crypt with spade','take shroud','wear shroud',
-    'take bandage','take silver coin','s','e','w','u']);
+    'take bandage','take silver coin','s','w','w','u']);
   assert.equal(g.state.room,'vertex');
   for(const id of goods)assert.ok(g.state.carrying(id),id);
   return g;

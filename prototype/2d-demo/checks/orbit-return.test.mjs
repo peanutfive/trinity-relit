@@ -43,7 +43,7 @@ async function approach({leaveMetal=false,leaveSpade=false}={}){
   await walk('n|ne|se|se|e|n|n|n|search bones|take key|s|put key in hole|turn key|d');
   assert.equal(s.room,'ice_cavern');
   assert.equal(s.carrying('spade'),true);
-  await walk('throw spade at icicles|take spade|take ice|e|e|w|u|pull lever|turn ring to first symbol|turn ring to second symbol|push lever|d|nw|w|d|put icicle on lump|take lump');
+  await walk('throw spade at icicles|take spade|take ice|w|w|w|u|pull lever|turn ring to first symbol|turn ring to second symbol|push lever|d|nw|w|d|put icicle on lump|take lump');
   assert.equal(s.carrying('lump'),true);
   if(leaveMetal)await walk('drop lump');
   if(leaveSpade)await walk('drop spade');

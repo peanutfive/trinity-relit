@@ -145,6 +145,9 @@ export function buildChapterMap({state={},rooms,scenes={},chapter,chapterRooms=D
       try{if(!closed && (exit?.when===false || typeof exit?.when==='function'&&!exit.when(view)))continue;}
       catch{warnings.push({room:id,reason:'condition-unavailable'});continue;}
       for(const to of visible){
+        // OUT and the passage towards the light are one path. An old
+        // cliff save may have only OUT, which must stay on its map.
+        if(id==='ice_cavern'&&direction==='out'&&exit===exits[view.flipped?'w':'e'])continue;
         const stairAlias = id==='waterfall' && to==='cemetery' ? 'u'
           : id==='cemetery' && to==='waterfall' ? 'd' : null;
         if(direction===stairAlias)continue;

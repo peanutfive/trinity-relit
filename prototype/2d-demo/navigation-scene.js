@@ -4,7 +4,7 @@ export function createNavigationSceneCache(){
   let prior=null,shape=null,key=null,mesh=null;
   return (scene,bodies=[],walkablePolygons=scene.walkablePolygons)=>{
     const next=JSON.stringify([scene.obstacles||[],bodies]);
-    const refs=[walkablePolygons,scene.blockedPolygons,scene.footprint,scene.contactOffsets,scene.pathResolution];
+    const refs=[walkablePolygons,scene.blockedPolygons,scene.footprint,scene.contactOffsets,scene.continuousGround,scene.pathResolution];
     if(prior!==scene||next!==key||refs.some((value,index)=>value!==shape?.[index])){
       prior=scene;key=next;shape=refs;
       mesh={...scene,walkablePolygons,obstacles:[...(scene.obstacles||[]),...bodies]};

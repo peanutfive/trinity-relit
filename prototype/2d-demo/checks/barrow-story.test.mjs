@@ -119,7 +119,7 @@ for(const light of ['splinter','lantern']){
 
 test('黑暗入墓时仍能及时点灯，原先留在孔内的同一把钥匙已在守卫手里',async()=>{
   const t=await ossuary(true);
-  await t.route(['search bones','take key','s','put key in hole','turn key','d','e','n','drop splinter']);
+  await t.route(['search bones','take key','s','put key in hole','turn key','d','w','n','drop splinter']);
   await t.step('n',/key being drawn from a hole/);
   assert.equal(barrowView(t.game.state).keyOnWight,true);
   assert.equal(barrowView(t.game.state).dark,true);

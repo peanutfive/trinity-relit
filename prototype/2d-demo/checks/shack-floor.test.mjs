@@ -22,7 +22,7 @@ async function enterShack(){
     'n','ne','move log','take splinter','e','u']);
   await returnWithJapanSpade(g);
   await play(g,['n','ne','se','se','e','n','open crypt with spade','take shroud','wear shroud',
-    'take bandage','take silver coin','s','e','w','u','pull lever','turn ring to second symbol',
+    'take bandage','take silver coin','s','w','w','u','pull lever','turn ring to second symbol',
     'turn ring to seventh symbol','push lever','d','sw']);
   for(let i=0;i<12&&!ferryView(g.state).docked;i++)await play(g,['look']);
   await play(g,['enter dory','give silver coin to oarsman','s','throw bandage through door',

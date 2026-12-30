@@ -57,13 +57,17 @@ export function drawCeilingIce(ctx,state,time){
   const t=phase(state,time);
   const dislodged=state.hasFlag?.('ice_cluster_dislodged')??state.flags?.includes('ice_cluster_dislodged');
   if(!dislodged || (t!==null && strike.released && t<.40))
-    needle(ctx,HANGING_ICE.x,HANGING_ICE.y,19,Math.PI/2);
+    needle(ctx,state.flipped?480-HANGING_ICE.x:HANGING_ICE.x,HANGING_ICE.y,19,Math.PI/2);
 }
 
 export function drawIceStrike(ctx,state,time){
   const t=phase(state,time);
   if(t===null)return;
-  const hand={x:strike.from.x+4,y:strike.from.y-24};
+  // Throw and fall share the same source coordinates as the saved
+  // items. Only the player's hand is already in screen coordinates.
+  const hand={x:(state.flipped?480-strike.from.x:strike.from.x)+4,y:strike.from.y-24};
+  ctx.save();
+  if(state.flipped){ctx.translate(480,0);ctx.scale(-1,1);}
   const tip={x:HANGING_ICE.x,y:HANGING_ICE.y+8};
   if(strike.swept){
     const swing=Math.min(1,t/.4);
@@ -88,4 +92,5 @@ export function drawIceStrike(ctx,state,time){
     needle(ctx,HANGING_ICE.x+(FALLEN_ICE.x-HANGING_ICE.x)*fall,
       HANGING_ICE.y+(FALLEN_ICE.y-2-HANGING_ICE.y)*fall*fall,18,Math.PI/2-1.67*fall);
   }
+  ctx.restore();
 }

@@ -42,7 +42,7 @@ export const ARBOR_ROUTE_LAYOUT={
     walkablePolygons:[strip(alleys.arborvitaes_n,29)],exitAnchors:{nw:[92,16],w:[16,174]},exitApproaches:{nw:[-.5,-1],w:[-1,0]}},
   arborvitaes_s:{chapter:'wabe',objectId:580,image:'./assets/arborvitaes-s-v1.png',spawn:[260,176],
     walkablePolygons:[strip(alleys.arborvitaes_s,29)],exitAnchors:{ne:[306,16],e:[464,174]},exitApproaches:{ne:[.2,-1],e:[1,0]}},
-  waterfall:{chapter:'wabe',objectId:472,preloadArt:[OSSUARY_TOADSTOOL_ART],image:'./assets/waterfall-v3.webp',spawn:[330,185],
+  waterfall:{chapter:'wabe',objectId:472,continuousGround:true,pathResolution:.25,preloadArt:[OSSUARY_TOADSTOOL_ART],image:'./assets/waterfall-v3.webp',spawn:[330,185],
     sourceArrivals:{orbit_space:{x:350,y:180,face:'down',entrance:'in'},cemetery:{x:210,y:41,face:'right',entrance:'n'},ice_cavern:{x:148,y:80,face:'right',entrance:'w'}},
     walkablePolygons:[strip([[206,95],[221,85],[228,74],[232,65],[225,54],[210,41],[197,26],[190,20],[178,16],[172,9],[169,-3]],24),
       [[116,70],[139,68],[167,69],[190,74],[214,80],[244,89],[270,98],[292,105],[311,117],[324,128],[331,144],[324,166],[315,179],[299,180],[285,168],[279,154],[274,141],[263,132],[244,122],[216,111],[193,104],[167,97],[142,92],[116,89]],

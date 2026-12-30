@@ -36,9 +36,9 @@ function shadowTip(room, state) {
   const handed = state.flipped ? -1 : 1;
   const travel = view.aligned ? 0 : phase < 5 ? phase - 5 : phase - 6;
   return {
-    x: gate.x + (falls ? 0 : 9 * handed) * travel,
+    x: falls ? (state.flipped?480-gate.x:gate.x) : gate.x + 9 * handed * travel,
     y: gate.y - (falls ? 9 : 5) * travel,
-    tailX: gate.x + (falls ? 66 : -160 * handed),
+    tailX: falls ? (state.flipped?480-gate.x-66:gate.x+66) : gate.x - 160 * handed,
     tailY: falls ? 301 : 256,
     phase, leverUp, aligned: view.aligned,
   };

@@ -150,3 +150,18 @@ test('独立地面岛屿不可达，最近地面可受当前连通分量约束',
   const nearest = nearestWalkable(scene, [240, 60], { from: [60, 60] });
   assert.ok(nearest.x < 100, '不吸附到玩家无法抵达的另一片地面');
 });
+
+test('脚下两段路共边可以直走，极细的裂隙和只擦到脚边的缺角不能跨过',()=>{
+  const box=(x1,y1,x2,y2)=>[[x1,y1],[x2,y1],[x2,y2],[x1,y2]];
+  const from=[20,60],to=[180,60];
+  const scene={continuousGround:true,obstacles:[],walkablePolygons:[box(12,35,98.3,81),box(98.3,35,200,81)]};
+  assert.ok(isSegmentWalkable(scene,from,to));
+  scene.walkablePolygons[1]=box(98.35,35,200,81);
+  assert.equal(isSegmentWalkable(scene,from,to),false);
+  scene.walkablePolygons.push(box(95,57.1,102,80));
+  assert.equal(isSegmentWalkable(scene,to,from),false);
+  scene.walkablePolygons.push(box(95,52,102,57.1));
+  assert.ok(isSegmentWalkable(scene,to,from));
+  scene.obstacles.push({x:75,y:59,w:10,h:3});
+  assert.equal(isSegmentWalkable(scene,from,to),false);
+});

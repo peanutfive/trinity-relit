@@ -29,7 +29,7 @@ test('正常进度从浅坑进牧场并原路返回，两程各走二十回合�
   await play(['n','ne','se','se','e','n']);
   assert.equal(engine.state.room,'cemetery');
   await play(['open crypt with spade','take shroud','wear shroud','take bandage','take silver coin',
-    's','e','w','u','push lever','turn ring to seventh symbol','d','sw']);
+    's','w','w','u','push lever','turn ring to seventh symbol','d','sw']);
   for(let i=0;i<12 && !ferryView(engine.state).docked;i++) await play(['look']);
   await play(['enter dory','give silver coin to oarsman']);
   assert.equal(engine.state.room,'sand_bar');

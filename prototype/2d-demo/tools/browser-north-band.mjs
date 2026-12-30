@@ -51,7 +51,7 @@ export async function playFen(ctx,route,{step,road,wait,watch}){
     await shot('jaws');await mark('snap');
     await go('n','promontory');await go('s',fen);
     await go(east,brink);await go(west,fen);
-    await go('s'+west,'waterfall');await go('ne',fen);
+    await go('s'+west,'waterfall');await go('n'+east,fen);
     await go('s'+east,stairs);
     return mark('return');
   }

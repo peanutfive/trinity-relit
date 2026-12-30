@@ -10,17 +10,18 @@ export function canDonShroud(s,held){
 }
 
 export function ferryClue(s,observed,returnAvailable=false){
+  const onward=s.flipped?'往西':'往东';
   if(s.room==='cemetery'){
     const tomb=cemeteryView(s);
     if(!tomb.open || !tomb.inspected)return;
     if(tomb.coinSeen)return '那点冷光还在唇间。';
     if(tomb.coinInMouth)return tomb.bandageOnBody?
       '布带紧紧勒住下颌。为什么要把嘴绑起来？':'下颌松了下来。换个角度，看看微张的嘴。';
-    if(s.has('silver_coin'))return '石阶通往瀑布。顺着水声往东，过沼泽，楼梯脚下有条小路通向河岸。';
+    if(s.has('silver_coin'))return '石阶通往瀑布。顺着水声'+onward+'，过沼泽，楼梯脚下有条小路通向河岸。';
   }
   if(s.has('silver_coin') && s.hasFlag('herb_door_spent')){
-    if(s.room==='waterfall')return '水从瀑布下流入林中。往东穿过沼泽，就能回到楼梯脚下。';
-    if(s.room==='south_bog')return (s.flipped?'往西':'往东')+'是楼梯脚下。高处能看见河面，低处的小路能通到岸边。';
+    if(s.room==='waterfall')return '水从瀑布下流入林中。'+onward+'穿过沼泽，就能回到楼梯脚下。';
+    if(s.room==='south_bog')return onward+'是楼梯脚下。高处能看见河面，低处的小路能通到岸边。';
     if(s.room==='bottom_of_stairs' && !isletDoorView(s).aligned)
       return (s.flipped?'西南':'东南')+'边有桨声。船过得去，河心小岛上却未必有路。到高处看看长影落在哪儿。';
   }

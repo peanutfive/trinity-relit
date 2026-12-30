@@ -1,4 +1,4 @@
-// The eastern light in the cavern leads back to the water curtain. Saves
+// The daylight in the cavern leads back to the water curtain. Saves
 // from the older cliff entrance still return to the approach they used.
 const found = 'waterfall_opening_found';
 const falls = ['waterfall','water','瀑布','水幕','水帘','水'];
@@ -24,9 +24,8 @@ export function freeWaterfallObservation(s, command) {
   if (!command) return null;
   if (s.room === 'under_cliff' && command.dir === 'in') return "You can't go that way.\n\n你不能往那个方向走。";
   if (s.room !== 'waterfall') return null;
-  if (command.verb === 'examine' && falls.includes(command.noun)) return waterDescription;
   if (s.hasFlag(found)) return null;
-  if (command.dir === 'w') return 'The waterfall blocks your path.\n\n水幕挡住了去路。';
+  if (command.dir === (s.flipped?'e':'w')) return 'The waterfall blocks your path.\n\n水幕挡住了去路。';
   if (opening.includes(command.noun)) return unseen;
   return null;
 }
@@ -42,6 +41,7 @@ export function withWaterfallDiscovery(room) {
       return exits;
     },
     events:[
+      {id:'examine_waterfall',match:{verb:['examine'],noun:falls},triggers:['看瀑布','examine the waterfall'],text:waterDescription},
       {id:'waterfall_look_through',match:{verb:['look_through'],noun:falls},text:waterDescription},
       {id:'waterfall_enter_stream',match:{verb:['enter'],noun:falls},
         text:'One touch of the frigid water changes your mind.\n\n你刚碰到冰冷的水，就打消了这个念头。'},
@@ -53,8 +53,8 @@ export function withWaterfallDiscovery(room) {
       {id:'waterfall_examine_opening',match:{verb:['examine'],noun:opening},when:s=>s.hasFlag(found),
         text:"Little can be seen from where you're standing.\n\n从你站的地方看不清里面。"},
       {id:'waterfall_enter_opening',match:{verb:['enter'],noun:opening},when:s=>s.hasFlag(found),
-        async act(s,e) { await e._handleDirection('w'); },text:''},
-      ...room.events,
+        async act(s,e) { await e._handleDirection(s.flipped?'e':'w'); },text:''},
+      ...room.events.filter(event=>event.id!=='examine_waterfall'),
     ],
   };
 }
@@ -74,8 +74,8 @@ export function withWaterfallCavern(room) {
   };
   return {...room,
     desc:s=>!fromOldCliffSave(s)
-      ? "You're in a vast underground cavern, cold enough to see your breath. Icicles on the ceiling glitter in the light shining in through an opening in the east wall. Beyond it, a curtain of water fills the cavern with its splashing roar.\n\n地下洞穴十分宽广，冷得连呼出的气都看得见。光从东壁的开口照进来，映得洞顶的冰锥闪闪发亮。开口外垂着一道水帘，飞溅的水声响彻洞穴。"
+      ? "You're in a vast underground cavern, cold enough to see your breath. Icicles on the ceiling glitter in the light shining in through an opening in the "+(s.flipped?'west':'east')+" wall. Beyond it, a curtain of water fills the cavern with its splashing roar.\n\n地下洞穴十分宽广，冷得连呼出的气都看得见。光从"+(s.flipped?'西':'东')+"壁的开口照进来，映得洞顶的冰锥闪闪发亮。开口外垂着一道水帘，飞溅的水声响彻洞穴。"
       : room.desc(s),
-    exits:s=>!fromOldCliffSave(s) ? {e:outside,out:outside} : room.exits(s),
+    exits:s=>!fromOldCliffSave(s) ? {[s.flipped?'w':'e']:outside,out:outside} : room.exits(s),
   };
 }

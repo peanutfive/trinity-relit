@@ -258,7 +258,7 @@ async function replay(touch,file=source){
     assert.equal(arrival.flags.includes(foundFlag),false);
     const ordinary = await command('examine waterfall',()=>click([106,56]));
     assert.match(ordinary.text.join(' '),/白色水帘/);
-    assert.equal(ordinary.s.turns,arrival.turns);
+    assert.equal(ordinary.s.turns,arrival.turns+1);
     assert.equal(hasPassage(ordinary.s),false);
     assert.ok(!ordinary.s.flags.includes(foundFlag));
     await shot('ordinary-falls');
@@ -267,7 +267,7 @@ async function replay(touch,file=source){
       await click(point);
       const step = await until(s=>s.room==='waterfall'&&!s.navigation.path.length
         && Math.hypot(s.player.x-point[0],s.player.y-point[1])<=4,'沿岸逐段行走 '+point.join(','));
-      assert.equal(step.turns,arrival.turns);
+      assert.equal(step.turns,ordinary.s.turns);
       assert.equal(step.routeMarker?.exit?.target==='ice_cavern',false);
       records.push({waypoint:point,actual:[step.player.x,step.player.y]});
       if(index===6&&!touch){
@@ -291,7 +291,7 @@ async function replay(touch,file=source){
     await shot('bank-before-inspection');
     const {s:found,text} = await command('search waterfall',()=>touch?click([126,80]):page.keyboard.press('f'));
     assert.match(text.join(' '),/岩壁上发现了一处开口/);
-    assert.equal(found.turns,arrival.turns+1);
+    assert.equal(found.turns,ordinary.s.turns+1);
     assert.ok(found.flags.includes(foundFlag));
     assert.ok(hasPassage(found));
     assert.ok(object(found,sprayId).actions.some(action=>action.command==='w'));
