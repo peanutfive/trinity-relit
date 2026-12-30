@@ -1,5 +1,7 @@
 import {undergroundDoorView} from './underground-story.js';
 import {drawProjectedShadow} from './projected-shadow-art.js';
+import {drawSummitSky} from './summit-art.js';
+import {capArt} from './summit-view.js';
 import {drawSummitTrails} from './summit-trails.js';
 import {reflectedPlate} from './wabe-reflection.js';
 import { SCENES, BACKGROUND_ATLAS, activeSceneLayout } from './scene-manifest.js';
@@ -53,6 +55,7 @@ export function ensureSceneArt(room,state){
   const companion=room==='islet' || room==='base_of_tower'
     || state && ['ranch','desert'].includes(scene.chapter) && roadrunnerView(state).visible;
   const extras=[...doors.map(doorImage),...(currentPlate(scene.background,state)?.preloadArt ?? scene.preloadArt ?? []),...(companion?ROADRUNNER_ART:[])];
+  if(room==='summit')extras.push(capArt);
   return extras.length?Promise.all([base,...extras.map(loadPlate)]).then(([image])=>image):base;
 }
 export function propImage(src){
@@ -107,6 +110,7 @@ export function drawScene(c,room,time,effects=true,state={},eastDoor=null,gate=n
     if(mirrored){c.save();c.translate(480,0);c.scale(-1,1);}
     drawPlate(c,atlas,background);
     drawSummitTrails(c,atlas,room);
+    if(room==='summit')drawSummitSky(c,atlas,state,propImage(capArt));
     if(mirrored)c.restore();
   }
   else{box(c,0,0,480,288,'#52664a');box(c,216,0,48,288,'#c6b38b');if(room!=='broad_walk')box(c,room==='flower_walk'?0:240,143,240,40,'#c6b38b');}

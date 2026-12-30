@@ -1,3 +1,4 @@
+import {summitContacts} from './summit-view.js';
 import {bogLogView} from './bog-log-story.js';
 import { vertexShadowView, vertexGnomonView, moorDoorHidden, moorDoorOpen } from './islet-shadow.js';
 import {ARBOR_WABE_ROOMS,getArborHotspots,getArborInventoryActions} from './arbor-actions.js';
@@ -40,6 +41,7 @@ export function getWabeHotspots(state) {
     'meadow:sundial', 245, 148, '日晷', 'sundial', 'examine_sundial_meadow',
     [action('查看日晷', 'examine sundial')],
   ));
+  if (room === 'summit') objects.push(...summitContacts(state));
   if (room === 'south_bog') {
     const intact=bogLogView(state).intact;
     const prop=intact

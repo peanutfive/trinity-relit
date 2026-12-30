@@ -64,6 +64,7 @@ import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,rest
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
 import {reportTwinSuns,solarView,untilDusk} from './river-sun.js';
+import {parseSummitView,reportSummitShade,summitWait} from './summit-story.js';
 import {waitNotice} from './islet-vigil.js';
 import {parseAttention} from './islet-attention.js';
 import {beforeTowerReunion,crownRuby,freePerchAction,parsePerch,respondToPerch,rubyBeyondReach} from './islet-ruby.js';
@@ -152,8 +153,8 @@ class ExplorationParser extends Parser {
     }
     const trail=readTrailPocket(state,text)||readAlley(state,text)||parseShadowTrail(state,text);
     if(trail)return trail;
-    const sun=solarView(state,text);
-    if(sun)return sun;
+    const observationAtLocation=parseSummitView(state,text)||solarView(state,text);
+    if(observationAtLocation)return observationAtLocation;
     const doorOrInspection=parseAttention(state,text)||parsePerch(state,text)||parseDoorThrow(state,text)||parseShackInspection(state,text);
     if(doorOrInspection)return doorOrInspection;
     const card=parseCardDetail(state,text);
@@ -520,6 +521,7 @@ class ExplorationEngine extends GameEngine {
     }
     const bog=freeBogAction(state,command);
     if(bog){this.print(bog);return true;}
+    if(command.verb==='summit_view'&&command.free){this.print(command.reply);return true;}
     const arbor=freeArborAction(state,command,this.items);
     if (arbor) {
       this.print(arbor.text);
@@ -640,7 +642,7 @@ class ExplorationEngine extends GameEngine {
     if(handleMillFoot(this.state,this,command))return true;
     if(command.verb==='crater_ground'||command.verb==='tower_ground'){this.print(floorDescription(this.state,true));return true;}
     if(handleBulb(this.state,this,command))return true;
-    if(['tower_view','crater_view','ice_view','river_sun'].includes(command.verb)){this.print(command.reply);return true;}
+    if(['tower_view','crater_view','ice_view','river_sun','summit_view'].includes(command.verb)){this.print(command.reply);return true;}
     if(command.verb==='tower_lid'){handleLidTool(this.state,this,command);return true;}
     if(command.verb==='case_view'){this.print(caseDescription(this.state,command.action));return true;}
     if(handleCupboard(this.state,this,command))return true;
@@ -751,7 +753,7 @@ class ExplorationEngine extends GameEngine {
       const trap=northBogTrapView(this.state);
       const waitingAtTrap=trap.here && !trap.open;
       const skinkWait=skinkWaitMoves(this.state);
-      const quietWait=waitingAtTrap || skinkWait!==null || atModernScaffoldLanding(this.state) || darkTunnel(this.state);
+      const quietWait=this.state.room==='summit' || waitingAtTrap || skinkWait!==null || atModernScaffoldLanding(this.state) || darkTunnel(this.state);
       let moves=projected ?? (quietWait?4:lamp);
       if(projected!==null && this.state.hasFlag('lantern_on') && !['waterfall','islet'].includes(this.state.room))moves=Math.min(moves,lamp);
       if(!this.currentRoom().onWait && roadrunnerWait(this.state))moves++;
@@ -767,7 +769,7 @@ class ExplorationEngine extends GameEngine {
           moves=Math.min(moves,lamp);
       }
       if(waitingAtTrap)moves=Math.min(moves,trap.remaining+1);
-      moves=Math.min(moves,untilDusk(this.state));
+      moves=Math.min(moves,untilDusk(this.state),summitWait(this.state));
       const duration=towerWaitMoves(this.state,this._shadowTurnStart,birdWaitLimit(this.state,moves));
       this.state.turns+=desertWaitMoves(this.state,this._shadowTurnStart,duration)-1;
       const birdReply=birdWaitReply(this.state,this.state.turns-this._shadowTurnStart);
@@ -929,6 +931,7 @@ class ExplorationEngine extends GameEngine {
     reportProjectedMotion(this.state,this,before,moves);
     advanceLemming(this.state,this,this._lemmingBeforeMove);
     advanceFerry(this.state,this);
+    reportSummitShade(this.state,this,before,moves);
     reportSandbarShade(this.state,this,before,moves);
     reportTwinSuns(this.state,this,before,moves);
     advanceCoconut(this.state,this);

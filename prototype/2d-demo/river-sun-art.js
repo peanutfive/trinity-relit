@@ -132,13 +132,18 @@ function shadow(c,x,y,side,power){
   c.lineTo(-9,-14);c.lineTo(-5,-13);c.closePath();c.fill();
   c.restore();
 }
-export function drawTwinSuns(c,frame,plate,time,actor){
+export function drawTwinSuns(c,frame,plate,time,actor,onHill=false){
   if(!frame||!plate)return;
   const {progress:p,night,falling,rising}=frame;
   c.save();
   c.imageSmoothingEnabled=true;
-  c.drawImage(plate,0,40,480,251);
-  // Grade the existing fog and sand separately from the high sky.
+  if(onHill){
+    // Keep the player on the crest at sunset. The hill is the second
+    // frame of the four-room woodland painting, not the river shoreline.
+    const h=plate.naturalHeight/4;
+    c.drawImage(plate,0,h*1.12,plate.naturalWidth,h*.68,0,horizon,480,288-horizon);
+  }else c.drawImage(plate,0,40,480,251);
+  // Grade the foreground separately from the high sky.
   c.fillStyle='rgba(24,19,38,'+(.39+.26*night)+')';c.fillRect(0,0,480,288);
   sky(c,night,p);
   c.drawImage(hazeLayer(c),0,0);
@@ -147,14 +152,21 @@ export function drawTwinSuns(c,frame,plate,time,actor){
   c.globalAlpha=.3;c.drawImage(hazeLayer(c),0,0);c.globalAlpha=1;
   for(let i=0;i<3;i++)ridge(c,i);
   c.restore();
+  if(onHill){
+    const mist=c.createLinearGradient(0,horizon,0,horizon+29);
+    mist.addColorStop(0,'#25343e');mist.addColorStop(.42,'#4b44418f');mist.addColorStop(1,'#65514400');
+    c.fillStyle=mist;c.fillRect(0,horizon,480,29);
+  }
   for(const sun of [falling,rising]){
     const {x,power,amber}=sun;
     c.save();c.globalCompositeOperation='screen';
     halo(c,x,horizon,118,33,amber?'#ff7139':'#ffc768',.54*power);
     halo(c,x,104,18,47,'#ffbd6c',.47*power);
     halo(c,x,155,172,109,amber?'#ed6524':'#ffb042',.33*power);
-    ripples(c,x,horizon+2,16,x<240?46:83,time,power);
-    ripples(c,x,horizon+1,6,36,-time,power);
+    if(!onHill){
+      ripples(c,x,horizon+2,16,x<240?46:83,time,power);
+      ripples(c,x,horizon+1,6,36,-time,power);
+    }
     c.restore();
   }
   // On the stair or still aboard the dory the traveller never stands on
@@ -166,7 +178,7 @@ export function drawTwinSuns(c,frame,plate,time,actor){
     c.restore();
     return;
   }
-  const hx=190,hy=169;
+  const hx=onHill?236:190,hy=onHill?164:169;
   for(const sun of [falling,rising])shadow(c,hx,hy,sun.x>hx?-1:1,sun.power);
   const watching=p<.375?falling:p>.56?rising:null;
   actor(hx,hy,watching?(watching.x<hx?'left':'right'):'up');

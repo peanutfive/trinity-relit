@@ -1,3 +1,5 @@
+import {summitShade} from './summit-story.js';
+
 // Only swap the routes verified on both sides of the pergola. Direction
 // changes are independent of the dial's position, and never move an item.
 const forks = {
@@ -16,15 +18,35 @@ const opposite={e:'w',w:'e',ne:'nw',nw:'ne',se:'sw',sw:'se'};
 export function otherBearing(dir){
   return opposite[dir]??dir;
 }
+const views={
+  forest_clearing(s){
+    const [hedge,peak]=s.flipped?['west','east']:['east','west'];
+    return 'The tightly woven arborvitaes stretch '+hedge+'ward through the forest like a green wall, thirty feet high.\n\n'+
+      'A barren hilltop is visible to the '+peak+'. Many footpaths wander off between the trees.\n\n'+
+      '崖柏密密交织，像一道三十英尺高的绿墙，穿过树林向'+(s.flipped?'西':'东')+'延伸。\n\n'+
+      (s.flipped?'东':'西')+'边露出光秃秃的山头。许多小径隐入林间。';
+  },
+  the_bend(s){
+    return 'An exhausted stream trickles into a river that bends to the south and '+(s.flipped?'west':'east')+'. The opposite shore is veiled behind a thick mist.\n\n'+
+      "Paths meander off in many directions from the river's edge.\n\n"+
+      '溪水只剩一股细流，汇入一条向南和向'+(s.flipped?'西':'东')+'弯去的河。对岸笼罩在浓雾里。\n\n小径从河岸边向四面八方蜿蜒而去。';
+  },
+  bottom_of_stairs(){
+    return 'The triangular structure before you must be thousands of feet high. It divides the sky like a razor, casting a stern, precise shadow over the surrounding landscape.\n\n'+
+      'A narrow stairway climbs north, up the hypotenuse of the triangle. Footpaths converge on the stair from every direction.\n\n'+
+      '眼前的三角形建筑足有数千英尺高。它像剃刀一样割开天空，在四周投下轮廓分明的阴影。\n\n一段窄窄的石阶沿着三角形的斜边向北爬升。小径从四面八方汇到阶前。';
+  },
+  summit(s){
+    const at=s.flipped?'southeast':'southwest',side=s.flipped?'western':'eastern';
+    const [en,cn]=summitShade(s).split('\n\n');
+    return "The hill you've climbed lies at the "+at+" edge of a vast wilderness. "+
+      "A giant triangle, thousands of feet high, rises above the "+side+" treetops. Its vertex casts a long shadow across the wood."+(en?'\n\n'+en:'')+'\n\n'+
+      '脚下的山丘位于辽阔荒野的'+(s.flipped?'东南':'西南')+'边缘。'+(s.flipped?'西':'东')+'边的树梢上方，矗立着一个高达数千英尺的巨大三角形。它的顶点在林间投下长长的影子。'+(cn?'\n\n'+cn:'');
+  }
+};
 export function withReflectedTrails(id,room){
   if(!Object.hasOwn(forks,id))return room;
-  const hill=id==='summit'?{desc(s){
-    const at=s.flipped?'southeast':'southwest',side=s.flipped?'western':'eastern';
-    return "The hill you've climbed lies at the "+at+" edge of a vast wilderness. "+
-      "A giant triangle, thousands of feet high, rises above the "+side+" treetops. Its vertex casts a long shadow across the wood.\n\n"+
-      '脚下的山丘位于辽阔荒野的'+(s.flipped?'东南':'西南')+'边缘。'+(s.flipped?'西':'东')+'边的树梢上方，矗立着一个高达数千英尺的巨大三角形。它的顶点在林间投下长长的影子。';
-  }}:{};
-  return {...room,...hill,exits(state){
+  return {...room,desc:views[id]??room.desc,exits(state){
     const roads={...room.exits(state)};
     if(id==='forest_clearing')roads.w='summit';
     if(id==='south_bog')roads.sw='summit';
@@ -78,6 +100,7 @@ export function shoreContact(spot){
   if(spot.alternate)copy.alternate=shoreContact(spot.alternate);
   if(spot.foot)copy.foot=pair(spot.foot);
   if(spot.focusPoint)copy.focusPoint=pair(spot.focusPoint);
+  if(spot.faceAt)copy.faceAt=pair(spot.faceAt);
   if(spot.drawAt)copy.drawAt=Array.isArray(spot.drawAt)?pair(spot.drawAt):point(spot.drawAt);
   const shape=spot.pointerShape;
   if(shape)copy.pointerShape=shape.points?{...shape,points:path(shape.points)}:point(shape);

@@ -57,8 +57,9 @@ function takeSplinter(s,engine) {
 }
 
 function description(state) {
-  let english='The ground is damp and squishy underfoot, especially along the stream that wanders west and southeast between the black trees.';
-  let chinese='脚下的泥地潮湿松软，尤其是那条蜿蜒穿过黑树林、流向西方和东南方的小溪两岸。';
+  const banks=state.flipped?'east and southwest':'west and southeast';
+  let english='The ground is damp and squishy underfoot, especially along the stream that wanders '+banks+' between the black trees.';
+  let chinese='脚下的泥地潮湿松软，尤其是那条蜿蜒穿过黑树林、流向'+(state.flipped?'东方和西南方':'西方和东南方')+'的小溪两岸。';
   const view=bogLogView(state);
   if (view.intact) {
     english+='\n\nA splintered log lies rotting in the mist at your feet.\n\nIts edges flicker with the eerie phosphorescence of decay.';

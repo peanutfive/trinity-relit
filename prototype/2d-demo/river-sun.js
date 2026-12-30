@@ -6,7 +6,8 @@ const sky=[
   ['eastern','东'],['southeastern','东南'],['southern','南'],['southwestern','西南'],['western','西'],
 ];
 export const shoreLight='./assets/river-ending-shore-v1.webp';
-const daylight=s=>reaches.includes(s?.room)&&projectedDoorSector('islet',s)!==undefined;
+// The hillside has a clear view of the sky even while the dial is empty.
+const daylight=s=>s?.room==='summit' || (reaches.includes(s?.room)&&projectedDoorSector('islet',s)!==undefined);
 export function solarPosition(s){
   if(!daylight(s))return;
   const {sector}=vertexShadowView(s);

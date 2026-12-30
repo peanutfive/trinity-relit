@@ -413,7 +413,7 @@ let lampMotion=null;
 let tangleMotion=null,eastDoorMotion=null;
 let islandAim=null,vigil=null,shoalMotion=null;
 let paperAim=null,paperCast=null,islandMotion=null,perchBeat=null;
-let skyShot=null;
+let skyShot=null,crestLook=null;
 function riverSkyFrame(){
   if(!skyShot||!pages.length||inventoryOpen||ending.open||engine.state.room!==skyShot.room)return;
   return solarFrame(skyShot.stage,clock-skyShot.start,engine.state.flipped,!preferences.video.effects);
@@ -638,7 +638,8 @@ function updateHud() {
     const shoreWait=id==='menu-wait' && started && paused && engine.state.room==='the_river' && !aboard();
     const onIsland=id==='menu-wait'&&started&&paused&&['islet','sand_bar'].includes(engine.state.room)&&
       projectedDoorSector('islet',engine.state)!==undefined;
-    button.hidden=!(watchMenu || shoreWait || onIsland);
+    const hillWait=id==='menu-wait'&&started&&paused&&engine.state.room==='summit';
+    button.hidden=!(watchMenu || shoreWait || onIsland || hillWait);
     button.disabled=busy || !!pages.length || frame.busy;
   }
   $('#return-to-garden').hidden = !(started && gardenDeparture && engine.state.room!=='lancaster_walk');
@@ -944,6 +945,8 @@ function paintDialog() {
     }else if(low.length){
       $('.stage').classList.add('watching-companion');
     }
+  }else if(!ending.pending&&!inventoryOpen&&engine.state.room==='summit'&&!skyShot){
+    if(vertexShadowView(engine.state).sector===1&&player.y>133)clearTravelPanel({y:240},9);
   }else if(!ending.pending&&!inventoryOpen&&engine.state.room==='sand_bar'){
     const shade=sandbarFrame(engine.state,null,clock);
     if(player.y>121||!shade)clearTravelPanel(shade,9);
@@ -987,7 +990,7 @@ function selectMark(selection){
   $('#next').textContent=confirmLabel(selection?'转到这里':'收起');
 }
 function closeDialog() {
-  skyShot=null;islandAim=null;shoalMotion=null;
+  skyShot=null;crestLook=null;islandAim=null;shoalMotion=null;
   // Dismissing a throw skips its remaining frames. The first frame with
   // input enabled must already show the same floor item that F can reach.
   paperAim=null;paperCast=null;islandMotion=null;perchBeat=null;
@@ -1123,6 +1126,10 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   }
   busy = true;
   const before = gameSnapshot();
+  // Keep the bearing actually examined through the first line. Notices
+  // on later pages show the result of the same turn, never a second tick.
+  crestLook=before.room==='summit' && /^examine (sun|triangle|mushroom|shadow)$/.test(input)
+    ? {state:before,target:before.visual.hotspots.find(o=>o.id==='summit:'+input.slice(8))}:null;
   const iceAction=before.room==='ice_cavern'?icicleAction(engine.state,engine.parser.parse(input)):null;
   const cageOpening=/^(open |打开)/.test(input) && cageAction(engine.state,parseCageCommand(input)||engine.parser.parse(input))==='open';
   const boarding = before.room==='the_river' && !ferryView(before).onboard
@@ -1457,7 +1464,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     }
     if(watching&&vigil)vigil=nextVigil(before,destination,output,clock);
     if (output.length&&!vigil) {
-      if(['examine shadow','point at shadow'].includes(input)&&seesRiverShadow(destination))
+      if(['examine shadow','point at shadow'].includes(input)&&visibleShade(destination))
         actions.push({id:'follow-shade',label:'跟着影子走',run:followShade});
       if(offerVigil(destination,input))actions.push({
         id:'keep-watch',label:input==='wait'?'继续守候':'守候片刻',run:beginVigil,
@@ -1655,17 +1662,21 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
   }
 }
 
+function visibleShade(s){
+  return s.room==='summit'?vertexShadowView(s).sector===1:seesRiverShadow(s);
+}
 function followShade(){
   const s=engine.state;
-  if(busy||paused||!seesRiverShadow(s))return;
+  if(busy||paused||!visibleShade(s))return;
   closeDialog();
   if(!vertexShadowView(s).leverUp)return command('follow shadow');
-  const south=s.room==='sand_bar'?exits().find(e=>e.dir==='s'):{x:246,y:215};
-  if(!south)return;
-  // Walk up to the actual water or the actual way south. Interrupting
-  // this path must not spend a turn or transfer the player to the islet.
+  const limit=s.room==='summit'?{x:s.flipped?256:224,y:86}:
+    s.room==='sand_bar'?exits().find(e=>e.dir==='s'):{x:246,y:215};
+  if(!limit)return;
+  // On the hill the tip drifts north towards the brink, not the trail
+  // to the bog. Cancelling the walk never spends a turn.
   const scene=navigationScene();
-  const end=nearestWalkable(scene,south,{from:player});
+  const end=nearestWalkable(scene,limit,{from:player});
   if(!end)return;
   const spot={...end,id:s.room+':follow',kind:'follow_shadow',radius:4,room:s.room,turn:s.turns,
     actions:[{command:'follow shadow'}]};
@@ -1845,7 +1856,7 @@ function aboard() { return engine.state.room==='the_river' && ferryView(engine.s
 function exits() { return aboard() ? [] : sceneExits(engine.state.room, engine.state, engine.rooms); }
 function pendingObject(){
   if(walkTarget?.kind==='follow_shadow')return walkTarget.room===engine.state.room&&
-    walkTarget.turn===engine.state.turns&&seesRiverShadow(engine.state)?walkTarget:null;
+    walkTarget.turn===engine.state.turns&&visibleShade(engine.state)?walkTarget:null;
   if(walkTarget?.kind==='tundra_herd' && engine.state.room==='cliff_edge')return walkTarget;
   const choices=objects();
   const current=choices.find(object=>object.id===walkTarget?.id) ||
@@ -1960,7 +1971,7 @@ function interactWith(object,runTrack=false) {
     faceObject(object);
   }
   if(object.kind==='follow_shadow'){
-    player.face='down';command('follow shadow');return;
+    player.face=engine.state.room==='summit'?'up':'down';command('follow shadow');return;
   }
   if(object.kind==='completion_oak' && chasmBridgeView(engine.state).phase==='teetering'){
     show('The oak tree is falling!\n\n橡树就要倒了！',oakPushChoices());
@@ -2757,15 +2768,27 @@ function render() {
   const crossing=renderRoom!==engine.state.room;
   const renderState=crossing&&previousScene?.room===renderRoom?previousScene:engine.state;
   const sky=!crossing&&!story.busy&&riverSkyFrame();
-  const panorama=sky&&propImage(shoreLight);
+  const ridge=renderRoom==='summit';
+  const panorama=sky&&propImage(ridge?scenes.summit.background.image:shoreLight);
   if(panorama){
     $('.location').hidden=true;
     const costumeAtlas=renderState.itemLoc.shroud==='worn'?cemeteryShroudAtlas():null;
-    const fromShore=renderRoom==='sand_bar'||renderRoom==='islet'||renderRoom==='the_river'&&!aboard();
+    const fromShore=ridge||renderRoom==='sand_bar'||renderRoom==='islet'||renderRoom==='the_river'&&!aboard();
     drawTwinSuns(ctx,sky,panorama,preferences.video.effects?clock:0,!fromShore?null:(x,y,face)=>
       drawActor(ctx,x,y,'#bca071',face,0,false,{time:preferences.video.effects?clock:0,
-        moving:false,blend:0,action:'idle',sceneScale:1.49,costumeAtlas}));
+        moving:false,blend:0,action:'idle',sceneScale:1.49,costumeAtlas}),ridge);
     return;
+  }
+  if(ridge&&crestLook?.target&&!crossing&&!story.busy&&pages.length&&!inventoryOpen&&pageIndex===0){
+    const [x,y]=crestLook.target.focusPoint;
+    if(y<100){
+      $('.location').hidden=true;
+      const zoom=lastCommand==='examine mushroom'?2.02:1.92;
+      const left=Math.max(0,Math.min(480-480/zoom,x-240/zoom));
+      ctx.save();ctx.scale(zoom,zoom);ctx.translate(-left,0);
+      drawScene(ctx,renderRoom,clock,preferences.video.effects,crestLook.state);
+      ctx.restore();return;
+    }
   }
   if(darkTunnel(renderState)){
     ctx.fillStyle='#030405';ctx.fillRect(0,0,480,288);return;
