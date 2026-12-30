@@ -26,7 +26,7 @@ test('正常进度从浅坑进牧场并原路返回，两程各走二十回合�
     'open umbrella','take paper bird','take gnomon','enter water','enter door','e','u']);
   assert.equal(engine.state.room, 'vertex');
   await returnWithJapanSpade(engine);
-  await play(['n','ne','se','sw','e','n']);
+  await play(['n','ne','se','se','e','n']);
   assert.equal(engine.state.room,'cemetery');
   await play(['open crypt with spade','take shroud','wear shroud','take bandage','take silver coin',
     's','e','w','u','push lever','turn ring to seventh symbol','d','sw']);

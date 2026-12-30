@@ -77,7 +77,7 @@ test('日本游乐场取得的铲经过土冢滑坡到冰穴，投铲后铲和�
   const t=session(),s=t.game.state;t.game.moveTo(s.room);
   await t.go([...early,'move log','take splinter','e','u']);
   await returnWithJapanSpade(t.game);
-  await t.go(['n','ne','se','sw','e','n','n','n','search bones','take key','s','put key in hole','turn key','d']);
+  await t.go(['n','ne','se','se','e','n','n','n','search bones','take key','s','put key in hole','turn key','d']);
   assert.equal(s.room,'ice_cavern');
   await t.step('hit icicles with spade',/spade isn't long enough/);
   assert.equal(s.carrying('spade'),true);

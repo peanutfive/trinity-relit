@@ -89,9 +89,9 @@ test('读盘面不会误转，停准后影尖指向地标，不能从预选、�
 test('最后一拍点瀑布白门直接带着皂膜过门，查看提示不扣时间，穿门前进度仅能用于这次行程',async()=>{
   const e=await start(),s=e.state;
   await lockPortalShadow(e,'second');
-  await play(e,'d','nw','n','enter dish');
+  await play(e,'d',s.flipped?'ne':'nw','n','enter dish');
   for(let i=0;i<4&&!s.hasFlag('giant_bubble_wrapped');i++)await play(e,'wait');
-  await play(e,'wait','s','sw');
+  await play(e,'wait','s',s.flipped?'se':'sw');
   assert.equal(s.cnt('giant_bubble_age'),3);
   const gate=getHotspots(s).find(o=>o.id==='waterfall:mushroom');
   const atGate=snapshot(e);

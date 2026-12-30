@@ -101,10 +101,10 @@ function shadowClue(s){
     if(s.room==='promontory'&&!wrapped)return s.hasFlag('giant_bubble_dish')?
       '别急着爬出去。等男孩把泡泡棒浸下来。':'男孩一口气就能吹出一个大泡泡。那碟子里站得下一个人吗？';
     if(s.room==='north_bog' && !wrapped && s.visited.has('waterfall'))
-      return '西南方的白门还开着。往北看，岬角上飘起的泡泡里裹着空气。';
+      return (s.flipped?'东南':'西南')+'方的白门还开着。往北看，岬角上飘起的泡泡里裹着空气。';
     const approach={
       promontory:'趁泡膜还没破，往南穿过沼泽。',bluff:'西南方的深渊通往沼泽。',
-      north_bog:'水声从西南方传来。',south_bog:s.flipped?'循着东边的水声走。':'循着西边的水声走。',forest_clearing:s.flipped?'东北方传来水声。':'西北方传来水声。',
+      north_bog:s.flipped?'水声从东南方传来。':'水声从西南方传来。',south_bog:s.flipped?'循着东边的水声走。':'循着西边的水声走。',forest_clearing:s.flipped?'东北方传来水声。':'西北方传来水声。',
       trellises:(s.flipped?'东北':'西北')+'方的沼泽里水声更响。',the_bend:s.flipped?'水声在石阶以东。':'水声在石阶以西。',cottage:'屋外的断崖下，沿深渊往西就是沼泽。',
     }[s.room];
     if(approach)return approach+'留意水帘旁被长影罩住的巨菌。';
@@ -180,7 +180,7 @@ export function wabeClue(s,observed,canReturn=false){
       if(tried)return '石阶往南是两座一模一样的棚架。那里的小路会一直通向原来的方向吗？';
       return '顺着崖壁往上看，走到石阶脚下试试。';
     case 'forest_clearing':return '北侧的雾里有潮湿的木头气味。树丛往'+(s.flipped?'西':'东')+'渐渐收拢成拱形。';
-    case 'north_bog':return '沿雾气往南走是另一片沼泽。东南边能看见石阶。';
+    case 'north_bog':return '沿雾气往南走是另一片沼泽。'+(s.flipped?'西南':'东南')+'边能看见石阶。';
     case 'trellises':
       if(fits)return '往北就能回到石阶。对照一下刚才的变化。';
       if(s.visited.has('top_of_arbor')&&!arborLight(s)&&!s.has('splinter'))

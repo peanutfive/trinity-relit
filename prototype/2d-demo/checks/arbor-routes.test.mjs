@@ -175,7 +175,7 @@ test('两种翻转状态下每条画面道路均有出口或制作边界，内�
         s.itemLoc = {...s.itemLoc, soap_bubble: 'inventory'};
       }
       const exits = sceneExits(room,s,e.rooms), boundaries = sceneBoundaries(room,s,e.rooms);
-      const reflected={south_bog:['n','nw','e','se','s','sw','w'],arborvitaes_n:['ne','e'],arborvitaes_s:['nw','w']};
+      const reflected={north_bog:['n','s','se','sw','w'],south_bog:['n','nw','e','se','s','sw','w'],arborvitaes_n:['ne','e'],arborvitaes_s:['nw','w']};
       assert.deepEqual([...exits,...boundaries].map(exit=>exit.dir).sort(),
         (flipped && reflected[room] || Object.keys(PAINTED_ROADS[room])).sort(), `${room}: all painted roads represented`);
       assert.equal(isBlocked(scene,...scene.spawn), false, `${room}: spawn`);

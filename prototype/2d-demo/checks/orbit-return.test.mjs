@@ -40,17 +40,17 @@ async function approach({leaveMetal=false,leaveSpade=false}={}){
   }
   await walk('e|take ball|nw|unscrew gnomon|take gnomon|n|take paper bird|open paper bird|w|buy crumbs|feed birds|take ruby|n|push pram|push pram|wait|throw ball at tree|take umbrella|push pram|open pram|enter pram|open umbrella|take paper bird|take gnomon|enter water|enter door|n|ne|move log|take splinter|e|u');
   await returnWithJapanSpade(game);
-  await walk('n|ne|se|sw|e|n|n|n|search bones|take key|s|put key in hole|turn key|d');
+  await walk('n|ne|se|se|e|n|n|n|search bones|take key|s|put key in hole|turn key|d');
   assert.equal(s.room,'ice_cavern');
   assert.equal(s.carrying('spade'),true);
-  await walk('throw spade at icicles|take spade|take ice|e|e|w|u|pull lever|turn ring to first symbol|turn ring to second symbol|push lever|d|ne|e|d|put icicle on lump|take lump');
+  await walk('throw spade at icicles|take spade|take ice|e|e|w|u|pull lever|turn ring to first symbol|turn ring to second symbol|push lever|d|nw|w|d|put icicle on lump|take lump');
   assert.equal(s.carrying('lump'),true);
   if(leaveMetal)await walk('drop lump');
   if(leaveSpade)await walk('drop spade');
-  await walk('u|e|w|ne|enter dish');
+  await walk('u|e|e|ne|enter dish');
   assert.equal(s.room,'promontory');
   for(let n=0;n<3 && !s.hasFlag('giant_bubble_wrapped');n++)await walk('wait');
-  await walk('s|sw|in');
+  await walk('s|se|in');
   assert.equal(s.room,'orbit_space');
   assert.equal(orbitView(s).frozen,true);
   return game.serialize();

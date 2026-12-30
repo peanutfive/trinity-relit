@@ -7,17 +7,19 @@ import {missingShade,trailReply} from './sandbar-shadow.js';
 const riverSteps=[149,154,159,164];
 const aboardTrack=[[149,183,40],[168,205,77]];
 const tracks={
+  north_bog:{points:[[45,240,228],[52,240,178],[59,251,157],[64,269,151],[65,308,150],[70,410,131]],steps:[45,50,55,60,65,70]},
   the_river:{points:[[149,271,49],[155,263,99],[162,236,140],[168,224,164]],steps:riverSteps},
   forest_clearing:{points:[[0,139,172],[5,209,158],[9,241,144],[18,249,54]],steps:[3,8,13,18]},
   south_bog:{points:[[19,237,236],[29,240,165],[38,242,138],[40,285,119],[44,346,73]],steps:[19,24,29,34,39,44]},
   the_bend:{points:[[123,115,64],[126,175,99],[129,231,134],[139,252,190],[148,246,232]],steps:[123,128,133,138,143,148]},
 };
-const headings={n:['north','北'],ne:['northeast','东北'],nw:['northwest','西北'],
+const headings={e:['east','东'],w:['west','西'],n:['north','北'],ne:['northeast','东北'],nw:['northwest','西北'],
   s:['south','南'],se:['southeast','东南'],sw:['southwest','西南']};
 const at=view=>view.sector*13+view.phase;
 const hasBand=s=>Object.hasOwn(tracks,s?.room);
 export const inWood=s=>s?.room!=='the_river'&&hasBand(s);
 function direction(s,t){
+  if(s.room==='north_bog')return t<65?(s.flipped?'nw':'ne'):(s.flipped?'w':'e');
   if(s.room==='the_river')return 's';
   if(s.room==='the_bend')return t<130?(s.flipped?'sw':'se'):'s';
   if(s.room==='south_bog'&&t>=39)return s.flipped?'nw':'ne';
@@ -38,6 +40,7 @@ export function woodShadow(s){
 }
 
 export function woodSlope(room,y){
+  if(room==='north_bog')return .48+Math.min(1,Math.max(0,(163-y)/18))*.85;
   if(room==='the_river')return -.048;
   if(room==='the_bend')return -.085-.4*Math.max(0,(144-y)/80);
   if(room==='south_bog')return .10+.37*Math.max(0,(143-y)/80);
@@ -47,7 +50,8 @@ export function woodSlope(room,y){
 export function woodShape(room,{x,y}){
   const angle=woodSlope(room,y),dx=Math.cos(angle)*64,dy=Math.sin(angle)*64;
   const height=12*(.58+y/370);
-  const points=[[x-dx,y-dy-height],[x+dx,y+dy-height],[x+dx,y+dy+height],[x-dx,y-dy+height]];
+  const u=Math.sin(angle)*height,v=Math.cos(angle)*height;
+  const points=[[x-dx+u,y-dy-v],[x+dx+u,y+dy-v],[x+dx-u,y+dy+v],[x-dx-u,y-dy+v]];
   return {kind:'polygon',points,priority:-1,backdrop:true,touchPadding:4};
 }
 export function woodShadeSpot(s){

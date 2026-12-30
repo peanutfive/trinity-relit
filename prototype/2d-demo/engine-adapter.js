@@ -64,6 +64,7 @@ import {parseTowerLadder,freeTowerDirection,startTowerClimb,finishTowerTurn,rest
 import {parseTowerWatch,reportTowerWatch} from './tower-watch.js';
 import {parseBulb,handleBulb} from './shack-bulb.js';
 import {reportTwinSuns,solarView,untilDusk} from './river-sun.js';
+import {blockedBog,breezeWait,reportBreeze} from './north-bog-air.js';
 import {parseWoodShade,reportWoodShade,inWood,woodWait} from './wood-shadow.js';
 import {parseSummitView,reportSummitShade,summitWait} from './summit-story.js';
 import {waitNotice} from './islet-vigil.js';
@@ -404,6 +405,8 @@ class ExplorationEngine extends GameEngine {
     if(freeShedKey(this.state,this,command)){this._autosave();return true;}
     if(['tower_missing','crater_missing','ice_missing','pipe_missing'].includes(command.verb)){this.print(command.reply);return true;}
     const state = this.state;
+    const thicket=command.type==='direction'&&blockedBog(state,command.dir);
+    if(thicket){this.print(thicket);return true;}
     const dogWarning=blockhouseRefusal(state,command);
     if(dogWarning){this.print(dogWarning);return true;}
     if(handleDogVoice(state,this,command))return true;
@@ -623,6 +626,8 @@ class ExplorationEngine extends GameEngine {
       // A direct compass refusal is free. Following a visible band spends
       // the observation even when a hedge or the boat prevents travel.
       if(!command.trailDir)return true;
+      const thicket=blockedBog(this.state,command.trailDir);
+      if(thicket){this.print(thicket);return true;}
       if(this.state.room==='the_river'&&!ferryView(this.state).onboard){
         this.print(blockedBank(this.state,command.trailDir));
         return true;
@@ -781,7 +786,7 @@ class ExplorationEngine extends GameEngine {
           moves=Math.min(moves,lamp);
       }
       if(waitingAtTrap)moves=Math.min(moves,trap.remaining+1);
-      moves=Math.min(moves,untilDusk(this.state),summitWait(this.state),woodWait(this.state));
+      moves=Math.min(moves,untilDusk(this.state),summitWait(this.state),woodWait(this.state),breezeWait(this.state));
       const duration=towerWaitMoves(this.state,this._shadowTurnStart,birdWaitLimit(this.state,moves));
       this.state.turns+=desertWaitMoves(this.state,this._shadowTurnStart,duration)-1;
       const birdReply=birdWaitReply(this.state,this.state.turns-this._shadowTurnStart);
@@ -946,6 +951,7 @@ class ExplorationEngine extends GameEngine {
     reportSummitShade(this.state,this,before,moves);
     reportSandbarShade(this.state,this,before,moves);
     reportTwinSuns(this.state,this,before,moves);
+    reportBreeze(this.state,this,moves,this._turnStartRoom!==this.state.room);
     reportWoodShade(this.state,this,before,moves);
     advanceCoconut(this.state,this);
     advancePacificTide(this.state,this);

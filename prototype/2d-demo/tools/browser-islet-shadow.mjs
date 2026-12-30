@@ -32,6 +32,10 @@ export async function playShadow(ctx,route){
     await point(...points.reduce(([x,y],[px,py])=>[x+px/points.length,y+py/points.length],[0,0]));
   };
   await load(source,{birdVisible:true});
+  if(route.startsWith('--track-shadow-fen-')){
+    const {playFen}=await import('./browser-north-band.mjs');
+    return playFen(ctx,route,{step,road,wait,watch});
+  }
   if(route.startsWith('--track-shadow-current-')){
     const {playCurrent}=await import('./browser-river-band.mjs');
     return playCurrent(ctx,route,{step,road,wait,watch,vessel});

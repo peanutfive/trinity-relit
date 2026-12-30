@@ -3,10 +3,14 @@ import {summitShade} from './summit-story.js';
 // Only swap the routes verified on both sides of the pergola. Direction
 // changes are independent of the dial's position, and never move an item.
 const forks = {
-  bottom_of_stairs:['e','w','se','sw'],
+  bottom_of_stairs:['e','w','se','sw','ne','nw'],
+  // The other two diagonals are already exchanged by withCottageRooms.
+  chasms_brink:['e','w','se','sw'],
+  under_cliff:['e','w','se','sw'],
   trellises:['e','w','se','sw','ne','nw'],
   summit:['e','ne'],
   south_bog:['e','w','se','sw','ne'],
+  north_bog:['e','se','sw'],
   the_bend:['e','w','sw','ne','nw'],
   arboretum:['e','w'],
   arborvitaes_n:['nw','w'],
@@ -19,6 +23,12 @@ export function otherBearing(dir){
   return opposite[dir]??dir;
 }
 const views={
+  north_bog(s){
+    return 'A thick, suffocating miasma lingers among the trees; the black earth is squishy with corruption. You can hear dripping liquids and other moist sounds close by.\n\n'+
+      'Paths wander off in many directions. High rock walls curve away to the north and '+(s.flipped?'southeast':'southwest')+'.\n\n'+
+      '林间瘴气浓得令人窒息。脚下的黑土湿软腐烂，近处传来滴答声，夹杂着一阵阵湿漉漉的轻响。\n\n'+
+      '小径四通八达。高耸的岩壁弯弯曲曲，一头伸向北方，另一头伸向'+(s.flipped?'东南':'西南')+'。';
+  },
   forest_clearing(s){
     const [hedge,peak]=s.flipped?['west','east']:['east','west'];
     return 'The tightly woven arborvitaes stretch '+hedge+'ward through the forest like a green wall, thirty feet high.\n\n'+
@@ -62,7 +72,7 @@ export function hedgeLane(room){
   return room==='arborvitaes_n'||room==='arborvitaes_s';
 }
 export function reflectedPlate(room,state){
-  return state?.flipped && (['forest_clearing','the_river','south_bog','summit','the_bend'].includes(room)||hedgeLane(room));
+  return state?.flipped && (['forest_clearing','the_river','north_bog','south_bog','summit','the_bend'].includes(room)||hedgeLane(room));
 }
 const cache=new WeakMap();
 const pair=([x,y])=>[480-x,y];

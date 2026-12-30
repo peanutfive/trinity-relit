@@ -24,6 +24,8 @@ import {skinkGripCut,drawSkinkGrip,SKINK_POCKET_SECONDS,captureBeat,captureCue,c
 import {skinkView,darkTunnel} from './underground-skink.js';
 import {skinkMotion,skinkPose,flightPage,drawTunnelSkink,drawSkinkDetail} from './underground-skink-art.js';
 import {northBogTrapView,northBogTrapChoices} from './north-bog-flytrap.js';
+import {isBubblePage,blockedBog} from './north-bog-air.js';
+import {drawPassingBubble} from './north-bog-bubble-art.js';
 import {trapRoot,flytrapTarget,trapMotion,flytrapPose,drawNorthBogFlytrap} from './north-bog-flytrap-art.js';
 import {drawHoneyDip,HONEY_DIP_SECONDS} from './cottage-honey-hand-art.js';
 import {hiveOpeningView,hiveOpeningChoices} from './hive-opening.js';
@@ -415,7 +417,8 @@ let lampMotion=null;
 let tangleMotion=null,eastDoorMotion=null;
 let islandAim=null,vigil=null,shoalMotion=null;
 let paperAim=null,paperCast=null,islandMotion=null,perchBeat=null;
-let skyShot=null,crestLook=null,woodSlide=null;
+let skyShot=null,crestLook=null,woodSlide=null,bubbleStart=null;
+let bubbleOverAction=false;
 function riverSkyFrame(){
   if(!skyShot||!pages.length||inventoryOpen||ending.open||engine.state.room!==skyShot.room)return;
   return solarFrame(skyShot.stage,clock-skyShot.start,engine.state.flipped,!preferences.video.effects);
@@ -769,6 +772,19 @@ function show(text, actions = [],inspection=null) {
     (engine.state.room==='shack'&&['e','open door','examine door','listen to door','look through door','look under door'].includes(lastCommand));
   $('#dialogue').classList.toggle('east-threshold',eastDoor);
   pages = paginate(text);
+  // A passing bubble shouldn't separate the plant or the shadow from
+  // its controls. With effects off keep the observation in text too.
+  bubbleOverAction=false;
+  if(engine.state.room==='north_bog'&&actions.some(a=>a.id?.startsWith('flytrap-')||a.id==='follow-shade')){
+    const air=pages.filter(isBubblePage);
+    if(air.length&&air.length<pages.length){
+      const subject=pages.filter(page=>!isBubblePage(page));
+      bubbleOverAction=preferences.video.effects;
+      pages=bubbleOverAction?subject:[...air,...subject];
+    }
+  }
+  if(engine.state.room==='north_bog'&&lastCommand==='wait'&&pages.length>1&&
+     ['时间流逝。','Time passes.'].includes(pages[0]))pages.shift();
   if(lastCommand==='read poem')pages=versePages(pages,canvas.clientWidth);
   if(language==='cn'&&lastCommand==='take all'&&(engine.state.room==='shack'||hedgeLane(engine.state.room)))
     pages=floorReceipt(pages);
@@ -820,6 +836,8 @@ function atGardenThreshold(){
     pages.slice(pageIndex).some(page=>/序章完|End of Prologue/.test(page));
 }
 function paintDialog() {
+  const airCue=engine.state.room==='north_bog'&&(bubbleOverAction||isBubblePage(pages[pageIndex]));
+  bubbleStart=airCue?(bubbleStart??clock):null;
   const stage=sunPage(engine.state,pages[pageIndex]);
   if(stage<0)skyShot=null;
   else if(skyShot?.stage!==stage)skyShot={stage,room:engine.state.room,start:clock};
@@ -995,7 +1013,7 @@ function selectMark(selection){
   $('#next').textContent=confirmLabel(selection?'转到这里':'收起');
 }
 function closeDialog() {
-  skyShot=null;crestLook=null;islandAim=null;shoalMotion=null;
+  skyShot=null;bubbleStart=null;crestLook=null;islandAim=null;shoalMotion=null;
   // Dismissing a throw skips its remaining frames. The first frame with
   // input enabled must already show the same floor item that F can reach.
   paperAim=null;paperCast=null;islandMotion=null;perchBeat=null;
@@ -1679,7 +1697,8 @@ function followShade(){
   const band=woodShadow(s);
   // The hedge terminates a pursuit on this bank. Do not make a south
   // exit or interpret a click on the boat as part of the walk.
-  const limit=s.room==='the_river'?{x:s.flipped?255:225,y:163}:
+  const limit=band&&blockedBog(s,band.dir)?{x:s.flipped?154:326,y:140}:
+    s.room==='the_river'?{x:s.flipped?255:225,y:163}:
     band?exits().find(e=>e.dir===band.dir):s.room==='summit'?{x:s.flipped?256:224,y:86}:
     s.room==='sand_bar'?exits().find(e=>e.dir==='s'):{x:246,y:215};
   if(!limit)return;
@@ -1835,7 +1854,7 @@ function currentBeePoint(){
 function objects() {
   if(darkTunnel(engine.state))return [];
   const listed=discovery.mapHotspots(engine.state,getHotspots(engine.state,{observed:observedObjects,heldItem,scene:activeSceneLayout(engine.state.room,engine.state)}));
-  if(northBogTrapView(engine.state).here && !engine.state.dead)listed.push(flytrapTarget());
+  if(northBogTrapView(engine.state).here && !engine.state.dead)listed.push(flytrapTarget(engine.state.flipped));
   const hive=hiveOpeningView(engine.state);
   if(hive.beeVisible){
     const point=currentBeePoint();
@@ -1986,7 +2005,8 @@ function interactWith(object,runTrack=false) {
     faceObject(object);
   }
   if(object.kind==='follow_shadow'){
-    player.face=engine.state.room==='summit'||woodShadow(engine.state)?.dir.startsWith('n')?'up':'down';
+    const dir=woodShadow(engine.state)?.dir;
+    player.face=dir==='e'?'right':dir==='w'?'left':engine.state.room==='summit'||dir?.startsWith('n')?'up':'down';
     command('follow shadow');return;
   }
   if(object.kind==='completion_oak' && chasmBridgeView(engine.state).phase==='teetering'){
@@ -2678,7 +2698,7 @@ function visibleRouteMarker() {
     top: player.y - (floating ? 54 : Math.max(40,36*scale+4)), bottom: player.y + (floating ? 20 : 7) }];
   // Inventory and prompts may be on the painting or below it, depending
   // on the viewport. Keep the complete trip warning readable and clickable.
-  const fork=hedgeLane(engine.state.room)||['summit','the_bend','south_bog','bottom_of_stairs','forest_clearing','the_river','trellises','arboretum'].includes(engine.state.room);
+  const fork=hedgeLane(engine.state.room)||['summit','the_bend','south_bog','north_bog','bottom_of_stairs','forest_clearing','the_river','trellises','arboretum'].includes(engine.state.room);
   if((forecast || obstacle || fork) && (heldItem || $('#hint').textContent)){
     const view=canvas.getBoundingClientRect();
     if(view.width && view.height){
@@ -3053,8 +3073,8 @@ function render() {
   }
   const bog=northBogTrapView(renderState);
   const bogBeat=bog.here && !crossing && preferences.video.effects ? flytrapMoment : null;
-  const bogPose=bog.here ? flytrapPose(bog.open,bogBeat?.kind,clock-(bogBeat?.time??0),bogBeat?.from) : null;
-  if(bogPose)actors.push({y:trapRoot.y,draw:()=>drawNorthBogFlytrap(ctx,bogPose.aperture,propImage)});
+  const bogPose=bog.here ? flytrapPose(bog.open,bogBeat?.kind,clock-(bogBeat?.time??0),bogBeat?.from,renderState.flipped) : null;
+  if(bogPose)actors.push({y:trapRoot.y,draw:()=>drawNorthBogFlytrap(ctx,bogPose.aperture,propImage,renderState.flipped)});
   if(renderRoom==='chasms_brink'){
     const {phase}=chasmBridgeView(renderState);
     const pose=({bridged:'bridge',teetering:'swaying'})[phase] || phase;
@@ -3178,6 +3198,8 @@ function render() {
     drawCabinFocus(ctx,cabinFocus(renderObjects,cabinSelection));
   const hive=hiveOpeningView(renderState);
   const hiveTime=preferences.video.effects?clock:0;
+  if(bog.here&&!crossing&&pages.length&&bubbleStart!=null)
+    drawPassingBubble(ctx,preferences.video.effects?clock-bubbleStart:.78,renderState.flipped);
   if(bogPose?.bee)drawGiantBee(ctx,bogPose.bee,hiveTime);
   if(!crossing && (hive.beeVisible || hive.ending==='sting'))
     drawGiantBee(ctx,currentBeePoint(),hiveTime);

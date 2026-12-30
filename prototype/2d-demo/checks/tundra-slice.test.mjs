@@ -37,7 +37,7 @@ async function garden(symbol=5){
   await commands(game,[...PROLOGUE,'e','u']);
   await lockPortalShadow(engine,['first','second','third','fourth','fifth','sixth','seventh'][symbol-1]);
   assert.equal(engine.state.sundialSymbol,symbol);
-  await commands(game,['d','ne','e',engine.state.flipped?'ne':'nw','open front door', 'enter front door', 'open back door', 'enter back door']);
+  await commands(game,['d',engine.state.flipped?'nw':'ne',engine.state.flipped?'w':'e',engine.state.flipped?'ne':'nw','open front door', 'enter front door', 'open back door', 'enter back door']);
   assert.equal(engine.state.room,'herb_garden');return game;
 }
 async function tundra(){

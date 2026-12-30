@@ -129,7 +129,7 @@ test('旧轨道存档持斧F使用泡膜、指向白门F通行；查询不破泡
   const engine = await stairs();
   await run(engine, ['s', 'se', 'w', 'n', 'u', 'take axe', 'n', 'd', 'e', 'nw', 'n', 'u']);
   await lockPortalShadow(engine, 'second');
-  await run(engine, ['d', 'ne', 'e', engine.state.flipped?'ne':'nw', 'open front door','enter front door']);
+  await run(engine, ['d', engine.state.flipped?'nw':'ne', engine.state.flipped?'w':'e', engine.state.flipped?'ne':'nw', 'open front door','enter front door']);
   const old=engine.serialize();
   old.state.flags=old.state.flags.filter(id=>id!=='orbit_arrival_rules');
   old.state.itemLoc.soap_bubble='cottage';
