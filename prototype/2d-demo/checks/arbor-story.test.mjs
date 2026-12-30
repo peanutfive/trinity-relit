@@ -186,3 +186,37 @@ test('袋中绷带可取可穿，只在地上拾取时判重，地上物不能�
   assert.match(await h.play('take bandage'),/heavy/);
   assert.ok(t.inRoom('bandage'));assert.equal(t.turns,before+10);
 });
+
+test('三面坡都可上山，翻面后只换左右，朝悬空处试步不耗时',async()=>{
+  for(const turned of [false,true]){
+    const g=await inMeadow(),s=g.engine.state;
+    await g.play('n','e');
+    if(turned)await g.play('e','se','w','n','u','s','d','e','nw','n','se');
+    assert.equal(s.room,'forest_clearing');
+    assert.equal(!!s.flipped,turned);
+    const start=s.turns;
+    assert.match(await g.play('s'),/hedge/);
+    assert.equal(s.turns,start);
+    const view=await g.play('u');
+    assert.match(view,turned?/western treetops/:/eastern treetops/);
+    assert.equal(s.room,'summit');
+    assert.match(await g.play('n'),/tumble/);
+    assert.match(await g.play(turned?'e':'w'),/tumble/);
+    assert.match(await g.play('down'),/Which way/);
+    assert.match(await g.play('up'),/can't go/);
+    assert.equal(s.turns,start+1);
+    await g.play(turned?'nw':'ne');
+    assert.equal(s.room,'south_bog');
+    assert.match(await g.play(turned?'ne':'nw'),/trees/);
+    assert.equal(s.turns,start+2);
+    await g.play('go up');
+    assert.equal(s.room,'summit');
+    await g.play('s');
+    assert.equal(s.room,'meadow');
+    await g.play('上山');
+    assert.equal(s.room,'summit');
+    await g.play(turned?'w':'e');
+    assert.equal(s.room,'forest_clearing');
+    assert.equal(s.turns,start+6);
+  }
+});

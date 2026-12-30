@@ -20,7 +20,7 @@ export function ferryClue(s,observed,returnAvailable=false){
   }
   if(s.has('silver_coin') && s.hasFlag('herb_door_spent')){
     if(s.room==='waterfall')return '水从瀑布下流入林中。往东穿过沼泽，就能回到楼梯脚下。';
-    if(s.room==='south_bog')return '往东是楼梯脚下。高处能看见河面，低处的小路能通到岸边。';
+    if(s.room==='south_bog')return (s.flipped?'往西':'往东')+'是楼梯脚下。高处能看见河面，低处的小路能通到岸边。';
     if(s.room==='bottom_of_stairs' && !isletDoorView(s).aligned)
       return (s.flipped?'西南':'东南')+'边有桨声。船过得去，河心小岛上却未必有路。到高处看看长影落在哪儿。';
   }

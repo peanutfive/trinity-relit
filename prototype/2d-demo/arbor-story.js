@@ -104,6 +104,19 @@ const whichWay={
 export function freeArborAction(state, command, items) {
   if (!command || state.chapter!=='wabe') return null;
   const {room}=state, dir=command.dir, noun=command.noun;
+  if(dir){
+    const bearing=state.flipped?otherBearing(dir):dir;
+    if(room==='summit'){
+      if(dir==='d')return {text:whichWay.d};
+      if(dir==='out')return {text:"You're already outside.\n\n你已经在外面了。"};
+      if(dir==='u'||dir==='in')return {text:"You can't go that way.\n\n你不能往那个方向走。"};
+      if(!['s','ne','e'].includes(bearing))return {text:"You'd tumble down the hill if you went that way.\n\n往那边走，你会从山上滚下去。"};
+    }
+    if(room==='south_bog'&&bearing==='nw')return {text:'Black trees block your path.\n\n黑沉沉的树木挡住了去路。'};
+    if(room==='the_bend'&&bearing==='se')return {text:'The misty waters block your path.\n\n雾气笼罩的水面挡住了去路。'};
+    if(room==='forest_clearing'&&['s','se','sw'].includes(dir)||room==='trellises'&&dir==='s')
+      return {text:'The hedge blocks your path.\n\n树篱挡住了去路。'};
+  }
   if(hedgeLane(room)){
     if(dir){
       const bearing=state.flipped?otherBearing(dir):dir;

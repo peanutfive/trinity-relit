@@ -28,6 +28,7 @@ const PAINTED_ROADS = {
     e: [[240,153],[278,158],[350,164],[420,154],[464,148]],
     se: [[240,153],[307,201],[360,241],[418,275]],
     s: [[240,153],[238,222],[237,275]],
+    sw: [[240,153],[181,199],[118,244],[73,275]],
     w: [[240,153],[120,143],[16,135]],
   },
   north_bog: {
@@ -41,6 +42,7 @@ const PAINTED_ROADS = {
     n: [[240,154],[247,99],[249,16]],
     ne: [[240,154],[315,111],[359,72],[413,16]],
     e: [[240,154],[349,167],[464,144]],
+    w: [[240,154],[176,166],[127,171],[61,168],[16,160]],
     nw: [[240,154],[179,101],[121,71],[77,16]],
   },
   arboretum: {
@@ -124,7 +126,7 @@ function gateScene(state) {
     {x: gate.x-16, y: gate.y-5, w: 32, h: 10}]};
 }
 
-test('11张新制/重制地面图的40条绘画道路逐0.25像素连续可走', () => {
+test('11张新制/重制地面图的43条绘画道路逐0.25像素连续可走', () => {
   let roads = 0;
   for (const [room, exits] of Object.entries(PAINTED_ROADS)) {
     assert.equal(SCENES[room].terrain.status, 'art-ground-trace-v2');
@@ -133,7 +135,7 @@ test('11张新制/重制地面图的40条绘画道路逐0.25像素连续可走',
       roads++;
     }
   }
-  assert.equal(roads, 41);
+  assert.equal(roads, 43);
 });
 
 test('南侧藤架真实卡点的寻路每段逐0.1像素复检，不容许窄接缝被采样跳过', () => {
@@ -173,7 +175,7 @@ test('两种翻转状态下每条画面道路均有出口或制作边界，内�
         s.itemLoc = {...s.itemLoc, soap_bubble: 'inventory'};
       }
       const exits = sceneExits(room,s,e.rooms), boundaries = sceneBoundaries(room,s,e.rooms);
-      const reflected={forest_clearing:['n','ne','w','nw'],arborvitaes_n:['ne','e'],arborvitaes_s:['nw','w']};
+      const reflected={south_bog:['n','nw','e','se','s','sw','w'],arborvitaes_n:['ne','e'],arborvitaes_s:['nw','w']};
       assert.deepEqual([...exits,...boundaries].map(exit=>exit.dir).sort(),
         (flipped && reflected[room] || Object.keys(PAINTED_ROADS[room])).sort(), `${room}: all painted roads represented`);
       assert.equal(isBlocked(scene,...scene.spawn), false, `${room}: spawn`);

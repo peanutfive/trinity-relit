@@ -137,17 +137,22 @@ async function startProjection(symbol,moving,needLight=false){
   await importPlayed(source);
   if(needLight&&!(await state()).inventory.includes('splinter')){
     await touchPassage('vertex:stairs','d','bottom_of_stairs');
-    await walk('w','south_bog');
+    const flipped=(await state()).flipped;
+    await walk(flipped?'e':'w','south_bog');
     const log=object(await state(),'south_bog:log');
     if(log){
-      await command('examine log',()=>clickProp(log));
-      await command('move log',()=>clickProp(log));
+      const trunk=[flipped?167:313,134];
+      assert.deepEqual(pointerCenter(log),trunk);
+      await command('examine log',()=>click(trunk));
+      await command('move log',()=>click(trunk));
     }
     const splinter=(await state()).objects.find(prop=>prop.itemId==='splinter');
-    await command('examine splinter',()=>clickProp(splinter));
-    const {s}=await command('take splinter',()=>clickProp(splinter));
+    const wood=[flipped?186:294,160];
+    assert.deepEqual([splinter.x,splinter.y-5],wood);
+    await command('examine splinter',()=>click(wood));
+    const {s}=await command('take splinter',()=>click(wood));
     assert.ok(s.inventory.includes('splinter'));
-    await walk('e','bottom_of_stairs');
+    await walk(flipped?'w':'e','bottom_of_stairs');
     await touchPassage('bottom_of_stairs:stairs','u','vertex');
   }
   const controller={
@@ -168,8 +173,9 @@ async function startProjection(symbol,moving,needLight=false){
 
 async function reach(site){
   await touchPassage('vertex:stairs','d','bottom_of_stairs');
-  await walk('w','south_bog');
-  const waterfall=await walk('w','waterfall');
+  const towardFalls=(await state()).flipped?'e':'w';
+  await walk(towardFalls,'south_bog');
+  const waterfall=await walk(towardFalls,'waterfall');
   if(site==='waterfall')return waterfall;
   await touchPassage('waterfall:steps','n','cemetery');
   await touchPassage('cemetery:crypt','n','barrow');

@@ -12,7 +12,7 @@ import {buildChapterMap} from '../chapter-map.js';
 import {illustratedMapNodes} from '../map-geography.js';
 import {terrainMarkup} from '../chapter-map-art.js';
 const road=['e','take ball','nw','unscrew gnomon','take gnomon','n','take paper bird','open paper bird','w','buy crumbs','feed birds','take ruby','n','push pram','push pram','wait','throw ball at tree','take umbrella','push pram','open pram','enter pram','open umbrella','take paper bird','take gnomon','enter water','enter door','n','ne','move log','take splinter','e','u'];
-async function ready(){const e=createPrologueSession();e.moveTo(e.state.room);for(const c of road)await e.processInput(c);assert.equal(e.state.room,'vertex');await lockPortalShadow(e,'third');for(const c of ['d','w','w','n','n','n'])await e.processInput(c);assert.equal(e.state.room,'ossuary');return e;}
+async function ready(){const e=createPrologueSession();e.moveTo(e.state.room);for(const c of road)await e.processInput(c);assert.equal(e.state.room,'vertex');await lockPortalShadow(e,'third');for(const c of ['d','e','e','n','n','n'])await e.processInput(c);assert.equal(e.state.room,'ossuary');return e;}
 const snap=e=>({...e.state.serialize(),visual:{room:e.state.room,player:{x:SCENES[e.state.room].spawn[0],y:SCENES[e.state.room].spawn[1]}}});
 test('合法序章与光源进入地下，拿取/点亮/留下灯笼后返回，不增加得分或物品',async()=>{
  const e=await ready();for(const c of ['in','take lantern','turn lantern','w','take walkie-talkie','drop lantern','drop splinter','w','e']){await e.processInput(c);assert.equal(e.state.dead,false,c);}
@@ -21,8 +21,8 @@ test('合法序章与光源进入地下，拿取/点亮/留下灯笼后返回，
  assert.equal(e.state.room,'ossuary');assert.equal(e.state.chapter,'wabe');assert.equal(e.state.score,23);assert.ok(e.state.has('walkie_talkie'));assert.ok(e.state.has('lantern'));
 });
 test('纳骨堂白门取决于日晷，无光时仍可沿原路折返',async()=>{
- const e=await ready();for(const dir of ['search bones','take key','s','put key in hole','turn key','d','e','e','e','u'])await e.processInput(dir);
- assert.equal(e.state.room,'vertex');await e.processInput('turn ring');for(const c of ['d','w','w','n','n','n','in'])await e.processInput(c);assert.equal(e.state.room,'ossuary');
+ const e=await ready();for(const dir of ['search bones','take key','s','put key in hole','turn key','d','e','e','w','u'])await e.processInput(dir);
+ assert.equal(e.state.room,'vertex');await e.processInput('turn ring');for(const c of ['d','e','e','n','n','n','in'])await e.processInput(c);assert.equal(e.state.room,'ossuary');
  const dark=await ready();await dark.processInput('drop splinter');await dark.processInput('in');assert.equal(dark.state.dead,false);await dark.processInput('w');assert.equal(dark.state.dead,false);assert.equal(dark.state.room,'underground_2');
  for(const dir of ['w','e','e'])await dark.processInput(dir);assert.equal(dark.state.room,'underground_3');assert.equal(dark.state.dead,false);
 });

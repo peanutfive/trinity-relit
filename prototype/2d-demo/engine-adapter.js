@@ -143,6 +143,13 @@ class ExplorationParser extends Parser {
       return {type:'simple',verb:'walk',noun:'grass'};
     if(state.room==='islet'&&/^go through (?:the )?(?:white )?door$/.test(text))
       return {type:'simple',verb:'enter',noun:'door'};
+    // Up and the visible trail represent the same climb. Keep one road
+    // on the chapter map and in the arrival solver.
+    if(['forest_clearing','south_bog','meadow'].includes(state.room)&&
+      /^(?:u|up|go up|climb|上|向上|上山)$/.test(text)){
+      const dir=state.room==='meadow'?'n':state.room==='south_bog'?(state.flipped?'se':'sw'):(state.flipped?'e':'w');
+      return {type:'direction',dir};
+    }
     const trail=readTrailPocket(state,text)||readAlley(state,text)||parseShadowTrail(state,text);
     if(trail)return trail;
     const sun=solarView(state,text);

@@ -27,7 +27,8 @@ async function cemetery({lit=true,lamp=false}={}){
     // The angle of the transported prologue gnomon is checked during the normal arbor crossing.
     g.state.take('gnomon');await run.route(['e','u']);
     await lockPortalShadow(g,'third');
-    await run.route(['d','w','w','n']);
+    assert.equal(g.state.flipped,true);
+    await run.route(['d','e','e','n']);
   }else await run.route(['w','n']);
   assert.equal(g.state.room,'cemetery');return run;
 }

@@ -27,7 +27,7 @@ test('崖壁石阶的实际上下行、明确反爬和走错垂直方向有不�
     const {game,step}=session();
     await game.transitionChapter({to:'wabe',roomCandidates:['south_bog']});
     game.state.flipped=flipped;
-    await game.processInput('w');
+    await game.processInput(flipped?'e':'w');
     const falls='waterfall', upper='cemetery';
     await step('examine stone steps',falls,1,/carved into the face/);
     await step('d',falls,0,/can't go that way/);

@@ -168,7 +168,7 @@ async function replay(name,file,touch=false) {
     assert.equal(s.icicle.warmTurns,1);
     ({s}=await road('e','south_bog'));
     assert.equal(s.icicle.warmTurns,2);
-    ({s}=await road('e','bottom_of_stairs'));
+    ({s}=await road(s.flipped?'w':'e','bottom_of_stairs'));
     assert.equal(s.icicle.warmTurns,3);
     if(name!=='no-refreeze'){
       const summit=await passage('bottom_of_stairs:stairs','u','vertex');

@@ -1,8 +1,11 @@
 // Only swap the routes verified on both sides of the pergola. Direction
 // changes are independent of the dial's position, and never move an item.
 const forks = {
-  bottom_of_stairs:['se','sw'],
-  trellises:['e','w','se','sw'],
+  bottom_of_stairs:['e','w','se','sw'],
+  trellises:['e','w','se','sw','ne','nw'],
+  summit:['e','ne'],
+  south_bog:['e','w','se','sw','ne'],
+  the_bend:['e','w','sw','ne','nw'],
   arboretum:['e','w'],
   arborvitaes_n:['nw','w'],
   arborvitaes_s:['ne','e'],
@@ -15,8 +18,16 @@ export function otherBearing(dir){
 }
 export function withReflectedTrails(id,room){
   if(!Object.hasOwn(forks,id))return room;
-  return {...room,exits(state){
-    const roads=room.exits(state);
+  const hill=id==='summit'?{desc(s){
+    const at=s.flipped?'southeast':'southwest',side=s.flipped?'western':'eastern';
+    return "The hill you've climbed lies at the "+at+" edge of a vast wilderness. "+
+      "A giant triangle, thousands of feet high, rises above the "+side+" treetops. Its vertex casts a long shadow across the wood.\n\n"+
+      '脚下的山丘位于辽阔荒野的'+(s.flipped?'东南':'西南')+'边缘。'+(s.flipped?'西':'东')+'边的树梢上方，矗立着一个高达数千英尺的巨大三角形。它的顶点在林间投下长长的影子。';
+  }}:{};
+  return {...room,...hill,exits(state){
+    const roads={...room.exits(state)};
+    if(id==='forest_clearing')roads.w='summit';
+    if(id==='south_bog')roads.sw='summit';
     if(!state?.flipped)return roads;
     return Object.fromEntries(Object.entries(roads).map(([dir,route])=>
       [forks[id].includes(dir)?otherBearing(dir):dir,route]));
@@ -29,7 +40,7 @@ export function hedgeLane(room){
   return room==='arborvitaes_n'||room==='arborvitaes_s';
 }
 export function reflectedPlate(room,state){
-  return state?.flipped && (room==='forest_clearing'||room==='the_river'||hedgeLane(room));
+  return state?.flipped && (['forest_clearing','the_river','south_bog','summit','the_bend'].includes(room)||hedgeLane(room));
 }
 const cache=new WeakMap();
 const pair=([x,y])=>[480-x,y];
@@ -53,6 +64,8 @@ export function reflectedLayout(room,scene,state){
   }else if(reflectedPlate(room,state)){
     layout={...scene,spawn:pair(scene.spawn),walkablePolygons:scene.walkablePolygons.map(path),
       exitAnchors:lanes(scene.exitAnchors,pair),exitApproaches:lanes(scene.exitApproaches,([dx,dy])=>[-dx,dy])};
+    if(scene.exitPointerPolygons)layout.exitPointerPolygons=lanes(scene.exitPointerPolygons,path);
+    if(scene.exitLabelAnchors)layout.exitLabelAnchors=lanes(scene.exitLabelAnchors,pair);
     if(scene.sourceArrivals)layout.sourceArrivals=Object.fromEntries(Object.entries(scene.sourceArrivals).map(
       ([from,p])=>[from,{...p,...paintedFeet({room,flipped:true},p),entrance:otherBearing(p.entrance)}]));
   }else return scene;
@@ -64,6 +77,7 @@ export function shoreContact(spot){
   const copy=point(spot);
   if(spot.alternate)copy.alternate=shoreContact(spot.alternate);
   if(spot.foot)copy.foot=pair(spot.foot);
+  if(spot.focusPoint)copy.focusPoint=pair(spot.focusPoint);
   if(spot.drawAt)copy.drawAt=Array.isArray(spot.drawAt)?pair(spot.drawAt):point(spot.drawAt);
   const shape=spot.pointerShape;
   if(shape)copy.pointerShape=shape.points?{...shape,points:path(shape.points)}:point(shape);

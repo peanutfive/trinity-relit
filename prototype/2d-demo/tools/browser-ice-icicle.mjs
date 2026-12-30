@@ -145,8 +145,9 @@ async function replay(file,touch){
 
   async function fromWaterfall(){
     await move('d','bottom_of_stairs',()=>tap('vertex:stairs'));
-    await groundExit('w','south_bog');
-    await groundExit('w','waterfall');
+    const towardFalls=(await state()).flipped?'e':'w';
+    await groundExit(towardFalls,'south_bog');
+    await groundExit(towardFalls,'waterfall');
     return enterCave();
   }
 

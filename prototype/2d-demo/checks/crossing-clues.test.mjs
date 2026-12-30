@@ -79,9 +79,11 @@ test('读盘面不会误转，停准后影尖指向地标，不能从预选、�
   assert.equal(shadowLandmark(s),null);
   assert.match(wabeClue(s,seen),/消失/);
   await play(e,'turn ring to second symbol','d');
-  assert.match(wabeClue(s,seen),/西边的沼泽/);
-  await play(e,'w');
-  assert.match(wabeClue(s,seen),/西边的水声/);
+  assert.equal(s.flipped,true);
+  assert.match(wabeClue(s,seen),/东边的沼泽/);
+  await play(e,'e');
+  assert.equal(s.room,'south_bog');
+  assert.match(wabeClue(s,seen),/东边的水声/);
 });
 
 test('最后一拍点瀑布白门直接带着皂膜过门，查看提示不扣时间，穿门前进度仅能用于这次行程',async()=>{

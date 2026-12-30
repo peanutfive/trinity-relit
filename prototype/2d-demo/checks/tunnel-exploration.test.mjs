@@ -39,7 +39,7 @@ test('拉杆停准即显现倒影，门前投影跟随真实刻度，穿门重�
   dial.selection=5;
   assert.equal(shadowLandmark(s),'ossuary');
   assert.deepEqual(s.serialize(),before);
-  await play('d','w','w');
+  await play('d','e','e');
   assert.match(wabeClue(s,new Set()),/石阶/);
   const mushroom=()=>getHotspots(s).find(o=>o.kind==='mushroom_gate');
   assert.equal(thresholdMark(s,mushroom()),undefined);
@@ -67,7 +67,7 @@ test('移动、偏位、门已用过时都不会把其他房间照亮',async()=>
   assert.ok(inspectDial(s,'pull lever').leverUp);assert.equal(shadowLandmark(s),null);
   await play('wait','push lever');
   assert.ok(!inspectDial(s,'push lever').centered);assert.equal(shadowLandmark(s),null);
-  await play('d','w','w');
+  await play('d','e','e');
   assert.equal(thresholdMark(s,door),undefined);
 });
 

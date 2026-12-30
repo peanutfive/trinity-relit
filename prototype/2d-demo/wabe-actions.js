@@ -47,7 +47,7 @@ export function getWabeHotspots(state) {
         [action('观察朽木','examine log'),action('试着搬动','move log')])
       : object('south_bog:heap',322,151,'腐木堆','bog_heap','examine_bog_heap',
         [action('观察腐木堆','examine heap')]);
-    objects.push({...prop,radius:intact?37:15,baked:true,pointerShape:{kind:'ellipse',x:313,y:134,rx:29,ry:11,priority:1}});
+    objects.push({...prop,focusPoint:[316,intact?115:118],radius:intact?37:15,baked:true,pointerShape:{kind:'ellipse',x:313,y:134,rx:29,ry:11,priority:1}});
   }
   if (room === 'bottom_of_stairs') objects.push(object(
     'bottom_of_stairs:stairs', 245, 112, '崖壁石阶', 'stairs', undefined,

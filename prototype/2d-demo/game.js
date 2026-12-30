@@ -2651,7 +2651,7 @@ function visibleRouteMarker() {
     top: player.y - (floating ? 54 : Math.max(40,36*scale+4)), bottom: player.y + (floating ? 20 : 7) }];
   // Inventory and prompts may be on the painting or below it, depending
   // on the viewport. Keep the complete trip warning readable and clickable.
-  const fork=hedgeLane(engine.state.room)||['bottom_of_stairs','forest_clearing','the_river','trellises','arboretum'].includes(engine.state.room);
+  const fork=hedgeLane(engine.state.room)||['summit','the_bend','south_bog','bottom_of_stairs','forest_clearing','the_river','trellises','arboretum'].includes(engine.state.room);
   if((forecast || obstacle || fork) && (heldItem || $('#hint').textContent)){
     const view=canvas.getBoundingClientRect();
     if(view.width && view.height){

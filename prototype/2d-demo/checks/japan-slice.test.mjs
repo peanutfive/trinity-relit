@@ -137,7 +137,7 @@ test('旧版日本存档可以继续交伞、拾铲、折纸、骑鸟返回', as
 
 test('首次从公园取得伞，调到火星符号后穿门；高空可存读、用伞降落或失手坠落',async()=>{
   const g=game();await reachVertex(g);await installCarriedGnomon(g.engine);
-  for(const input of ['turn ring to first symbol','turn ring to mars symbol','push lever','d','e','e'])
+  for(const input of ['turn ring to first symbol','turn ring to mars symbol','push lever','d','w','w'])
     await command(g,input);
   const s=g.engine.state;
   assert.equal(s.room,'moor');assert.equal(s.sundialSymbol,6);

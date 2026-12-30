@@ -11,7 +11,8 @@ async function play(engine,commands){
 
 export async function landInJapan(engine){
   await lockPortalShadow(engine,'sixth');
-  await play(engine,['d','e','e','in']);
+  const towardMoor=engine.state.flipped?'w':'e';
+  await play(engine,['d',towardMoor,towardMoor,'in']);
   assert.equal(engine.state.room,'japan_thin_air');
   await play(engine,['open umbrella']);
   assert.equal(engine.state.room,'playground');

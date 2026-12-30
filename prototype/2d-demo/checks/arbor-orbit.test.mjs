@@ -83,14 +83,15 @@ async function waterfall({axe = true, bubble = true, symbol = 'second'} = {}) {
   await commands(g, ['n', 'u']);
   await lockPortalShadow(g.engine, symbol);
   await command(g, 'd');
+  const towardFalls = stateOf(g).flipped ? 'e' : 'w';
   if (bubble) {
     await commands(g, ['ne', 'e', stateOf(g).flipped?'ne':'nw', 'open front door', 'enter front door']);
     await restoreKnownCottageBubble(g.engine);
-    await commands(g, ['take soap bubble','enter front door', stateOf(g).flipped?'sw':'se', 'sw', 'w']);
+    await commands(g, ['take soap bubble','enter front door', stateOf(g).flipped?'sw':'se', 'sw', towardFalls]);
     assert.equal(stateOf(g).room, 'bottom_of_stairs');
     assert.ok(stateOf(g).has('soap_bubble'));
   }
-  await commands(g, ['w', 'w']);
+  await commands(g, [towardFalls, towardFalls]);
   assert.equal(stateOf(g).room, 'waterfall');
   return g;
 }

@@ -32,6 +32,10 @@ export async function playShadow(ctx,route){
     await point(...points.reduce(([x,y],[px,py])=>[x+px/points.length,y+py/points.length],[0,0]));
   };
   await load(source,{birdVisible:true});
+  if(route.startsWith('--track-shadow-ridge-')){
+    const {playRidge}=await import('./browser-summit.mjs');
+    return playRidge(ctx,route,{step,road});
+  }
   if(route.startsWith('--track-shadow-pocket-')){
     const {playPockets}=await import('./browser-arbor-pocket.mjs');
     return playPockets(ctx,route,{step,road,vessel});

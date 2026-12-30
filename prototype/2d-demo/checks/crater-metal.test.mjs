@@ -109,7 +109,7 @@ test('凉亭翻面后的陨坑西坡、上下和进出各指向同一条坡，�
   for(const cmd of ['move log','take splinter','e','s','se','w','n','u','s','d'])await t.game.processInput(cmd);
   assert.equal(s.flipped,true);
   // Approach the rim via the established reflected cottage/bluff route.
-  for(const cmd of ['e','nw','e','n','ne','nw','sw'])await t.game.processInput(cmd);
+  for(const cmd of ['e','nw','e','n','nw','nw','sw'])await t.game.processInput(cmd);
   assert.equal(s.room,'craters_edge');
   for(const [down,up] of [['w','e'],['d','u'],['in','out']]){
     await t.command(down,/climb down into the crater/);

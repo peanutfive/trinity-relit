@@ -83,13 +83,16 @@ const terrain = {
     exitAnchors:{n:[244,16],s:[245,275],w:[111,176],e:[360,179]},
   },
   summit:{
-    spawn:[249,235],
+    spawn:[249,235],pathResolution:.25,
     walkablePolygons:[
-      polygon([206,288],[288,288],[292,239],[285,207],[276,180],[267,156],[252,145],[234,151],[236,177],[234,202],[223,230]),
+      polygon([206,288],[288,288],[292,239],[285,207],[276,180],[271,156],[252,145],[234,151],[236,177],[234,202],[223,230]),
       polygon([159,90],[229,76],[301,80],[344,98],[362,127],[353,151],[317,171],[273,167],[252,144],[216,148],[183,157],[155,142],[143,114]),
-      polygon([335,91],[359,75],[369,34],[371,0],[402,0],[405,42],[399,81],[386,108],[388,140],[407,158],[424,178],[441,203],[465,214],[480,218],[480,248],[444,244],[421,225],[403,200],[382,184],[364,165],[348,143]),
+      polygon([271,103],[322,89],[369,83],[410,98],[416,127],[372,113],[321,117],[272,129]),
+      polygon([333,0],[362,0],[364,39],[376,68],[411,91],[435,117],[440,143],[455,170],[480,185],[480,218],[449,202],[426,180],[412,151],[405,121],[393,104],[355,86],[336,49]),
     ],blockedPolygons:[],
-    exitAnchors:{s:[245,275],e:[462,230],ne:[388,63]},
+    exitAnchors:{s:[245,275],e:[464,194],ne:[348,16]},
+    exitApproaches:{s:[0,1],e:[1,.45],ne:[0,-1]},
+    exitPointerPolygons:{ne:[[334,0],[362,0],[365,45],[337,45]],e:[[451,171],[480,185],[480,218],[447,201]]},
   },
   south_bog:{
     spawn:[303,253],
@@ -201,6 +204,7 @@ export function applyRemainingTerrain(scenes) {
     if(spec.exitApproaches)scene.exitApproaches=Object.fromEntries(Object.entries(spec.exitApproaches).map(([dir,vector])=>[dir,[...vector]]));
     if(spec.exitLabelAnchors)scene.exitLabelAnchors=Object.fromEntries(Object.entries(spec.exitLabelAnchors).map(([dir,point])=>[dir,[...point]]));
     if(spec.exitSpans)scene.exitSpans=Object.fromEntries(Object.entries(spec.exitSpans).map(([dir,ends])=>[dir,ends.map(point=>[...point])]));
+    if(spec.pathResolution)scene.pathResolution=spec.pathResolution;
     if(spec.exitRadii)scene.exitRadii={...spec.exitRadii};
     if(spec.lockedExitLabels)scene.lockedExitLabels={...spec.lockedExitLabels};
     scene.terrain={status:'basic-ground-trace',sourceImage:scene.background?.image,panelIndex:scene.background?.panelIndex,

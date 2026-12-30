@@ -86,7 +86,7 @@ function shadowClue(s){
     return;
   }
   if(s.room==='vertex')return '影尖停下了，正对'+markName(v.symbol)+'。顺着长影往山下看，影子落在'+landmark+'上。';
-  if(s.room==='bottom_of_stairs')return (s.flipped && !room?'西南边传来渡船的水声。':approach)+'长影的一端落在'+landmark+'上。';
+  if(s.room==='bottom_of_stairs')return (s.flipped?approach.replace(/[东西]/g,d=>d==='东'?'西':'东'):approach)+'长影的一端落在'+landmark+'上。';
   if(room==='ossuary'){
     if(s.room==='waterfall')return '抬头看水帘边，石阶一路通向高处。长影越过瀑布，落在山后。';
     if(s.room==='cemetery')return '长影越过石棺，消失在北边的墓道里。里面一点光也没有。';
@@ -104,15 +104,15 @@ function shadowClue(s){
       return '西南方的白门还开着。往北看，岬角上飘起的泡泡里裹着空气。';
     const approach={
       promontory:'趁泡膜还没破，往南穿过沼泽。',bluff:'西南方的深渊通往沼泽。',
-      north_bog:'水声从西南方传来。',south_bog:'循着西边的水声走。',forest_clearing:s.flipped?'东北方传来水声。':'西北方传来水声。',
-      trellises:'西北方的沼泽里水声更响。',the_bend:'水声在石阶以西。',cottage:'屋外的断崖下，沿深渊往西就是沼泽。',
+      north_bog:'水声从西南方传来。',south_bog:s.flipped?'循着东边的水声走。':'循着西边的水声走。',forest_clearing:s.flipped?'东北方传来水声。':'西北方传来水声。',
+      trellises:(s.flipped?'东北':'西北')+'方的沼泽里水声更响。',the_bend:s.flipped?'水声在石阶以东。':'水声在石阶以西。',cottage:'屋外的断崖下，沿深渊往西就是沼泽。',
     }[s.room];
     if(approach)return approach+'留意水帘旁被长影罩住的巨菌。';
     if(s.room===room)return s.hasFlag('giant_bubble_wrapped')?'看向水帘旁的菌柄，影尖正好压在门槛上。':
       '白门开了。门那头没有空气。岬角的肥皂膜能兜住些什么？';
   }
   if(room==='moor'){
-    if(s.room==='the_bend')return '影子越过弯道，伸进东边的荒野。';
+    if(s.room==='the_bend')return '影子越过弯道，伸进'+(s.flipped?'西':'东')+'边的荒野。';
     if(s.room===room && moorDoorOpen(s)){
       if(s.carrying('umbrella')&&s.hasFlag('umbrella_open'))return '伞面比门框还宽。能先把它收起来吗？';
       return '影尖落在白门上。门后风声呼啸，手边有没有能兜住风的东西？';
@@ -174,7 +174,7 @@ export function wabeClue(s,observed,canReturn=false){
   switch(s.room){
     case 'meadow':
       return observed.has('meadow:sundial')?'记下日晷的形状。往东走，石阶通向高处。':'刚才那声轻响是从草地中央传来的。靠近石台，看看阳光照到了哪里。';
-    case 'summit':return '灌木丛挡住了正前方。沿着它的边缘找路，往南能回到草地。';
+    case 'summit':return '往南能回到草地。沿山脊走到'+(s.flipped?'西':'东')+'边，山腰的小路分成了两条。';
     case 'bottom_of_stairs':
       if(fits)return '再看一眼崖壁上的石阶。高处那枚螺孔现在是哪边旋的？';
       if(tried)return '石阶往南是两座一模一样的棚架。那里的小路会一直通向原来的方向吗？';
@@ -184,7 +184,7 @@ export function wabeClue(s,observed,canReturn=false){
     case 'trellises':
       if(fits)return '往北就能回到石阶。对照一下刚才的变化。';
       if(s.visited.has('top_of_arbor')&&!arborLight(s)&&!s.has('splinter'))
-        return '树墙深处不透光。西北方的湿地里，有什么能在暗处发亮？';
+        return '树墙深处不透光。'+(s.flipped?'东北':'西北')+'方的湿地里，有什么能在暗处发亮？';
       return '两座拱门并排立着。顺着两条向南分开的小路走，它们会在哪里相遇？';
     case 'arborvitaes_n':case 'arborvitaes_s':
       return '树墙挡住了直路。沿弯道往里走，另一边有一片空地。';

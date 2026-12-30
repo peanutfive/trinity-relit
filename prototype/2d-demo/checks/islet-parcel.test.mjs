@@ -39,8 +39,8 @@ async function reachDial(){
     'open umbrella','take paper bird','take gnomon','enter water','enter door',
     'n','ne','move log','take splinter','e','u']);
   await returnWithJapanSpade(g);
-  await play(g,['n','ne','se','sw','w','n','open crypt with spade','take shroud','wear shroud',
-    'take bandage','take silver coin','s','e','e','u']);
+  await play(g,['n','ne','se','sw','e','n','open crypt with spade','take shroud','wear shroud',
+    'take bandage','take silver coin','s','e','w','u']);
   assert.equal(g.state.room,'vertex');
   for(const id of goods)assert.ok(g.state.carrying(id),id);
   return g;

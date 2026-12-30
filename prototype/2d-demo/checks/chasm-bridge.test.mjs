@@ -31,7 +31,7 @@ async function oak({flipped=false}={}){
   await step('take axe',/yank the axe out of the arborvitae/,1,1);
   assert.ok(game.state.hasFlag('arbor_axe_moved'));
   await step('drop axe');await step('take axe');
-  for(const c of [flipped?'s':'n','d','e','nw','n','w','ne'])await game.processInput(c);
+  for(const c of [flipped?'s':'n','d','e','nw','n',flipped?'e':'w',flipped?'nw':'ne'])await game.processInput(c);
   assert.equal(game.state.flipped,flipped);
   assert.equal(game.state.room,'chasms_brink');
   return t;
@@ -116,7 +116,7 @@ async function mesaWithPortal(){
   for(const command of route.split('|'))await t.game.processInput(command);
   const {lockPortalShadow}=await import('./vertex-install-fixture.mjs');
   await lockPortalShadow(t.game,'fourth');
-  for(const cmd of ['d','s','se','w','n','u','take axe','n','d','e','nw','n','w','ne'])await t.game.processInput(cmd);
+  for(const cmd of ['d','s','se','w','n','u','take axe','n','d','e','nw','n','e','nw'])await t.game.processInput(cmd);
   assert.equal(s.room,'chasms_brink');
   await t.step('examine toadstool',/open white door/);
   await t.step('cut oak with axe',/teeters/);
