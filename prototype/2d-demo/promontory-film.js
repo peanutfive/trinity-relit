@@ -16,7 +16,11 @@ export function giantFilmView(state){
 
 export function parseDishCommand(state,text){
   if(state?.room!=='promontory')return null;
-  if(/^(?:enter (?:the )?dish|(?:climb|get) (?:in|into) (?:the )?dish|(?:进入|爬进|涉入)(?:肥皂水)?碟子?)$/.test(text))
+  if(/^(?:look in(?:to)? (?:the )?dish|看碟子里)$/.test(text))
+    return {type:'simple',verb:'examine',noun:'dish'};
+  if(/^(?:follow (?:the )?boy|跟随男孩)$/.test(text))return {type:'simple',verb:'dish_follow'};
+  if(/^(?:talk to (?:the )?boy|和男孩说话)$/.test(text))return {type:'simple',verb:'dish_talk'};
+  if(/^(?:(?:enter|follow) (?:the )?dish|(?:climb|get) (?:in|into) (?:the )?dish|(?:进入|爬进|涉入)(?:肥皂水)?碟子?)$/.test(text))
     return {type:'simple',verb:'dish_enter',noun:'dish'};
   if(/^(?:exit (?:the )?dish|(?:climb|get) out of (?:the )?dish|(?:离开|爬出)(?:肥皂水)?碟子?)$/.test(text))
     return {type:'simple',verb:'dish_exit',noun:'dish'};
@@ -26,7 +30,9 @@ export function parseDishCommand(state,text){
 export function handleDishAction(state,engine,command){
   if(state.room!=='promontory')return false;
   const view=giantFilmView(state);
-  if(command.verb==='dish_exit'){
+  if(command.verb==='dish_follow'){
+    engine.print('But the boy is right here.\n\n可男孩就在这里。');
+  }else if(command.verb==='dish_exit'){
     engine.print(view.inDish?'You clamber out of the dish.\n\n你攀着碟沿爬了出来。':"You're not in the dish.\n\n你没站在碟子里。");
     state.clearFlag(IN_DISH);
   }else if(command.verb==='dish_enter'){
@@ -62,4 +68,21 @@ export function advanceGiantFilm(state,engine){
     engine.print('The boy pulls the bubble wand out of the dish, puts it to his lips and blows a big soap bubble. You find yourself slowly drifting to the ground, enveloped in a soapy film of iridescent color.\n\n男孩举起泡泡棒，凑到唇边吹出一个大泡泡。一层虹彩皂膜裹着你，你缓缓飘向地面。');
     state.setCnt(CYCLE,2);
   }
+}
+
+// Keep the size clues with the things the player inspects. On entry the
+// shape of the crag and its trails are the useful bearings.
+const detail={
+  examine_boy_prom:"The boy measures approximately forty feet from head to toe, and probably weighs several tons. He's wearing a pair of stereo headphones.\n\n男孩从头到脚约有四十英尺，怕是有好几吨重。他戴着一副立体声耳机。",
+  examine_headphones_prom:"Except for their size (about four feet across), you see nothing unusual about the headphones.\n\n除了足有四英尺宽，这副耳机看起来没什么特别的。",
+  examine_dish_prom:"The dish is about the size of a small swimming pool, and is filled to the brim with soapy water.\n\n碟子有小游泳池那么大，肥皂水一直漫到碟沿。"
+};
+export function withPromontory(room){
+  return {...room,desc(s){
+    // Preserve the bilingual presence paragraph for the existing visual
+    // filter and its fallback when the boy isn't drawn. Size is inspect-only.
+    const presence=room.desc(s).split('\n\n',2).join('\n\n');
+    const trail=s.flipped?'southwest':'southeast';
+    return 'This crag of rock juts out over the surrounding chasm, ending at an abrupt drop several hundred feet deep. Rugged trails wind south and '+trail+'.\n\n这块山岩探出深渊，尽头是几百英尺深的断崖。两条崎岖的小径蜿蜒通往南方和'+(s.flipped?'西南':'东南')+'方。\n\n'+presence;
+  },events:room.events.map(event=>Object.hasOwn(detail,event.id)?{...event,text:detail[event.id]}:event)};
 }

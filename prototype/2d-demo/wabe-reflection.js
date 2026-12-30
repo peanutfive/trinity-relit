@@ -76,7 +76,7 @@ export function hedgeLane(room){
   return room==='arborvitaes_n'||room==='arborvitaes_s';
 }
 export function reflectedPlate(room,state){
-  return state?.flipped && (['forest_clearing','the_river','north_bog','south_bog','summit','the_bend','moor','craters_edge','crater','waterfall','ice_cavern'].includes(room)||hedgeLane(room));
+  return state?.flipped && (['forest_clearing','the_river','north_bog','south_bog','summit','the_bend','moor','craters_edge','crater','waterfall','ice_cavern','promontory'].includes(room)||hedgeLane(room));
 }
 const cache=new WeakMap();
 const pair=([x,y])=>[480-x,y];
@@ -100,6 +100,7 @@ export function reflectedLayout(room,scene,state){
   }else if(reflectedPlate(room,state)){
     layout={...scene,spawn:pair(scene.spawn),walkablePolygons:scene.walkablePolygons.map(path),
       exitAnchors:lanes(scene.exitAnchors,pair),exitApproaches:lanes(scene.exitApproaches,([dx,dy])=>[-dx,dy])};
+    if(scene.obstacles?.length)layout.obstacles=scene.obstacles.map(o=>({...o,x:480-o.x-o.w}));
     if(scene.hiddenExitDirs)layout.hiddenExitDirs=scene.hiddenExitDirs.map(otherBearing);
     if(scene.occluders?.length)layout.occluders=scene.occluders.map(o=>({...o,points:path(o.points)}));
     if(scene.exitPointerPolygons)layout.exitPointerPolygons=lanes(scene.exitPointerPolygons,path);

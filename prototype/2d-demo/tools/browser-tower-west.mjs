@@ -67,6 +67,8 @@ const tracks={
   '--track-shadow-skip':['t725/land','moving','islet'],
   '--track-shadow-crest-dawn':['t68-cemetery-river','river-played','the_river'],
   '--track-shadow-crest-west':['t68-cemetery-river','river-played','the_river'],
+  '--track-shadow-dish-direct':['t829/r3/final-orbit','magnet','craters_edge'],
+  '--track-shadow-dish-reverse':['t829/r3/final-reverse','magnet','craters_edge'],
   '--track-shadow-falls-bank':['t68-cemetery-river','river-played','the_river'],
   '--track-shadow-falls-mirror':['t68-cemetery-river','river-played','the_river'],
   '--track-shadow-falls-orbit':['t68-cemetery-river','river-played','the_river'],
@@ -374,7 +376,7 @@ async function play(touch){
     await until(s=>s.mode!=='paused'&&s.room===saved.room&&s.turns===saved.turns,'读取已走过的存档');await drain();
     const s=await state();
     assert.equal(s.score,saved.score);
-    if(track?.startsWith('--track-stair-')||track?.startsWith('--track-shadow-moor-')||trackSource?.[2]==='the_river')assert.equal(s.roadrunner,null);
+    if(track?.startsWith('--track-stair-')||track?.startsWith('--track-shadow-dish-')||track?.startsWith('--track-shadow-moor-')||trackSource?.[2]==='the_river')assert.equal(s.roadrunner,null);
     else assert.equal(s.roadrunner.visible,birdVisible??(saved.room!==cabin));
     if(saved.counters.desert_clock_arrival_turn==null)assert.equal(s.desertClock,null);
     else assert.equal(s.desertClock.seconds,4*3600+58*60+45+(saved.turns-saved.counters.desert_clock_arrival_turn)*15);

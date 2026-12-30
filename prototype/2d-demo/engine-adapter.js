@@ -478,6 +478,22 @@ class ExplorationEngine extends GameEngine {
       this._autosave();
       return true;
     }
+    if(state.room==='promontory' && command.verb==='dish_talk'){
+      this.print('The boy snaps his fingers to the headphone music, but pays no attention.\n\n男孩和着耳机里的乐声打响指，没理会你。');
+      return true;
+    }
+    if(state.room==='promontory' && command.type==='direction' && !giantFilmView(state).inDish
+      && !['in','s',state.flipped?'sw':'se'].includes(command.dir)){
+      if(command.dir==='out')this.print('[Which way do you want to go out?]\n\n[你想从哪个方向出去？]');
+      else if(['u','d'].includes(command.dir))this.print("You can't go that way.\n\n那边走不通。");
+      else this.print("You'd fall over the edge if you went that way.\n\n往那边走会摔下悬崖。");
+      return true;
+    }
+    if(state.room==='promontory' && command.dir==='in' && !giantFilmView(state).inDish){
+      handleDishAction(state,this,{verb:'dish_enter'});
+      this._autosave();
+      return true;
+    }
     if(giantFilmView(state).inDish && command.dir==='out'){
       handleDishAction(state,this,{verb:'dish_exit'});
       this._autosave();

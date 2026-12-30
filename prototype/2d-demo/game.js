@@ -149,6 +149,7 @@ import {ferryClue,canDonShroud} from './ferry-exploration.js';
 import {cliffChoice,cliffDetail,cageStatus} from './cliff-encounter.js';
 import {renderTundraSprite,tundraArtStatus,cliffColony,drawCliffHerdMember,herdTarget,drawCliffDetail,drawCliffTracks,drawCliffGrip} from './tundra-art.js';
 import {renderArborOrbitSprite,renderOrbitPlayer,renderTravelFilm,arborOrbitArtStatus} from './arbor-orbit-art.js';
+import {beginWandBeat,wandBeat,flightFoot,stirDish} from './wand-motion.js';
 import {giantFilmView} from './promontory-film.js';
 import {craterMetalView} from './crater-metal.js';
 import {rememberMetalDrop} from './cliff-actions.js';
@@ -328,7 +329,7 @@ setStorySpriteRenderer((ctx,object,state,time)=>{
     visualOptions:{scale:object.visualOptions.scale,flying:true}},state,time);
   if(object.kind==='cemetery_tomb'){drawCemeteryTomb(ctx,tombArtView(state));return true;}
   if(renderCemeteryItem(ctx,object))return true;
-  return drawCageObject(ctx,object,state,time,preferences.video.effects,propImage)||drawIceItem(ctx,object,state,time)||drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object,preferences.video.effects?clock:0)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,time)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock,preferences.video.effects)||renderStorySprite(ctx,object,state,time);
+  return drawCageObject(ctx,object,state,time,preferences.video.effects,propImage)||drawIceItem(ctx,object,state,time)||drawBarrowObject(ctx,object,state,time)||drawRanchProp(ctx,object,preferences.video.effects?clock:0)||renderIsletSprite(ctx,object,state,time)||renderTundraSprite(ctx,object,state,time)||renderPacificSprite(ctx,object,state,time)||renderCompletionSprite(ctx,object,state,preferences.video.effects?clock:0)||renderArborOrbitSprite(ctx,object,state,time)||renderUndergroundSprite(ctx,object,state,time)||renderCliffSprite(ctx,object,state,time)||renderJapanSprite(ctx,object,state,time)||renderNotice(ctx,object)||renderWabeSprite(ctx,object,state,clock,preferences.video.effects)||renderStorySprite(ctx,object,state,time);
 });
 const cryptInspection = createCryptInspection($('#crypt-inspection'), input => {
   if (!busy && !paused && !pages.length) command(input);
@@ -786,6 +787,14 @@ function show(text, actions = [],inspection=null) {
   }
   if(passingBubbles(engine.state)&&lastCommand==='wait'&&pages.length>1&&
      ['时间流逝。','Time passes.'].includes(pages[0]))pages.shift();
+  // If the same turn scoops the traveller up, show the whirlpool at
+  // lift-off. Keep the complete account for reduced motion and the log.
+  if(engine.state.room==='promontory' && preferences.video.effects &&
+     ['wait','enter dish'].includes(lastCommand) && giantFilmView(engine.state).wrapped){
+    const lift=pages.findIndex(line=>/^(?:男孩把泡泡棒浸进碟子里|The boy dips the bubble wand)/.test(line));
+    if(lift>0 && pages.slice(0,lift).every(line=>/^(?:时间流逝。|Time passes\.|你翻过碟沿|You clamber over the edge of the dish)/.test(line)))
+      pages=pages.slice(lift);
+  }
   if(lastCommand==='read poem')pages=versePages(pages,canvas.clientWidth);
   if(language==='cn'&&lastCommand==='take all'&&(engine.state.room==='shack'||hedgeLane(engine.state.room)))
     pages=floorReceipt(pages);
@@ -1238,6 +1247,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     if(!moved && (destination.room==='ice_cavern'||before.itemLoc.icicle!==destination.itemAt('icicle')))
       recordIceLanding(before,destination,navigationScene(),iceAction);
     beginIceStrike(before,destination,clock,iceAction);
+    beginWandBeat(before,destination,clock);
     if(destination.room==='the_river' && ferryView(destination).onboard && !ferryView(before).onboard) {
       if (departure) ferryDeparture = departure;
       boatSelection='oarsman';
@@ -2701,7 +2711,7 @@ function visibleRouteMarker() {
     top: player.y - (floating ? 54 : Math.max(40,36*scale+4)), bottom: player.y + (floating ? 20 : 7) }];
   // Inventory and prompts may be on the painting or below it, depending
   // on the viewport. Keep the complete trip warning readable and clickable.
-  const fork=hedgeLane(engine.state.room)||['waterfall','ice_cavern','moor','craters_edge','crater','under_cliff','bluff','chasms_brink','summit','the_bend','south_bog','north_bog','bottom_of_stairs','forest_clearing','the_river','trellises','arboretum'].includes(engine.state.room);
+  const fork=hedgeLane(engine.state.room)||['promontory','waterfall','ice_cavern','moor','craters_edge','crater','under_cliff','bluff','chasms_brink','summit','the_bend','south_bog','north_bog','bottom_of_stairs','forest_clearing','the_river','trellises','arboretum'].includes(engine.state.room);
   if((forecast || obstacle || fork) && (heldItem || $('#hint').textContent)){
     const view=canvas.getBoundingClientRect();
     if(view.width && view.height){
@@ -3139,11 +3149,23 @@ function render() {
         animation.sceneScale=playerSceneScale(renderRoom,player.y+(searchPose?.offsetY??0));
         animation.costumeAtlas=costumeAtlas;
         const film=giantFilmView(renderState);
-        if(film.inDish){
-          const [x,y]=COMPLETION_POINTS.dish.drawAt;
-          ctx.save();ctx.beginPath();ctx.rect(x-20,y-62,40,49);ctx.clip();
-          drawActor(ctx,x,y-5,'#bca071',player.face,0,false,animation);
+        const beat=renderRoom==='promontory'&&!crossing?wandBeat(renderState,preferences.video.effects?clock:0):null;
+        if(film.inDish||beat?.caught){
+          const [cx,cy]=COMPLETION_POINTS.dish.drawAt;
+          const center=renderState.flipped?480-cx:cx;
+          const ride=beat?.caught?flightFoot(beat,player,renderState.flipped):null;
+          const {x,y,immersion}=ride??{x:center,y:cy-5,immersion:1};
+          ctx.save();
+          if(immersion>0){
+            ctx.beginPath();ctx.rect(x-28,y-64,56,64-8*immersion);ctx.clip();
+          }
+          drawActor(ctx,x,y,'#bca071',player.face,0,false,{...animation,moving:false,blend:0});
           ctx.restore();
+          if(immersion>0)stirDish(ctx,center,cy,preferences.video.effects?clock:0);
+          if(ride?.film){
+            ctx.save();ctx.globalAlpha*=ride.film;
+            renderTravelFilm(ctx,ride,0);ctx.restore();
+          }
         }else{
           const hop=renderRoom==='barrow' && preferences.video.effects && !crossing && !motion.moving
             ?stepAside(renderState,clock):null;
@@ -4309,6 +4331,7 @@ window.render_game_to_text = () => JSON.stringify({
   craterMetal:craterMetalView(engine.state),
   craterSteam:engine.state.room==='crater' && preferences.video.effects && clock-metalCoolingTime<METAL_COOLING_SECONDS,
   orbit:orbitView(engine.state),giantFilm:giantFilmView(engine.state),
+  wand:engine.state.room==='promontory'?wandBeat(engine.state,preferences.video.effects?clock:0):null,
   chasmBridge:chasmBridgeView(engine.state),mesaDoor:mesaDoorView(engine.state),
   pacificWatch:pacificWatchView(engine.state),pacificCoast:pacificCoastView(engine.state),pacificTide:pacificTideView(engine.state),coconut:coconutView(engine.state),
   skinkGrip:gripMoment && (gripMoment.kind==='hold'?pages.length>0:clock-gripMoment.time<SKINK_POCKET_SECONDS)?gripMoment.kind:null,
@@ -4330,7 +4353,7 @@ window.render_game_to_text = () => JSON.stringify({
   barrow:engine.state.room==='barrow'?barrowView(engine.state):null,
   ending:ending.snapshot(),
   arborLight: engine.state.room==='top_of_arbor' ? arborLight(engine.state) : null,
-  art: artStatus(), backgrounds:requestedSceneArt(), isletSprites:isletArtStatus(), tundraSprites:tundraArtStatus(), pacificSprites:pacificArtStatus(), pacific:engine.state.chapter==='pacific'?pacificControlState(engine.state):null, completionSprites:completionArtStatus(), completionBoy:engine.state.room==='promontory'?completionBoyMotion(preferences.video.effects?clock:0):null, arborOrbitSprites:arborOrbitArtStatus(), sprites: spriteArtStatus(), noticeArt:noticeArtStatus(), heroArt:heroArtStatus(), wabeSprites:wabeArtStatus(), japanSprites:japanArtStatus(), cliffSprites:cliffArtStatus(), undergroundSprites:undergroundArtStatus(), map: chapterMap.getState(), mode: ending.open ? 'ending' : chapterMap.isOpen() ? 'map' : paused ? 'paused' : !started ? 'title' : pages.length ? 'dialogue' : !$('#quest').hidden ? 'hint' : cryptInspection.open ? 'inspect' : 'exploring',
+  art: artStatus(), backgrounds:requestedSceneArt(), isletSprites:isletArtStatus(), tundraSprites:tundraArtStatus(), pacificSprites:pacificArtStatus(), pacific:engine.state.chapter==='pacific'?pacificControlState(engine.state):null, completionSprites:completionArtStatus(), completionBoy:engine.state.room==='promontory'?completionBoyMotion(wandBeat(engine.state,preferences.video.effects?clock:0).pose):null, arborOrbitSprites:arborOrbitArtStatus(), sprites: spriteArtStatus(), noticeArt:noticeArtStatus(), heroArt:heroArtStatus(), wabeSprites:wabeArtStatus(), japanSprites:japanArtStatus(), cliffSprites:cliffArtStatus(), undergroundSprites:undergroundArtStatus(), map: chapterMap.getState(), mode: ending.open ? 'ending' : chapterMap.isOpen() ? 'map' : paused ? 'paused' : !started ? 'title' : pages.length ? 'dialogue' : !$('#quest').hidden ? 'hint' : cryptInspection.open ? 'inspect' : 'exploring',
   cryptInspection:cryptInspection.open?{selected:cryptInspection.selected()}:null,
   closet:['closet','assembly_room'].includes(engine.state.room)?closetView(engine.state):null,
   roadrunner:['desert','ranch','islet'].includes(engine.state.chapter)?roadrunnerView(engine.state):null,

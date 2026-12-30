@@ -32,6 +32,10 @@ export async function playShadow(ctx,route){
     await point(...points.reduce(([x,y],[px,py])=>[x+px/points.length,y+py/points.length],[0,0]));
   };
   await load(source,{birdVisible:true});
+  if(route.startsWith('--track-shadow-dish-')){
+    const {playDish}=await import('./browser-dish.mjs');
+    return playDish(ctx,route,{step,road,watch});
+  }
   if(route.startsWith('--track-shadow-falls-')){
     const {playFalls}=await import('./browser-falls-lanes.mjs');
     return playFalls(ctx,route,{step,road,watch});

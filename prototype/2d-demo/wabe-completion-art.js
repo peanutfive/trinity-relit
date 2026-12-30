@@ -1,3 +1,4 @@
+import {wandBeat} from './wand-motion.js';
 import {GARLIC_ART,REFUSE_ART} from './cottage-cauldron-layout.js';
 // Original generated RGBA atlases are sampled directly, with measured source
 // regions and common ground anchors. Supplied game-clock time freezes on pause.
@@ -131,15 +132,30 @@ function bubble(c,p,origin) {
 }
 
 export function renderCompletionSprite(c,object,state,time=0) {
+  // These two sprites share a source painting and their relative
+  // positions (particularly wand to dish) must be reflected together.
+  if(state.flipped && (object.kind==='completion_boy'||object.kind==='completion_dish')){
+    c.save();c.translate(480,0);c.scale(-1,1);
+    const drawn=paintCompletion(c,object,state,time);
+    c.restore();return drawn;
+  }
+  return paintCompletion(c,object,state,time);
+}
+function paintCompletion(c,object,state,time){
   const v=object.visualOptions||{},p=point(v.drawAt)||object;
   if (object.kind === 'completion_boy') {
     if (!ready(boy)) return false;
-    const motion=completionBoyMotion(time);
+    const beat=state.room==='promontory'?wandBeat(state,time):null;
+    const motion=completionBoyMotion(beat?.pose??time);
     shadow(c,p.x+11,p.y-3,51,7,.16);
-    if (motion.previous !== motion.frame && motion.blend < 1) {
+    // The boy leans across the whole dish between cels. Blending those
+    // silhouettes would draw a second face behind the rising traveller.
+    if (beat) {
+      characterFrame(c,motion.blend<.5?motion.previous:motion.frame,p.x,p.y,1);
+    } else if (motion.previous !== motion.frame && motion.blend < 1) {
       mixedCharacter(c,motion,p.x,p.y);
     } else characterFrame(c,motion.frame,p.x,p.y,1);
-    motion.bubbles.forEach(value=>bubble(c,value,p));
+    if(!beat?.caught)motion.bubbles.forEach(value=>bubble(c,value,p));
     return true;
   }
   if (object.kind === 'completion_dish') {
