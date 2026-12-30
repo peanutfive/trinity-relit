@@ -35,6 +35,8 @@ function offer(item, showing) {
   return async (state, engine) => {
     const {id,name,cn} = item;
     if (state.inPocket(id)) {
+      if(id==='silver_coin'&&state.carryCount()>=8)
+        return engine.print("You'd have to take the silver coin out of your pocket first.\n\n你得先把银币从口袋里拿出来。");
       state.take(id);
       engine.print('[taking the '+name+' out of your pocket first]\n\n[你先从口袋里取出了'+cn+']');
     }

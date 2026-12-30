@@ -67,6 +67,7 @@ import {reportTwinSuns,solarView,untilDusk} from './river-sun.js';
 import {waitNotice} from './islet-vigil.js';
 import {parseAttention} from './islet-attention.js';
 import {beforeTowerReunion,crownRuby,freePerchAction,parsePerch,respondToPerch,rubyBeyondReach} from './islet-ruby.js';
+import {readTrailPocket,handleTrailPocket} from './arbor-pocket.js';
 import {readAlley,handleAlley} from './arbor-ground.js';
 import {parseDoorThrow,handleDoorThrow,parseParcelPickup,handleParcelPickup,parseShackInspection,shackFloorDescription,noteShackDrops} from './shack-throw.js';
 import {freeShackDoor,parseShackDoor,shackDoorOpen} from './shack-door.js';
@@ -142,7 +143,7 @@ class ExplorationParser extends Parser {
       return {type:'simple',verb:'walk',noun:'grass'};
     if(state.room==='islet'&&/^go through (?:the )?(?:white )?door$/.test(text))
       return {type:'simple',verb:'enter',noun:'door'};
-    const trail=readAlley(state,text)||parseShadowTrail(state,text);
+    const trail=readTrailPocket(state,text)||readAlley(state,text)||parseShadowTrail(state,text);
     if(trail)return trail;
     const sun=solarView(state,text);
     if(sun)return sun;
@@ -383,6 +384,7 @@ class ExplorationEngine extends GameEngine {
       this.print(this.currentRoom().desc(this.state));
       return true;
     }
+    if(command.verb==='trail_pocket'&&command.mode==='missing'){handleTrailPocket(this.state,this,command);return true;}
     if(command.verb==='shadow_trail'&&command.free){this.print(trailReply(this.state,command));return true;}
     if(command.verb==='islet_attention'&&command.free){this.print(command.reply);return true;}
     if(freePerchAction(this.state,this,command)){this._autosave();return true;}
@@ -603,6 +605,7 @@ class ExplorationEngine extends GameEngine {
   }
 
   async _handleAction(command) {
+    if(command.verb==='trail_pocket'){handleTrailPocket(this.state,this,command);return true;}
     if(command.verb==='alley_floor'){handleAlley(this.state,this,command);return true;}
     if(command.verb==='shack_floor'){this.print(shackFloorDescription(this.state));return true;}
     if(command.verb==='shadow_trail'){

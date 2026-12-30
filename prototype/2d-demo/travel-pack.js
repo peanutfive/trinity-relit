@@ -1,9 +1,11 @@
 import {onKeyRoute,steelKey} from './shed-key.js';
+import {pocketTrail,trailPacking,trailBlocked} from './arbor-pocket.js';
 import {pickupTooHeavy} from './item-mass.js';
 
 // These are ordinary one-turn actions. Opening and canceling the panel
 // neither changes the selected object nor performs a second pickup.
 export function packingMoves(s,room){
+  if(!s.dead&&pocketTrail(s))return trailPacking(s);
   if(s.dead||!onKeyRoute(s))return [];
   const moves=[];
   const hasEvent=id=>room?.events?.some(event=>event.id===id);
@@ -22,7 +24,7 @@ export function packingMoves(s,room){
 }
 
 export function handStatus(s){
-  if(!onKeyRoute(s))return '';
+  if(!pocketTrail(s)&&!onKeyRoute(s))return '';
   const n=s.carryCount();
   return '手持 '+n+' 件'+(n>=8?' · 已满':'');
 }
@@ -30,6 +32,7 @@ export function handStatus(s){
 // Packing a slip in its book reduces the number of objects, not their
 // weight. A worn pair of binoculars or a pocketed book can do both.
 export function blockedPickup(s,input){
+  if(!s.dead&&pocketTrail(s))return trailBlocked(s,input);
   if(s.dead||!onKeyRoute(s))return false;
   const target={
     'take steel key':steelKey,'take all':steelKey,'take steel key from pocket':steelKey,

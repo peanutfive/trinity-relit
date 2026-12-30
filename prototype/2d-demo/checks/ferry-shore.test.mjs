@@ -355,3 +355,31 @@ test('翻面前后河岸的雾水、树篱和上下受阻都不花掉末班登�
     assert.equal(run.view().onboard,true);
   }
 });
+
+test('银币收在袋中时要能腾出手，先收布再付款仍赶得上渡船',async()=>{
+  for(const early of [true,false]){
+    const run=await river(),s=run.engine.state;
+    s.wear('shroud');s.toPocket('silver_coin');
+    for(const id of ['credit_card','bandage','paper_bird','watch','splinter','gnomon','garlic','spade'])s.take(id);
+    assert.equal(s.carryCount(),8);
+    await dock(run,2);
+    await run.enter('enter dory');
+    const start=s.turns;
+    if(!early){
+      const reply=await run.enter('give silver coin to oarsman');
+      assert.match(reply,/take the silver coin out of your pocket first/);
+      assert.match(reply,/growing impatience/);
+      assert.ok(s.inPocket('silver_coin')&&run.view().onboard);
+    }
+    await run.enter('put bandage in pocket');
+    assert.ok(s.inPocket('bandage'));
+    assert.equal(s.carryCount(),7);
+    if(early){
+      assert.match(await run.enter('give silver coin to oarsman'),/accepts the silver coin/);
+      assert.equal(s.room,'sand_bar');assert.equal(s.itemAt('silver_coin'),'destroyed');
+    }else{
+      assert.ok(!run.view().onboard&&s.inPocket('silver_coin'));assert.equal(s.room,'the_river');
+    }
+    assert.equal(s.turns,start+2);
+  }
+});

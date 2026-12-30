@@ -160,3 +160,26 @@ test('先判总重再查双手，单件拿不动时仍继续尝试后面的物�
   assert.ok(s.inRoom('spade')&&s.carrying('silver_coin'));
   assert.equal(s.turns,start+2);
 });
+
+test('袋中绷带可取可穿，手满与超重会保留物位；地上物不能直接收进袋',async()=>{
+  const g=await inMeadow(),s=g.engine.state;
+  await g.play('e','s','se');
+  s.wear('bandage');s.take('spade');s.take('splinter');s.take('silver_coin');
+  const before=s.turns;
+  assert.match(await g.play('把绷带收进口袋'),/taking off/);
+  assert.ok(s.inPocket('bandage'));
+  assert.match(await g.play('wear bandage'),/out of your pocket first/);
+  assert.ok(s.wearing('bandage'));
+  assert.match(await g.play('put splinter in pocket'),/too big/);
+  assert.ok(s.carrying('splinter'));
+  await g.play('drop spade');
+  assert.match(await g.play('put spade in pocket'),/not holding/);
+  assert.ok(s.inRoom('spade'));assert.equal(s.turns,before+4);
+  await g.play('put bandage in pocket','put silver coin in pocket');
+  const h=await inMeadow();await h.engine.deserialize(g.engine.serialize());
+  const t=h.engine.state;
+  await h.play('从口袋取出银币');assert.ok(t.carrying('silver_coin'));
+  t.take('axe');t.take('gnomon');t.take('spade');t.take('cage');
+  assert.match(await h.play('take bandage from pocket'),/heavy/);
+  assert.ok(t.inPocket('bandage'));assert.equal(t.turns,before+8);
+});

@@ -63,6 +63,7 @@ import {paintTable,drawPaperDetail} from './ranch-workbench-art.js';
 import {benchView,benchHit,paperProps} from './workbench-detail.js';
 import {cupboardChoices} from './ranch-cupboard.js';
 import {bookmarkDetail,bookmarkChoices,cardFace,versePages} from './bookmark-story.js';
+import {trailPocketControl} from './arbor-pocket.js';
 import {alleyView,gatherChoices} from './arbor-ground.js';
 import {floorChoices,boardView,boardHit,boardStep,floorReceipt} from './shack-floor.js';
 import {drawBoardView,drawJoint} from './shack-floor-art.js';
@@ -1333,6 +1334,7 @@ async function command(input, actions = [], observedId = null, confirmedDescent 
     // shack floor. Re-examining it on the lit platform costs a vital turn.
     if(observedId==='shack:paperback'&&!engine.state.dead)observedObjects.add('desert:item:paperback');
     if(heldItem&&!engine.state.has(heldItem))heldItem=null;
+    if(input==='put silver coin in pocket'&&heldItem==='silver_coin'&&destination.inPocket(heldItem))heldItem=null;
     if(input==='put bandage in pocket'&&heldItem==='bandage'&&destination.inPocket(heldItem))heldItem=null;
     if(input==='wear shroud' && heldItem==='shroud' && destination.room==='the_river' && destination.wearing('shroud'))heldItem=null;
     if(input==='take lemming' && destination.room==='cliff_edge' && destination.hasFlag('tundra_lemming_in_grip'))
@@ -2097,6 +2099,7 @@ function dropCarriedItem(id){
 }
 
 function travelItemStatus(state,id){
+  if(trailPocketControl(state,id))return state.inPocket(id)?'口袋里':state.wearing(id)?'已缠上':'';
   if(id==='shroud' && state.wearing(id))return '已披上';
   if(id==='skink')return state.inPocket(id)?'口袋里':'挣扎中';
   if(id==='lantern'){
@@ -2204,6 +2207,7 @@ function inventory(unload=false) {
     button.onclick=()=>{closeDialog();command('examine bolt');};
     $('#choices').append(button);
   }
+  const trailPocket=trailPocketControl(engine.state,heldItem);
   const pocketCloth=heldItem==='bandage'&&(
     (['islet','desert','ranch'].includes(engine.state.chapter)&&engine.state.inPocket(heldItem))||
     ((isletParcelDoor(engine.state)||engine.state.room==='shack')&&parcelHeld(engine.state,heldItem))||
@@ -2211,11 +2215,11 @@ function inventory(unload=false) {
   const pocketTool=heldItem==='screwdriver'&&['ranch','desert'].includes(engine.state.chapter)
     ||heldItem===steelKey&&onKeyRoute(engine.state);
   const pocketPage=['slip','paperback'].includes(heldItem)&&['desert','ranch'].includes(engine.state.chapter);
-  if((['wallet','snapshot'].includes(heldItem)||pocketCloth||pocketTool||pocketPage) && engine.state.has(heldItem)){
+  if((['wallet','snapshot'].includes(heldItem)||trailPocket||pocketCloth||pocketTool||pocketPage) && engine.state.has(heldItem)){
     const pocket=engine.state.inPocket(heldItem),item=heldItem;
     const button=document.createElement('button');
     button.id='inventory-'+item+'-pocket';button.textContent=pocket?'从口袋取出':'收进口袋';
-    const noun=item===steelKey?'steel key':item==='paperback'?'book':item;
+    const noun=trailPocket?ITEMS[item].aliases[0]:item===steelKey?'steel key':item==='paperback'?'book':item;
     button.onclick=()=>{closeDialog();command(pocket?'take '+noun+(pocketPage?'':' from pocket'):'put '+noun+' in pocket');};
     $('#choices').append(button);
   }
@@ -2326,7 +2330,7 @@ function inventory(unload=false) {
       $('#choices').append(use);
     }
   }
-  if(heldItem&&engine.state.has(heldItem)&&!ITEMS[heldItem]?.fixed&&!(heldItem==='soap_bubble'&&engine.state.chapter==='orbit')){
+  if(heldItem&&engine.state.has(heldItem)&&!ITEMS[heldItem]?.fixed&&!(trailPocket&&engine.state.inPocket(heldItem))&&!(heldItem==='soap_bubble'&&engine.state.chapter==='orbit')){
     const drop=document.createElement('button');drop.textContent='丢到地上 · '+ITEMS[heldItem].cn;drop.id='inventory-drop';
     drop.onclick=()=>dropCarriedItem(heldItem);
     $('#choices').append(drop);
